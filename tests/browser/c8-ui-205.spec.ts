@@ -222,6 +222,7 @@ test('compact Home, helpers and a committed Bonus reveal are reachable through r
   await page.locator('#menu').tap();
   if (!await page.locator('#helpers-open').isVisible()) await page.locator('#pause-options summary').tap();
   await page.locator('#helpers-open').tap();
+  await page.locator('#helper-inventory>summary').tap();
   await expect(page.locator('#helper-inventory-future')).toBeVisible();
   await capture(page, info, 'helpers-320');
   await page.locator('#helper-return').tap();

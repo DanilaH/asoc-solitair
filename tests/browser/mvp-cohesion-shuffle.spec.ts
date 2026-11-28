@@ -119,8 +119,19 @@ test('L30 grants its first Shuffle after an already claimed Bonus and commits a 
   await expect(page.locator('#proof-shuffle')).toBeEnabled();
   await expect(page.locator('#proof-shuffle-label')).toHaveText('Перемешать');
   await expect(page.locator('#proof-shuffle-count')).toHaveText('1');
-  await expect(page.locator('#proof-shuffle svg')).toBeVisible();
-  await expect(page.locator('#proof-shuffle svg')).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+  const icon = page.locator('#proof-shuffle .helper-icon');
+  await expect(icon).toBeVisible();
+  const painted = await icon.evaluate(async node => {
+    const style = getComputedStyle(node, '::after');
+    const url = style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
+    const image = new Image(); image.src = url ?? ''; await image.decode();
+    return { path: new URL(image.src).pathname, width: parseFloat(style.width), height: parseFloat(style.height), display: style.display,
+      visibility: style.visibility, opacity: Number(style.opacity), decoded: image.naturalWidth > 0 };
+  });
+  expect(painted.path).toBe('/art/ui/shuffle.svg');
+  expect(painted.decoded).toBe(true);
+  expect(painted.width).toBeGreaterThan(0); expect(painted.height).toBeGreaterThan(0);
+  expect(painted.display).not.toBe('none'); expect(painted.visibility).toBe('visible'); expect(painted.opacity).toBeGreaterThan(0);
   const reserved = await bannerReserve(page, info, 'banner-layout-before');
   await capture(page, info, 'shuffle-before');
 

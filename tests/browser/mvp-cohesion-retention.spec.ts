@@ -145,7 +145,9 @@ test('L2 can inspect an earned locked Joker without unlocking use, buying it, or
   await page.locator('#daily-bonus-dialog .sheet-actions [data-close]').tap();
   await openHelpers(page);
   await expect(page.locator('#helper-inventory')).toBeVisible();
+  await page.locator('#helper-inventory > summary').tap();
   const lockedJoker = page.locator('#helper-inventory-later > div').filter({ hasText: 'Ручные Джокеры' });
+  await expect(lockedJoker).toBeVisible();
   await expect(lockedJoker.locator('dt span')).toHaveText(String(jokers + 1));
   await expect(lockedJoker.locator('dd')).toContainText('С уровня 8');
   await expect(page.locator('#joker-offer')).toBeHidden();
@@ -436,6 +438,7 @@ test('repeated empty Definition after a manual wallet visit keeps its Bonus guid
   };
   const copy = page.locator('#product-offer-helpers'), source = page.locator('#context-bonus-open');
   const addressedContext = async () => {
+    await expect(page.locator('#helper-title')).toHaveText('Объяснения');
     await expect(copy).toContainText(/Объяснения/);
     await expect(copy).toContainText(/не гарантирован/);
     await expect(page.locator('#helper-inventory')).toBeHidden();
@@ -460,6 +463,18 @@ test('repeated empty Definition after a manual wallet visit keeps its Bonus guid
   const definitionId = 'definition-empty:' + save.attempt.id;
   await inspectEmptyDefinition();
   await addressedContext();
+  await page.locator('#helpers').evaluate(root => {
+    const nodes = [root, ...root.querySelectorAll<HTMLElement>('*')].filter(node => [...node.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent?.trim()));
+    const sizes = nodes.map(node => parseFloat(getComputedStyle(node).fontSize));
+    nodes.forEach((node, index) => (node as HTMLElement).style.setProperty('font-size', sizes[index] * 1.5 + 'px', 'important'));
+  });
+  await addressedContext();
+  const enlargedContext = info.outputPath('definition-context-text150.png');
+  await page.screenshot({ path: enlargedContext });
+  await info.attach('definition-context-text150', { path: enlargedContext, contentType: 'image/png' });
+  await page.locator('#helpers').evaluate(root => {
+    for (const node of [root as HTMLElement, ...root.querySelectorAll<HTMLElement>('*')]) node.style.removeProperty('font-size');
+  });
   await expect.poll(async () => (await read(page)).productOffers?.reservation).toMatchObject({
     eventId: definitionId, resource: 'definition', surface: 'definition',
   });
@@ -474,6 +489,8 @@ test('repeated empty Definition after a manual wallet visit keeps its Bonus guid
   await expect(copy).toContainText(/монеты/);
   await expect(copy).not.toContainText(/Объяснения/);
   await expect(page.locator('#helper-inventory')).toBeVisible();
+  if (!await page.locator('#helper-inventory').evaluate((node: HTMLDetailsElement) => node.open)) await page.locator('#helper-inventory > summary').tap();
+  await expect(page.locator('#helper-inventory-future')).toBeVisible();
   await expect(page.locator('#helper-inventory-later > div').filter({ hasText: 'Объяснения' }).locator('dt span')).toHaveText('0');
   const manual = await read(page);
   expect(manual.productOffers?.reservation?.resource).toBeUndefined();

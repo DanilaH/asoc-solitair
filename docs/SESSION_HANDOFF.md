@@ -1,4 +1,14 @@
-# Current candidate · PR204 · 25 November 2026
+# Current candidate · PR251 · 28 November 2026
+
+[PR251](https://github.com/DanilaH/asoc-solitair/pull/251), branch `feat/250-ui-ux-feel`, **0.21.10/code61**, continues the full UI/UX/Feel assignment [#250](https://github.com/DanilaH/asoc-solitair/issues/250) above accepted #246/PR248 `3e1b61814016b92cf7aef3aba9573d22228aa715`. Read [the implementation and regression protocol](qa/UI250_POLISH.md), current PR HEAD/checks and its exact APK manifest; the older chronological checkpoints below are historical.
+
+The first continuation run at `3722a08418db17a5d6c336e71ce1b1a8bc305a9d` passed all three Android and three dedicated UI jobs but exposed a real first-viewport regression in the addressed Definition refill screen. The follow-up hides unrelated helper actions for that resource, keeps its explanation/Bonus source visible, and tests ordinary/150% text, repeated entry after a manual wallet visit, unchanged offer deduplication and resources. Shuffle verification now checks the visible, decoded own SVG image instead of the replaced inline SVG element; inventory assertions expand the real details control. Do not report the failed earlier full run as complete acceptance. Resolve final exact-head CI and artifacts from PR251 before handoff.
+
+Keep Card Table B, M1, Rules4, FTUE, ordinary/A/B #246, immutable deals/saves/rights and all115/38/15/9 roadmap entries. No publication, live SDK or IAP activation. Extreme320×480+90px dense A/B fields still have some fitted captions around9.4–9.7px; the12–14px target is not met for every word. Physical Android sound/haptics/frame pacing, actual SDK and owner playtest remain separate acceptance.
+
+---
+
+# Historical candidate · PR204 · 25 November 2026
 
 [Draft PR #204](https://github.com/DanilaH/asoc-solitair/pull/204), branch `feat/c8-audit-203-recovery`, `c8-release-v1`, **0.20.4/code45**. Resolve the exact candidate from the current PR HEAD. Match the exact CI checkout and signed APK manifest before handoff. The main baseline remains 0.17.1/code26.
 

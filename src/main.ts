@@ -1222,17 +1222,17 @@ try {
     $('.level h1').textContent = deal.daily ? 'Ежедневный уровень' : deal.title;
     const hintUnlocked = helperUnlocked(save, 'hint', deal), undoUnlocked = helperUnlocked(save, 'undo', deal);
     $('#hint').hidden = !hintUnlocked; $('#undo').hidden = !undoUnlocked;
-    $('#hint-offer').hidden = !hintUnlocked || Boolean(helperFocus && helperFocus !== 'hint'); $('#undo-offer').hidden = !undoUnlocked || Boolean(helperFocus && helperFocus !== 'undo');
+    $('#hint-offer').hidden = Boolean(helperResource) || !hintUnlocked || Boolean(helperFocus && helperFocus !== 'hint'); $('#undo-offer').hidden = Boolean(helperResource) || !undoUnlocked || Boolean(helperFocus && helperFocus !== 'undo');
     const hasContextOffers = productOfferEnabled && !save.attempt.daily && (deal.campaignLevel ?? 0) >= 3;
     const jokerUnlocked = helperUnlocked(save, 'joker', deal);
-    $('#joker').hidden = !jokerUnlocked; $('#joker-offer').hidden = !jokerUnlocked || Boolean(helperFocus && helperFocus !== 'joker');
+    $('#joker').hidden = !jokerUnlocked; $('#joker-offer').hidden = Boolean(helperResource) || !jokerUnlocked || Boolean(helperFocus && helperFocus !== 'joker');
     $('#buy-joker').textContent = '+1 за ' + BALANCE.helperPrices.joker + ' монет';
     $('#joker-count').textContent = String(save.profile.jokers); $('#joker-stock').textContent = String(save.profile.jokers);
     $<HTMLButtonElement>('#buy-joker').disabled = serviceBusy || saving || (!hasContextOffers && save.profile.coins < BALANCE.helperPrices.joker);
     const canInspectInventory = unlockedLevel(save) >= 2 || hintUnlocked || undoUnlocked || jokerUnlocked;
     $<HTMLButtonElement>('#wallet-open').disabled = !casual && !canInspectInventory;
     $('.wallet-plus').hidden = casual ? $<HTMLDialogElement>('#coins-dialog').open : !canInspectInventory;
-    $('#helpers-coins-open').hidden = !casual;
+    $('#helpers-coins-open').hidden = !casual || Boolean(helperResource);
     $('#helpers-open').hidden = !canInspectInventory;
     renderHelperInventory();
     $('#helper-locked').hidden = hintUnlocked || undoUnlocked || jokerUnlocked;
@@ -1343,8 +1343,8 @@ try {
     $<HTMLInputElement>('#sfx').checked = save.settings.sfx;
     $<HTMLInputElement>('#reduced').checked = save.settings.reducedMotion;
     $<HTMLInputElement>('#haptics').checked = save.settings.haptics;
-    $('#helper-title').textContent = helperFocus ? { hint: 'Подсказка', undo: 'Отмена', joker: 'Джокер' }[helperFocus] : 'Помощники';
-    $('#helpers').dataset.focus = helperFocus ?? 'all';
+    $('#helper-title').textContent = helperResource ? 'Объяснения' : helperFocus ? { hint: 'Подсказка', undo: 'Отмена', joker: 'Джокер' }[helperFocus] : 'Помощники';
+    $('#helpers').dataset.focus = helperResource ?? helperFocus ?? 'all';
     for (const helper of ['hint', 'undo', 'joker']) $(`#buy-${helper}`).className = helperFocus === helper ? 'primary' : 'secondary';
     $('#joker-next-attempt').hidden = !save.attempt.jokerUsed || !jokerUnlocked || Boolean(helperFocus && helperFocus !== 'joker');
 
@@ -1468,7 +1468,7 @@ try {
   function renderHelperActions() {
     const here = screen === 'game';
     const blocked = Boolean(!ready || saving || serviceBusy || store.needsRecovery || runtime.activity.getBlockReasons().some(reason => !['modal', 'screen'].includes(reason)));
-    $('#helper-play').hidden = here;
+    $('#helper-play').hidden = here || Boolean(helperResource);
     for (const kind of ['hint', 'undo', 'joker'] as const) {
       const dock = $<HTMLButtonElement>('#' + kind), use = $<HTMLButtonElement>('#helper-use-' + kind);
       const hasCharge = kind === 'hint' ? availableHintCharges(save) > 0 || freeHintDemo(save, deal) || Boolean(repeatHint())

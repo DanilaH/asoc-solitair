@@ -26,18 +26,18 @@ function minimumHeight(deck: boolean, bottom: boolean) {
     (deck ? CARD_H + STOCK_DEPTH + (bottom ? ROW_GAP : DECK_GAP) : 0);
 }
 /** Fit immutable Deal geometry in the usable field. Moves cannot change the card scale. */
-export function boardFrame(width: number, height: number, deckPosition: 'top' | 'bottom' = 'top', deal: Deal) {
+export function boardFrame(width: number, height: number, deckPosition: 'top' | 'bottom' = 'top', deal: Deal, cssScale = 1) {
   const deck = hasDeck(deal);
   const columns = Math.max(4, columnCount(deal));
   const gridWidth = columns * CARD_W + Math.max(0, columns - 1) * GRID_GAP;
   const fanWidth = deck ? 2 * CARD_W + GRID_GAP + 2 * FAN_STEP : 0;
   // A browser landscape table has two play rows and a separate stock/waste rail.
   // Android stays portrait; preferences and the immutable deal still own the layout.
-  const sideDeck = deck && width > height * 2 && height < 360;
+  const sideDeck = deck && width > height * 2 && height * cssScale < 360;
   const railWidth = CARD_W + 2 * FAN_STEP + 24;
   const tableWidth = sideDeck ? gridWidth + railWidth + DECK_GAP : Math.max(gridWidth, fanWidth);
   const tableHeight = minimumHeight(sideDeck ? false : deck, deckPosition === 'bottom') + pileRoom(deal);
-  const unit = Math.min(width / tableWidth, height / tableHeight, .8);
+  const unit = Math.min(width / tableWidth, height / tableHeight, .8 / cssScale);
   return { unit, offsetX: (width - tableWidth * unit) / 2, width: tableWidth, height: height / unit, sideDeck };
 }
 export interface Pose { id: string; x: number; y: number; depth: number; faceUp: boolean }

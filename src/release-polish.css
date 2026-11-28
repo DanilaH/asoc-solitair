@@ -218,7 +218,7 @@ html[data-reduced=true] [data-casual] #calendar .stamp-new{animation:none}
  [data-casual] #home .casual-shortcuts .casual-short-label{font-size:12px;line-height:1.15}
 }
 /* Transient feedback overlays the reserved field; teaching/recovery keep their rows above. */
-#app[data-casual][data-screen=game]:not([data-lesson=true]) #feedback-row:not(:has(#stock-recovery:not([hidden]),#dead-end:not([hidden]))){height:0;min-height:0}
+#app[data-casual][data-screen=game][data-field-note=none]:not([data-recovery-clock=true]) #feedback-row:not(:has(#stock-recovery:not([hidden]),#dead-end:not([hidden]))){height:0;min-height:0}
 #app[data-casual][data-screen=game] #no-transfer{position:absolute;inset:auto 0 0;margin:0;text-align:center;pointer-events:none;background:#164e59;border-radius:7px}
 [data-casual] .casual-dialog-title h2{overflow-wrap:anywhere;hyphens:auto}
 [data-casual] .casual-dialog-title{max-width:100%}
@@ -230,3 +230,20 @@ html[data-reduced=true] [data-casual] #calendar .stamp-new{animation:none}
 [data-casual] #proof-shuffle .helper-icon::after{background-image:url('/art/ui/shuffle.svg')}
 [data-casual] #daily-tasks-dialog .sheet-heading{padding-inline-end:0}
 [data-casual] #daily-tasks-dialog .sheet-heading>.casual-dialog-title{padding-inline-end:49px}
+
+#app[data-casual][data-screen=game][data-field-note=rule] #feedback-row{height:36px;min-height:36px}
+#app[data-casual][data-screen=game][data-field-note=actions] #feedback-row{height:48px;min-height:48px}
+#app[data-casual][data-screen=game]:is([data-field-note=rule],[data-field-note=actions]) #lesson-note{padding:3px 6px}
+#app[data-casual][data-screen=game]:is([data-field-note=rule],[data-field-note=actions]) #lesson-note p{font-size:12px;line-height:14px}
+#app[data-casual][data-screen=game] #lesson-note{pointer-events:none}
+#app[data-casual][data-screen=game] #source-special-actions{pointer-events:auto;min-width:0;width:100%;display:flex;flex-wrap:nowrap;justify-content:center;gap:5px}
+#app[data-casual][data-screen=game] #source-special-actions button{min-height:44px;min-width:44px;flex:1;padding:5px;font-size:12px;line-height:1.15}
+#app[data-casual][data-screen=game][data-field-note=actions] #lesson-note:has(#source-special-actions:not([hidden])) #lesson-copy{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app[data-casual][data-screen=game] #field-difficulty .difficulty-chip{max-width:100%;font-size:11px;line-height:1.15;overflow-wrap:normal}
+#app[data-casual][data-screen=home] #home-play .difficulty-chip{font-size:12px}
+[data-casual] #campaign-monthly-bonus .prize-count,[data-casual] #campaign-lives-open small{font-size:12px}
+[data-casual] #appearance .eyebrow{font-size:11px}
+[data-casual] #appearance :is(.choice-row,.milestone-details) small{font-size:12px}
+[data-casual] #calendar .calendar-weekdays{font-size:12px}
+
+#app[data-casual][data-screen=game][data-recovery-clock=true] #feedback-row{height:48px;min-height:48px}

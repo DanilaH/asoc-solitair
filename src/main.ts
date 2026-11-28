@@ -1014,8 +1014,9 @@ try {
     $('#bonus-balance').textContent = save.profile.coins < offer.coins
       ? `Не хватает ${offer.coins - save.profile.coins} монет.` : `В кошельке ${save.profile.coins} монет.`;
   }
+  let helperPressedButton:HTMLButtonElement|null=null;
   function openHelpers(focus?: typeof helperFocus, fromSettings = false, resource?: typeof helperResource) {
-    helperFocus = focus; helperResource = resource;
+    helperPressedButton=null; helperFocus = focus; helperResource = resource;
     renderHud();
     // Order once on entry; purchases/count updates cannot move a focused action.
     const tools = $('#helpers .helper-tools');
@@ -1035,6 +1036,20 @@ try {
   let lessonSave: Save | undefined;
   let instruction: ReturnType<typeof lesson>;
   let lessonNote: { copy?: string; action?: BoardCommand } = {};
+  let fieldNoteFrame: {attemptId:string;kind:'none'|'rule'|'actions'|'lesson'} | undefined;
+  function reserveFieldNote() {
+    if(fieldNoteFrame?.attemptId!==save.attempt.id){
+      const native=Object.values(deal.initial.hitapps?.cards??{});
+      const teaching=Boolean(deal.training||deal.frozen||deal.bound||deal.puzzle||deal.golden||deal.starter||currentLesson()?.copy||
+        ['learn:category','learn:match','learn:stock'].some(marker=>!seenTutorial(save,marker)));
+      const actions=native.some(c=>c.scissors||c.bound);
+      const rule=native.some(c=>c.ice||c.puzzle||c.gold||c.order||c.lock||c.key||c.kind>1)||Boolean(firstBonusOffer(save,deal));
+      fieldNoteFrame={attemptId:save.attempt.id,kind:teaching?'lesson':actions?'actions':rule?'rule':'none'};
+    }
+    $('#app').dataset.fieldNote=fieldNoteFrame.kind;
+    $('#app').dataset.lesson=String(fieldNoteFrame.kind==='lesson');
+  }
+
   let pendingGuide: (() => void) | undefined;
   function syncLessonNote() {
     const { copy, action } = lessonNote;
@@ -1202,7 +1217,7 @@ try {
     $('#no-transfer').hidden = screen !== 'game' || board.phase !== 'playing' || hasTransfer.get(board) !== false || noOrdinaryMoves(board);
     renderDeadEnd();
     $('#app').dataset.practice = String(training());
-    $('#app').dataset.lesson = String(Boolean(deal.training || deal.frozen || deal.bound || deal.puzzle || deal.golden || deal.starter));
+    reserveFieldNote();
     $('#level-number').textContent = deal.daily ? `${training() ? 'ТРЕНИРОВКА' : 'ДЕНЬ'} · ${deal.daily.dayId}` : deal.campaignLevel ? `УРОВЕНЬ ${deal.campaignLevel}` : 'ПРОБНАЯ РАЗДАЧА';
     $('.level h1').textContent = deal.daily ? 'Ежедневный уровень' : deal.title;
     const hintUnlocked = helperUnlocked(save, 'hint', deal), undoUnlocked = helperUnlocked(save, 'undo', deal);
@@ -1260,7 +1275,8 @@ try {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'secondary';
       const title = action.scissors === 'discard' ? 'Убрать ножницы' : 'Снять связь';
-      button.textContent = title;
+      button.textContent = title + ' · ' + (action.from.kind === 'waste' ? 'сброс' : action.from.index + 1);
+      button.setAttribute('aria-describedby','lesson-copy');
       button.setAttribute('aria-label', `${title} · ${action.from.kind === 'waste' ? 'сброс' : `столбец ${action.from.index + 1}`}`);
       button.addEventListener('click', () => { void execute(action); });
       return button;
@@ -1477,7 +1493,7 @@ try {
       : save.attempt.shuffleUsed ? 'Уже применено в этой партии.' : !count ? 'Заряд можно получить в наградах.' : 'Заряд сохранён для поля со скрытыми картами.';
     for(const selector of ['#restore-stock','#unlimited-preview','#random-joker-open']) {
       const button = $<HTMLButtonElement>(selector);
-      button.disabled ||= blocked || !here && (selector !== '#random-joker-open' || randomJokerCount(save) > 0);
+      button.disabled ||= !here && (selector !== '#random-joker-open' || randomJokerCount(save) > 0);
     }
     const words = $<HTMLButtonElement>('#helper-use-words');
     words.disabled = !here || blocked || save.attempt.board.phase !== 'playing';
@@ -3500,6 +3516,16 @@ try {
     }
     bonusPressedButton = null;
   }, { ...domOptions, capture: true });
+  const helpersDialog=$<HTMLDialogElement>('#helpers');
+  const helperControl=(event:Event)=>(event.target as Element).closest<HTMLButtonElement>('button');
+  helpersDialog.addEventListener('pointerdown',event=>{if(event.isPrimary)helperPressedButton=helperControl(event);},domOptions);
+  helpersDialog.addEventListener('pointercancel',()=>{helperPressedButton=null;},domOptions);
+  helpersDialog.addEventListener('click',event=>{
+    const control=helperControl(event);
+    // A dock pointerup can open this sheet before the compatibility click.
+    if(event.detail>0&&control&&control!==helperPressedButton){event.preventDefault();event.stopImmediatePropagation();}
+    helperPressedButton=null;
+  },{...domOptions,capture:true});
   for (const kind of bonusKinds) {
     $(`#bonus-${kind}`).addEventListener('click', () => {
       if (!ready || saving || serviceBusy || store.needsRecovery || runtime.activity.isBlocked()) return;

@@ -63,7 +63,7 @@ async function audit(page:Page,name:string,surface:string,shot=true){
   const info=await page.locator(surface).evaluate(root=>{
     const epsilon=2;
     const rect=(n:Element)=>n.getBoundingClientRect();
-    const visible=(n:HTMLElement)=>{for(let p=n.parentElement;p;p=p.parentElement)if(p instanceof HTMLDetailsElement&&!p.open&&!p.querySelector(':scope>summary')?.contains(n))return false;const s=getComputedStyle(n),r=rect(n);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&!n.closest('[hidden],.sr-only,[aria-hidden=true].sr-only');};
+    const visible=(n:HTMLElement)=>{for(let p=n.parentElement;p;p=p.parentElement)if(p instanceof HTMLDetailsElement&&!p.open&&!p.querySelector(':scope>summary')?.contains(n))return false;const s=getComputedStyle(n),r=rect(n);if(s.clipPath==='inset(50%)'&&r.width<=1&&r.height<=1)return false;return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&!n.closest('[hidden],.sr-only,[aria-hidden=true].sr-only');};
     const describe=(n:HTMLElement)=>n.id?'#'+n.id:n.tagName.toLowerCase()+'.'+String(n.className).split(' ').slice(0,2).join('.');
     const clip:object[]=[],tiny:object[]=[],buttons:{node:string;name:string;w:number;h:number;hit:boolean;below44:boolean;inScroller:boolean}[]=[],overflows:object[]=[],iconIssues:object[]=[],intersect:object[]=[];
     const nodes=[root as HTMLElement,...root.querySelectorAll<HTMLElement>('*')].filter(visible);
@@ -178,8 +178,8 @@ async function renderedType(page:Page){
   const out=await cdp.send('Runtime.callFunctionOn',{objectId:objects.objects.objectId,returnByValue:true,functionDeclaration:`function(){
    for(const x of this){if(!x||!Object.prototype.hasOwnProperty.call(x,'views')||!(x.views instanceof Map)||!x.options?.deal||!x.world)continue;
     const rows=[];for(const[id,v]of x.views)for(const kind of ['caption','badge','sourceBadge','ice','binding','puzzleLabel']){
-     const t=v[kind];if(!t?.text)continue;const m=t.getWorldTransformMatrix();const b=t.getBounds();
-     rows.push({id,kind,text:t.text,font:parseFloat(t.style.fontSize)*Math.hypot(m.a,m.b)*x.scale.zoom,visible:v.node.visible&&v.face.visible&&t.visible&&(kind!=='caption'||v.content.visible),bounds:{x:b.x,y:b.y,w:b.width,h:b.height}});
+     const t=v[kind];if(!t?.text)continue;const m=t.getWorldTransformMatrix();const b=t.getBounds();const c=v.node.getWorldTransformMatrix(),cw=x.cardW*Math.hypot(c.a,c.b),ch=x.cardH*Math.hypot(c.c,c.d);
+     rows.push({id,kind,text:t.text,font:parseFloat(t.style.fontSize)*Math.hypot(m.a,m.b)*x.scale.zoom,inkPx:(()=>{const z=t.context.measureText(t.text.replace(/\\n/g,' '));return(z.actualBoundingBoxAscent+z.actualBoundingBoxDescent)*Math.hypot(m.a,m.b)*x.scale.zoom;})(),visible:v.node.visible&&v.face.visible&&t.visible&&(t.parentContainer!==v.content||v.content.visible),bounds:{x:b.x,y:b.y,w:b.width,h:b.height},card:{x:c.tx-cw/2,y:c.ty-ch/2,w:cw,h:ch},outside:b.x<c.tx-cw/2-2/x.scale.zoom||b.y<c.ty-ch/2-2/x.scale.zoom||b.right>c.tx+cw/2+2/x.scale.zoom||b.bottom>c.ty+ch/2+2/x.scale.zoom});
     }return rows;
    }return [];
   }`});
@@ -192,7 +192,8 @@ async function boardAudit(page:Page,name:string,d:Deal){
   const labels=Object.values(d.cards).filter(c=>c.leader).map(c=>({id:c.id,label:categoryCaption(c.text,d),text:c.text}));
   const duplicates=labels.filter((c,i,a)=>i!==a.findIndex(x=>x.label===c.label));
   const glyphs=await renderedType(page);
-  report.push({family,name,glyphs,board:{cardsPx:138*f.unit,cardH:166*f.unit,mainWordNominalPx:30*f.unit,categoryNominalPx:30*f.unit,badgeNominalPx:26*f.unit,
+  expect(glyphs.filter((x:any)=>x.visible&&x.outside)).toEqual([]);
+  report.push({family,name,glyphs,board:{cardsPx:138*f.unit,cardH:166*f.unit,mainWordNominalPx:31*f.unit,categoryNominalPx:30*f.unit,badgeNominalPx:26*f.unit,
     columns:current.attempt.board.tableau.length,deepest:Math.max(...current.attempt.board.tableau.map(p=>p.length)),
     poses:g.poses.length,visibleCards:g.poses.filter(p=>p.faceUp).length,duplicates,canvas:r}});
   console.log('UX250_BOARD '+JSON.stringify({family,name,rows:glyphs.length,visible:glyphs.filter(x=>x.visible).map(({id,kind,font})=>({id,kind,font}))}));
@@ -321,6 +322,14 @@ test('UI250 all menu text150, exact balances and real helper routing',async({pag
  await page.locator('#inspect').tap();await open();await page.locator('#helper-use-joker').tap();await expect(page.locator('#joker')).toHaveAttribute('aria-pressed','true');
  await page.locator('#joker').tap();await open();await page.locator('#helper-use-hint').tap();await expect(page.locator('#helpers')).not.toBeVisible();
  await expect(page.locator('#hint')).toHaveAttribute('aria-busy','false',{timeout:10000});await boardAudit(page,'helpers-current-hint',d);
+ // The full label, rather than the small switch artwork, is the meaningful touch target.
+ await page.locator('#menu').tap();if(!await page.locator('#pause-options').getAttribute('open'))await page.locator('#pause-options>summary').tap();
+ for(const [id,key]of [['sfx','sfx'],['haptics','haptics'],['reduced','reducedMotion']]as const){
+  const input=page.locator('#'+id),label=input.locator('..');await label.scrollIntoViewIfNeeded();const r=(await label.boundingBox())!;expect(r.height).toBeGreaterThanOrEqual(44);
+  const original=await input.isChecked();await page.touchscreen.tap(r.x+8,r.y+r.height/2);await expect.poll(async()=>(await read(page)).settings[key]).toBe(!original);
+  await page.touchscreen.tap(r.x+8,r.y+r.height/2);await expect.poll(async()=>(await read(page)).settings[key]).toBe(original);
+ }
+ await page.locator('#settings-done').tap();
  // Modal interruption cancels contact animation and leaves the next raw action usable.
  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await page.locator('#menu').tap();await page.locator('#settings-done').tap();await touch(page,d,d.winningPath[0]);
@@ -360,7 +369,7 @@ test('UI250 dense deck placements, eight special effects and animated drag-to-vi
  }
  const d=at(81),s=sample(d,false);s.campaignLives!.remaining=5;delete s.campaignLives!.refillAt;
  await page.setViewportSize({width:393,height:851});await load(page,s,60);await page.locator('#home-play').tap();await expect(page.locator('#game-root')).toHaveAttribute('data-dealing','0');
- for(const [i,a]of d.winningPath.entries()){console.log('UI250_DRAG_STEP',family,i,JSON.stringify(a));await touch(page,d,a,a.type==='transfer'&&i%2===0);await page.waitForTimeout(245);}
+ for(const [i,a]of d.winningPath.entries()){console.log('UI250_DRAG_STEP',family,i,JSON.stringify(a));await touch(page,d,a,a.type==='transfer'&&i%2===0);await page.waitForTimeout(a.type==='transfer'?245:400);}
  await expect(page.locator('#result')).toBeVisible();await page.waitForTimeout(1300);await audit(page,'animated-drag-victory','#result');
  const audio=await page.evaluate(()=>(window as any).ui250Audio as {frames:number;rate:number;at:number}[]);
  expect(audio.filter(x=>x.frames===9702&&x.rate===22050)).toHaveLength(1);expect(audio.some(x=>x.frames===5954&&x.rate===22050)).toBe(true);
@@ -368,4 +377,38 @@ test('UI250 dense deck placements, eight special effects and animated drag-to-vi
  expect(await page.locator('#coin-layer .coin-gain').count()).toBe(0);const coins=(await read(page)).profile.coins;
  await page.locator('#next-level').tap();await expect(page.locator('#game-root')).toHaveAttribute('data-dealing','0');expect((await read(page)).profile.coins).toBe(coins);
  expect(errors).toEqual([]);writeFileSync(root+'/report.json',JSON.stringify({family,errors,report},null,2));await info.attach('final-ui250-report',{path:root+'/report.json',contentType:'application/json'});
+});
+
+test('UI250 home, receipts, recovery and card reader text150 keep primary actions reachable',async({page},info)=>{
+ test.setTimeout(160000);await page.setViewportSize({width:320,height:568});const d=at(81),errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ const scale=async(selector:string)=>page.locator(selector).evaluate(root=>{
+  const ns=[root,...root.querySelectorAll<HTMLElement>('*')].filter(e=>[...e.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent?.trim()));
+  const sizes=ns.map(e=>parseFloat(getComputedStyle(e).fontSize));ns.forEach((e,i)=>(e as HTMLElement).style.setProperty('font-size',sizes[i]*1.5+'px','important'));
+ });
+ const playing=()=>{const s=sample(d,true);s.campaignLives!.remaining=5;delete s.campaignLives!.refillAt;return s;};
+ await load(page,playing(),60);await scale('#app');await audit(page,'text150-home','#app');
+ const primary=await page.locator('#home-play').boundingBox();expect(primary!.y+primary!.height).toBeLessThanOrEqual(508);
+ const loss=playing();loss.attempt.board.phase='exhausted';loss.attempt.board.movesLeft=0;await load(page,loss,60);
+ await page.locator('#home-play').tap();await expect(page.locator('#result')).toBeVisible();await page.waitForTimeout(1500);await scale('#result');await audit(page,'text150-loss','#result');
+ const first=play(playing(),d,d.winningPath.slice(0,-1));await load(page,first,60);await page.locator('#home-play').tap();await expect(page.locator('#game-root')).toHaveAttribute('data-dealing','0');
+ await touch(page,d,d.winningPath.at(-1)!);await expect(page.locator('#result')).toBeVisible();await page.waitForTimeout(1100);await scale('#result');await audit(page,'text150-win','#result');
+ const next=await page.locator('#next-level').boundingBox();expect(next!.y+next!.height).toBeLessThanOrEqual(568);
+ const s=playing();await load(page,s,60);await page.locator('#home-play').tap();await expect(page.locator('#game-root')).toHaveAttribute('data-dealing','0');
+ const initial=await read(page);
+ const bonus=page.locator('#bonus-foundation:visible,#bonus-tableau:visible').first();await bonus.tap();await expect(page.locator('#bonus-offer')).toBeVisible();await scale('#bonus-offer');await audit(page,'text150-bonus-offer','#bonus-offer');await close(page);
+ await page.locator('#inspect').tap();const rect=(await page.locator('#game-root').boundingBox())!,f=boardFrame(rect.width,rect.height,s.settings.deckPosition,d),g=layout(s.attempt.board,d,f,s.settings.deckSide,s.settings.deckPosition);
+ const front=g.poses.filter(p=>initial.attempt.board.tableau[0].includes(p.id)).sort((a,b)=>b.depth-a.depth)[0];
+ await page.touchscreen.tap(rect.x+f.offsetX+front.x*f.unit,rect.y+front.y*f.unit);await expect(page.locator('#inspect-dialog')).toBeVisible();await scale('#inspect-dialog');await audit(page,'text150-reader','#inspect-dialog');await close(page);
+ await page.locator('#menu').tap();if(!await page.locator('#pause-options').getAttribute('open'))await page.locator('#pause-options>summary').tap();await page.locator('#privacy-open').tap();await scale('#privacy-dialog');await audit(page,'text150-privacy','#privacy-dialog');await close(page);
+ if(await page.locator('#settings').isVisible())await close(page);
+ const shuffle=page.locator('#proof-shuffle');if(await shuffle.isVisible()&&await shuffle.isEnabled()){
+  await shuffle.tap();await expect(page.locator('#shuffle-warning')).toBeVisible();await scale('#shuffle-warning');await audit(page,'text150-shuffle-confirm','#shuffle-warning');await close(page);
+ }
+ await page.locator('#menu').tap();await page.locator('#helpers-open').tap();const random=page.locator('#random-joker-open');
+ if(await random.isVisible()&&await random.isEnabled()){
+  await random.tap();await expect(page.locator('#random-joker-warning')).toBeVisible();await scale('#random-joker-warning');await audit(page,'text150-random-confirm','#random-joker-warning');await close(page);
+ }
+ const zoomed=report.filter(x=>String(x.name).startsWith('text150-')) as any[];expect(zoomed.filter(x=>x.outside||x.overflows?.length||x.intersect?.length||x.iconIssues?.length)).toEqual([]);
+ expect((await read(page)).profile).toEqual(initial.profile);expect((await read(page)).attempt.board).toEqual(initial.attempt.board);
+ expect(errors).toEqual([]);writeFileSync(root+'/report.json',JSON.stringify({family,errors,report},null,2));await info.attach('core-modal-text150',{path:root+'/report.json',contentType:'application/json'});
 });

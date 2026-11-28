@@ -2048,7 +2048,7 @@
       "UX07"
     ],
     "authority": "PRODUCT_ADAPTED",
-    "acceptance": "CI_AND_DEVICE_VERIFICATION_IN_PROGRESS",
+    "acceptance": "EXACT_HEAD_PROJECT_CI_REQUIRED_DEVICE_AND_LIVE_PENDING",
     "preserves": [
       "M1",
       "Rules4",
@@ -2058,6 +2058,14 @@
       "115/38/15/9",
       "Card Table B",
       "test advertisements"
+    ],
+    "implementationPr": "https://github.com/DanilaH/asoc-solitair/pull/251",
+    "evidenceMethods": [
+      "actual ordinary before/after input",
+      "Phaser effective type and CanvasTextMetrics",
+      "DPR invariance and DPR2.75 actual renderer",
+      "full project CI plus3 UI jobs",
+      "physical sound/haptics/live SDK pending"
     ]
   }
 }

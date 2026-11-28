@@ -63,7 +63,7 @@ async function audit(page:Page,name:string,surface:string,shot=true){
   const info=await page.locator(surface).evaluate(root=>{
     const epsilon=2;
     const rect=(n:Element)=>n.getBoundingClientRect();
-    const visible=(n:HTMLElement)=>{const s=getComputedStyle(n),r=rect(n);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&!n.closest('[hidden],.sr-only,[aria-hidden=true].sr-only');};
+    const visible=(n:HTMLElement)=>{const s=getComputedStyle(n),r=rect(n);if(s.clipPath==='inset(50%)'&&r.width<=1&&r.height<=1)return false;return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&!n.closest('[hidden],.sr-only,[aria-hidden=true].sr-only');};
     const describe=(n:HTMLElement)=>n.id?'#'+n.id:n.tagName.toLowerCase()+'.'+String(n.className).split(' ').slice(0,2).join('.');
     const clip:object[]=[],tiny:object[]=[],buttons:{node:string;name:string;w:number;h:number;hit:boolean;below44:boolean;inScroller:boolean}[]=[],overflows:object[]=[],iconIssues:object[]=[],intersect:object[]=[];
     const nodes=[root as HTMLElement,...root.querySelectorAll<HTMLElement>('*')].filter(visible);
@@ -145,7 +145,7 @@ async function close(page:Page){
 async function openAudit(page:Page,button:string,dialog:string,name:string){
   if(await action(page,button,dialog)){await audit(page,name,dialog);await close(page);}
 }
-async function touch(page:Page,d:Deal,a:BoardCommand){
+async function touch(page:Page,d:Deal,a:BoardCommand,drag=false){
   const s=await read(page),board=s.attempt.board,rect=(await page.locator('#game-root').boundingBox())!;
   const f=boardFrame(rect.width,rect.height,s.settings.deckPosition,d),g=layout(board,d,f,s.settings.deckSide,s.settings.deckPosition);
   const tap=(x:number,y:number)=>page.touchscreen.tap(rect.x+f.offsetX+x*f.unit,rect.y+y*f.unit);
@@ -153,10 +153,17 @@ async function touch(page:Page,d:Deal,a:BoardCommand){
   else if(a.scissors==='unbind'||a.scissors==='discard')await page.getByRole('button',{name:a.scissors==='unbind'?'Снять связь':'Убрать ножницы',exact:false}).first().tap();
   else{
     const cards=sourceCards(board,a.from,d,a.root),id=a.scissors?board.tableau[a.from.index].at(-1)!:cards[0];
-    const src=g.poses.find(p=>p.id===id)!,below=g.poses.filter(p=>p.id!==id&&p.depth>src.depth&&Math.abs(p.x-src.x)<1&&p.y>=src.y&&p.y-src.y<cardMetrics(d).height).sort((a,b)=>a.y-b.y)[0];
+    const src=g.poses.find(p=>p.id===id)!;
+    const below=g.poses.filter(p=>p.id!==id&&p.depth>src.depth&&Math.abs(p.x-src.x)<1&&p.y>=src.y&&p.y-src.y<cardMetrics(d).height).sort((a,b)=>a.y-b.y)[0];
     const y=below?(src.y+below.y)/2-cardMetrics(d).height/2:src.y;
     const dest=g.targets.find(t=>t.location.kind===a.to.kind&&t.location.index===a.to.index)!;
-    await tap(src.x,y);await tap(dest.x,dest.y);
+    if(drag){
+      const cdp=await page.context().newCDPSession(page);const x=rect.x+f.offsetX+src.x*f.unit,sy=rect.y+y*f.unit,tx=rect.x+f.offsetX+dest.x*f.unit,ty=rect.y+dest.y*f.unit+68+(cards.length>1?0:(y-src.y)*f.unit);
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:sy}]});
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+22,y:sy}]});await page.waitForTimeout(90);
+      for(let n=1;n<=8;n++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(tx-x)*n/8,y:sy+(ty-sy)*n/8}]});await page.waitForTimeout(17);}
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
+    }else{await tap(src.x,y);await tap(dest.x,dest.y);}
   }
   const expected=applyBoard(board,a,d);assertTransition(expected);
   await expect.poll(async()=>(await read(page)).attempt.board,{timeout:5000}).toEqual(expected.board);
@@ -171,8 +178,8 @@ async function renderedType(page:Page){
   const out=await cdp.send('Runtime.callFunctionOn',{objectId:objects.objects.objectId,returnByValue:true,functionDeclaration:`function(){
    for(const x of this){if(!x||!Object.prototype.hasOwnProperty.call(x,'views')||!(x.views instanceof Map)||!x.options?.deal||!x.world)continue;
     const rows=[];for(const[id,v]of x.views)for(const kind of ['caption','badge','sourceBadge','ice','binding','puzzleLabel']){
-     const t=v[kind];if(!t?.text)continue;const m=t.getWorldTransformMatrix();const b=t.getBounds();
-     rows.push({id,kind,text:t.text,font:parseFloat(t.style.fontSize)*Math.hypot(m.a,m.b)*x.scale.zoom,visible:v.node.visible&&v.face.visible&&t.visible&&(kind!=='caption'||v.content.visible),bounds:{x:b.x,y:b.y,w:b.width,h:b.height}});
+     const t=v[kind];if(!t?.text)continue;const m=t.getWorldTransformMatrix();const b=t.getBounds();const c=v.node.getWorldTransformMatrix(),cw=x.cardW*Math.hypot(c.a,c.b),ch=x.cardH*Math.hypot(c.c,c.d);
+     rows.push({id,kind,text:t.text,font:parseFloat(t.style.fontSize)*Math.hypot(m.a,m.b)*x.scale.zoom,inkPx:(()=>{const z=t.context.measureText(t.text.replace(/\\n/g,' '));return(z.actualBoundingBoxAscent+z.actualBoundingBoxDescent)*Math.hypot(m.a,m.b)*x.scale.zoom;})(),visible:v.node.visible&&v.face.visible&&t.visible&&(t.parentContainer!==v.content||v.content.visible),bounds:{x:b.x,y:b.y,w:b.width,h:b.height},card:{x:c.tx-cw/2,y:c.ty-ch/2,w:cw,h:ch},outside:b.x<c.tx-cw/2-2/x.scale.zoom||b.y<c.ty-ch/2-2/x.scale.zoom||b.right>c.tx+cw/2+2/x.scale.zoom||b.bottom>c.ty+ch/2+2/x.scale.zoom});
     }return rows;
    }return [];
   }`});
@@ -276,5 +283,46 @@ test('UI250 exact-base current UI surfaces and feel',async({page},info:TestInfo)
   writeFileSync(root+'/report.json',JSON.stringify({family,errors,report},null,2));
   console.log('UX249_SUMMARY '+JSON.stringify({family,rows:report.length,errors,interactionErrors:report.filter(x=>x.interactionError||x.error),focus:report.filter(x=>x.focus!==undefined),captures:pics.length}));
   await info.attach('audit-report',{path:root+'/report.json',contentType:'application/json'});
+});
+
+
+test('UI250 exact-base dense deck placements, eight special effects and animated drag-to-victory',async({page},info)=>{
+ test.setTimeout(210000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{const w=window as any;w.ui250Audio=[];const start=AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer)w.ui250Audio.push({frames:this.buffer.length,rate:this.buffer.sampleRate,at:performance.now()});return start.apply(this,args);};
+ });
+ const available=mode?Array.from({length:21},(_,i)=>at(81+i)):[...campaignDeals.slice(0,80),...Array.from({length:120},(_,i)=>at(81+i))];
+ const features=['ordered','ice','lock','bound','puzzle','magnet','hammer','gold'];
+ for(const feature of features){
+  let chosen:{d:Deal;index:number}|undefined;
+  for(const d of available){if(chosen)break;if((feature==='magnet'||feature==='hammer')&&!Object.values(d.initial.hitapps?.cards??{}).some(c=>c.kind===(feature==='magnet'?5:6)))continue;let board=d.initial;
+   for(let i=0;i<d.winningPath.length;i++){const a=d.winningPath[i],r=applyBoard(board,a,d);if(typeof r==='string')throw Error(r);
+    const match=feature==='ordered'?a.type==='transfer'&&r.events.some(e=>e.cards?.some(id=>(board.hitapps?.cards[id]?.order??0)>0)):
+     r.events.some(e=>feature==='lock'?e.type==='unlock':feature==='puzzle'?e.type==='assemble':feature==='bound'?e.type==='cut':feature==='gold'?e.type==='gold'&&e.reason==='activated':feature==='magnet'||feature==='hammer'?e.cause===feature||e.reason==='booster-break':e.type==='ice');
+    if(match){chosen={d,index:i};break;}board=r.board;
+   }
+  }
+  expect(chosen,feature).toBeTruthy();const {d,index}=chosen!;const s=play(sample(d,false),d,d.winningPath.slice(0,index));
+  s.campaignLives!.remaining=5;delete s.campaignLives!.refillAt;await page.setViewportSize({width:320,height:568});await load(page,s,90);
+  await page.locator('#home-play').tap();await expect(page.locator('#game-root')).toHaveAttribute('data-dealing','0');
+  if(await page.locator('#learn-rule').isVisible())await page.locator('#learn-rule [data-close]').tap();
+  await boardAudit(page,'special-'+feature+'-before',d);await touch(page,d,d.winningPath[index]);await page.waitForTimeout(270);await boardAudit(page,'special-'+feature+'-after',d);
+ }
+ const dense=at(mode==='hybrid21-v1'?94:100);
+ for(const side of ['left','right']as const)for(const row of ['top','bottom']as const){
+  const s=sample(dense,true);s.campaignLives!.remaining=5;delete s.campaignLives!.refillAt;Object.assign(s.settings,{deckSide:side,deckPosition:row});
+  await load(page,s,90);await page.locator('#home-play').tap();await expect(page.locator('#game-root')).toHaveAttribute('data-dealing','0');
+  await boardAudit(page,'dense-'+side+'-'+row,dense);await touch(page,dense,dense.winningPath[0]);
+ }
+ const d=at(81),s=sample(d,false);s.campaignLives!.remaining=5;delete s.campaignLives!.refillAt;
+ await page.setViewportSize({width:393,height:851});await load(page,s,60);await page.locator('#home-play').tap();await expect(page.locator('#game-root')).toHaveAttribute('data-dealing','0');
+ for(const [i,a]of d.winningPath.entries()){console.log('UI250_DRAG_STEP',family,i,JSON.stringify(a));await touch(page,d,a,a.type==='transfer'&&i%2===0);await page.waitForTimeout(a.type==='transfer'?245:400);}
+ await expect(page.locator('#result')).toBeVisible();await page.waitForTimeout(1300);await audit(page,'animated-drag-victory','#result');
+ const audio=await page.evaluate(()=>(window as any).ui250Audio as {frames:number;rate:number;at:number}[]);
+ expect(audio.length).toBeGreaterThan(0);
+ report.push({family,name:'real-WebAudio-output-calls',audio,physical:false});
+ expect(await page.locator('#coin-layer .coin-gain').count()).toBe(0);const coins=(await read(page)).profile.coins;
+ await page.locator('#next-level').tap();await expect(page.locator('#game-root')).toHaveAttribute('data-dealing','0');expect((await read(page)).profile.coins).toBe(coins);
+ expect(errors).toEqual([]);writeFileSync(root+'/report.json',JSON.stringify({family,errors,report},null,2));await info.attach('final-ui250-report',{path:root+'/report.json',contentType:'application/json'});
 });
 

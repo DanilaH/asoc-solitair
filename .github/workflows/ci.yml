@@ -446,11 +446,14 @@ jobs:
           cd .recording/ui250-base
           npm run build
           ASOC_UI250_BASE=1 ASOC_UI250_OUT=.recording/ui250-before npx playwright test tests/browser/ui250-baseline.spec.ts --project=compact --workers=1 --output=test-results/ui250-before
+          ASOC_UI250_BASE=1 ASOC_UI250_OUT=.recording/ui250-before-density275 npx playwright test tests/browser/ui250-baseline.spec.ts --grep 'dense deck' --project=phone --workers=1 --output=test-results/ui250-before-density275
       - run: npm run build
       - name: Assert final UI, text150, helper routing and capture real before/after input
         env:
           ASOC_UI250_RECORD: '1'
-        run: npx playwright test tests/browser/ui250.spec.ts --project=compact --workers=1 --output=test-results/ui250
+        run: |
+          npx playwright test tests/browser/ui250.spec.ts --project=compact --workers=1 --output=test-results/ui250
+          ASOC_UI250_OUT=.recording/ui250/${{ matrix.profile }}-density275 npx playwright test tests/browser/ui250.spec.ts --grep 'dense deck|home, receipts' --project=phone --workers=1 --output=test-results/ui250-density275
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -459,8 +462,11 @@ jobs:
           path: |
             .recording/ui250/
             test-results/ui250/
+            test-results/ui250-density275/
             .recording/ui250-base/.recording/ui250-before/
             .recording/ui250-base/test-results/ui250-before/
+            .recording/ui250-base/.recording/ui250-before-density275/
+            .recording/ui250-base/test-results/ui250-before-density275/
             dist/release-manifest.json
   android:
     runs-on: ubuntu-24.04

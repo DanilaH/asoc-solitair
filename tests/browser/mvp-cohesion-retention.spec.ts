@@ -438,7 +438,7 @@ test('repeated empty Definition after a manual wallet visit keeps its Bonus guid
   };
   const copy = page.locator('#product-offer-helpers'), source = page.locator('#context-bonus-open');
   const addressedContext = async () => {
-    await expect(page.locator('#helper-title')).toHaveText('Объяснения');
+    await expect(page.locator('#helper-title')).toHaveText('Связь слов');
     await expect(copy).toContainText(/Объяснения/);
     await expect(copy).toContainText(/не гарантирован/);
     await expect(page.locator('#helper-inventory')).toBeHidden();

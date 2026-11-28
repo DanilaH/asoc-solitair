@@ -1232,7 +1232,7 @@ try {
     const canInspectInventory = unlockedLevel(save) >= 2 || hintUnlocked || undoUnlocked || jokerUnlocked;
     $<HTMLButtonElement>('#wallet-open').disabled = !casual && !canInspectInventory;
     $('.wallet-plus').hidden = casual ? $<HTMLDialogElement>('#coins-dialog').open : !canInspectInventory;
-    $('#helpers-coins-open').hidden = !casual || Boolean(helperResource);
+    $('#helpers-coins-open').hidden = !casual;
     $('#helpers-open').hidden = !canInspectInventory;
     renderHelperInventory();
     $('#helper-locked').hidden = hintUnlocked || undoUnlocked || jokerUnlocked;
@@ -1343,7 +1343,7 @@ try {
     $<HTMLInputElement>('#sfx').checked = save.settings.sfx;
     $<HTMLInputElement>('#reduced').checked = save.settings.reducedMotion;
     $<HTMLInputElement>('#haptics').checked = save.settings.haptics;
-    $('#helper-title').textContent = helperResource ? 'Объяснения' : helperFocus ? { hint: 'Подсказка', undo: 'Отмена', joker: 'Джокер' }[helperFocus] : 'Помощники';
+    $('#helper-title').textContent = helperResource ? 'Связь слов' : helperFocus ? { hint: 'Подсказка', undo: 'Отмена', joker: 'Джокер' }[helperFocus] : 'Помощники';
     $('#helpers').dataset.focus = helperResource ?? helperFocus ?? 'all';
     for (const helper of ['hint', 'undo', 'joker']) $(`#buy-${helper}`).className = helperFocus === helper ? 'primary' : 'secondary';
     $('#joker-next-attempt').hidden = !save.attempt.jokerUsed || !jokerUnlocked || Boolean(helperFocus && helperFocus !== 'joker');

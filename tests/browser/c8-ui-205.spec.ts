@@ -93,7 +93,7 @@ async function geometry(page: Page, deal: Deal) {
   const save = await read(page), area = (await page.locator('#game-root').boundingBox())!;
   const frame = boardFrame(area.width, area.height, save.settings.deckPosition, deal);
   const model = layout(save.attempt.board, deal, frame, save.settings.deckSide, save.settings.deckPosition);
-  const point = ({ x, y }: { x: number; y: number }) => ({ x: area.x + x * frame.unit, y: area.y + y * frame.unit });
+  const point = ({ x, y }: { x: number; y: number }) => ({ x: area.x + frame.offsetX + x * frame.unit, y: area.y + y * frame.unit });
   return { save, area, frame, model, point };
 }
 
@@ -222,6 +222,7 @@ test('compact Home, helpers and a committed Bonus reveal are reachable through r
   await page.locator('#menu').tap();
   if (!await page.locator('#helpers-open').isVisible()) await page.locator('#pause-options summary').tap();
   await page.locator('#helpers-open').tap();
+  await page.locator('#helper-inventory>summary').tap();
   await expect(page.locator('#helper-inventory-future')).toBeVisible();
   await capture(page, info, 'helpers-320');
   await page.locator('#helper-return').tap();

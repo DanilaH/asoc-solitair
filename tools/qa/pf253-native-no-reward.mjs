@@ -63,7 +63,11 @@ try{
  assert(await page.locator('#video-hint').isEnabled(),'Helper input remained busy after actual SDK error');
  record('rewarded-no-reward',{actualSdkLoadError:true,earned,hintDelta:after.profile.hints-before.profile.hints,coinDelta:after.profile.coins-before.profile.coins,receiptDelta:(after.platform?.receipts?.length??0)-(before.platform?.receipts?.length??0),pendingBefore,pendingAfter,fullscreen:await native('fullscreenState'),network:'Actual wifi/data disabled; transport failure, not organic provider no-fill'});
  await capture('actual-refusal-no-reward');
- await nativeTap(page,'#helper-return');if(await page.locator('#settings-done').isVisible())await nativeTap(page,'#settings-done');
+ // Product closes the helper sheet when launching the real SDK request.
+ // A load refusal can therefore already be back on the game screen.
+ if(await page.locator('#helper-return').isVisible())await nativeTap(page,'#helper-return');
+ if(await page.locator('#settings-done').isVisible())await nativeTap(page,'#settings-done');
+ await page.waitForFunction(()=>document.querySelector('#app')?.getAttribute('data-screen')==='game');
  const box=await page.locator('#game-root').boundingBox();assert(box);
  await nativeTouch(page,box.x+box.width*.87,box.y+box.height*.12);await pause(1500);
  const input=await saved();writeFileSync(out+'/after-real-input.json',JSON.stringify(input,null,2));

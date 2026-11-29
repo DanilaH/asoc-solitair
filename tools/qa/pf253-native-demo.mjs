@@ -1,5 +1,5 @@
 // Actual installed WebView + real Yandex demo SDK. No bridge mocks or synthetic rewards.
-import { chromium } from '@playwright/test';
+import {androidWebView} from './pf253-android-webview.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const out='.recording/pf253-native'; mkdirSync(out,{recursive:true});
@@ -13,17 +13,17 @@ try {
   adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');
   let pid=''; for(let i=0;i<30&&!pid;i++){try{pid=adb('shell','pidof',pkg);}catch{}if(!pid)await new Promise(r=>setTimeout(r,1000));}
   if(!pid)throw Error('BLOCKED_DEVICE: installed application did not start');
-  adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid.split(' ')[0]);
-  for(let i=0;i<30;i++){try{browser=await chromium.connectOverCDP('http://127.0.0.1:9222');break;}catch{await new Promise(r=>setTimeout(r,1000));}}
-  if(!browser)throw Error('BLOCKED_DEVICE: WebView CDP unavailable');
+  recording=spawn('adb',['shell','screenrecord','--time-limit','180','/sdcard/pf253-demo.mp4']);
+  writeFileSync(out+'/device-before-cdp.png',execFileSync('adb',['exec-out','screencap','-p']));
+  browser=await androidWebView(pkg,record);
   const page=browser.contexts()[0].pages()[0];
+  page.on('console',message=>{if(/^coffee\s/.test(message.text()))record('coffee-js',{message:message.text()});});
   await page.waitForSelector('#app[data-ready=true]',{timeout:60000});
   const native=(method,args={})=>page.evaluate(async({method,args})=>{
     // Use the plugin already registered by the application, never replace it.
     return await window.Capacitor.nativePromise('SolitaireAds',method,args);
   },{method,args});
   record('identity',{status:await native('status'),banner:await native('bannerDiagnostics')});
-  recording=spawn('adb',['shell','screenrecord','--time-limit','180','/sdcard/pf253-demo.mp4']);
   const capture=async(stage)=>{
     record(stage,{banner:await native('bannerDiagnostics'),status:await native('status'),
       ui:await page.locator('#app').evaluate(el=>({screen:el.dataset.screen,teaching:el.dataset.lesson,ready:el.dataset.ready}))});
@@ -60,9 +60,34 @@ try {
   // Actual rewarded entry point only after a confirmed idle native presentation.
   const presentation=await native('fullscreenState');record('interstitial-return',{presentation});
   if(presentation.session==='idle'&&presentation.foreground){
-    await page.locator('#menu').tap();await page.locator('#helpers-open').tap();await page.waitForTimeout(500);
-    const video=page.locator('#video-hint');
-    if(await video.isVisible()&&await video.isEnabled()){await video.tap();await page.waitForTimeout(30000);await capture('rewarded-creative');adb('shell','input','keyevent','KEYCODE_BACK');await page.waitForTimeout(3000);record('rewarded-wait',{status:await native('status'),fullscreen:await native('fullscreenState')});}
+    for(const outcome of ['early-dismiss','watch-to-earned']){
+      if(!(await page.locator('#helpers').isVisible())){
+        if(!(await page.locator('#settings').isVisible()))await page.locator('#menu').tap();
+        await page.locator('#helpers-open').tap();
+      }
+      await page.waitForTimeout(500);const video=page.locator('#video-hint');
+      if(!(await video.isVisible()&&await video.isEnabled())){record('rewarded-'+outcome,{status:'BLOCKED_PRODUCT_ELIGIBILITY'});continue;}
+      const start=logs.length;await video.tap();
+      const waitMs=outcome==='early-dismiss'?5000:65000;
+      for(let elapsed=0;elapsed<waitMs;elapsed+=1000){await page.waitForTimeout(1000);if(outcome==='watch-to-earned'&&/rewarded.*earned/.test(logs.slice(start)))break;}
+      await capture('rewarded-'+outcome);adb('shell','input','keyevent','KEYCODE_BACK');await page.waitForTimeout(3000);
+      record('rewarded-'+outcome+'-return',{earned:/rewarded.*earned/.test(logs.slice(start)),fullscreen:await native('fullscreenState'),status:await native('status')});
+      if((await native('fullscreenState')).session!=='idle')break;
+    }
+  }
+  // Exercise a real transport failure and automatic preload retry. Offline is
+  // labelled separately from organic provider no-fill; a cached SDK creative
+  // is recorded as such, never replaced with a fabricated error or reward.
+  if((await native('fullscreenState')).session==='idle'){
+    if(await page.locator('#helpers').isVisible())await page.locator('#helper-return').tap();
+    if(await page.locator('#settings-done').isVisible())await page.locator('#settings-done').tap();
+    adb('shell','svc','wifi','disable');adb('shell','svc','data','disable');
+    const start=logs.length;await native('discardInterstitial');await native('prepareInterstitial');
+    await page.waitForTimeout(50000);await capture('offline-preload');
+    record('offline-actual-sdk',{observedError:/interstitial.*load_error/.test(logs.slice(start)),cachedLoad:/interstitial.*loaded/.test(logs.slice(start)),network:'ADB wifi/data disabled; not organic no-fill'});
+    adb('shell','svc','wifi','enable');adb('shell','svc','data','enable');
+    await page.waitForTimeout(65000);await capture('network-recovery');
+    record('recovery-actual-sdk',{loaded:await native('status'),fullscreen:await native('fullscreenState'),noNewProductClick:true});
   }
   const banner=await native('bannerDiagnostics');
   const events=logs.split('\n').filter(line=>/SolitaireAds/.test(line));
@@ -72,9 +97,13 @@ try {
   record('result',{bannerStatus:rows.some(row=>row.banner?.visible&&row.banner?.loaded)?'OBSERVED_REAL_VIEW':'BLOCKED_PROVIDER',
     interstitialStatus:shown?'OBSERVED_REAL_CALLBACK':'BLOCKED_PROVIDER_OR_ELIGIBILITY',
     rewardedStatus:events.some(line=>/rewarded.*earned/.test(line))?'OBSERVED_EARNED':'NOT_OBSERVED',
-    evidence:'Actual demo SDK. Unobserved lifecycle/no-fill/reward branches remain NOT_RUN; mocks are separate.',banner});
-} catch(error){record('blocked',{status:String(error).includes('BLOCKED_DEVICE')?'BLOCKED_DEVICE':'FAIL',reason:String(error)});process.exitCode=1;}
+    evidence:'Actual demo SDK. Early dismiss, watch-to-earned and real offline transport/recovery are attempted separately. Unobserved provider no-fill stays NOT_OBSERVED; mocks are separate.',banner});
+} catch(error){
+  try{writeFileSync(out+'/failure-device.png',execFileSync('adb',['exec-out','screencap','-p']));writeFileSync(out+'/failure-windows.txt',adb('shell','dumpsys','window','windows'));}catch{}
+  record('blocked',{status:String(error).includes('BLOCKED_DEVICE')?'BLOCKED_DEVICE':'FAIL',reason:String(error)});process.exitCode=1;
+}
 finally {
+  try{adb('shell','svc','wifi','enable');adb('shell','svc','data','enable');}catch{}
   if(recording){recording.kill('SIGINT');await new Promise(r=>setTimeout(r,1000));try{adb('pull','/sdcard/pf253-demo.mp4',out+'/demo.mp4');}catch{}}
   log.kill();if(browser)await browser.close();
 }

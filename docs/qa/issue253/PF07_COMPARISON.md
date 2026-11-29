@@ -19,3 +19,14 @@ Across81–101, the same bounded player Priority policy wins141/189 versions und
 The isolated proposed L86 keeps F4/C4/depth4, tier3 and lock family, and changes only its own population to G10/64:22 tableau,42 stock. It is an **own QA proposal, not recovered AZUR L86**, never imported by runtime issuance. Exactly32 seed attempts maximum,850ms search deadline and2400 states per proof proposal were retained. Seeds884601/884602/884604 certified at133/109/132 moves; failed884603 remains in the admission log. Both reserves and−5/0/+10 independently replay. The player policy wins3/9 versions under either reserve, versus6/9 for original L86; mean actions98. The wider witness spread also leaves more uneven reserves across the three dense seeds. These are action proxies, not human seconds.
 
 **Recommendation: keep A25 and original density in the delivered A.** A15 removes margin without improving this policy's outcome; the64-card variant increases stock by16 and action demand but does not establish a better human experience. The owner/researcher can choose after reviewing these deltas and physical feel. No reserve/density/M1 changes are activated. All A/B/15/25 controls, archive definitions and the full115/38/15/9 roadmap remain available.
+
+The32 paired resource scenarios from CI46264408464 are retained in [PF07_RESOURCE_SCENARIOS.csv](PF07_RESOURCE_SCENARIOS.csv), including full late-game helper needs, denials, money and retry statistics. Player-policy sensitivity gives the following examples for the same21-level course (A15 / A25):
+
+| Entry/supply/channel | First-policy wins | Layout retries | Historical engine-only rescues | Net coins |
+| --- | --- | --- | --- | --- |
+| checkpoint100 / no optional / free |16 /19|6 /2|1 /0|+963 /+1483|
+| checkpoint100 / partial / free |17 /16|8 /5|4 /0|+1323 /+2838|
+| played prefix / no optional / free |15 /19|8 /2|2 /0|−462 /+668|
+| played prefix / partial / all rewarded no-fill |19 /19|3 /3|1 /1|+2063 /+2868|
+
+A15 therefore does not give a consistent gain in first-policy wins and increases retry/rescue demand in these examples. On the checkpoint partial/free trajectory it has one more first-policy win but four engine-only scripted rescues; that is not evidence of four accessible UI wins. Paired scenarios share the exact same prefix/resources within each supply/channel, while different acquisition scenarios can reach different prefix wallets. The CSV records the source commit for reproducibility; final exact-head CI repeats these scenarios. No hypothetical ad outcome is evidence of an SDK display.

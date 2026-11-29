@@ -171,6 +171,8 @@ jobs:
           npm run build
           ASOC_PF253_UI=1 ASOC_PF253_PHASE=before ASOC_PF253_OUT="$GITHUB_WORKSPACE/.recording/pf253-ui-before" npx playwright test tests/browser/pf253-ui.spec.ts --project=phone --workers=1
       - run: npm run build
+      - name: PF10 actual HUD values0/9/10/99/100/unlimited, timer and full fan at six densities
+        run: ASOC_PF253_HUD=1 npx playwright test tests/browser/pf253-hud.spec.ts --project=phone --workers=1 --output=test-results/pf253-hud
       - name: PF01 actual scene0/10,1/10,9/10 and completion10/10 at six densities
         run: ASOC_PF253_TEN=1 npx playwright test tests/browser/pf253-ten-counter.spec.ts --project=phone --workers=1 --output=test-results/pf253-ten
       - name: PF02 actual top, middle and bottom touch for whole packets2–5
@@ -194,6 +196,8 @@ jobs:
             test-results/pf253-stock/
             test-results/pf253-ten/
             .recording/pf253-ten/
+            .recording/pf253-hud/
+            test-results/pf253-hud/
           retention-days: 14
   web:
     runs-on: ubuntu-24.04

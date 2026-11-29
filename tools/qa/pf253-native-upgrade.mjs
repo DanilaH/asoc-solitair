@@ -1,4 +1,4 @@
-import {chromium} from '@playwright/test';
+import {androidWebView} from './pf253-android-webview.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,writeFileSync,readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -14,9 +14,8 @@ async function connect(){
   adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');
   let pid='';for(let i=0;i<30&&!pid;i++){try{pid=adb('shell','pidof',pkg);}catch{}if(!pid)await new Promise(r=>setTimeout(r,1000));}
   if(!pid)throw Error('BLOCKED_DEVICE: app process unavailable');
-  adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid.split(' ')[0]);
-  for(let i=0;i<30;i++){try{browser=await chromium.connectOverCDP('http://127.0.0.1:9222');break;}catch{await new Promise(r=>setTimeout(r,1000));}}
-  if(!browser)throw Error('BLOCKED_DEVICE: real WebView CDP unavailable');
+  await capture('device-before-cdp-'+Date.now());
+  browser=await androidWebView(pkg,event);
   page=browser.contexts()[0].pages()[0];await page.waitForSelector('#app[data-ready=true]',{timeout:60000});
 }
 async function saved(){return page.evaluate(async()=>{

@@ -280,7 +280,9 @@ function positionBonusSlots(save: Save) {
   Object.assign(hud.style, {left:`${hudLeft}px`,top:`${hudTop}px`,width:`${Math.max(1,hudWidth)}px`,height:`${Math.max(1,hudHeight)}px`});
   hud.dataset.compact = String(hudWidth < 120 || hudHeight < 95);
   hud.dataset.constrained = String(hudHeight < 73 || hudWidth < 96);
-  Object.assign(status.style, {left:`${stockX - 69 * unit}px`,top:`${rowTop + CARD_H * unit + 2}px`,width:`${138 * unit}px`});
+  const statusWidth=(frame.sideDeck?240:368)*unit;
+  Object.assign(status.style, {left:`${frame.sideDeck?stockX-statusWidth/2:leftDeck?stockX-69*unit:stockX-299*unit}px`,
+    top:`${rowTop + CARD_H * unit + 2}px`,width:`${statusWidth}px`});
   const offers = deal.bonusSlots && ready && screen === 'game' && save.attempt.board.phase === 'playing'
     ? layout(save.attempt.board, deal, frame, save.settings.deckSide, save.settings.deckPosition).offers : [];
   for (const kind of bonusKinds) {

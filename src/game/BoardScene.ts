@@ -342,8 +342,8 @@ export class BoardScene extends Phaser.Scene {
   }
   private fitCardBody(view:CardView,foundation:boolean,state:ReturnType<typeof cardMaterialState>){
     const specialHeader=view.material.active;
-    if(view.wordArt){const size=state.bound?56:foundation?(state.ice?60:68):state.ice?72:specialHeader?84:96;
-      view.wordArt.setY(state.bound?-15:foundation?-10:state.ice?-6:specialHeader?0:-4).setDisplaySize(size,size);}
+    if(view.wordArt){const size=state.bound?56:foundation&&specialHeader?(state.ice?60:68):state.ice?72:specialHeader?84:96;
+      view.wordArt.setY(state.bound?-15:foundation&&specialHeader?-10:state.ice?-6:specialHeader?0:-4).setDisplaySize(size,size);}
     if(view.caption){
       const maxHeight=state.bound?(state.ice?48:58):foundation?(state.ice?54:68):state.ice?70:specialHeader?80:view.categoryArt?68:104;
       view.caption.setY(state.booster?49:state.bound?-14:foundation?-12:state.ice?-6:specialHeader?0:view.categoryArt?8:-10)

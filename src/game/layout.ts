@@ -38,7 +38,7 @@ export function boardFrame(width: number, height: number, deckPosition: 'top' | 
   const tableWidth = sideDeck ? gridWidth + railWidth + DECK_GAP : Math.max(gridWidth, fanWidth);
   const tableHeight = minimumHeight(sideDeck ? false : deck, deckPosition === 'bottom') + pileRoom(deal);
   const unit = Math.min(width / tableWidth, height / tableHeight, .8 / cssScale);
-  return { unit, offsetX: (width - tableWidth * unit) / 2, width: tableWidth, height: height / unit, sideDeck };
+  return { unit, cssUnit:unit*cssScale, offsetX: (width - tableWidth * unit) / 2, width: tableWidth, height: height / unit, sideDeck };
 }
 export interface Pose { id: string; x: number; y: number; depth: number; faceUp: boolean }
 export interface Target { location: Location; x: number; y: number; width: number; height: number }
@@ -71,7 +71,7 @@ export function dragTarget(targets: Target[], finger: { x: number; y: number }, 
   const near = dropTarget(targets, finger.x, finger.y, tolerance);
   return near && valid(near) ? near : directCard ?? directFinger ?? near;
 }
-export function layout(board: Board, deal: Deal, frame: (Pick<ReturnType<typeof boardFrame>, 'width' | 'height'> & { sideDeck?: boolean }) | number, deckSide: 'left' | 'right' = 'right', deckPosition: 'top' | 'bottom' = 'top'): { poses: Pose[]; targets: Target[]; offers: BonusTarget[]; stock: { x: number; y: number; thickness: number }; waste: { x: number; y: number }; joker?: { x: number; y: number; depth: number } } {
+export function layout(board: Board, deal: Deal, frame: (Pick<ReturnType<typeof boardFrame>, 'width' | 'height'> & { sideDeck?: boolean;cssUnit?:number }) | number, deckSide: 'left' | 'right' = 'right', deckPosition: 'top' | 'bottom' = 'top'): { poses: Pose[]; targets: Target[]; offers: BonusTarget[]; stock: { x: number; y: number; thickness: number }; waste: { x: number; y: number }; joker?: { x: number; y: number; depth: number } } {
   const poses: Pose[] = [], targets: Target[] = [], offers: BonusTarget[] = [];
   let joker: { x: number; y: number; depth: number } | undefined;
   const cardW = CARD_W, cardH = CARD_H;
@@ -82,8 +82,12 @@ export function layout(board: Board, deal: Deal, frame: (Pick<ReturnType<typeof 
   const railWidth = CARD_W + 2 * FAN_STEP + 24;
   const center = (index: number) => (side && left ? railWidth + DECK_GAP : 0) + cardW / 2 + index * (cardW + GRID_GAP);
   const spacing = Math.min(14, Math.max(0, (height - minimumHeight(side ? false : deck, bottom) - pileRoom(deal)) / 4));
-  const top = cardH / 2 + TOP_MARGIN + FOUNDATION_TAB + spacing + (deck && !bottom && !side ? STOCK_DEPTH + cardH + DECK_GAP : 0);
-  const deckY = bottom ? height - cardH / 2 - BOTTOM_MARGIN : side ? top + STOCK_DEPTH : cardH / 2 + TOP_MARGIN + STOCK_DEPTH;
+  const labelGap=typeof frame!=='number'&&frame.cssUnit?Math.max(DECK_GAP,14/frame.cssUnit):DECK_GAP;
+  const top = cardH / 2 + TOP_MARGIN + FOUNDATION_TAB + spacing + (deck && !bottom && !side ? STOCK_DEPTH + cardH + labelGap : 0);
+  // A pinned one-line stock status needs real CSS height below a bottom fan.
+  // Move that row up into open-strip space; immutable card scale is unchanged.
+  const footer=typeof frame!=='number'&&frame.cssUnit?Math.max(BOTTOM_MARGIN,14/frame.cssUnit):BOTTOM_MARGIN;
+  const deckY = bottom ? height - cardH / 2 - footer : side ? top + STOCK_DEPTH : cardH / 2 + TOP_MARGIN + STOCK_DEPTH;
   const originalStock = deal.initial.stock.length + deal.initial.waste.length;
   const thickness = board.stock.length > 1 ? 3 + (STOCK_DEPTH - 3) * Math.min(1, (board.stock.length - 1) / Math.max(1, originalStock - 1)) : 0;
   const stock = { x: side ? left ? railWidth / 2 : width - railWidth / 2 : left ? cardW / 2 : width - cardW / 2, y: deckY - thickness, thickness };

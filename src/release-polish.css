@@ -253,21 +253,23 @@ html[data-reduced=true] [data-casual] #calendar .stamp-new{animation:none}
 #game>.level{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;text-align:left;letter-spacing:0;color:#f4edda;pointer-events:none;overflow:visible}
 #level-number{font-size:16px;line-height:1.1;white-space:nowrap}
 #field-difficulty{font-size:12px;line-height:1.15;color:#c4dfd1}
-#game>.level .moves{margin:2px 0 0;padding:4px 7px;display:grid;grid-template-columns:1fr auto;gap:1px 4px;min-height:0;border:1px solid #fff2ce88;box-shadow:0 2px 0 #123f4355}
+#game>.level .moves{margin:2px 0 0;padding:4px 7px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 4px;min-height:0;flex-shrink:0;border:1px solid #fff2ce88;box-shadow:0 2px 0 #123f4355}
 #game>.level .moves>span{font-size:12px;line-height:1.1;grid-column:1/-1}
-#game>.level .moves strong{font-size:24px;line-height:1.05;text-align:left;min-width:3ch}
+#game>.level .moves strong{font-size:24px;line-height:1.05;text-align:left;min-width:0}
 #game>.level .move-track{display:block;width:100%;height:4px;grid-column:1/-1}
 #game>.level[data-compact=true] #level-number{font-size:14px}
 #game>.level[data-compact=true] #field-difficulty,#game>.level[data-compact=true] .moves>span{font-size:11px}
 #game>.level[data-compact=true] .moves strong{font-size:20px}
-#game>.level[data-compact=true] .moves{padding:2px 5px;margin-top:0}
-#game>.level #unlimited-countdown{font-size:11px;line-height:12px;margin:0;color:#ffe9b8}
+#game>.level[data-compact=true] .moves{padding:0 4px;margin-top:0;gap:0 2px}
+#game>.level #unlimited-countdown{position:absolute;right:0;top:0;font-size:11px;line-height:12px;margin:0;color:#ffe9b8}
+#game>.level:has(#unlimited-countdown:not([hidden])) #level-number{padding-right:33px}
 #game>.level #unlimited-countdown strong{font-size:12px}
 #game>.level[data-nodeck=true]{position:relative!important;top:auto!important;left:auto!important;flex-direction:row;align-items:center;gap:6px;height:25px!important;justify-content:space-between}
 #game>.level[data-nodeck=true] .moves{display:flex;gap:4px}
+#game>.level[data-nodeck=true] #unlimited-countdown{position:static}
 #game>.level[data-nodeck=true] .move-track{display:none}
 #game:has(>.level[data-nodeck=true]) #game-root{top:25px}
-#stock-status{position:absolute;pointer-events:none;z-index:2;display:flex;flex-direction:column;align-items:center;gap:0;color:#d5e5d4;font-size:11px;line-height:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#stock-status{position:absolute;pointer-events:none;z-index:2;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:4px;color:#d5e5d4;font-size:11px;line-height:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #stock-recovery{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;text-align:left}
 #stock-recovery>span{grid-column:1;font-weight:800}
 #stock-recovery-reason{grid-column:1;margin:0;font-size:11px}

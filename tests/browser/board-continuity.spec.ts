@@ -174,6 +174,11 @@ test('pause interrupts collection without leaving a ghost above the empty slot',
 test('Undo after reload restores a collected group from the upper area, without flashing at the viewport origin', async ({ page, context }) => {
   const d = campaignDeals[5]; await seed(page, d, lightsState(6));
   const before = await read(page); expect(before.attempt.board.collected.length).toBe(5);
+  // PF10 legitimately puts a cream HUD in this area. Count newly appearing
+  // paper against the actual resting frame, retaining the same flash limit.
+  const roi={left:80,top:100,width:150,height:65};
+  const baseline=await sharp(await page.screenshot({scale:'css'})).extract(roi).removeAlpha().raw().toBuffer();
+  const hud=(await page.locator('.level').boundingBox())!;
   const c = await context.newCDPSession(page), frames: Buffer[] = [];
   c.on('Page.screencastFrame', frame => { frames.push(Buffer.from(frame.data, 'base64')); void c.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {}); });
   await c.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
@@ -181,8 +186,15 @@ test('Undo after reload restores a collected group from the upper area, without 
   await page.waitForTimeout(350); await c.send('Page.stopScreencast'); await c.detach();
   let mostPaper = 0, worst = frames[0];
   for (const frame of frames) {
-    const { data, info } = await sharp(frame).extract({ left: 80, top: 100, width: 150, height: 65 }).removeAlpha().raw().toBuffer({ resolveWithObject: true }); let paper = 0;
-    for (let i = 0; i < data.length; i += info.channels) if (data[i] > 210 && data[i + 1] > 190 && data[i + 2] > 140) paper++;
+    const { data, info } = await sharp(frame).extract(roi).removeAlpha().raw().toBuffer({ resolveWithObject: true }); let paper = 0;
+    for (let i = 0; i < data.length; i += info.channels) {
+      const x=roi.left+(i/info.channels)%info.width,y=roi.top+Math.floor(i/info.channels/info.width);
+      // A changing digit can reveal its own resting paper. The HUD is an
+      // opaque legitimate surface; inspect all the surrounding background.
+      if(x>=hud.x-2&&x<=hud.x+hud.width+2&&y>=hud.y-2&&y<=hud.y+hud.height+2)continue;
+      if (data[i] > 210 && data[i + 1] > 190 && data[i + 2] > 140 &&
+        !(baseline[i]>210&&baseline[i+1]>190&&baseline[i+2]>140)) paper++;
+    }
     if (paper > mostPaper) { mostPaper = paper; worst = frame; }
   }
   await test.info().attach('undo-upper-background', { body: worst, contentType: 'image/png' });

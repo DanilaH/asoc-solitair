@@ -19,4 +19,6 @@ The redesign, sounds, mechanics, immutable definitions, active/parked attempts, 
 
 Execution order: audit PF02 and native ads first; implement native reservation/visibility recovery; version and certify semantic issuance; implement shared card/stock/HUD geometry; run the bounded PF07 comparison; preserve and extend full project regression and exact-head signed A delivery. Blocked external/provider or mathematically unproven cases retain exact IDs, observations and limits rather than a fabricated PASS.
 
+Actual A62→A63 upgrade passed on API35/WebView124 in CI46273659306/job141383340058: same attempt/deal/board/Undo/issuance/profile/parked/settings, actual post-update Undo restored stock24. Device PNGs exposed an external Pixel Launcher ANR above the app; advertisement visibility is still pending a clean-window rerun. The recorder now releases only that boot launcher and restricts SDK close controls to the app package; it does not bypass native focus or mutate app data.
+
 KIT IMPACT: REUSE at runtime a9325265; any required delta remains in the consumer unless separately justified. Source/SDK acceptance statuses are not promoted by engineering tests.

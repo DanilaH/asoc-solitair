@@ -1,5 +1,5 @@
 // Actual installed WebView + real Yandex demo SDK. No bridge mocks or synthetic rewards.
-import {androidWebView,nativeTap,nativeTouch} from './pf253-android-webview.mjs';
+import {androidWebView,nativeTap,nativeTouch,releaseBootLauncher} from './pf253-android-webview.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const out='.recording/pf253-native'; mkdirSync(out,{recursive:true});
@@ -29,7 +29,7 @@ try {
   const closeObservedSdkControl=()=>{
     adb('shell','uiautomator','dump','/sdcard/pf253-ui.xml');const xml=adb('shell','cat','/sdcard/pf253-ui.xml');writeFileSync(out+'/sdk-close-controls.xml',xml);
     const candidates=[...xml.matchAll(/<node\b([^>]+)>/g)].map(match=>Object.fromEntries([...match[1].matchAll(/([\w-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]])))
-      .filter(a=>a.clickable==='true'&&a.enabled==='true'&&/close|dismiss|закрыть/i.test([a.text,a['content-desc'],a['resource-id']].join(' ')));
+      .filter(a=>a.package===pkg&&a.clickable==='true'&&a.enabled==='true'&&/close|dismiss|закрыть/i.test([a.text,a['content-desc'],a['resource-id']].join(' ')));
     if(candidates.length!==1)return;const bounds=/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(candidates[0].bounds??'');if(!bounds)return;
     const [,x,y,right,bottom]=bounds.map(Number);adb('shell','input','tap',String(Math.round((x+right)/2)),String(Math.round((y+bottom)/2)));
     record('observed-sdk-close',{label:candidates[0]['content-desc']||candidates[0].text,resource:candidates[0]['resource-id']});
@@ -39,7 +39,7 @@ try {
       if(mainFocused()){
         const state=await native('fullscreenState');if(state.session==='idle'&&state.foreground)return state;
       }
-      else if(i===5){try{closeObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}}
+      else if(i>0&&i%5===0){try{closeObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}}
       await new Promise(r=>setTimeout(r,1000));
     }
     deviceOnly('sdk-return-unconfirmed');throw Error('BLOCKED_DEVICE: actual SDK return/terminal not confirmed; input remains protected');
@@ -66,7 +66,7 @@ try {
   await nativeTap(page,'#menu');await nativeTap(page,'#levels-open');await capture('home-return');
   await nativeTap(page,'#home-play');await capture('game-return');
   adb('shell','input','keyevent','KEYCODE_HOME');await new Promise(r=>setTimeout(r,2000));
-  adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');await page.waitForTimeout(3000);await capture('foreground');
+  adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');releaseBootLauncher(record);await page.waitForTimeout(3000);await capture('foreground');
   // Respect the real 180-second cadence; a real accepted draw is the eligibility trigger.
   await page.waitForTimeout(185000);
   recording.kill('SIGINT');await new Promise(r=>setTimeout(r,1000));

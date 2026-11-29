@@ -1,11 +1,21 @@
 import {_android} from 'playwright';
 import {execFileSync} from 'node:child_process';
 
+/** The API35 Google image can leave its boot launcher ANR above our activity. */
+export function releaseBootLauncher(record){
+ const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8'}).trim();
+ const installed=adb('shell','pm','list','packages','com.google.android.apps.nexuslauncher').split(/\r?\n/);
+ if(!installed.includes('package:com.google.android.apps.nexuslauncher'))return;
+ adb('shell','am','force-stop','com.google.android.apps.nexuslauncher');
+ record('emulator-launcher-release',{packageId:'com.google.android.apps.nexuslauncher',reason:'External Pixel Launcher ANR observed on API35 CI; release its window before app input',applicationDataUntouched:true});
+}
+
 /** Discover the actual device socket; keep failed transport diagnostics. */
 export async function androidWebView(pkg,record){
  const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8'}).trim();
  let device;
  try{
+  releaseBootLauncher(record);
   [device]=await _android.devices({omitDriverInstall:true});
   if(!device)throw Error('No authenticated emulator');
   // The official Android transport identifies itself as clank. Desktop CDP

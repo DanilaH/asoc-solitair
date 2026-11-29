@@ -51,11 +51,14 @@ try {
   const deviceOnly=stage=>writeFileSync(out+'/'+stage+'-device.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));
   const mainFocused=()=>/mCurrentFocus=.*MainActivity/.test(adb('shell','dumpsys','window'));
   const closeObservedSdkControl=async()=>{
-    // Playwright1.56 serializes the regex source without JS flags. Explicit
-    // case classes retain the observed English/Russian Close/Skip semantics.
-    for(const role of [{desc:/.*([Cc]lose|[Dd]ismiss|[Ss]kip|[Зз]акрыть|[Пп]ропустить).*/},{res:/.*(close|skip).*/}]){
-      let control;try{control=await browser.nativeInfo({pkg,enabled:true,clickable:true,...role});}catch{continue;}
+    // Strict Close/Skip semantics, actual SDK control IDs and observed
+    // clickable ancestors; the complete live tree is retained for review.
+    const closeText=/^(close|dismiss|skip|закрыть|пропустить)(\s+((the\s+)?(ad|ads|video)|рекламу|видео))?[.!]?$/i;
+    for(const role of [{desc:closeText},{text:closeText},{res:/.*(close(?:_button|_with_padding)?|skip|button_close)$/}]){
+      let control;try{control=await browser.nativeInfo({pkg,enabled:true,clickable:true,...role});}catch(error){record('native-control-query-refused',{role:Object.keys(role)[0],reason:String(error)});continue;}
       const {bounds}=control;if(control.pkg!==pkg||/verification_button_dismiss/.test(control.res)||!bounds||bounds.width<=0||bounds.height<=0)continue;
+      const focus=adb('shell','dumpsys','window').split('\n').find(l=>l.includes('mCurrentFocus='))?.trim();
+      if(focus!==control.focusedWindow){record('native-control-became-stale',{reason:'focused window changed before touch'});return;}
       writeFileSync(out+'/sdk-close-control-'+Date.now()+'.json',JSON.stringify(control,null,2));
       adb('shell','input','tap',String(Math.round(bounds.x+bounds.width/2)),String(Math.round(bounds.y+bounds.height/2)));
       record('observed-sdk-close',{label:control.desc||control.text,resource:control.res,bounds});return;
@@ -69,7 +72,7 @@ try {
       else if(i>0&&i%5===0){try{await closeObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}}
       await new Promise(r=>setTimeout(r,1000));
     }
-    deviceOnly('sdk-return-unconfirmed');throw Error('BLOCKED_DEVICE: actual SDK return/terminal not confirmed; input remains protected');
+    deviceOnly('sdk-return-unconfirmed');throw Error('FAIL_RECORDING_CONTROLS: actual SDK return/terminal not confirmed; input remains protected');
   };
   record('identity',{status:await native('status'),banner:await native('bannerDiagnostics')});
   const capture=async(stage)=>{
@@ -176,5 +179,11 @@ finally {
   try{adb('shell','wm','size','reset');}catch{}
   try{adb('shell','svc','wifi','enable');adb('shell','svc','data','enable');}catch{}
   await stopRecording();
-  log.kill();if(browser)await browser.close();
+  log.kill();if(browser){
+    const closed=await Promise.race([browser.close().then(()=>true).catch(error=>{record('recorder-cleanup-error',{reason:String(error)});return false;}),new Promise(r=>setTimeout(()=>r(false),5000))]);
+    if(!closed){record('recorder-cleanup-timeout',{gameDataUntouched:true});process.exitCode=1;}
+  }
+  // A recording client must not turn a completed/failed observation into a
+  //25min job hang because an automation socket remained open.
+  process.exit(process.exitCode??0);
 }

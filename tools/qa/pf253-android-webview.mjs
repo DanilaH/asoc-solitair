@@ -1,5 +1,6 @@
 import {_android} from 'playwright';
 import {execFileSync} from 'node:child_process';
+import {nativeControls as createNativeControls} from './pf253-native-controls.mjs';
 
 /** The API35 Google image can leave its boot launcher ANR above our activity. */
 export function releaseBootLauncher(record){
@@ -13,23 +14,20 @@ export function releaseBootLauncher(record){
 /** Discover the actual device socket; keep failed transport diagnostics. */
 export async function androidWebView(pkg,record,{nativeControls=false}={}){
  const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
- let device;
+ let device,controls,controlsBootstrap=false;
  try{
   releaseBootLauncher(record);
-  [device]=await _android.devices({omitDriverInstall:!nativeControls});
+  [device]=await _android.devices({omitDriverInstall:true});
   if(!device)throw Error('No authenticated emulator');
   // The official Android transport identifies itself as clank. Desktop CDP
   // sends Browser.setDownloadBehavior, which real WebView124 rejects.
   const view=await device.webView({pkg},{timeout:45000}),page=await view.page();
-  // Public info() returns an actually observed Android accessibility widget.
-  // Its UiObject2 lookup can observe an animating SDK screen, unlike the
-  // shell dump command, which failed its global idle wait on the real video.
-  if(nativeControls){await device.info({pkg,depth:0});record('native-controls-ready',{driver:'Playwright1.56.1 Android',lookup:'public AndroidDevice.info'});}
+  if(nativeControls){controlsBootstrap=true;controls=await createNativeControls(pkg,'.recording/pf253-native',record);controlsBootstrap=false;}
   record('webview-transport',{pid:adb('shell','pidof',pkg),transport:'Playwright Android WebView',userAgent:await page.evaluate(()=>navigator.userAgent)});
-  return{contexts:()=>[page.context()],nativeInfo:selector=>device.info(selector),close:async()=>{await device.close();}};
+  return{contexts:()=>[page.context()],nativeInfo:selector=>controls.info(selector),close:async()=>{await controls?.close();await device.close();}};
  }catch(error){
-  record('webview-transport-failure',{reason:String(error)});if(device)await device.close();
-  throw Error('BLOCKED_DEVICE: real WebView recorder unavailable: '+String(error));
+  record('webview-transport-failure',{reason:String(error)});await controls?.close();if(device)await Promise.race([device.close().catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
+  throw Error((controlsBootstrap?'FAIL_RECORDING_CLIENT: native controls unavailable: ':'BLOCKED_DEVICE: real WebView recorder unavailable: ')+String(error));
  }
 }
 

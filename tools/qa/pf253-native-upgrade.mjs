@@ -45,4 +45,7 @@ try{
   let undone=after;for(let i=0;i<30;i++){undone=await saved();if(!undone.attempt.undo.length)break;await page.waitForTimeout(200);}
   assert.deepEqual(undone.attempt.board,cold.attempt.board);await capture('undo-after-update');event('retained-Undo-PASS',{undo:undone.attempt.undo.length,stock:undone.attempt.board.stock.length});
 }catch(error){event('failure',{status:String(error).includes('BLOCKED_DEVICE')?'BLOCKED_DEVICE':'FAIL',reason:String(error)});process.exitCode=1;}
-finally{if(browser)await browser.close();}
+finally{
+ if(browser){const closed=await Promise.race([browser.close().then(()=>true).catch(()=>false),new Promise(r=>setTimeout(()=>r(false),5000))]);if(!closed){event('recorder-cleanup-timeout',{applicationDataUntouched:true});process.exitCode=1;}}
+ process.exit(process.exitCode??0);
+}

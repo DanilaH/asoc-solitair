@@ -261,7 +261,7 @@ html[data-reduced=true] [data-casual] #calendar .stamp-new{animation:none}
 #game>.level[data-compact=true] #field-difficulty,#game>.level[data-compact=true] .moves>span{font-size:11px}
 #game>.level[data-compact=true] .moves strong{font-size:20px}
 #game>.level[data-compact=true] .moves{padding:0 4px;margin-top:0;gap:0 2px}
-#game>.level #unlimited-countdown{position:absolute;right:0;top:0;font-size:11px;line-height:12px;margin:0;color:#ffe9b8}
+#game>.level #unlimited-countdown{position:absolute;right:0;top:0;font-size:11px;line-height:15px;margin:0;color:#ffe9b8}
 #game>.level:has(#unlimited-countdown:not([hidden])) #level-number{padding-right:33px}
 #game>.level #unlimited-countdown strong{font-size:12px}
 #game>.level[data-nodeck=true]{position:relative!important;top:auto!important;left:auto!important;flex-direction:row;align-items:center;gap:6px;height:25px!important;justify-content:space-between}

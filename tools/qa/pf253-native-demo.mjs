@@ -13,12 +13,27 @@ const callbackRows=()=>logs.split('\n').map(line=>{
   return m&&/^(initialized|init_error|request|loaded|load_error|show|show_error|dismiss|earned|impression|reserved|reservation_released|discarded|foreground_recovered|receipt_pending)$/.test(m[4])?{epochSeconds:Number(m[1]),kind:m[2],placement:m[3],phase:m[4],detail:m[5].trim()}:undefined;
 }).filter(Boolean);
 const callback=(text,kind,phase)=>new RegExp('\\b'+kind+'\\s+\\S+\\s+'+phase+'(?:\\s|$)').test(text);
-let browser,recording;
+let browser,recording,recordingSegment,recordingPath;
+async function startRecording(segment){
+  recordingSegment=segment;recordingPath='/sdcard/pf253-'+segment+'.mp4';
+  try{adb('shell','rm','-f',recordingPath);}catch{}
+  recording=spawn('adb',['shell','screenrecord','--time-limit','180',recordingPath]);
+  for(let i=0;i<30;i++){
+    try{if(Number(adb('shell','stat','-c','%s',recordingPath))>1024){record('video-armed',{segment});return;}}catch{}
+    await new Promise(r=>setTimeout(r,500));
+  }
+  throw Error('BLOCKED_DEVICE: actual screenrecord did not produce a frame before input');
+}
+async function stopRecording(){
+  if(!recording)return;recording.kill('SIGINT');await new Promise(r=>setTimeout(r,1000));
+  try{adb('pull',recordingPath,out+'/'+recordingSegment+'.mp4');}catch{}
+  recording=undefined;
+}
 try {
   adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');
   let pid=''; for(let i=0;i<30&&!pid;i++){try{pid=adb('shell','pidof',pkg);}catch{}if(!pid)await new Promise(r=>setTimeout(r,1000));}
   if(!pid)throw Error('BLOCKED_DEVICE: installed application did not start');
-  recording=spawn('adb',['shell','screenrecord','--time-limit','180','/sdcard/pf253-demo.mp4']);
+  await startRecording('banner-lifecycle');
   writeFileSync(out+'/device-before-cdp.png',execFileSync('adb',['exec-out','screencap','-p']));
   browser=await androidWebView(pkg,record,{nativeControls:true});
   const page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()))??browser.contexts()[0].pages()[0];
@@ -81,9 +96,7 @@ try {
   adb('shell','wm','size','reset');await page.waitForTimeout(8000);await capture('native-size-restored');
   // Respect the real 180-second cadence; a real accepted draw is the eligibility trigger.
   await page.waitForTimeout(185000);
-  recording.kill('SIGINT');await new Promise(r=>setTimeout(r,1000));
-  try{adb('pull','/sdcard/pf253-demo.mp4',out+'/banner-lifecycle.mp4');}catch{}
-  recording=spawn('adb',['shell','screenrecord','--time-limit','180','/sdcard/pf253-demo.mp4']);
+  await stopRecording();await startRecording('coffee-sdk');
   const rect=await page.locator('#game-root').boundingBox();
   const beforeAction=await saved();
   const actionLogStart=logs.length;
@@ -96,6 +109,7 @@ try {
   await returned();await capture('accepted-action-after-cadence');
   const afterAction=await saved();record('accepted-action-proof',{beforeStock:beforeAction.attempt.board.stock.length,afterStock:afterAction.attempt.board.stock.length,beforeMoves:beforeAction.attempt.board.movesLeft,afterMoves:afterAction.attempt.board.movesLeft});
   if(afterAction.attempt.board.stock.length!==beforeAction.attempt.board.stock.length-1)throw Error('FAIL_RECORDING_INPUT: actual stock action was not accepted');
+  await stopRecording();
   // Actual rewarded entry point only after a confirmed idle native presentation.
   const presentation=await native('fullscreenState');record('interstitial-return',{presentation});
   if(presentation.session==='idle'&&presentation.foreground){
@@ -106,6 +120,7 @@ try {
       }
       await page.waitForTimeout(500);const video=page.locator('#video-hint');
       if(!(await video.isVisible()&&await video.isEnabled())){record('rewarded-'+outcome,{status:'BLOCKED_PRODUCT_ELIGIBILITY'});continue;}
+      await startRecording('rewarded-'+outcome);
       const beforeReward=await saved(),start=logs.length;await nativeTap(page,video);
       for(let elapsed=0;elapsed<30000;elapsed+=1000){await page.waitForTimeout(1000);if(callback(logs.slice(start),'rewarded','show')||callback(logs.slice(start),'rewarded','load_error'))break;}
       const waitMs=outcome==='early-dismiss'?1000:65000;
@@ -118,6 +133,7 @@ try {
         beforeReceipts:beforeReward.platform?.receipts?.length,afterReceipts:afterReward.platform?.receipts?.length,fullscreen:await native('fullscreenState'),status:await native('status')});
       if(hintDelta!==(earned?1:0))throw Error('FAIL_ACTUAL_REWARD_SETTLEMENT: canonical hint delta disagrees with actual earned callback');
       await capture('rewarded-'+outcome+'-returned');
+      await stopRecording();
       if((await native('fullscreenState')).session!=='idle')break;
     }
   }
@@ -125,8 +141,7 @@ try {
   // labelled separately from organic provider no-fill; a cached SDK creative
   // is recorded as such, never replaced with a fabricated error or reward.
   if((await native('fullscreenState')).session==='idle'){
-    recording.kill('SIGINT');await new Promise(r=>setTimeout(r,1000));try{adb('pull','/sdcard/pf253-demo.mp4',out+'/sdk-fullscreen.mp4');}catch{}
-    recording=spawn('adb',['shell','screenrecord','--time-limit','180','/sdcard/pf253-demo.mp4']);
+    await startRecording('network-recovery');
     if(await page.locator('#helpers').isVisible())await nativeTap(page,'#helper-return');
     if(await page.locator('#settings-done').isVisible())await nativeTap(page,'#settings-done');
     await capture('rewarded-game-return');
@@ -156,6 +171,6 @@ finally {
   writeFileSync(out+'/callbacks.json',JSON.stringify(callbackRows(),null,2));
   try{adb('shell','wm','size','reset');}catch{}
   try{adb('shell','svc','wifi','enable');adb('shell','svc','data','enable');}catch{}
-  if(recording){recording.kill('SIGINT');await new Promise(r=>setTimeout(r,1000));try{adb('pull','/sdcard/pf253-demo.mp4',out+'/demo.mp4');}catch{}}
+  await stopRecording();
   log.kill();if(browser)await browser.close();
 }

@@ -2667,7 +2667,7 @@ try {
     if (intro === 'keys') {
       $('#lesson-keys').replaceChildren(...Array.from({ length: keyCount }, () => {
         const key = new Image();
-        key.src = 'art/generated/key.webp';
+        key.src = 'art/generated/special-v1/key.webp';
         key.alt = '';
         return key;
       }));

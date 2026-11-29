@@ -27,7 +27,7 @@ footer .helper-icon svg{display:none}
 footer .helper-icon::after{content:'';position:absolute;inset:8px;background:center/contain no-repeat}
 #hint .helper-icon::after{background-image:url('/art/generated/hint.webp')}
 #undo .helper-icon::after{background-image:url('/art/generated/undo.webp')}
-#joker .helper-icon::after{background-image:url('/art/generated/joker.webp')}
+#joker .helper-icon::after{background-image:url('/art/generated/special-v1/joker.webp')}
 #proof-shuffle .helper-icon svg{display:block;color:#5b96bd}
 footer b{background:linear-gradient(#ffe0ae,#efb47b);border-color:#fff0d1;color:#805130;box-shadow:0 1px 2px #21495666}
 footer button:disabled{opacity:.45;filter:saturate(.5)}
@@ -83,7 +83,7 @@ dialog .small{color:#4e6967}
 .helper-offer h3::before{content:'';position:absolute;left:0;top:-2px;width:25px;height:25px;background:center/contain no-repeat}
 #hint-offer h3::before{background-image:url('/art/generated/hint.webp')}
 #undo-offer h3::before{background-image:url('/art/generated/undo.webp')}
-#joker-offer h3::before{background-image:url('/art/generated/joker.webp')}
+#joker-offer h3::before{background-image:url('/art/generated/special-v1/joker.webp')}
 .helper-offer h3 span{color:#718481}
 .level-button{border:1px solid #d8d9d5;background:linear-gradient(#fffdf5,#edece5);color:#567782;box-shadow:0 2px 0 #bdc8c7}
 .level-button[data-completed=true]{background:linear-gradient(#d7e5d8,#b6d0c1);color:#456c61;border-color:#b4caba}

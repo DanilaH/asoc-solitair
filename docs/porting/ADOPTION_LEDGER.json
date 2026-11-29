@@ -553,7 +553,8 @@
         "implementationBranch": "feat/hitapps-generator-g0-g6",
         "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
         "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
-      }
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
     },
     {
       "id": "hitapps-ordered-category",
@@ -572,7 +573,8 @@
         "implementationBranch": "feat/hitapps-generator-g0-g6",
         "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
         "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
-      }
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
     },
     {
       "id": "hitapps-lockers",
@@ -591,7 +593,8 @@
         "implementationBranch": "feat/hitapps-generator-g0-g6",
         "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
         "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
-      }
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
     },
     {
       "id": "hitapps-frozen",
@@ -611,7 +614,8 @@
         "implementationBranch": "feat/hitapps-generator-g0-g6",
         "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
         "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
-      }
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
     },
     {
       "id": "hitapps-bound",
@@ -629,7 +633,8 @@
         "implementationBranch": "feat/hitapps-generator-g0-g6",
         "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
         "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
-      }
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
     },
     {
       "id": "hitapps-magnet-hammer",
@@ -646,7 +651,8 @@
         "implementationBranch": "feat/hitapps-generator-g0-g6",
         "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
         "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
-      }
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
     },
     {
       "id": "azur-shuffle-helper",
@@ -1725,7 +1731,8 @@
         "implementationBranch": "feat/hitapps-generator-g0-g6",
         "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
         "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
-      }
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
     },
     {
       "id": "hitapps-bound-scissors-pattern",
@@ -1746,7 +1753,8 @@
         "implementationBranch": "feat/hitapps-generator-g0-g6",
         "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
         "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
-      }
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
     },
     {
       "id": "unico-magnet-helper",
@@ -1781,7 +1789,8 @@
         "docs/qa/CA236_CORE_META.md",
         "https://github.com/DanilaH/asoc-solitair/pull/237"
       ],
-      "implementationBranch": "fix/236-core-meta"
+      "implementationBranch": "fix/236-core-meta",
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
     },
     {
       "id": "azur-art-sprite-wordcount-override",
@@ -2068,5 +2077,15 @@
       "physical sound/haptics/live SDK pending",
       "addressed Definition first viewport and text150; real inventory disclosure and decoded Shuffle pseudo-element"
     ]
+  },
+  "specialCardMaterialV1": {
+    "scope": "owner-approved presentation only",
+    "version": "0.21.11",
+    "code": 62,
+    "base": "b8c1b59fa2c1a1df2593f6da91fae7137714b25a",
+    "branch": "feat/special-cards-material",
+    "evidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md",
+    "sourceStatusChange": false,
+    "physicalAndroid": "UNOBSERVED"
   }
 }

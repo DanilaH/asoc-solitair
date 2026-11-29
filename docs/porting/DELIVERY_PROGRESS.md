@@ -1,3 +1,7 @@
+# Special-card presentation · 29 November 2026
+
+Owner-approved clean digital materials, whole-card ice/gold, all special identities, committed removal/assembly/activation effects and eight recorded CC0 cues. Implementation and exact verification boundaries: [material report](../qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md). Rules, wallets, saves, source statuses and complete roadmap retained; physical Android and final project CI are separate.
+
 # Content8+ · фактический журнал автономной разработки
 
 ## 28.11 · UI, UX и Game Feel №250

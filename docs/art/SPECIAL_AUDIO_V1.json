@@ -1,0 +1,171 @@
+{
+  "sources": [
+    {
+      "author": "Kenney",
+      "page": "https://kenney.nl/assets/rpg-audio",
+      "mirror": "https://opengameart.org/content/50-rpg-sound-effects",
+      "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+      "license": "CC0-1.0",
+      "archiveSHA256": "3ae398ad63e293f9c450bda22d5d81c3af69c74df66fc1400f33c012c0bbc231"
+    },
+    {
+      "author": "egomassive; original recording jwb4",
+      "page": "https://freesound.org/people/egomassive/sounds/536807/",
+      "download": "https://cdn.freesound.org/previews/536/536807_1415754-hq.mp3",
+      "license": "CC0-1.0",
+      "sourceSHA256": "b2bd5f3ba825a21998c24fdc4e08e54c1290aff2ee8236e0f2a5ca1824de6d41"
+    }
+  ],
+  "processing": "Recorded foley only. Mono22050 PCM16; highpass110/lowpass6800; onset trim, bounded RMS .12/peak .48, 2ms attack/30ms release. Layers/offsets below. Never decoded or generated on gestures.",
+  "files": [
+    {
+      "file": "public/audio/special-thaw-1.wav",
+      "layers": [
+        {
+          "source": "ice-source.mp3",
+          "offset": 0,
+          "duration": 0.43,
+          "gain": 1,
+          "sourceSHA256": "b2bd5f3ba825a21998c24fdc4e08e54c1290aff2ee8236e0f2a5ca1824de6d41"
+        }
+      ],
+      "sha256": "1043929c06426a39e6af3be03bdc10f6c81c0a7fc2944ea752a7ed34a89d6491",
+      "duration": 0.43002267573696146,
+      "peak": 0.47999998927116394,
+      "rms": 0.013099194504320621
+    },
+    {
+      "file": "public/audio/special-thaw-2.wav",
+      "layers": [
+        {
+          "source": "ice-source.mp3",
+          "offset": 0.8,
+          "duration": 0.39,
+          "gain": 1,
+          "sourceSHA256": "b2bd5f3ba825a21998c24fdc4e08e54c1290aff2ee8236e0f2a5ca1824de6d41"
+        }
+      ],
+      "sha256": "e45e1101b4da8e2f5cf850cbedb9d70fb829f1d69dfcbd12e8503d3ea197550c",
+      "duration": 0.3900226757369615,
+      "peak": 0.47999998927116394,
+      "rms": 0.02175452746450901
+    },
+    {
+      "file": "public/audio/special-cut.wav",
+      "layers": [
+        {
+          "source": "rpg-audio/OGG/knifeSlice.ogg",
+          "offset": 0,
+          "duration": 0.28,
+          "gain": 0.8,
+          "sourceSHA256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f"
+        },
+        {
+          "source": "rpg-audio/OGG/clothBelt.ogg",
+          "offset": 0,
+          "duration": 0.28,
+          "gain": 0.25,
+          "sourceSHA256": "f29560a2aea95bbfeb643e1e8f56ec2b6f7e32f32ce4e140645a36db81de3253"
+        }
+      ],
+      "sha256": "3059cc3ab8819378030be27e47475b85ad5aff973be595242292305d39964fac",
+      "duration": 0.28,
+      "peak": 0.47999998927116394,
+      "rms": 0.09170905500650406
+    },
+    {
+      "file": "public/audio/special-join.wav",
+      "layers": [
+        {
+          "source": "rpg-audio/OGG/metalClick.ogg",
+          "offset": 0,
+          "duration": 0.22,
+          "gain": 0.55,
+          "sourceSHA256": "9851a69d0c613e13bceef08060ecc4148f098ef487927cbebe270d642398a3b3"
+        },
+        {
+          "source": "rpg-audio/OGG/bookPlace1.ogg",
+          "offset": 0,
+          "duration": 0.22,
+          "gain": 0.6,
+          "sourceSHA256": "26f3ce60fbde85b678b0ad7f6624d80535fe540d88232ad1e38e47a96662d977"
+        }
+      ],
+      "sha256": "b83d46ae98acf332b0876df64cc6b5a165865aef8d482398772aff3263df7642",
+      "duration": 0.22,
+      "peak": 0.47999998927116394,
+      "rms": 0.05689841881394386
+    },
+    {
+      "file": "public/audio/special-gold.wav",
+      "layers": [
+        {
+          "source": "rpg-audio/OGG/handleCoins2.ogg",
+          "offset": 0,
+          "duration": 0.38,
+          "gain": 1,
+          "sourceSHA256": "4b857968d64f9ac9336a10ffac6694d7547e1f01566ad6857b30bc8db3ee6c32"
+        }
+      ],
+      "sha256": "a95da94cfd78fe6ebc728639f7def8bafaf725a387aad58f6fb63cc1c182f22d",
+      "duration": 0.38,
+      "peak": 0.48000001907348633,
+      "rms": 0.041895102709531784
+    },
+    {
+      "file": "public/audio/special-booster.wav",
+      "layers": [
+        {
+          "source": "rpg-audio/OGG/chop.ogg",
+          "offset": 0,
+          "duration": 0.24,
+          "gain": 0.65,
+          "sourceSHA256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486"
+        },
+        {
+          "source": "rpg-audio/OGG/cloth2.ogg",
+          "offset": 0,
+          "duration": 0.24,
+          "gain": 0.3,
+          "sourceSHA256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201"
+        }
+      ],
+      "sha256": "370b9afbe7a86f4bd684594ec515a78fe32547cf48db80e8a4ef24928feaa055",
+      "duration": 0.24,
+      "peak": 0.48000001907348633,
+      "rms": 0.052007973194122314
+    },
+    {
+      "file": "public/audio/special-key.wav",
+      "layers": [
+        {
+          "source": "rpg-audio/OGG/metalClick.ogg",
+          "offset": 0,
+          "duration": 0.2,
+          "gain": 1,
+          "sourceSHA256": "9851a69d0c613e13bceef08060ecc4148f098ef487927cbebe270d642398a3b3"
+        }
+      ],
+      "sha256": "dd36b15f1f94d474f07e7b21ca97c7725f91dea4812282bdb602b83de874d1b5",
+      "duration": 0.2,
+      "peak": 0.47999998927116394,
+      "rms": 0.025915710255503654
+    },
+    {
+      "file": "public/audio/special-unlock.wav",
+      "layers": [
+        {
+          "source": "rpg-audio/OGG/metalLatch.ogg",
+          "offset": 0,
+          "duration": 0.36,
+          "gain": 1,
+          "sourceSHA256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708"
+        }
+      ],
+      "sha256": "70c4462086baf0d0d4a9ddd64cd4a60801a1562d9fc3adef3ea5f8ee85d331bf",
+      "duration": 0.36,
+      "peak": 0.47999998927116394,
+      "rms": 0.02877684123814106
+    }
+  ]
+}

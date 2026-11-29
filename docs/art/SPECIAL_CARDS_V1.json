@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "authoring": "image_gen",
+  "approvedStyle": "exec-8dc5f20b-2958-4e2f-8555-e0f5d53b2cf9.png",
+  "brief": "Clean digital 2D; restrained shallow shading, matte brass/plum/teal; no watercolor, microscopic texture, glare, glow or primitive clip-art. Whole-card frost and gold; preserve readable center. Transparent exterior and holes.",
+  "export": "Original alpha retained. Crop to alpha>=100 bounds with two-pixel margin; resize contain, WebP94/alpha100; lossless masters.",
+  "records": [
+    {
+      "name": "lock",
+      "source": "exec-00f64b31-9bd7-4b38-836f-30caf421e4ae.png",
+      "sourceSHA256": "b835f65de5b4253d18232b3c521c98af227ef9c0c7e5b710dc21cefd1af20a61",
+      "master": "docs/art/masters/special-v1/lock.webp",
+      "rect": {
+        "left": 207,
+        "top": 72,
+        "width": 777,
+        "height": 1129
+      },
+      "path": "public/art/generated/special-v1/lock.webp",
+      "width": 256,
+      "height": 256,
+      "bytes": 15458,
+      "sha256": "a0ac3c01b679760478a15fbcaca9219366b1b5b6216f36b6096844fd61e4194c"
+    },
+    {
+      "name": "lock-open",
+      "source": "exec-201fb86b-71b3-4d02-a613-e3364371c31c.png",
+      "sourceSHA256": "192e539a920036a3104bdaf9a140f34dcfea2c416fa146314d593fc3181dc58f",
+      "master": "docs/art/masters/special-v1/lock-open.webp",
+      "rect": {
+        "left": 244,
+        "top": 35,
+        "width": 756,
+        "height": 1133
+      },
+      "path": "public/art/generated/special-v1/lock-open.webp",
+      "width": 256,
+      "height": 256,
+      "bytes": 15586,
+      "sha256": "41eb321820154e7e26c62b14d2de32034c47e8c2ecf4f45af5eab20a19805584"
+    },
+    {
+      "name": "key",
+      "source": "exec-3874e8a0-bf63-4167-ba81-bf346012f8c8.png",
+      "sourceSHA256": "7db66faccf304ab76b8c2159b1ebad867b173edba599b1ba23e8f85b22bd7594",
+      "master": "docs/art/masters/special-v1/key.webp",
+      "rect": {
+        "left": 140,
+        "top": 117,
+        "width": 975,
+        "height": 1029
+      },
+      "path": "public/art/generated/special-v1/key.webp",
+      "width": 256,
+      "height": 256,
+      "bytes": 14064,
+      "sha256": "e1d594111e9e619d416229582ff897d055e94ca56981096792dd69d359f46572"
+    },
+    {
+      "name": "rope",
+      "source": "exec-796c3df9-8796-4acb-8634-e15d5ccfd9d7.png",
+      "sourceSHA256": "f5653a3edd6cfe19fed6302b335b04e9fe8228f60f135e7ab3b1962ce2804076",
+      "master": "docs/art/masters/special-v1/rope.webp",
+      "rect": {
+        "left": 31,
+        "top": 98,
+        "width": 1711,
+        "height": 652
+      },
+      "path": "public/art/generated/special-v1/rope.webp",
+      "width": 384,
+      "height": 160,
+      "bytes": 20396,
+      "sha256": "d0f79e07bba1dec8fb472e5955de9cde70a58be9bcfe2c250b3cd8e60a76fc36"
+    },
+    {
+      "name": "card-frozen",
+      "source": "exec-9b975240-f048-47d1-811e-86b4b75f9a07.png",
+      "sourceSHA256": "f859c776b17d10f57183f81c019cf5cbb4a7c243db1a5cd8b53f1656f817d61f",
+      "master": "docs/art/masters/special-v1/card-frozen.webp",
+      "rect": {
+        "left": 59,
+        "top": 64,
+        "width": 968,
+        "height": 1319
+      },
+      "path": "public/art/generated/special-v1/card-frozen.webp",
+      "width": 384,
+      "height": 512,
+      "bytes": 23624,
+      "sha256": "f47490876494ef041e08b9a6b7578885bc24d689360245999ddc2c560f1f6d01"
+    },
+    {
+      "name": "card-golden",
+      "source": "exec-e7eedd3c-3ccb-4ac3-a414-ff8836a901c3.png",
+      "sourceSHA256": "f0261725f047a5c5ab9cc52458656fac8d677bd790f3f646fd3adce8c5c93171",
+      "master": "docs/art/masters/special-v1/card-golden.webp",
+      "rect": {
+        "left": 19,
+        "top": 16,
+        "width": 1047,
+        "height": 1418
+      },
+      "path": "public/art/generated/special-v1/card-golden.webp",
+      "width": 384,
+      "height": 512,
+      "bytes": 18604,
+      "sha256": "9aaa8b17baf0d1e694c6cbf2c501d4e216bebdf4e48c0280adeb39f031ca5e62"
+    },
+    {
+      "name": "scissors",
+      "source": "exec-7e1091eb-60c0-42ab-b8dc-3023fd03cbe4.png",
+      "sourceSHA256": "a07c83f6d22aa381ce79b8f8c3e69a3d715160eb46e24c5d931eee79de595535",
+      "master": "docs/art/masters/special-v1/scissors.webp",
+      "rect": {
+        "left": 107,
+        "top": 170,
+        "width": 1344,
+        "height": 760
+      },
+      "path": "public/art/generated/special-v1/scissors.webp",
+      "width": 256,
+      "height": 256,
+      "bytes": 16102,
+      "sha256": "715afbf84d09e8060c600a07bb768940ce974f87bbd9262d2db24e733119c1bf"
+    },
+    {
+      "name": "magnet",
+      "source": "exec-b0a08fcc-bd61-4911-a5ea-3feec636e91a.png",
+      "sourceSHA256": "8a2f859f7c232e1ddca66113e8252e49b2a2b9b8b46255907ffcc236ce543ab0",
+      "master": "docs/art/masters/special-v1/magnet.webp",
+      "rect": {
+        "left": 217,
+        "top": 183,
+        "width": 877,
+        "height": 852
+      },
+      "path": "public/art/generated/special-v1/magnet.webp",
+      "width": 256,
+      "height": 256,
+      "bytes": 14820,
+      "sha256": "2751c157281521fab8ac8412c655d4d54799771995041adb3ea92e91e6e043ee"
+    },
+    {
+      "name": "hammer-special",
+      "source": "exec-236b1b7d-6d7b-4ff2-b30d-01dc7da5caaf.png",
+      "sourceSHA256": "2e0d18898239d77baa4320f9c16d016647e4313ef40472a3cc5f9fe530bdd3e2",
+      "master": "docs/art/masters/special-v1/hammer-special.webp",
+      "rect": {
+        "left": 363,
+        "top": 55,
+        "width": 867,
+        "height": 912
+      },
+      "path": "public/art/generated/special-v1/hammer-special.webp",
+      "width": 256,
+      "height": 256,
+      "bytes": 11192,
+      "sha256": "dbbbaa68e286261706d41929ea29bb321a2a8360773be3e1206cb7b9059e2777"
+    },
+    {
+      "name": "joker",
+      "source": "exec-3e72c45d-46ef-44f2-9ea5-7b816156df67.png",
+      "sourceSHA256": "fa04d30dd5ef5ebe18c4250acdacfe5ae6abfa7047e8a5cf3c95692086fdfc98",
+      "master": "docs/art/masters/special-v1/joker.webp",
+      "rect": {
+        "left": 170,
+        "top": 59,
+        "width": 1193,
+        "height": 872
+      },
+      "path": "public/art/generated/special-v1/joker.webp",
+      "width": 256,
+      "height": 256,
+      "bytes": 17066,
+      "sha256": "c82cc90b9867d41f933d7ffe3e514681e28df7dc592b1c747c864cbe20c6f8b6"
+    }
+  ]
+}

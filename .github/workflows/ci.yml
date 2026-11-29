@@ -386,6 +386,7 @@ jobs:
         run: |
           npm run build
           npx playwright test tests/browser/hitapps-rules4.spec.ts tests/browser/mvp-cohesion-core.spec.ts --grep 'candidate picker|exact replay|fixed retry|ambiguous level-picker' --output=test-results/hitapps-fixtures
+          npx playwright test tests/browser/special-materials.spec.ts --project=compact --output=test-results/special-materials
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -398,6 +399,7 @@ jobs:
             test-results/campaign-core-stage1/
             test-results/release-polish/
             test-results/hitapps-fixtures/
+            test-results/special-materials/
             .recording/c8-grid.txt
             .recording/mvp-unit-results.json
             .recording/e4-m1-unit-results.json

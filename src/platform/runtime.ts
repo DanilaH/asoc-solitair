@@ -18,7 +18,7 @@ export function createRuntime(onCancel: () => void, onBack: () => void) {
   const visibility = installDocumentVisibilityBlocker(activity);
   const audio = new OneShotPlayer({
     maxVoices: 4,
-    groups: { deal: { minIntervalMs: 300, replacementFadeMs: 20 }, card: { minIntervalMs: 45, replacementFadeMs: 12 }, packet: { minIntervalMs: 120, replacementFadeMs: 18 }, flip: { minIntervalMs: 70, replacementFadeMs: 12 }, reward: { minIntervalMs: 80, replacementFadeMs: 18 }, coin: { minIntervalMs: 350, replacementFadeMs: 18 }, negative: { minIntervalMs: 60, replacementFadeMs: 12 }, ui: { minIntervalMs: 40, replacementFadeMs: 8 } },
+    groups: { material: { minIntervalMs: 80, replacementFadeMs: 14 }, deal: { minIntervalMs: 300, replacementFadeMs: 20 }, card: { minIntervalMs: 45, replacementFadeMs: 12 }, packet: { minIntervalMs: 120, replacementFadeMs: 18 }, flip: { minIntervalMs: 70, replacementFadeMs: 12 }, reward: { minIntervalMs: 80, replacementFadeMs: 18 }, coin: { minIntervalMs: 350, replacementFadeMs: 18 }, negative: { minIntervalMs: 60, replacementFadeMs: 12 }, ui: { minIntervalMs: 40, replacementFadeMs: 8 } },
   });
   const haptics = createHaptics();
   const nativeAudio = Capacitor.isNativePlatform() ? registerPlugin<AudioBridge>('SolitaireAudio') : undefined;
@@ -71,7 +71,7 @@ export function createRuntime(onCancel: () => void, onBack: () => void) {
     play(name: string, channel: 'gameplay' | 'ui' = 'gameplay') {
       const variant = (variants.get(name) ?? 0) % 3; variants.set(name, variant + 1);
       const key = `${name}:${variant}`;
-      const group = name === 'deal' ? 'deal' : name === 'coins' ? 'coin' : ['win', 'complete'].includes(name) ? 'reward' : ['invalid', 'loss', 'streak-break'].includes(name) ? 'negative' : name === 'gather' ? 'packet' : name === 'flip' ? 'flip' : name === 'ui' ? 'ui' : 'card';
+      const group = name.startsWith('special-') || name === 'key' || name === 'unlock' ? 'material' : name === 'deal' ? 'deal' : name === 'coins' ? 'coin' : ['win', 'complete'].includes(name) ? 'reward' : ['invalid', 'loss', 'streak-break'].includes(name) ? 'negative' : name === 'gather' ? 'packet' : name === 'flip' ? 'flip' : name === 'ui' ? 'ui' : 'card';
       const gain = name==='win' ? .34 : name==='complete' ? .30 : recordedCues[name] ? name === 'ui' ? .35 : name === 'lift' ? .4 : name === 'deal' ? .46 : name === 'coins' ? .52 : .5 : .22;
       return audio.play({ group, channel: name === 'ui' ? 'ui' : channel, gain, buffer(ctx) {
         let buffer = buffers.get(key);

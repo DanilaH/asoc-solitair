@@ -3,9 +3,6 @@ import { releaseProfile } from '../config/profile';
 import { installSceneTextSharpness } from '@danilah/mini-games-kit/phaser';
 import { cardCaption, categoryCaption } from './captions';
 import { applyBoard, isLocked, packet, sourceCards } from '../domain/engine';
-import { activeLocker } from '../domain/hitapps-rules';
-import { frozenLayers } from '../domain/frozen-cards';
-import { isBoundCard } from '../domain/bound-cards';
 import { isPictureJoined, picturePair, puzzleHalf } from '../domain/puzzle-pairs';
 import type { BoardCommand, Command, Deal, GameEvent, Location, Save } from '../domain/types';
 import { boardFrame, cardMetrics, dragTarget, dropTarget, layout, slotCount, tableauPresentation } from './layout';
@@ -13,8 +10,10 @@ import { bonusKinds } from '../domain/bonus-slots';
 import { UI_ART, artUrl, cardArtwork } from './art';
 import type { Pose, Target } from './layout';
 import { specialCardCues, type SpecialCardCue } from './special-card-feedback';
+import { cardMaterialState } from './special-card-state';
+import { SpecialCardMaterial } from './special-card-material';
 
-interface CardView { node: Phaser.GameObjects.Container; face: Phaser.GameObjects.Container; back: Phaser.GameObjects.Container; badge: Phaser.GameObjects.Text; content: Phaser.GameObjects.Container; caption?: Phaser.GameObjects.Text; categoryArt?: Phaser.GameObjects.Image; wordArt?: Phaser.GameObjects.Image; strip?: Phaser.GameObjects.Text | Phaser.GameObjects.Image; stripText?: string; backArt: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; ice?: Phaser.GameObjects.Text; binding?: Phaser.GameObjects.Text; puzzleLabel?: Phaser.GameObjects.Text; sourceBadge?: Phaser.GameObjects.Text; puzzleArt?: { half: Phaser.GameObjects.Image; full: Phaser.GameObjects.Image } }
+interface CardView { material: SpecialCardMaterial; node: Phaser.GameObjects.Container; face: Phaser.GameObjects.Container; back: Phaser.GameObjects.Container; badge: Phaser.GameObjects.Text; content: Phaser.GameObjects.Container; caption?: Phaser.GameObjects.Text; categoryArt?: Phaser.GameObjects.Image; wordArt?: Phaser.GameObjects.Image; strip?: Phaser.GameObjects.Text | Phaser.GameObjects.Image; stripText?: string; backArt: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; puzzleArt?: { half: Phaser.GameObjects.Image; full: Phaser.GameObjects.Image } }
 interface Options {
   deal: Deal; getSave(): Save; reducedMotion(): boolean; command(command: Command): void; sound(name: string): void; allows?(command: BoardCommand): boolean;
   praise(text: string): void; jokerMode?(active: boolean): void; inspect(id: string): void; ready(scene: BoardScene, newDeal: boolean, dealId: string): void;
@@ -95,7 +94,7 @@ export class BoardScene extends Phaser.Scene {
   private backStyle = '';
   private particles: Phaser.GameObjects.Image[] = [];
   private cues: Phaser.GameObjects.Container[] = [];
-  private specialEffects = new Set<Phaser.GameObjects.Graphics>();
+  private specialEffects = new Set<Phaser.GameObjects.Container>();
   private hoverKey = '';
   private dropBoard: Save['attempt']['board'] | undefined;
   private dropValidity = new Map<string, boolean>();
@@ -240,15 +239,16 @@ export class BoardScene extends Phaser.Scene {
     }
     const shadow = this.add.image(0, 0, shadowKey).setOrigin(.5, this.cardH / 2 / (this.cardH + 8));
     const g = this.add.image(0, 0, card.leader ? 'art-card-category' : 'art-card-face').setDisplaySize(this.cardW, this.cardH);
-    const content = this.add.container(0, 0); face.add([g, content]);
+    const material = new SpecialCardMaterial(this, this.cardW, this.cardH);
+    material.update(cardMaterialState(this.options.getSave().attempt.board, this.options.deal, id), this.cssUnit);
+    const content = this.add.container(0, 0); face.add([g, material.base, content, material.overlay]);
     let puzzleArt: CardView['puzzleArt'];
     let categoryArt: Phaser.GameObjects.Image | undefined, wordArt: Phaser.GameObjects.Image | undefined;
     let caption: Phaser.GameObjects.Text | undefined, strip: Phaser.GameObjects.Text | Phaser.GameObjects.Image | undefined;
     const image = cardArtwork(card, this.options.deal);
     const half = puzzleHalf(this.options.deal, id);
     if (card.leader) {
-      if (card.ordered) content.add(this.label(0, -this.cardH / 2 + 8, '1 → 2', 26, '#294d5d'));
-      else {
+      if (!card.ordered) {
         const x = -this.cardW / 2 + 12, y = -this.cardH / 2 + 12;
         const crown = this.add.graphics(); content.add(crown);
         crown.fillStyle(0xd0a16b).beginPath().moveTo(x, y).lineTo(x + 5, y + 7).lineTo(x + 9, y - 2).lineTo(x + 13, y + 7).lineTo(x + 18, y).lineTo(x + 16, y + 15).lineTo(x + 2, y + 15).closePath().fillPath();
@@ -262,7 +262,7 @@ export class BoardScene extends Phaser.Scene {
     } else if (image) {
       const size = Math.min(half ? 104 : 96, this.cardW - 22);
       const illustration = this.add.image(0, half ? 0 : -4, image).setDisplaySize(size, size);
-      if (half && picturePair(this.options.deal, id)?.illustration) {
+      if (half && (picturePair(this.options.deal, id)?.illustration || this.options.deal.hitapps?.assemblies.some(pair => pair.halves.includes(id)))) {
         const { cutWidth, cutHeight } = illustration.frame;
         const split = Math.floor(cutHeight / 2);
         illustration.setCrop(0, half === 'top' ? 0 : split, cutWidth, half === 'top' ? split : cutHeight - split);
@@ -281,47 +281,12 @@ export class BoardScene extends Phaser.Scene {
       strip = this.add.text(0, 0, card.text.length > 12 ? card.text.slice(0, 11) + '…' : card.text, { fontFamily: 'Nunito, Arial', fontSize: '16px', fontStyle: 'bold', color: releaseProfile ? '#39505d' : '#79909c' }).setOrigin(.5);
       strip.setScale(Math.min(1, (this.cardW - 14) / strip.width)); face.add(strip); strip.setVisible(false);
     }
-    if (card.keyId) {
-      const key = this.add.image(this.cardW / 2 - 23, -this.cardH / 2 + 23, 'art-key').setDisplaySize(30, 30);
-      content.add(key);
-    }
     const badge = this.label(0, this.cardH / 2 - 18, '', 26, '#694729').setOrigin(.5); content.add(badge);
-    const ice = this.options.deal.frozen?.layers[id]
-      ? this.add.text(0, -this.cardH / 2 + 8, '', { fontFamily: 'Nunito, Arial', fontSize: '26px', fontStyle: 'bold',
-        color: '#154560', backgroundColor: '#c7ebf6', padding: { x: 5, y: 2 } }).setOrigin(.5, 0).setVisible(false)
-      : undefined;
-    if (ice) face.add(ice);
-    const links = this.options.deal.bound?.scissorsByCard;
-    const bindingName = links?.[id] ? 'Связь' : Object.values(links ?? {}).includes(id) ? 'Ножницы' : '';
-    const binding = bindingName ? this.add.text(0, -this.cardH / 2 + 8, bindingName, {
-      fontFamily: 'Nunito, Arial', fontSize: '26px', fontStyle: 'bold', color: '#572954',
-      backgroundColor: '#f3dcef', padding: { x: 4, y: 2 },
-    }).setOrigin(.5, 0).setVisible(false) : undefined;
-    if (binding) face.add(binding);
-    const puzzleLabel = half ? this.add.text(0, -this.cardH / 2 + 8, half === 'top' ? 'Верх' : 'Низ', {
-      fontFamily: 'Nunito, Arial', fontSize: '26px', fontStyle: 'bold', color: '#2d532d',
-      backgroundColor: '#ddf1ce', padding: { x: 4, y: 2 },
-    }).setOrigin(.5, 0) : undefined;
-    if (puzzleLabel) face.add(puzzleLabel);
-    if (this.options.deal.golden?.ids.includes(id)) face.add(this.add.text(0, -this.cardH / 2 + 8, 'Золото', {
-      fontFamily: 'Nunito, Arial', fontSize: '26px', fontStyle: 'bold', color: '#533408',
-      backgroundColor: '#f9dfa4', padding: { x: 4, y: 2 },
-    }).setOrigin(.5, 0));
-    const booster = this.options.deal.starter?.cards[id];
-    if (booster) face.add(this.add.text(0, -this.cardH / 2 + 8, booster === 'magnet' ? 'Магнит' : 'Бустер', {
-      fontFamily: 'Nunito, Arial', fontSize: '26px', fontStyle: 'bold', color: '#563514',
-      backgroundColor: '#f7ddc0', padding: { x: 4, y: 2 },
-    }).setOrigin(.5, 0));
-    const sourceBadge = this.options.deal.hitapps ? this.add.text(0, -this.cardH / 2 + 8, '', {
-      fontFamily: 'Nunito, Arial', fontSize: '26px', fontStyle: 'bold', color: '#393347', backgroundColor: '#f6eacb',
-      padding: { x: 4, y: 2 },
-    }).setOrigin(.5, 0).setVisible(false) : undefined;
-    if (sourceBadge) face.add(sourceBadge);
     const b = this.add.image(0, 0, 'art-card-back-classic').setDisplaySize(this.cardW, this.cardH);
     this.paintBack(b);
     const shade = this.add.image(0, 0, shadeKey).setAlpha(0);
     back.add(b); node.add([shadow, face, back, shade]); this.world.add(node);
-    return { node, face, back, badge, content, caption, categoryArt, wordArt, strip, stripText: strip instanceof Phaser.GameObjects.Text ? strip.text : undefined, backArt: b, shadow, shade, ice, binding, puzzleLabel, puzzleArt, sourceBadge };
+    return { material, node, face, back, badge, content, caption, categoryArt, wordArt, strip, stripText: strip instanceof Phaser.GameObjects.Text ? strip.text : undefined, backArt: b, shadow, shade, puzzleArt };
   }
   private paintBack(b: Phaser.GameObjects.Image) {
     const diamonds = this.options.getSave().settings.cardBack === 'diamonds';
@@ -332,19 +297,16 @@ export class BoardScene extends Phaser.Scene {
     const source = this.views.get(id)!, copy = this.makeCard(id);
     copy.node.setPosition(source.node.x, source.node.y).setScale(source.node.scaleX, source.node.scaleY).setAlpha(source.node.alpha).setAngle(source.node.angle).setVisible(true);
     copy.face.setVisible(source.face.visible); copy.back.setVisible(source.back.visible);
+    copy.material.overlay.setVisible(source.material.overlay.visible);
     copy.content.setVisible(source.content.visible); copy.caption?.setVisible(source.caption?.visible ?? true);
     copy.badge.setFontSize(parseFloat(String(source.badge.style.fontSize))).setScale(source.badge.scaleX).setText(source.badge.text).setPosition(source.badge.x, source.badge.y).setVisible(source.badge.visible);
     if(source.caption && copy.caption)copy.caption.setPosition(source.caption.x,source.caption.y).setScale(source.caption.scaleX,source.caption.scaleY);
     if(source.wordArt && copy.wordArt)copy.wordArt.setPosition(source.wordArt.x,source.wordArt.y).setDisplaySize(source.wordArt.displayWidth,source.wordArt.displayHeight);
     if(source.categoryArt && copy.categoryArt)copy.categoryArt.setPosition(source.categoryArt.x,source.categoryArt.y).setDisplaySize(source.categoryArt.displayWidth,source.categoryArt.displayHeight);
-    if(source.sourceBadge && copy.sourceBadge)copy.sourceBadge.setFontSize(parseFloat(String(source.sourceBadge.style.fontSize))).setText(source.sourceBadge.text).setColor(source.sourceBadge.style.color).setBackgroundColor(source.sourceBadge.style.backgroundColor).setScale(source.sourceBadge.scaleX).setVisible(source.sourceBadge.visible);
-    if (source.ice) copy.ice?.setPosition(source.ice.x,source.ice.y).setText(source.ice.text).setVisible(source.ice.visible);
-    if (source.binding) copy.binding?.setText(source.binding.text).setPosition(source.binding.x,source.binding.y).setVisible(source.binding.visible);
     if (source.puzzleArt && copy.puzzleArt) {
       copy.puzzleArt.half.setVisible(source.puzzleArt.half.visible);
       copy.puzzleArt.full.setVisible(source.puzzleArt.full.visible);
     }
-    copy.puzzleLabel?.setVisible(source.puzzleLabel?.visible ?? false);
     copy.shade.setAlpha(source.shade.alpha);
     copy.strip?.setVisible(source.strip?.visible ?? false);
     if (copy.strip && source.strip) copy.strip.setPosition(source.strip.x, source.strip.y).setScale(source.strip.scaleX, source.strip.scaleY).setAngle(source.strip.angle);
@@ -381,7 +343,7 @@ export class BoardScene extends Phaser.Scene {
       this.tweens.add({ targets: item, alpha: visible ? 1 : 0, duration: 105, ease: 'Sine.easeOut',
         onComplete: () => item.setVisible(visible).setAlpha(1) });
     };
-    set(view.content, full); set(view.strip, strip);
+    set(view.content, full); set(view.material.overlay, full); set(view.strip, strip);
   }
   private showcaseUnderLift(press: CardPress) {
     const board = this.options.getSave().attempt.board, from = press.from;
@@ -444,7 +406,7 @@ export class BoardScene extends Phaser.Scene {
     const duration = reduced ? 0 : 215;
     const effects = new URLSearchParams(location.search);
     const cardsAnimate = effects.get('fxCards') !== '0';
-    const special = !reduced && cardsAnimate && feedback ? specialCardCues(feedback.before, board, this.options.deal) : [];
+    const special = feedback ? specialCardCues(feedback.before, board, this.options.deal) : [];
     const joining = new Set(special.filter(cue => cue.kind === 'join').map(cue => cue.id));
     const movedIds = (events.find(e => e.type === 'transfer')?.cards ?? []).slice();
     movedIds.sort((a, b) => Number(Boolean(this.options.deal.cards[a].leader)) - Number(Boolean(this.options.deal.cards[b].leader)));
@@ -607,41 +569,19 @@ export class BoardScene extends Phaser.Scene {
       this.tweens.killTweensOf([view.face, view.back]); view.face.setScale(1); view.back.setScale(1);
       view.face.setVisible(pose.faceUp); view.back.setVisible(!pose.faceUp);
       if (view.puzzleArt) {
-        const pair = picturePair(this.options.deal, pose.id)!;
-        const joined = isPictureJoined(board, pair) && (landed || !joining.has(pose.id));
+        const pair = picturePair(this.options.deal, pose.id);
+        const joined = Boolean(pair && isPictureJoined(board, pair) && (landed || !joining.has(pose.id)));
         view.puzzleArt.half.setVisible(!joined);
         view.puzzleArt.full.setVisible(joined);
       }
-      if (view.ice) {
-        const layers = frozenLayers(board, this.options.deal, pose.id);
-        view.ice.setX(0).setText(`Лёд ${layers}`).setVisible(pose.faceUp && layers > 0);
-      }
-      if (view.binding) {
-        const linked = Object.entries(this.options.deal.bound!.scissorsByCard).find(([, scissors]) => scissors === pose.id)?.[0];
-        const active = isBoundCard(board, this.options.deal, pose.id) || isBoundCard(board, this.options.deal, linked);
-        view.binding.setX(0).setText(this.options.deal.bound!.scissorsByCard[pose.id] ? 'Связь' : 'Ножницы').setY(-this.cardH / 2 + 8).setVisible(pose.faceUp && active);
-        if(view.ice?.visible && view.binding.visible){view.ice.setText('❄ '+frozenLayers(board,this.options.deal,pose.id)).setX(-30);view.binding.setText(this.options.deal.bound!.scissorsByCard[pose.id]?'⌁':'✂').setX(30);}
-      }
-      const special = board.hitapps?.cards[pose.id];
-      if (view.sourceBadge && special) {
-        const compact=this.cssUnit<.4;
-        const [text, ink, paper] = activeLocker(special) ? [`◆ ${special.lock!.collected}/${special.lock!.required}`, '#5a326e', '#f0e2fb']
-          : special.ice ? [`${compact ? '❄' : '❄ Лёд '}${special.ice}`, '#154560', '#c7ebf6']
-          : special.scissors ? [compact?'✂':'Ножницы', '#572954', '#f3dcef']
-          : special.bound === 2 ? [compact?'⌁':'⌁ Связь', '#572954', '#f3dcef'] : special.bound === 1 ? ['Снято', '#572954', '#f3dcef']
-          : special.key && !special.key.used ? [`Ключ ×${special.key.amount}`, '#5a326e', '#f0e2fb']
-          : special.gold?.health ? [`${compact?'✦ ':'Золото '}${special.gold.health}`, '#533408', '#f9dfa4']
-          : special.order ? [`№${special.order}`, '#28535a', '#d8eee7'] : ['', '', ''];
-        view.sourceBadge.setFontSize(Math.max(26,Math.min(32,10/this.cssUnit))).setText(text).setColor(ink).setBackgroundColor(paper).setScale(1);
-        view.sourceBadge.setScale(Math.min(1, (this.cardW - 8) / Math.max(1, view.sourceBadge.width))).setVisible(pose.faceUp && Boolean(text));
-      }
-      view.puzzleLabel?.setVisible(pose.faceUp && !view.ice?.visible && !view.binding?.visible && !view.sourceBadge?.visible && !view.puzzleArt?.full.visible);
       const def = this.options.deal.cards[pose.id];
-      const specialHeader = Boolean(view.sourceBadge?.visible || view.ice?.visible || view.binding?.visible || view.puzzleLabel?.visible || def.ordered || def.keyId || this.options.deal.golden?.ids.includes(pose.id) || this.options.deal.starter?.cards[pose.id]);
+      const materialState = cardMaterialState(board, this.options.deal, pose.id);
+      view.material.update(materialState, this.cssUnit);
+      const specialHeader = view.material.active;
       if(view.wordArt)view.wordArt.setY(specialHeader?0:-4).setDisplaySize(specialHeader?84:96,specialHeader?84:96);
       if (view.caption) {
         const maxHeight = specialHeader ? 80 : view.categoryArt ? 68 : 104;
-        view.caption.setY(specialHeader ? 0 : view.categoryArt ? 8 : -10)
+        view.caption.setY(materialState.booster ? 49 : specialHeader ? 0 : view.categoryArt ? 8 : -10)
           .setScale(Math.min(1,(this.cardW-12)/Math.max(1,view.caption.width),maxHeight/Math.max(1,view.caption.height)));
         if(view.categoryArt) view.categoryArt.setPosition(specialHeader ? -48 : 0, specialHeader ? 65 : -44).setDisplaySize(specialHeader ? 24 : 40,specialHeader ? 24 : 40);
         view.badge.setX(specialHeader && view.categoryArt ? 15 : 0);
@@ -669,7 +609,7 @@ export class BoardScene extends Phaser.Scene {
       if (foundation) {
         view.badge.setText(def.ordered || def.rank ? view.badge.text : '');
         view.badge.setY(-this.cardH / 2 + 20);
-      } else view.badge.setY(this.cardH / 2 - 4 - view.badge.height/2);
+      } else view.badge.setY(this.cardH / 2 - (specialHeader ? 10 : 4) - view.badge.height/2);
       const column = group >= 0 ? tableauPresentation(board, this.options.deal, group) : [], nextId = column[column.indexOf(pose.id) + 1];
       const next = group >= 0 && nextId ? this.metrics.poses.find(p => p.id === nextId) : undefined;
       const support = this.metrics.joker;
@@ -700,6 +640,10 @@ export class BoardScene extends Phaser.Scene {
         Boolean(previous?.poses.some(old => old.id === pose.id && old.faceUp) && pose.faceUp && duration && !entering && !movedIds.includes(pose.id)));
       if (keepEntry) continue;
       const fresh = entering && this.initial && Boolean(duration) && cardsAnimate;
+      // Rules4 creates a new semantic identity when the halves meet. Its view
+      // starts at that destination, never at the unused sprite factory (0,0).
+      if (events.some(e => e.type === 'assemble' && e.cards?.[0] === pose.id))
+        view.node.setPosition(pose.x, pose.y).setScale(1).setAlpha(1).setAngle(0);
       if (fresh) {
         const fromStock = Boolean(this.options.deal.initial.stock.length || this.options.deal.initial.waste.length);
         view.node.setPosition(fromStock ? stock.x : pose.x, fromStock ? stock.y : pose.y + 14).setAlpha(0).setAngle(fromStock ? -5 : 0).setScale(fromStock ? .88 : .96);
@@ -930,54 +874,100 @@ export class BoardScene extends Phaser.Scene {
     }
   }
   private presentSpecialEffects(cues: readonly SpecialCardCue[]): void {
+    const reduced = this.options.reducedMotion() || new URLSearchParams(location.search).get('fxCards') === '0';
+    const particles = new URLSearchParams(location.search).get('fxParticles') !== '0';
+    // A compound move has one leading material cue, not a wall of simultaneous
+    // sounds. Unlock already owns its contact sound in the committed feedback.
+    const leading = ['cut', 'thaw', 'join', 'gold', 'booster'].find(kind => cues.some(c => c.kind === kind));
+    if (leading) this.options.sound(`special-${leading}`);
     for (const cue of cues) {
       const view = this.views.get(cue.id);
-      if (!view?.node.visible) continue;
+      if (!view) continue;
       if (cue.kind === 'join' && view.puzzleArt) {
-        view.puzzleArt.half.setVisible(false);
-        view.puzzleArt.full.setVisible(true);
-        view.puzzleLabel?.setVisible(false);
+        view.puzzleArt.half.setVisible(false); view.puzzleArt.full.setVisible(true);
       }
-      const graphic = this.add.graphics();
-      view.face.add(graphic);
-      this.specialEffects.add(graphic);
-      const paint = (progress: number) => {
-        graphic.clear();
-        if (cue.kind === 'join') {
-          const span = Math.min(38, this.cardW * .31) * (.32 + .68 * progress);
-          graphic.lineStyle(4, 0xfab85c, .85).lineBetween(-span, 0, span, 0)
-            .lineStyle(1.5, 0xfff7d4).lineBetween(-span, 0, span, 0);
-          return;
+      const layer = this.add.container(view.node.x, view.node.y).setDepth(688);
+      this.world.add(layer); this.specialEffects.add(layer);
+      const ink = cue.kind === 'thaw' ? 0x83c6dd : cue.kind === 'cut' ? 0xc3935c : cue.kind === 'join' ? 0x76b5a5 : 0xd6aa59;
+      const rim = this.add.graphics().lineStyle(reduced ? 3 : 2, ink, .8)
+        .strokeRoundedRect(-this.cardW / 2 + 4, -this.cardH / 2 + 4, this.cardW - 8, this.cardH - 8, 12);
+      layer.add(rim);
+      const finish = () => { this.specialEffects.delete(layer); layer.destroy(true); this.publishMaterialEffects(); };
+      if (reduced) { this.tweens.add({ targets: layer, alpha: 0, duration: 110, onComplete: finish }); continue; }
+      if (cue.kind === 'thaw') {
+        const frost = this.add.image(0, 0, 'art-card-frozen').setDisplaySize(this.cardW, this.cardH).setAlpha(.52);
+        layer.addAt(frost, 0);
+        this.tweens.add({ targets: frost, alpha: 0, duration: 250 });
+        const crack = this.add.graphics().lineStyle(2, 0xe8f8fc, .9).beginPath()
+          .moveTo(-this.cardW / 2 + 7, -26).lineTo(-17, -10).lineTo(4, -17).lineTo(18, 6)
+          .lineTo(this.cardW / 2 - 7, 18).strokePath(); layer.add(crack);
+        for (let i = 0; particles && i < 6; i++) {
+          const side = i % 2 ? 1 : -1, y = (Math.floor(i / 2) - 1) * this.cardH * .32;
+          const shard = this.add.graphics().fillStyle(i % 2 ? 0xa9dbe9 : 0xd6eff5)
+            .fillTriangle(-5, -7, 6, -2, -2, 8).setPosition(side * (this.cardW / 2 - 9), y);
+          layer.add(shard); this.tweens.add({ targets: shard, x: shard.x + side * 18, y: y + 20, angle: side * 35,
+            alpha: 0, duration: 360, ease: 'Cubic.easeIn' });
         }
-        const y = -this.cardH / 2 + (cue.kind === 'cut' && cue.underIce ? 44 : 21);
-        if (cue.kind === 'cut') {
-          const gap = 3 + 12 * progress;
-          graphic.lineStyle(3, 0x9d3d8a).lineBetween(-gap - 20, y, -gap, y)
-            .lineBetween(gap, y, gap + 20, y)
-            .lineStyle(2, 0xfdf0fa).lineBetween(-3, y + 5 - 9 * progress, 3, y - 5 - 9 * progress);
-          return;
+      } else if (cue.kind === 'cut') {
+        const texture = this.textures.get('art-rope-special').getSourceImage();
+        for (const side of [-1, 1]) {
+          const rope = this.add.image(0, this.cardH / 2 - 36, 'art-rope-special').setDisplaySize(this.cardW - 12, 29)
+            .setCrop(side < 0 ? 0 : texture.width / 2, 0, texture.width / 2, texture.height);
+          layer.add(rope); this.tweens.add({ targets: rope, x: side * 26, y: this.cardH / 2 - 21, angle: side * 17,
+            alpha: 0, duration: 330, ease: 'Cubic.easeIn' });
         }
-        graphic.lineStyle(3, 0x2182a7).strokeRoundedRect(-this.cardW / 2 + 3, -this.cardH / 2 + 3,
-          this.cardW - 6, this.cardH - 6, 10);
-        for (const direction of [-1, 1]) {
-          const x = direction * (23 + progress * 17);
-          graphic.fillStyle(0x77c8e9).fillTriangle(x, y - 8 - 8 * progress, x - 4, y + 2, x + 4, y + 2);
+        const scissors = this.add.image(0, this.cardH / 2 - 36, 'art-scissors-special').setDisplaySize(32, 32);
+        layer.add(scissors); this.tweens.add({ targets: scissors, angle: -18, alpha: 0, y: scissors.y - 12, duration: 220 });
+      } else if (cue.kind === 'key') {
+        const board = this.options.getSave().attempt.board;
+        const type = board.hitapps?.cards[cue.id]?.key?.type;
+        const target = Object.entries(board.hitapps?.cards ?? {}).find(([, card]) => card.lock?.type === type);
+        const destination = target && this.views.get(target[0]);
+        const key = this.add.image(0, -this.cardH / 2 + 25, 'art-key').setDisplaySize(29, 29);
+        layer.add(key);
+        this.tweens.add({ targets: key, x: destination ? destination.node.x - layer.x : 0,
+          y: destination ? destination.node.y - layer.y - this.cardH / 2 + 25 : -this.cardH / 2 + 8,
+          alpha: 0, duration: 270, ease: 'Sine.easeInOut' });
+      } else if (cue.kind === 'unlock') {
+        const lock = this.add.image(0, -this.cardH / 2 + 27, 'art-lock-open').setDisplaySize(40, 40);
+        layer.add(lock); this.tweens.add({ targets: lock, y: lock.y + 15, angle: -9, alpha: 0, duration: 360, ease: 'Cubic.easeIn' });
+      } else if (cue.kind === 'join') {
+        const assembly = this.options.deal.hitapps?.assemblies.find(row => row.card === cue.id);
+        for (const id of assembly?.halves ?? []) {
+          const copy = this.copyCard(id);
+          copy.node.setPosition(copy.node.x - layer.x, copy.node.y - layer.y).setVisible(true).setDepth(0);
+          copy.face.setVisible(true); copy.back.setVisible(false); this.showFace(copy, true, false);
+          layer.add(copy.node);
+          this.tweens.add({ targets: copy.node, x: 0, y: 0, alpha: 0, duration: 220, ease: 'Cubic.easeOut' });
         }
-      };
-      paint(0);
-      this.tweens.add({
-        targets: graphic, alpha: 0, duration: 230, ease: 'Sine.easeIn',
-        onUpdate: tween => paint(tween.progress),
-        onComplete: () => { this.specialEffects.delete(graphic); graphic.destroy(); },
-      });
+        const seam = this.add.graphics().lineStyle(3, 0xb4dfcd).lineBetween(-this.cardW * .38, 0, this.cardW * .38, 0);
+        layer.add(seam); this.tweens.add({ targets: seam, scaleX: .15, alpha: 0, duration: 260 });
+        for (const side of [-1, 1]) {
+          const tab = this.add.graphics().fillStyle(0x6da994).fillRoundedRect(-5, -5, 10, 10, 3).setX(side * 23);
+          layer.add(tab); this.tweens.add({ targets: tab, x: 0, alpha: 0, duration: 240, ease: 'Cubic.easeOut' });
+        }
+      } else {
+        for (let i = 0; particles && i < 5; i++) {
+          const chip = this.add.image((i - 2) * 15, 0, cue.kind === 'gold' ? 'art-coin' : 'art-spark').setDisplaySize(12, 12);
+          layer.add(chip); this.tweens.add({ targets: chip, x: chip.x * 1.5, y: -18 - i % 2 * 12,
+            alpha: 0, angle: i * 17, duration: 340, ease: 'Cubic.easeOut' });
+        }
+      }
+      this.tweens.add({ targets: layer, alpha: 0, delay: 220, duration: 190, onComplete: finish });
     }
+    this.publishMaterialEffects();
+  }
+  private publishMaterialEffects(): void {
+    if (import.meta.env.VITE_HITAPPS_FIXTURES !== '1') return;
+    const root = this.options.inputRoot?.();
+    if (root) root.dataset.materialEffects = String(this.specialEffects.size);
   }
   private clearSpecialEffects(): void {
-    for (const graphic of this.specialEffects) {
-      this.tweens.killTweensOf(graphic);
-      graphic.destroy();
+    for (const layer of this.specialEffects) {
+      this.tweens.killTweensOf([layer, ...layer.list]); layer.destroy(true);
     }
     this.specialEffects.clear();
+    this.publishMaterialEffects();
   }
   /** Decorative work has no domain ownership and must not outlive its screen. */
   public clearFeedback(): void {

@@ -179,9 +179,9 @@ async function renderedType(page:Page){
   const objects=await cdp.send('Runtime.queryObjects',{prototypeObjectId:proto.result.objectId!});
   const out=await cdp.send('Runtime.callFunctionOn',{objectId:objects.objects.objectId,returnByValue:true,functionDeclaration:`function(){
    for(const x of this){if(!x||!Object.prototype.hasOwnProperty.call(x,'views')||!(x.views instanceof Map)||!x.options?.deal||!x.world)continue;
-    const rows=[];for(const[id,v]of x.views)for(const kind of ['caption','badge','sourceBadge','ice','binding','puzzleLabel']){
-     const t=v[kind];if(!t?.text)continue;const m=t.getWorldTransformMatrix();const b=t.getBounds();const c=v.node.getWorldTransformMatrix(),cw=x.cardW*Math.hypot(c.a,c.b),ch=x.cardH*Math.hypot(c.c,c.d);
-     rows.push({id,kind,text:t.text,font:parseFloat(t.style.fontSize)*Math.hypot(m.a,m.b)*x.scale.zoom,inkPx:(()=>{const z=t.context.measureText(t.text.replace(/\\n/g,' '));return(z.actualBoundingBoxAscent+z.actualBoundingBoxDescent)*Math.hypot(m.a,m.b)*x.scale.zoom;})(),visible:v.node.visible&&v.face.visible&&t.visible&&(t.parentContainer!==v.content||v.content.visible),bounds:{x:b.x,y:b.y,w:b.width,h:b.height},card:{x:c.tx-cw/2,y:c.ty-ch/2,w:cw,h:ch},outside:b.x<c.tx-cw/2-2/x.scale.zoom||b.y<c.ty-ch/2-2/x.scale.zoom||b.right>c.tx+cw/2+2/x.scale.zoom||b.bottom>c.ty+ch/2+2/x.scale.zoom});
+    const rows=[];for(const[id,v]of x.views)for(const[kind,t]of [...['caption','badge','sourceBadge','ice','binding','puzzleLabel'].map(k=>[k,v[k]]),...(v.material?.marks??[]).map((m,i)=>['material'+i,m.label])]){
+     if(!t?.text)continue;const m=t.getWorldTransformMatrix();const b=t.getBounds();const c=v.node.getWorldTransformMatrix(),cw=x.cardW*Math.hypot(c.a,c.b),ch=x.cardH*Math.hypot(c.c,c.d);
+     rows.push({id,kind,text:t.text,font:parseFloat(t.style.fontSize)*Math.hypot(m.a,m.b)*x.scale.zoom,inkPx:(()=>{const z=t.context.measureText(t.text.replace(/\\n/g,' '));return(z.actualBoundingBoxAscent+z.actualBoundingBoxDescent)*Math.hypot(m.a,m.b)*x.scale.zoom;})(),visible:v.node.visible&&v.face.visible&&t.visible&&(t.parentContainer!==v.content||v.content.visible)&&(t.parentContainer!==v.material?.overlay||v.material.overlay.visible),bounds:{x:b.x,y:b.y,w:b.width,h:b.height},card:{x:c.tx-cw/2,y:c.ty-ch/2,w:cw,h:ch},outside:b.x<c.tx-cw/2-2/x.scale.zoom||b.y<c.ty-ch/2-2/x.scale.zoom||b.right>c.tx+cw/2+2/x.scale.zoom||b.bottom>c.ty+ch/2+2/x.scale.zoom});
     }return rows;
    }return [];
   }`});
@@ -190,7 +190,11 @@ async function renderedType(page:Page){
 }
 async function boardAudit(page:Page,name:string,d:Deal){
   await audit(page,name,'#play-screen');
-  const current=await read(page),r=(await page.locator('#game-root').boundingBox())!,f=boardFrame(r.width,r.height,current.settings.deckPosition,d),g=layout(current.attempt.board,d,f,current.settings.deckSide,current.settings.deckPosition);
+  const current=await read(page);
+  expect(current.attempt.dealId, name+' actual saved deal').toBe(d.id);
+  const missing=current.attempt.board.tableau.flat().filter(id=>!d.cards[id]);
+  expect(missing, name+' missing card definitions').toEqual([]);
+  const r=(await page.locator('#game-root').boundingBox())!,f=boardFrame(r.width,r.height,current.settings.deckPosition,d),g=layout(current.attempt.board,d,f,current.settings.deckSide,current.settings.deckPosition);
   const labels=Object.values(d.cards).filter(c=>c.leader).map(c=>({id:c.id,label:categoryCaption(c.text,d),text:c.text}));
   const duplicates=labels.filter((c,i,a)=>i!==a.findIndex(x=>x.label===c.label));
   const glyphs=await renderedType(page);

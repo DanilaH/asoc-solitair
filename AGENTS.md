@@ -1,5 +1,9 @@
 # Project contract
 
+## Owner-approved special-card material pass · 29 November 2026
+
+The owner approved the clean digital padlock style in chat and requested all special cards, full-card frost, removal/completion effects and quality recorded sounds. Read [material coverage and evidence](docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md). Candidate 0.21.11/code62 on feat/special-cards-material starts at UI250 b8c1b59. Keep Rules4 and historical modifiers, all saves/economy/ads, ordinary/A/B and pinned kit. Art, sounds and effects are presentation-only; no source-parity/status upgrade, new rules or publication. Final exact-head project CI and signed Android plus physical feel remain separate gates.
+
 ## Current scoped assignment · issue250 · 28 November2026
 
 Owner approved the full Card Table B visual/UX/feel pass from [issue250](https://github.com/DanilaH/asoc-solitair/issues/250). Work on PR248 final `3e1b61814016b92cf7aef3aba9573d22228aa715`,0.21.9/code60,CI46143066585 17/17. Read [UI250 protocol](docs/qa/UI250_POLISH.md). Preserve #246 ordinary/A/B, M1, Rules4, FTUE, all content/saves/rights/ads, runtime pin and115/38/15/9. UX01–07 are in scope, not a new art-direction gate. Use actual before/after screenshot/video and full project CI; do not merge PR249 research workflow. No publication, SDK activation, economy/bank promotion. Physical Android sound/haptic/SDK evidence remains separate.

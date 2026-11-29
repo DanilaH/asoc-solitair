@@ -5,6 +5,9 @@ export const recordedCues: Record<string, readonly string[]> = {
   gather: ['card-flip-2'], recycle: ['card-shuffle'], undo: ['card-undo'],
   deal: ['card-deal'], coins: ['coins-arrive'],
   ui: ['ui-tap'],
+  key: ['special-key'], unlock: ['special-unlock'],
+  'special-thaw': ['special-thaw-1', 'special-thaw-2'], 'special-cut': ['special-cut'],
+  'special-join': ['special-join'], 'special-gold': ['special-gold'], 'special-booster': ['special-booster'],
 };
 export function decodePcm16(raw: ArrayBuffer): { samples: Float32Array<ArrayBuffer>; rate: number } {
   const v = new DataView(raw), tag = (at: number) => String.fromCharCode(...new Uint8Array(raw, at, 4));

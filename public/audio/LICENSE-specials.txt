@@ -1,0 +1,11 @@
+Special-card recordings, CC0-1.0
+
+Kenney — RPG Audio
+https://kenney.nl/assets/rpg-audio
+https://opengameart.org/content/50-rpg-sound-effects
+
+egomassive — Ice.ogg; original: jwb4, ice 1 (CC0)
+https://freesound.org/people/egomassive/sounds/536807/
+
+https://creativecommons.org/publicdomain/zero/1.0/
+Edited/layered by this project; provenance and hashes: docs/art/SPECIAL_AUDIO_V1.json.

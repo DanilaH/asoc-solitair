@@ -1864,7 +1864,9 @@ try {
       const lost = save.attempt.board.phase === 'exhausted';
       // The save/grant is already durable. Only optional sound/haptics/coins
       // follow the visible contact and may be dropped when superseded.
+      let presented = false;
       const present = () => {
+        if (presented) return; presented = true;
         if (freshWin) celebrateBoard(boardCommand);
         if (lost) { runtime.play('loss'); runtime.pulse('loss'); }
         else if (major) {
@@ -1878,7 +1880,7 @@ try {
         if (coreCoins && !(freshWin && casual)) coinBurst($('#streak-reward'), coreCoins);
         if (movesBonus) coinBurst($('#moves'), movesBonus);
       };
-      scene?.sync(result.events, cmd.type === 'restart', boardCommand, cmd.type === 'transfer' && major ? { kind: major.type, before, play: present } : undefined);
+      scene?.sync(result.events, cmd.type === 'restart', boardCommand, boardCommand && major ? { kind: major.type, before, play: present } : undefined);
       if (cmd.type !== 'transfer') present();
       const trigger = releaseAdCadence.coffee;
       const category = result.events.some(event => event.type === 'complete');
@@ -2665,7 +2667,7 @@ try {
     if (intro === 'keys') {
       $('#lesson-keys').replaceChildren(...Array.from({ length: keyCount }, () => {
         const key = new Image();
-        key.src = 'art/generated/key.webp';
+        key.src = 'art/generated/special-v1/key.webp';
         key.alt = '';
         return key;
       }));

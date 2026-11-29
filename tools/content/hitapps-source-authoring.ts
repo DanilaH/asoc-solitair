@@ -86,6 +86,10 @@ export function prepareSourceInput(template: Deal, input: SourceInput, effective
         !Number.isSafeInteger(gold.total * gold.coinsPerActivation)) throw Error('Invalid gold policy bounds');
   }
   if (features.ordered?.some(category => !categories.includes(category))) throw Error('Unknown ordered category');
+  if(template.id.endsWith('-semantic253-v1'))for(const category of features.ordered??[]){
+    const expected=semanticOrder(template,category),actual=input.cardOrder.filter(id=>template.cards[id].category===category&&!template.cards[id].leader);
+    if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('Semantic card order must follow explicit ascending values');
+  }
   const sourceHash = authoringHash({ level: template.campaignLevel, input, cards: template.cards, initial: template.initial, effectiveBudget });
   const size = template.initial.tableau.map(column => column.length);
   const configuration: NonNullable<Deal['hitapps']> = { policy: 'hitapps-rules4-v1',

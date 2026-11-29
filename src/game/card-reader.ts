@@ -11,6 +11,13 @@ const categoryNotes: Record<string, string> = {
   books: 'Виды литературных произведений. Роман здесь — литературная форма.',
   portable: 'Электронные устройства, которые можно брать с собой.',
 };
+/** Only face-up information already exposed on the player's tableau. */
+export function openColumnCards(id:string,deal:Deal,board:Board){
+  if(!board.faceUp.includes(id))return [];
+  const column=board.tableau.find(pile=>pile.includes(id));
+  return (column??[]).filter(card=>board.faceUp.includes(card)).map(card=>({id:card,text:deal.cards[card].text,
+    leader:Boolean(deal.cards[card].leader),order:board.hitapps?.cards[card]?.order??deal.cards[card].rank??0}));
+}
 /** Presentation only: full names and boundaries never change published memberships. */
 export function cardReader(card: Card, deal: Deal, board?: Board): { title: string; description?: string } {
   let description = cardArtwork(card, deal) ? undefined : card.explanation;

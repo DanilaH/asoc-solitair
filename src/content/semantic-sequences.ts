@@ -23,7 +23,7 @@ export function semanticOrder(deal:Deal,category:string):string[]{
   if(!s)throw Error('Unregistered ordered category '+category);
   validateSequence(s);
   const words=Object.values(deal.cards).filter(c=>c.category===category&&!c.leader);
-  if(!words.length||words.some(c=>!s.members.some(m=>m.id===c.id&&m.label===c.text)))throw Error('Unknown semantic member '+category);
+  if(!words.length||new Set(words.map(c=>c.id)).size!==words.length||words.some(c=>!s.members.some(m=>m.id===c.id&&m.label===c.text)))throw Error('Unknown semantic member '+category);
   return s.members.filter(m=>words.some(c=>c.id===m.id)).map(m=>m.id);
 }
 /** A new authored identity; archived IDs, ranks and source replays remain untouched. */

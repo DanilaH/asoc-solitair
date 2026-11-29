@@ -48,6 +48,7 @@ import { activelyTeaching, firstBonusOffer, recordTeachingAction, teachingProtec
 import { lessonMarker, recordReleaseLearning } from './app/c8-tutorial';
 import { coversPlayableWaste, lesson, recordLearning, ruleIntroduction, ruleIntroMarker, specialRuleNote, type RuleIntro } from './app/tutorial';
 import { boardKey, boardRules, canReachTransfer, dispatch, freshSave, legalCommands, placeJoker, STREAK } from './domain/engine';
+import { playerActionAllowed } from './domain/player-actions';
 import { BALANCE } from './domain/balance';
 import { AZUR_VICTORY_DEFAULTS, AZUR_VICTORY_QA, AZUR_VICTORY_SAVE_KEY, quoteVictoryReward, victoryDifficulty } from './domain/azur-victory-reward';
 import { frozenLayers } from './domain/frozen-cards';
@@ -64,7 +65,7 @@ import type { BoardCommand, BonusKind, Command, Deal } from './domain/types';
 import { CARD_H, GRID_GAP, boardFrame, layout } from './game/layout';
 import { cardArtwork } from './game/art';
 import { categoryCaption } from './game/captions';
-import { cardReader } from './game/card-reader';
+import { cardReader,openColumnCards } from './game/card-reader';
 import type { HintRequest, HintResponse } from './domain/hint';
 import { BoardScene } from './game/BoardScene';
 import { createRuntime } from './platform/runtime';
@@ -219,6 +220,11 @@ function dismissDialog(dialog: HTMLDialogElement) {
   else closeDialogs();
 }
 let peeked: string | null = null;
+function condensedReaderCards(id:string,board:Save['attempt']['board']){
+  const column=board.tableau.findIndex(pile=>pile.includes(id));
+  const condensed=JSON.parse($('#game-root').dataset.condensedColumns??'[]') as {column:number}[];
+  return condensed.some(item=>item.column===column)?openColumnCards(id,deal,board):[];
+}
 function peekCard(id: string | null, previewOnly = false, board?: Save['attempt']['board']) {
   if (peeked === id) return;
   peeked = id; const panel = $('#inspect-peek'); panel.hidden = !id;
@@ -226,6 +232,8 @@ function peekCard(id: string | null, previewOnly = false, board?: Save['attempt'
   if (!id) return;
   $('#peek-status').hidden = !previewOnly;
   const card = deal.cards[id], content = cardReader(card, deal, board), image = $<HTMLImageElement>('#peek-image');
+  const stack=board?condensedReaderCards(id,board):[];
+  $('#peek-stack-status').hidden=!stack.length;$('#peek-stack-status').textContent=stack.length?`Открытых карт: ${stack.length}. Полный список — в «Словах».`:'';
   $('#peek-title').textContent = content.title; $('#peek-description').textContent = content.description ?? '';
   const artwork = cardArtwork(card, deal);
   $('#peek-description').hidden = !content.description; image.hidden = !artwork;
@@ -1126,7 +1134,10 @@ try {
   }
   window.addEventListener('pointerup', playDealSound, { ...domOptions, capture: true });
   window.addEventListener('keydown', playDealSound, domOptions);
-  const repeatHint = () => activeHint?.key === boardKey(save.attempt.board) ? activeHint.action : stagedHint(save.attempt)?.action ?? save.attempt.lessonHint;
+  const repeatHint = () => {
+    const candidate=activeHint?.key===boardKey(save.attempt.board)?activeHint.action:stagedHint(save.attempt)?.action??save.attempt.lessonHint;
+    return candidate&&playerActionAllowed(save.attempt.board,deal,candidate)?candidate:undefined;
+  };
   let hintSequence = 0;
   let pendingHint: Pick<HintRequest, 'requestId' | 'revision' | 'attemptId'> & { dealId: string } | undefined;
   let cancelShuffle: (() => void) | undefined;
@@ -1565,9 +1576,9 @@ try {
     const playing = save.attempt.board.phase === 'playing';
     const rows = [
       { icon: 'hint', name: 'Подсказки', count: save.profile.hints, source: 'Награды и монеты',
-        usable: playing && helperUnlocked(save, 'hint', deal) && (availableHintCharges(save)>0 || Boolean(stagedHint(save.attempt))),
+        usable: playing && helperUnlocked(save, 'hint', deal) && (availableHintCharges(save)>0 || Boolean(repeatHint())),
         condition: save.profile.hints>0 && availableHintCharges(save)===0 ? 'Ожидает применения в другой партии'
-          : stagedHint(save.attempt) ? 'Примените показанный ход'
+          : repeatHint() ? 'Примените показанный ход'
           : helperUnlocked(save, 'hint', deal) ? 'Показывают ход на поле' : `С уровня ${HELPER_UNLOCK.hint}` },
       { icon: 'undo', name: 'Отмены', count: save.profile.undos, source: 'Награды и монеты', usable: save.attempt.board.phase !== 'won' && helperUnlocked(save, 'undo', deal) && Boolean(save.attempt.undo.length),
         condition: !helperUnlocked(save, 'undo', deal) ? `С уровня ${HELPER_UNLOCK.undo}` : 'После первого хода' },
@@ -2932,6 +2943,10 @@ try {
       else image.removeAttribute('src');
       const content = cardReader(card, deal, save.attempt.board);
       $('#word-description').hidden = content.description === undefined;
+      const stack=condensedReaderCards(id,save.attempt.board),details=$<HTMLDetailsElement>('#word-stack');
+      details.hidden=!stack.length;details.open=false;
+      details.querySelector('summary')!.textContent=`Открытые карты столбца · ${stack.length} · бесплатно`;
+      details.querySelector('ol')!.replaceChildren(...stack.map(card=>{const item=document.createElement('li');item.dataset.cardId=card.id;item.textContent=(card.leader?'Тема: ':card.order?`№${card.order} · `:'')+card.text;return item;}));
       $('#word-title').textContent = content.title; $('#word-description').textContent = content.description ?? '';
       openDialog('#inspect-dialog');
     },

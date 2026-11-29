@@ -280,3 +280,9 @@ html[data-reduced=true] [data-casual] #calendar .stamp-new{animation:none}
 #game>.level[data-nodeck=true] .moves{padding:1px 4px;flex-shrink:0;gap:3px}
 #game>.level[data-nodeck=true] .moves>span{white-space:nowrap}
 #game>.level[data-nodeck=true] :is(#level-number,#field-difficulty){white-space:nowrap;flex-shrink:0}
+
+#word-stack{margin:10px 0;text-align:left;font-size:14px;line-height:1.4}
+#word-stack>summary{min-height:44px;padding:8px;border:1px solid #a6bcb0;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer}
+#word-stack>ol{margin:8px 0;padding-left:28px;max-height:25vh;overflow:auto;overflow-wrap:anywhere}
+#word-stack li{padding:3px 2px}
+#peek-stack-status{display:block;font-size:12px;line-height:1.4;margin-top:8px}

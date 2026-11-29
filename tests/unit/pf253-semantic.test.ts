@@ -9,7 +9,7 @@ import { adjustedMoveBudget } from '../../src/domain/difficulty';
 import { playerActionAllowed } from '../../src/domain/player-actions';
 import { independentStep } from '../../tools/qa/playtest246-policy';
 import { featuresFor } from '../../tools/content/hitapps-feature-recipes';
-import { sourceCardOrder } from '../../tools/content/hitapps-source-authoring';
+import { sourceCardOrder,prepareSourceInput } from '../../tools/content/hitapps-source-authoring';
 import { authoringHash } from '../../tools/content/hitapps-authoring';
 import { semanticExtendedCore,semanticDailySet } from '../../src/content/meta253-semantic';
 import { calendarLayout } from '../../src/content/campaign-meta-bank';
@@ -20,6 +20,7 @@ import { DAILY_CALENDAR } from '../../src/config/campaign-meta';
 import { freshSave } from '../../src/domain/engine';
 import { decodeSave } from '../../src/platform/storage';
 import { findDeal } from '../../src/content/campaign';
+import { dailyRewardEligible,metaState } from '../../src/domain/meta';
 
 it('rejects arbitrary, missing, duplicated and reversed sequences before authoring',()=>{
   const s=semanticSequences[0];
@@ -31,6 +32,11 @@ it('rejects arbitrary, missing, duplicated and reversed sequences before authori
   const next=semanticOrderedTemplate(old);
   expect(semanticOrder(next,semanticSequences[0].id)).toEqual(semanticSequences[0].members.slice(0,5).map(m=>m.id));
   expect(sourceCardOrder(next).slice(0,6)).toEqual([semanticSequences[0].id,...semanticSequences[0].members.slice(0,5).map(m=>m.id)]);
+  const input={version:'hitapps-input-v2' as const,layout:'random' as const,stable:true,levelPenalty:0,
+    features:featuresFor(next,{feature:'ordered',budget:450},1)!};
+  expect(()=>prepareSourceInput(next,{...input,cardOrder:sourceCardOrder(next).reverse()},450)).toThrow('Semantic card order');
+  expect(()=>prepareSourceInput(next,{...input,cardOrder:sourceCardOrder(next).slice(1)},450)).toThrow();
+  expect(()=>prepareSourceInput(next,{...input,cardOrder:[...sourceCardOrder(next).slice(1),sourceCardOrder(next)[1]]},450)).toThrow();
   expect(authoringHash(old)).toBe(before);expect(next.id).not.toBe(old.id);
 });
 it('enforces ascending semantic values in actual transfers, not just printed ranks',()=>{
@@ -59,6 +65,8 @@ it('certifies every versioned ordinary and Daily ordered path while retaining it
     const old=calendarLayout(index,day),next=calendarLayout(index,day,true);expect(old.id).toBe('daily-v2-'+day);expect(next.id).toBe('daily-v3-'+day);
     expect(decodeSave(JSON.stringify(freshSave(old,'retained-daily')),findDeal).attempt.board).toEqual(old.initial);
     expect(decodeSave(JSON.stringify(freshSave(next,'semantic-daily')),findDeal).attempt.board).toEqual(next.initial);
+    const claimed=freshSave(next,'claimed-semantic');metaState(claimed).dailyDates.push(day);
+    expect(dailyRewardEligible(claimed,day)).toBe(false);
     let board=next.initial;
     for(const action of next.winningPath){expect(playerActionAllowed(board,next,action)).toBe(true);board=independentStep(board,action,next).board;}
     expect(board.phase).toBe('won');daily++;

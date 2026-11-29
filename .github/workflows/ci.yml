@@ -30,7 +30,11 @@ jobs:
       - name: Prepare an actual Android API35 device
         run: |
           sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
-          echo no | avdmanager create avd --force --name pf253 --package 'system-images;android-35;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/pf253-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name pf253 --path "$ANDROID_AVD_HOME/pf253.avd" --device pixel_7 --package 'system-images;android-35;google_apis;x86_64'
+          test -s "$ANDROID_AVD_HOME/pf253.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           sudo chmod 666 /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd pf253 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/pf253-emulator.log 2>&1 &
           timeout 180 adb wait-for-device
@@ -89,7 +93,11 @@ jobs:
       - name: Prepare an actual Android API35 device
         run: |
           sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
-          echo no | avdmanager create avd --force --name pf253 --package 'system-images;android-35;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/pf253-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name pf253 --path "$ANDROID_AVD_HOME/pf253.avd" --device pixel_7 --package 'system-images;android-35;google_apis;x86_64'
+          test -s "$ANDROID_AVD_HOME/pf253.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           sudo chmod 666 /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd pf253 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/pf253-emulator.log 2>&1 &
           timeout 180 adb wait-for-device
@@ -139,11 +147,15 @@ jobs:
           MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
           ASOC_KIT_OFFLINE_CACHE: '1'
       - run: npm run typecheck
-      - run: npx vitest run tests/unit/pf253-semantic.test.ts tests/unit/pf253-slot-state.test.ts tests/unit/player-packets.test.ts tests/unit/interstitial-reservation.test.ts tests/unit/banner.test.ts
+      - run: npx vitest run tests/unit/pf253-semantic.test.ts tests/unit/pf253-slot-state.test.ts tests/unit/pf253-reader.test.ts tests/unit/player-packets.test.ts tests/unit/interstitial-reservation.test.ts tests/unit/banner.test.ts
       - name: PF02 inventory and PF07 bounded density and seed comparison
         run: |
           npx vite build --ssr tools/qa/audit-pf253-packets.ts --outDir .recording/pf253-packet-build
           PF253_POLICY=owner node .recording/pf253-packet-build/audit-pf253-packets.js
+          npx vite build --ssr tools/qa/verify-pf253-semantic-generation.ts --outDir .recording/pf253-semantic-generation-build
+          node .recording/pf253-semantic-generation-build/verify-pf253-semantic-generation.js
+          npx vite build --ssr tools/qa/audit-pf253-ordered-archive.ts --outDir .recording/pf253-ordered-archive-build
+          node .recording/pf253-ordered-archive-build/audit-pf253-ordered-archive.js
           npx vite build --ssr tools/qa/build-pf253-density.ts --outDir .recording/pf253-density-build
           node .recording/pf253-density-build/build-pf253-density.js
           npx vite build --ssr tools/qa/audit-pf253-comparison.ts --outDir .recording/pf253-comparison-build
@@ -159,6 +171,8 @@ jobs:
           npm run build
           ASOC_PF253_UI=1 ASOC_PF253_PHASE=before ASOC_PF253_OUT="$GITHUB_WORKSPACE/.recording/pf253-ui-before" npx playwright test tests/browser/pf253-ui.spec.ts --project=phone --workers=1
       - run: npm run build
+      - name: PF01 actual scene0/10,1/10,9/10 and completion10/10 at six densities
+        run: ASOC_PF253_TEN=1 npx playwright test tests/browser/pf253-ten-counter.spec.ts --project=phone --workers=1 --output=test-results/pf253-ten
       - name: PF02 actual top, middle and bottom touch for whole packets2–5
         run: ASOC_PF253_PACKETS=1 npx playwright test tests/browser/pf253-packets.spec.ts --project=phone --workers=1 --output=test-results/pf253-packets
       - name: PF09 actual stock2–0 and restore0/100/150, refund and reload in four orientations
@@ -178,6 +192,8 @@ jobs:
             test-results/pf253-ui/
             test-results/pf253-packets/
             test-results/pf253-stock/
+            test-results/pf253-ten/
+            .recording/pf253-ten/
           retention-days: 14
   web:
     runs-on: ubuntu-24.04

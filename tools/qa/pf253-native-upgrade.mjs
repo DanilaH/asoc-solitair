@@ -27,7 +27,7 @@ async function capture(name){writeFileSync(out+'/'+name+'.png',execFileSync('adb
 try{
   await connect();assert.equal(Number(adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1]),62);const cold=await saved();assert.equal(cold.profile.coins,100);assert.equal(cold.platform.completedCampaign.length,80);
   event('old-fresh-checkpoint',{version:adb('shell','dumpsys','package',pkg).match(/versionCode=\d+[^\n]*/)?.[0],dealId:cold.attempt.dealId,wallet:cold.profile.coins,completed:80});
-  await page.locator('#home-play').tap();await page.waitForSelector('#game-root[data-dealing="0"]');await page.waitForTimeout(1000);
+  if(await page.locator('#home-play').isVisible())await page.locator('#home-play').tap();await page.waitForSelector('#game-root[data-dealing="0"]');await page.waitForTimeout(1000);
   const r=await page.locator('#game-root').boundingBox();await page.touchscreen.tap(r.x+r.width*.87,r.y+r.height*.12);
   let before=cold;for(let i=0;i<30;i++){before=await saved();if(before.attempt.board.stock.length===cold.attempt.board.stock.length-1)break;await page.waitForTimeout(200);}
   assert.equal(before.attempt.board.stock.length,cold.attempt.board.stock.length-1,'Old A accepts a real draw before upgrade');assert.equal(before.attempt.undo.length,1);
@@ -41,7 +41,7 @@ try{
   assert.deepEqual(after.profile,before.profile);assert.deepEqual(after.parked,before.parked);assert.deepEqual(after.settings,before.settings);
   const version=adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1];assert(Number(version)>62);
   event('upgrade-PASS',{versionCode:Number(version),sameAttempt:true,sameDeal:true,sameBoard:true,sameUndo:true,sameProfile:true,sameParked:true,sameSettings:true});
-  await page.locator('#home-play').tap();await page.locator('#undo').tap();
+  if(await page.locator('#home-play').isVisible())await page.locator('#home-play').tap();await page.locator('#undo').tap();
   let undone=after;for(let i=0;i<30;i++){undone=await saved();if(!undone.attempt.undo.length)break;await page.waitForTimeout(200);}
   assert.deepEqual(undone.attempt.board,cold.attempt.board);await capture('undo-after-update');event('retained-Undo-PASS',{undo:undone.attempt.undo.length,stock:undone.attempt.board.stock.length});
 }catch(error){event('failure',{status:String(error).includes('BLOCKED_DEVICE')?'BLOCKED_DEVICE':'FAIL',reason:String(error)});process.exitCode=1;}

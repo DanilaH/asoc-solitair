@@ -3,14 +3,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { playtestCore } from '../../src/content/campaign-playtest';
 import { applyBoard, packet } from '../../src/domain/engine';
 import { profileAt } from '../fixtures/functional-audit-225';
+import {boardFrame,layout} from '../../src/game/layout';
 import type { Board, Deal } from '../../src/domain/types';
 
 const enabled = process.env.ASOC_PF253_UI === '1';
 const before = process.env.ASOC_PF253_PHASE === 'before';
 const out = process.env.ASOC_PF253_OUT ?? `.recording/pf253-ui-${before ? 'before' : 'after'}`;
 test.skip(!enabled, 'Dedicated PF253 before/after geometry evidence');
-type InkRow = { id: string; kind: string; text: string; canonical: string; visible: boolean; font: number;
-  bottomGapCSS: number; bounds: { x: number; y: number; width: number; height: number }; localCenterY: number };
+type InkRow = { id: string; kind: string; text: string; canonical: string; visible: boolean; font: number; fontY?:number;
+  bottomGapCSS: number; previewException?:{canonical:string;caption:string;reason:string}; bounds: { x: number; y: number; width: number; height: number }; localCenterY: number };
 
 async function renderedInk(page: Page): Promise<InkRow[]> {
   const cdp = await page.context().newCDPSession(page);
@@ -70,10 +71,10 @@ function fixture(level: number, dense: boolean) {
 for (const [width, height, dpr, banner] of [[320, 480, 1, 90], [320, 480, 2.75, 90],
   [360, 640, 1, 60], [360, 640, 2.75, 60], [393, 851, 1, 60], [393, 851, 2.75, 60]]) {
   test(`PF01/06/10 ink and reserved geometry ${width}x${height} DPR${dpr} banner${banner}`, async ({ browser }) => {
-    test.setTimeout(180000);
+    test.setTimeout(360000);
     const name = `${width}x${height}-dpr${dpr}`, rows: unknown[] = [], errors: string[] = [];
     const folder = out + '/' + name; mkdirSync(folder, { recursive: true });
-    for (const [level, dense] of [[81, false], [82, true], [85, true], [86, false]] as const) {
+    for (const [level, dense] of [[81, false], [82, true], [84, true], [85, true], [86, false], [88, true], [90, true], [92, true], [94, true], [96, true], [98, true], [100, true]] as const) {
       const { deal, board } = fixture(level, dense);
       for (const [deckPosition, deckSide] of [['top', 'right'], ['top', 'left'], ['bottom', 'right'], ['bottom', 'left']] as const) {
         const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true });
@@ -90,6 +91,7 @@ for (const [width, height, dpr, banner] of [[320, 480, 1, 90], [320, 480, 2.75, 
         const id = `L${level}-${dense ? 'dense' : 'initial'}-${deckPosition}-${deckSide}`;
         const ink = await renderedInk(page);
         expect(ink.length, 'Inspect the actual production renderer').toBeGreaterThan(0);
+        if(!before)expect(ink.filter(row=>row.visible&&row.kind==='strip'&&Math.min(row.font,row.fontY??row.font)<8.9),'No squashed text presented as readable').toEqual([]);
         const bottomCounters = ink.filter(r => r.visible && r.kind === 'badge' && r.localCenterY > 0);
         const violations = bottomCounters.filter(r => r.bottomGapCSS < 2);
         const chrome = await page.locator('.level,#level-number,#moves,#field-difficulty,#stock-status,#game-root,#banner-slot').evaluateAll(items => items.map(el => {
@@ -106,6 +108,23 @@ for (const [width, height, dpr, banner] of [[320, 480, 1, 90], [320, 480, 2.75, 
             width: Math.min(width - x, row.bounds.width + 16), height: Math.min(height - y, row.bounds.height + 20) } });
         }
         if (!before) expect(violations, id + ' bottom visible ink needs>=2 CSSpx inside material frame').toEqual([]);
+        const compact=await page.locator('#game-root').getAttribute('data-condensed-columns');
+        if(!before&&compact&&width===320&&dpr===1&&deckPosition==='top'&&deckSide==='right'){
+          const columns=JSON.parse(compact) as {column:number;ids:string[];caption:string}[];
+          if(columns.length){
+            const item=columns[0],root=(await page.locator('#game-root').boundingBox())!;
+            const frame=boardFrame(root.width,root.height,deckPosition,deal),positions=layout(board,deal,frame,deckSide,deckPosition);
+            const top=positions.poses.find(p=>p.id===board.tableau[item.column].at(-1))!;
+            const beforeRead=JSON.parse((await page.evaluate(()=>localStorage.getItem('asoc-solitaire.save.v1')))!);
+            await page.locator('#inspect').tap();await page.touchscreen.tap(root.x+frame.offsetX+top.x*frame.unit,root.y+top.y*frame.unit);
+            await expect(page.locator('#inspect-dialog')).toBeVisible();await expect(page.locator('#word-stack')).toBeVisible();
+            await page.locator('#word-stack>summary').tap();
+            expect(await page.locator('#word-stack li').evaluateAll(items=>items.map(el=>(el as HTMLElement).dataset.cardId))).toEqual(item.ids);
+            const afterRead=JSON.parse((await page.evaluate(()=>localStorage.getItem('asoc-solitaire.save.v1')))!);
+            expect(afterRead.profile).toEqual(beforeRead.profile);expect(afterRead.attempt.board).toEqual(beforeRead.attempt.board);
+          }
+        }
+
         await context.close();
       }
     }

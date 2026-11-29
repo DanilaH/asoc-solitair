@@ -13,6 +13,8 @@ async function installBridge(page: Page, save: Save, filled = false) {
   await page.clock.install({ time: new Date(at) });
   await page.addInitScript(({ value, filled }) => {
     let sequence = 0, shown: object | null = null;
+    let generation=0,loaded=true,onAd:((event:object)=>void)|undefined;
+    let lease:{token:string;generation:number;expires:number;request:Record<string,string>}|undefined;
     const coffee: { phase: string; reason?: string; now: number }[] = [];
     document.addEventListener('solitaire:coffee', event => coffee.push((event as CustomEvent).detail));
     const record: { method: string; options: Record<string, string> }[] = [];
@@ -30,10 +32,10 @@ async function installBridge(page: Page, save: Save, filled = false) {
           headers('SolitaireStorage',['get','set','remove','readRecoveryClock']),
           headers('SolitaireAudio',['configure'],true),headers('SolitaireFeedback',['pulse','cancel']),
           headers('SolitaireAnalytics',['report']),
-          headers('SolitaireAds',['status','prepareInterstitial','show','pending','acknowledge',
-            'pendingShown','acknowledgeShown','hideBanner','measureBanner','placeBanner','dispose'],true),
+          headers('SolitaireAds',['status','prepareInterstitial','reserveInterstitial','releaseInterstitialReservation','discardInterstitial','show','pending','acknowledge',
+            'pendingShown','acknowledgeShown','fullscreenState','hideBanner','measureBanner','placeBanner','dispose'],true),
         ],
-        async nativeCallback(_plugin:string, _method:string,_options:object,_callback:unknown){return 'listener';},
+        async nativeCallback(plugin:string, _method:string,_options:object,callback:(event:object)=>void){if(plugin==='SolitaireAds')onAd=callback;return 'listener';},
         async nativePromise(plugin:string, method:string, options:Record<string,string>){
           if (plugin==='App') return {isActive:true};
           if (plugin==='SolitaireAudio') return {focused:true};
@@ -45,11 +47,25 @@ async function installBridge(page: Page, save: Save, filled = false) {
           }
           if (plugin==='SolitaireAds') {
             record.push({ method, options });
-            if(method==='status')return {ready:true,mode:'test',banner:true,interstitial:true,interstitialLoaded:true,rewarded:true};
+            if(method==='status')return {ready:true,mode:'test',banner:true,interstitial:true,interstitialLoaded:loaded,rewarded:true};
+            if(method==='prepareInterstitial'&&!lease){loaded=true;generation++;onAd?.({kind:'interstitial',phase:'loaded'});return {};}
+            if(method==='discardInterstitial'){loaded=false;lease=undefined;return {};}
+            if(method==='reserveInterstitial'){
+              if(!loaded||lease)return {ready:false,reason:lease?'busy':'not_loaded'};
+              lease={token:'c8-lease-'+generation,generation,expires:performance.now()+5000,request:{...options}};loaded=false;
+              return {ready:true,token:lease.token,generation,expiresInMs:5000};
+            }
+            if(method==='releaseInterstitialReservation'&&lease?.token===options.token){lease=undefined;loaded=true;return {};}
+            if(method==='fullscreenState')return {foreground:true,session:'idle',shown:false};
             if(method==='pending')return {receipts:[],activeLife:null};
             if (method === 'pendingShown') return { shown };
             if (method === 'acknowledgeShown') { shown = null; return {}; }
             if (method === 'show') {
+              if(options.reservationToken){
+                if(!lease||lease.token!==options.reservationToken||lease.generation!==Number(options.reservationGeneration)||performance.now()>=lease.expires||
+                  ['attempt','dealId','mode','placement'].some(key=>lease!.request[key]!==options[key]))return {shown:false,outcome:'unavailable'};
+                lease=undefined;
+              }
               if (!filled) return { shown: false, outcome: 'unavailable' };
               shown = { ...options, schema: 1, id: 'transport-show-' + ++sequence, shownAt: Date.now() };
               return { shown: true, outcome: 'dismissed' };
@@ -132,7 +148,7 @@ for (const mode of ['campaign', 'daily'] as const) {
     const notices = trace.filter(row => row.phase === 'notice-painted');
     const requests = trace.filter(row => row.phase === 'request');
     expect(notices).toHaveLength(3);
-    expect(requests.every((row, index) => row.now - notices[index].now >= 850)).toBe(true);
+    expect(requests.every((row, index) => row.now - notices[index].now >= 1200)).toBe(true);
   });
 }
 

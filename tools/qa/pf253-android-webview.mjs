@@ -11,18 +11,22 @@ export function releaseBootLauncher(record){
 }
 
 /** Discover the actual device socket; keep failed transport diagnostics. */
-export async function androidWebView(pkg,record){
+export async function androidWebView(pkg,record,{nativeControls=false}={}){
  const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8'}).trim();
  let device;
  try{
   releaseBootLauncher(record);
-  [device]=await _android.devices({omitDriverInstall:true});
+  [device]=await _android.devices({omitDriverInstall:!nativeControls});
   if(!device)throw Error('No authenticated emulator');
   // The official Android transport identifies itself as clank. Desktop CDP
   // sends Browser.setDownloadBehavior, which real WebView124 rejects.
   const view=await device.webView({pkg},{timeout:45000}),page=await view.page();
+  // Public info() returns an actually observed Android accessibility widget.
+  // Its UiObject2 lookup can observe an animating SDK screen, unlike the
+  // shell dump command, which failed its global idle wait on the real video.
+  if(nativeControls){await device.info({pkg,depth:0});record('native-controls-ready',{driver:'Playwright1.56.1 Android',lookup:'public AndroidDevice.info'});}
   record('webview-transport',{pid:adb('shell','pidof',pkg),transport:'Playwright Android WebView',userAgent:await page.evaluate(()=>navigator.userAgent)});
-  return{contexts:()=>[page.context()],close:async()=>{await device.close();}};
+  return{contexts:()=>[page.context()],nativeInfo:selector=>device.info(selector),close:async()=>{await device.close();}};
  }catch(error){
   record('webview-transport-failure',{reason:String(error)});if(device)await device.close();
   throw Error('BLOCKED_DEVICE: real WebView recorder unavailable: '+String(error));

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { releaseProfile } from '../config/profile';
 import { installSceneTextSharpness } from '@danilah/mini-games-kit/phaser';
-import { cardCaption, categoryCaption } from './captions';
+import { cardCaption, categoryCaption, exposedCaption } from './captions';
 import { applyBoard, isLocked, packet, sourceCards } from '../domain/engine';
 import { playerActionAllowed, playerPacket } from '../domain/player-actions';
 import { isPictureJoined, picturePair, puzzleHalf } from '../domain/puzzle-pairs';
@@ -16,7 +16,7 @@ import { SpecialCardMaterial } from './special-card-material';
 import { placeBottomCounter } from './text-ink';
 import { categoryWordTotal, categoryWordsPresent } from './card-progress';
 
-interface CardView { material: SpecialCardMaterial; node: Phaser.GameObjects.Container; face: Phaser.GameObjects.Container; back: Phaser.GameObjects.Container; badge: Phaser.GameObjects.Text; content: Phaser.GameObjects.Container; caption?: Phaser.GameObjects.Text; categoryArt?: Phaser.GameObjects.Image; wordArt?: Phaser.GameObjects.Image; strip?: Phaser.GameObjects.Text | Phaser.GameObjects.Image; stripText?: string; bandHeight?: number; backArt: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; puzzleArt?: { half: Phaser.GameObjects.Image; full: Phaser.GameObjects.Image } }
+interface CardView { material: SpecialCardMaterial; node: Phaser.GameObjects.Container; face: Phaser.GameObjects.Container; back: Phaser.GameObjects.Container; badge: Phaser.GameObjects.Text; content: Phaser.GameObjects.Container; caption?: Phaser.GameObjects.Text; categoryArt?: Phaser.GameObjects.Image; wordArt?: Phaser.GameObjects.Image; strip?: Phaser.GameObjects.Text | Phaser.GameObjects.Image; stripText?: string; bandHeight?: number; previewException?: {canonical:string;caption:string;reason:string}; backArt: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; puzzleArt?: { half: Phaser.GameObjects.Image; full: Phaser.GameObjects.Image } }
 interface Options {
   deal: Deal; getSave(): Save; reducedMotion(): boolean; command(command: Command): void; sound(name: string): void; allows?(command: BoardCommand): boolean;
   praise(text: string): void; jokerMode?(active: boolean): void; inspect(id: string): void; ready(scene: BoardScene, newDeal: boolean, dealId: string): void;
@@ -477,7 +477,8 @@ export class BoardScene extends Phaser.Scene {
       const height = font * 1.08;
       this.stockBadge.fillStyle(0x1c284c).fillRoundedRect(x - width / 2, y - height / 2, width, height, height / 2);
       this.stockBadge.lineStyle(2, 0xffdfa3).strokeRoundedRect(x - width / 2, y - height / 2, width, height, height / 2);
-    } else this.stockCount.setPosition(stock.x, stock.y).setFontSize(42).setText(board.waste.length ? board.recyclesLeft === 0 ? '×' : releaseProfile ? '' : '↻' : '');
+    } else this.stockCount.setPosition(stock.x, stock.y).setFontSize(releaseProfile&&board.recyclesLeft!==0?25:42)
+      .setText(board.waste.length ? board.recyclesLeft === 0 ? '×' : releaseProfile ? 'Повторить' : '↻' : '');
     const root = this.options.inputRoot?.();
     if (root) root.dataset.stockCount = deckActive ? String(board.stock.length) : '';
     this.foundationArt.clear();
@@ -633,9 +634,15 @@ export class BoardScene extends Phaser.Scene {
       if (view.strip instanceof Phaser.GameObjects.Text) {
         const width = rearWaste ? this.cardH - 18 : this.cardW - (view.material.active ? 55 : 19);
         const text = def.leader ? categoryCaption(def.text, this.options.deal) : def.text;
-        view.strip.setFontSize(Math.max(26, Math.min(36, 11 / this.cssUnit))).setColor('#3a3028')
+        view.previewException = undefined;
+        view.strip.setFontSize(Math.max(26, Math.min(48, 12 / this.cssUnit))).setColor('#3a3028')
           .setWordWrapWidth(rearWaste ? 0 : width / .9, false).setText(rearWaste ? text : cardCaption(text, true)).setOrigin(.5).setScale(1);
-        view.strip.setScale(Math.min(.9, width / Math.max(1, view.strip.width)), Math.min(1, previewRoom / Math.max(1, view.strip.height)));
+        if (!rearWaste && view.strip.height > previewRoom && previewRoom * this.cssUnit < 24) {
+          const short=exposedCaption(text);
+          view.strip.setWordWrapWidth(0).setText(short);
+          view.previewException={canonical:def.text,caption:short,reason:'Exposed band below two-line readable height; free Words Reader and hold preview retain canonical text'};
+        }
+        view.strip.setScale(Math.min(.95, width / Math.max(1, view.strip.width)), Math.min(1, previewRoom / Math.max(1, view.strip.height)));
       } else if (view.strip) { const size = Math.min(rearWaste ? 24 : 22, previewRoom); view.strip.setDisplaySize(Math.max(1, size), Math.max(1, size)); }
       if (view.strip) {
         const side = save.settings.deckSide === 'left' ? -1 : 1;
@@ -1295,6 +1302,7 @@ export class BoardScene extends Phaser.Scene {
       const copy = this.copyCard((from as Pose).id);
       copy.face.setVisible(true); copy.back.setVisible(false); copy.content.setVisible(true); copy.strip?.setVisible(false);
       copy.badge.setText(source.length > 1 ? `×${source.length}` : this.views.get(source.at(-1)!)!.badge.text);
+      placeBottomCounter(copy.badge,this.cardH,this.cssUnit,cardMaterialState(this.options.getSave().attempt.board,this.options.deal,source.at(-1)!).ice?16:8);
       ghost = copy.node;
     } else ghost = this.add.image(0, 0, this.options.getSave().settings.cardBack === 'diamonds' ? 'art-card-back-diamonds' : 'art-card-back-classic').setDisplaySize(this.cardW, this.cardH);
     ghost.setPosition(from.x, from.y).setVisible(true).setAlpha(0).setDepth(700);

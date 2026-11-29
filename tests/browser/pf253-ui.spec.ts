@@ -42,7 +42,7 @@ async function renderedInk(page: Page): Promise<InkRow[]> {
                 width:Math.max(...points.map(p=>p.x))-Math.min(...points.map(p=>p.x)),height:Math.max(...points.map(p=>p.y))-Math.min(...points.map(p=>p.y))};
               rows.push({id,kind,text:t.text,canonical:scene.options.deal.cards[id].text,
                 visible:v.node.visible&&v.face.visible&&t.visible&&(t.parentContainer!==v.content||v.content.visible)&&(t.parentContainer!==v.material?.overlay||v.material.overlay.visible),
-                font:parseFloat(t.style.fontSize)*Math.hypot(m.a,m.b)*zoom,bounds,localCenterY:(localBottom+localTop)/2,
+                font:parseFloat(t.style.fontSize)*Math.hypot(m.a,m.b)*zoom,fontY:parseFloat(t.style.fontSize)*Math.hypot(m.c,m.d)*zoom,previewException:v.previewException,bandCSS:v.bandHeight*Math.hypot(card.c,card.d)*zoom,bounds,localCenterY:(localBottom+localTop)/2,
                 bottomGapCSS:(scene.cardH/2-8-localBottom)*Math.hypot(card.c,card.d)*zoom});
             }
           }
@@ -92,11 +92,13 @@ for (const [width, height, dpr, banner] of [[320, 480, 1, 90], [320, 480, 2.75, 
         expect(ink.length, 'Inspect the actual production renderer').toBeGreaterThan(0);
         const bottomCounters = ink.filter(r => r.visible && r.kind === 'badge' && r.localCenterY > 0);
         const violations = bottomCounters.filter(r => r.bottomGapCSS < 2);
-        const chrome = await page.locator('#level-number,#moves,#field-difficulty,#game-root,#banner-slot').evaluateAll(items => items.map(el => {
+        const chrome = await page.locator('.level,#level-number,#moves,#field-difficulty,#stock-status,#game-root,#banner-slot').evaluateAll(items => items.map(el => {
           const rect = el.getBoundingClientRect(), style = getComputedStyle(el);
           return { id: el.id, text: el.textContent, x: rect.x, y: rect.y, width: rect.width, height: rect.height, font: style.fontSize, visible: rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' };
         }));
-        rows.push({ id, dealId: deal.id, baseline: before, bannerIsLayoutReservationOnly: true, ink, violations, chrome });
+        const intersections=ink.filter(r=>r.visible&&r.kind==='strip').flatMap(word=>ink.filter(r=>r.id===word.id&&r.visible&&r.kind.startsWith('material')).filter(mark=>Math.min(word.bounds.x+word.bounds.width,mark.bounds.x+mark.bounds.width)>Math.max(word.bounds.x,mark.bounds.x)&&Math.min(word.bounds.y+word.bounds.height,mark.bounds.y+mark.bounds.height)>Math.max(word.bounds.y,mark.bounds.y)).map(mark=>({id:word.id,word,mark})));
+        if(!before)expect(intersections,'Separate visible marker/word ink cells').toEqual([]);
+        rows.push({ intersections,id, dealId: deal.id, baseline: before, bannerIsLayoutReservationOnly: true, ink, violations, chrome });
         await page.screenshot({ path: `${folder}/${id}.png` });
         for (const [index, row] of bottomCounters.slice(0, 2).entries()) {
           const x = Math.max(0, row.bounds.x - 8), y = Math.max(0, row.bounds.y - 10);

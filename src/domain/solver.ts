@@ -1,6 +1,7 @@
 import { applyBoard, boardKey, boardRules, legalCommands } from './engine';
 import type { Board, BoardCommand, Deal } from './types';
 import { bonusKinds, bonusOffer, pilesFor } from './bonus-slots';
+import { supplementalPlayerRoutes } from './player-witnesses';
 type ActionPolicy = (board: Board, action: BoardCommand) => boolean;
 export type SearchResult = { status: 'SOLVED'; path: BoardCommand[]; visited: number }
   | { status: 'UNKNOWN' | 'UNSOLVABLE'; visited: number };
@@ -29,7 +30,7 @@ export function solve(start: Board, deal: Deal, limit = 8000, deadline = Infinit
 
 export function knownContinuation(board: Board, deal: Deal, acceptAction?: ActionPolicy): BoardCommand[] | null {
   const legacy = boardRules(board) === 2;
-  const routes = legacy ? [deal.legacyWinningPath ?? deal.winningPath] : [deal.winningPath, ...(deal.recoveryPaths ?? [])];
+  const routes = legacy ? [deal.legacyWinningPath ?? deal.winningPath] : [...(acceptAction?supplementalPlayerRoutes(deal):[]),deal.winningPath, ...(deal.recoveryPaths ?? [])];
   const match = (state: Board) => {
     for (const route of routes) {
       const continuation = matchRoute(state, deal, route, acceptAction);
@@ -68,7 +69,7 @@ export function continuationLookup(initial: Board, deal: Deal, deadline = Infini
     contents(board,board.collected.slice().sort()), board.joker, board.keys, board.recyclesLeft, board.retainedMoves,
     board.hitapps?.generatedGold, board.hitapps?.spent.length]);
   const routes = boardRules(initial) === 2 ? [deal.legacyWinningPath ?? deal.winningPath]
-    : [deal.winningPath, ...(deal.recoveryPaths ?? [])];
+    : [...(acceptAction?supplementalPlayerRoutes(deal):[]),deal.winningPath, ...(deal.recoveryPaths ?? [])];
   const index = new Map<string, { foundations: string[]; path: BoardCommand[] }[]>();
   for (const witness of routes) {
     if (performance.now() >= deadline) break;

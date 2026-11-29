@@ -1,3 +1,5 @@
+import { playerActionAllowed } from '../../src/domain/player-actions';
+import { playerWitness } from './player-witness';
 import { semanticOrderedTemplate } from '../../src/content/semantic-sequences';
 import { featuresFor } from './hitapps-feature-recipes';
 import assert from 'node:assert/strict';
@@ -26,7 +28,9 @@ const noRandom = () => { throw Error('Expected a recorded seed'); };
 
 
 for (let index = begin; index < end; index++) {
-  const recipe = recipes[index], level = daily ? 1001 + index : EXTENDED_CHAPTER.first + index;
+  const recipe = recipes[index];
+  if (process.env.PF253_SEMANTIC_ONLY === '1' && recipe.feature !== 'ordered') continue;
+  const level = daily ? 1001 + index : EXTENDED_CHAPTER.first + index;
   const legacyTemplate = metaTemplate(recipe, daily ? `meta-daily-source-${index + 1}` : `campaign-meta-source-${level}`, level);
   const template = recipe.feature === 'ordered' ? semanticOrderedTemplate(legacyTemplate, index % 2) : legacyTemplate;
   const entries: PackedMetaDeal[] = [], geometries = new Set<string>();
@@ -42,7 +46,8 @@ for (let index = begin; index < end; index++) {
       findWitness(candidate) {
         const initial = { ...candidate.initial, movesLeft: minimum };
         const bot = runSourceBot({ ...candidate, initial }, 'Priority');
-        return bot.status === 'WON' ? bot.path : findReferenceRoute(candidate, initial, offset < 220 ? 170 : 600, true, Infinity, 'verified-specials').path;
+        const converted=bot.status==='WON'?playerWitness({...candidate,initial},bot.path):undefined;
+        return converted??findReferenceRoute(candidate, initial, offset < 220 ? 170 : 600, true, Infinity, 'verified-specials',undefined,(b,a)=>playerActionAllowed(b,candidate,a)).path;
       },
     });
     if (result.status !== 'CERTIFIED' || result.manifest.receipt.failedMask) continue;
@@ -94,6 +99,6 @@ for (let index = begin; index < end; index++) {
       }));
     }
   }
-  writeFileSync(`${output}/${index}.json`, JSON.stringify(entries));
+  writeFileSync(`${output}/${index}.json`, JSON.stringify({template,entries}));
   console.log(mode, index, recipe.feature ?? 'plain', ...entries.map(entry => entry.cost));
 }

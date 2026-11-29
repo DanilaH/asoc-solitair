@@ -58,6 +58,65 @@ jobs:
             .recording/pf253-native/
             .recording/pf253-emulator.log
           retention-days: 14
+  pf253-evidence:
+    runs-on: ubuntu-24.04
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_PLAYTEST: azur21-v1
+      ASOC_AD_MODE: disabled
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - run: npx vitest run tests/unit/pf253-semantic.test.ts tests/unit/pf253-slot-state.test.ts tests/unit/player-packets.test.ts tests/unit/interstitial-reservation.test.ts tests/unit/banner.test.ts
+      - name: PF02 inventory and PF07 bounded density and seed comparison
+        run: |
+          npx vite build --ssr tools/qa/audit-pf253-packets.ts --outDir .recording/pf253-packet-build
+          PF253_POLICY=owner node .recording/pf253-packet-build/audit-pf253-packets.js
+          npx vite build --ssr tools/qa/build-pf253-density.ts --outDir .recording/pf253-density-build
+          node .recording/pf253-density-build/build-pf253-density.js
+          npx vite build --ssr tools/qa/audit-pf253-comparison.ts --outDir .recording/pf253-comparison-build
+          node .recording/pf253-comparison-build/audit-pf253-comparison.js
+      - run: npx playwright install --with-deps chromium
+      - name: Capture PR252 actual baseline ink at all six portrait densities
+        run: |
+          git fetch --no-tags origin 1be918304b00391bd4ea80c41f6f599e85723f5d
+          git worktree add --detach .recording/pf253-before 1be918304b00391bd4ea80c41f6f599e85723f5d
+          ln -s "$GITHUB_WORKSPACE/node_modules" .recording/pf253-before/node_modules
+          cp tests/browser/pf253-ui.spec.ts .recording/pf253-before/tests/browser/
+          cd .recording/pf253-before
+          npm run build
+          ASOC_PF253_UI=1 ASOC_PF253_PHASE=before ASOC_PF253_OUT="$GITHUB_WORKSPACE/.recording/pf253-ui-before" npx playwright test tests/browser/pf253-ui.spec.ts --project=phone --workers=1
+      - run: npm run build
+      - name: PF02 actual top, middle and bottom touch for whole packets2–5
+        run: ASOC_PF253_PACKETS=1 npx playwright test tests/browser/pf253-packets.spec.ts --project=phone --workers=1 --output=test-results/pf253-packets
+      - name: Capture and measure the candidate ink, HUD and stock regions
+        run: ASOC_PF253_UI=1 npx playwright test tests/browser/pf253-ui.spec.ts --project=phone --workers=1 --output=test-results/pf253-ui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pf253-browser-domain-evidence
+          path: |
+            .recording/pf253/
+            .recording/pf253-ui-before/
+            .recording/pf253-ui-after/
+            .recording/issue253/
+            .authoring/pf253-density/
+            test-results/pf253-ui/
+            test-results/pf253-packets/
+          retention-days: 14
   web:
     runs-on: ubuntu-24.04
     steps:
@@ -238,11 +297,24 @@ jobs:
               node ".recording/economy-build-$asoc_case_profile/audit-playtest246-economy.js" "$asoc_case_profile" free partial 5 rare
             fi
           done
+      - name: PF07 paired historical A25/A15 with unchanged resources and separate player-policy sensitivity
+        if: matrix.supply != 'full' && matrix.channel != 'rv'
+        run: |
+          for pf253_reserve in 25 15; do
+            VITE_ASOC_CAMPAIGN_PLAYTEST=azur21-v1 VITE_ASOC_PLAYTEST_RESERVE="$pf253_reserve" npx vite build --ssr tools/qa/audit-pf253-economy.ts --outDir ".recording/pf253-economy-$pf253_reserve"
+            for pf253_policy in 0 1; do
+              for pf253_entry in played-prefix test-checkpoint; do
+                PF253_PLAYER_POLICY="$pf253_policy" node ".recording/pf253-economy-$pf253_reserve/audit-pf253-economy.js" azur21-v1 "$ASOC_ECONOMY_CHANNEL" "$ASOC_ECONOMY_SUPPLY" 5 regular "$pf253_entry"
+              done
+            done
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: campaign-economy-${{ matrix.supply }}-${{ matrix.channel }}
-          path: .recording/issue246/economy/
+          path: |
+            .recording/issue246/economy/
+            .recording/issue253/economy/
           retention-days: 7
   previews:
     runs-on: ubuntu-24.04

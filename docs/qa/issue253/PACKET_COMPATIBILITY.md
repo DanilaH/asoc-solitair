@@ -12,10 +12,16 @@ The affected current A/B identities include L82 seed844605 and L98 seed1004602, 
 
 This is a direct consequence of the existing source-shaped contracts: `playAllows` builds descending ordered stacks (`targetOrder === sourceOrder+1`); `homeAllows` admits the next ascending source root (`sourceOrder === targetOrder+1`). `groupExtends` treats the descending same-category stack as one accessible packet. Thus moving the entire5→1 packet cannot use the old1→5 foundation command. Normative archived partial roots remain intact in code and evidence.
 
-A new initial full-packet witness can avoid creating some such stacks, but that alone is insufficient proof for already-restored intermediate states. Any exception for ordered input, batch-foundation rule, state migration or new version must be explicit. No such exception/migration has been activated. The issue explicitly requires agreement if changing input alone is insufficient.
+A new initial full-packet witness can avoid creating some such stacks, but that alone is insufficient proof for already-restored intermediate states. Any exception for ordered input, batch-foundation rule, state migration or new version must be explicit. The owner-approved exception below is now active; no migration or normative rule change was applied. The issue explicitly requires agreement if changing input alone is insufficient.
 
 ## Owner decision29Nov
 
 The owner explicitly selected the ordered exception in chat: **ordered selects the next exposed top card; all other accessible packets move whole**. This retains normative archived Rules4 roots, budgets and saves, without batch-foundation rule changes or migration. The player policy now projects this exception independently of the pressed card, checks the same action space in input/Hint/Continue and audits all certificates again. Boundaries remain normative; an attached bound card cannot be peeled until its original cut/unbind rule permits it.
 
 The strict no-exceptions full-packet probe found11 finite alternatives and43 bounded UNKNOWN across the54 affected named versions, at10,000 states/20s per distinct board/budget; UNKNOWN is not unsolvability. Those proposals are retained as research controls, not activated as new budgets or rules. A separate `packet-owner-policy.json` records actual owner-policy replay/repair and any remaining exact counterexamples.
+
+## Actual owner-policy audit and bounded limits
+
+Original5,669 definitions:5,475 player certificates,17 normalized certificates,57 needing alternatives and120 existing unissued template descriptors. The separate owner-policy search found39 finite alternatives and18 UNKNOWN. A supplemental bank contains56 named proven routes (20 distinct command paths); Hint/Continue replay them against the actual board and budget. Original source certificates remain unchanged.
+
+The18 unresolved named versions are archived L45 seed4500583 base/−5 (including core/M1 aliases), and retained A/B L98 seed1004602 across15/25 and−5/0/+10 (including M1). The additional identity-lift/prefix probe used30,000 states and60s per prefix at offsets0/4/12/24/start: all18 remain bounded UNKNOWN. This is an explicit proof blocker, not an unsolvability claim or permission to return hidden partial input. Exact prefixes, boards, hashes and attempted paths remain in the machine-readable packet reports. New semantic L98 uses separately admitted, player-accessible geometries; retained L98 is never rewritten.

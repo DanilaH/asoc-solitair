@@ -156,7 +156,7 @@ for (const watch of [false, true]) {
       await page.evaluate(() => { (window as unknown as Browser).stage2Ads.fill = true; });
       await video.tap();
     } else await page.locator('#next-level').tap();
-    await expect(page.locator('#level-number')).toHaveText('УРОВЕНЬ 7');
+    await expect(page.locator('#level-number')).toHaveText('Уровень 7');
     expect(await showCount(page)).toBe(watch ? 2 : 0);
     expect((await read(page)).profile.coins).toBe(after.profile.coins + (watch ? byVideo : 0));
     if (watch) {
@@ -182,7 +182,7 @@ test('S2-A ordinary Next considers level-start only after the shared cooldown', 
   await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
   await page.evaluate(() => { const mock = (window as unknown as Browser).stage2Ads; mock.fill = true; mock.preload(); });
   await page.locator('#next-level').tap();
-  await expect(page.locator('#level-number')).toHaveText('УРОВЕНЬ 7');
+  await expect(page.locator('#level-number')).toHaveText('Уровень 7');
   expect((await calls(page)).filter(call => call.method === 'show').map(call => call.options)).toMatchObject([
     { kind: 'interstitial', placement: 'level-start' },
   ]);
@@ -214,7 +214,7 @@ test('S3-A restores ordinary controls after a shown video loses dismissal', asyn
   await page.locator('#win-video-claim').tap();
   expect(await showCount(page)).toBe(1);
   await page.locator('#next-level').tap();
-  await expect(page.locator('#level-number')).toHaveText('УРОВЕНЬ 7');
+  await expect(page.locator('#level-number')).toHaveText('Уровень 7');
   await page.evaluate(() => (window as unknown as Browser).stage2Ads.replay());
   await expect.poll(async () => (await read(page)).profile.coins).toBeGreaterThan(earned);
   const final = (await read(page)).profile.coins;

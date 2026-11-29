@@ -11,6 +11,11 @@ import { independentStep } from '../../tools/qa/playtest246-policy';
 import { featuresFor } from '../../tools/content/hitapps-feature-recipes';
 import { sourceCardOrder } from '../../tools/content/hitapps-source-authoring';
 import { authoringHash } from '../../tools/content/hitapps-authoring';
+import { semanticExtendedCore,semanticDailySet } from '../../src/content/meta253-semantic';
+import { calendarLayout } from '../../src/content/campaign-meta-bank';
+import { applyBoard } from '../../src/domain/engine';
+import { Kind,sourceCard } from '../../src/domain/hitapps-rules';
+import type { Deal } from '../../src/domain/types';
 
 it('rejects arbitrary, missing, duplicated and reversed sequences before authoring',()=>{
   const s=semanticSequences[0];
@@ -23,6 +28,36 @@ it('rejects arbitrary, missing, duplicated and reversed sequences before authori
   expect(semanticOrder(next,semanticSequences[0].id)).toEqual(semanticSequences[0].members.slice(0,5).map(m=>m.id));
   expect(sourceCardOrder(next).slice(0,6)).toEqual([semanticSequences[0].id,...semanticSequences[0].members.slice(0,5).map(m=>m.id)]);
   expect(authoringHash(old)).toBe(before);expect(next.id).not.toBe(old.id);
+});
+it('enforces ascending semantic values in actual transfers, not just printed ranks',()=>{
+  const sequence=semanticSequences[0],[one,two]=sequence.members,leader=sequence.id;
+  const deal:Deal={id:'semantic-order-contract',version:1,title:sequence.title,editorialStatus:'unit-fixture',winningPath:[],
+    cards:{[leader]:{id:leader,category:leader,text:sequence.title,leader:true,explanation:sequence.criterion},
+      ...Object.fromEntries([one,two].map(m=>[m.id,{id:m.id,category:leader,text:m.label,explanation:sequence.criterion}]))},
+    hitapps:{policy:'hitapps-rules4-v1',assemblies:[]},initial:{rulesVersion:4,phase:'playing',tableau:[[two.id],[one.id]],foundations:[[leader]],
+      stock:[],waste:[],collected:[],faceUp:[leader,one.id,two.id],movesLeft:4,
+      hitapps:{move:0,spent:[],generatedGold:0,cards:{[leader]:sourceCard(Kind.category),[one.id]:{...sourceCard(Kind.word),order:1},[two.id]:{...sourceCard(Kind.word),order:2}}}}};
+  const move=(index:number)=>({type:'transfer' as const,from:{kind:'tableau' as const,index},to:{kind:'foundation' as const,index:0}});
+  expect(typeof applyBoard(deal.initial,move(0),deal)).toBe('string');
+  const first=applyBoard(deal.initial,move(1),deal);if(typeof first==='string')throw Error(first);
+  const second=applyBoard(first.board,move(0),deal);if(typeof second==='string')throw Error(second);
+  expect(second.board.phase).toBe('won');
+});
+it('certifies every versioned ordinary and Daily ordered path while retaining its historical lookup',()=>{
+  let campaign=0,daily=0;
+  for(let level=81;level<=200;level++)for(const row of semanticExtendedCore(level)?.byId.values()??[]){
+    let board=row.deal.initial;
+    for(const action of row.deal.winningPath){expect(playerActionAllowed(board,row.deal,action)).toBe(true);board=independentStep(board,action,row.deal).board;}
+    expect(board.phase).toBe('won');campaign++;
+  }
+  for(let index=0;index<400;index++)if(semanticDailySet(index)){
+    const day=new Date(Date.UTC(2026,10,29+index)).toISOString().slice(0,10);
+    const old=calendarLayout(index,day),next=calendarLayout(index,day,true);expect(old.id).toBe('daily-v2-'+day);expect(next.id).toBe('daily-v3-'+day);
+    let board=next.initial;
+    for(const action of next.winningPath){expect(playerActionAllowed(board,next,action)).toBe(true);board=independentStep(board,action,next).board;}
+    expect(board.phase).toBe('won');daily++;
+  }
+  expect(campaign).toBe(90);expect(daily).toBe(22);
 });
 it('independently replays every new semantic A/B control with player actions and all finite penalties',()=>{
   const sets=JSON.parse(semanticBank) as Record<string,PlaytestSet>;

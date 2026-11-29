@@ -1215,7 +1215,7 @@ try {
     stockRecovery.disabled = restore.disabled || serviceBusy || store.needsRecovery || recoveryClockBlocked();
     stockRecovery.textContent = price ? `Восстановить · ${price} монет` : 'Восстановить бесплатно';
     $('#stock-cards').textContent = `Карт ${save.attempt.board.stock.length}`;
-    $('#stock-recycles').textContent = `Повторов ${save.attempt.board.recyclesLeft === null ? '∞' : save.attempt.board.recyclesLeft}`;
+    $('#stock-recycles').textContent = `Повторов: ${save.attempt.board.recyclesLeft == null ? '∞' : save.attempt.board.recyclesLeft}`;
     $('#stock-recovery-reason').textContent = restore.hidden ? deal.daily ? 'В ежедневной раздаче восстановление недоступно' : 'Восстановление в этой раздаче недоступно' : price !== undefined && save.profile.coins < price ? `Нужно ${price} монет. Сейчас ${save.profile.coins}` : '';
     const unlimited = $<HTMLButtonElement>('#unlimited-preview');
     unlimited.disabled = saving || serviceBusy || store.needsRecovery;

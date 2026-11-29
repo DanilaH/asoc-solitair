@@ -78,6 +78,19 @@ export function cardCaption(text: string, narrow: boolean): string {
   return text.replace(/\S+/g, word => (narrow || word.length >= 14) ? breaks[word] ?? word : word);
 }
 
+/** Edited compact labels used only when an exposed band cannot fit two lines.
+ * The canonical word remains available in the free card Reader. */
+const exposedNames: Record<string,string> = {
+  'Холодильник':'Холод.', 'Микроволновка':'СВЧ-печь', 'Микроволновая печь':'СВЧ-печь',
+  'Фотоаппарат':'Камера', 'Веб-камера':'Камера', 'Смарт-часы':'Часы', 'Электрочайник':'Чайник',
+  'Посудомойка':'Для посуды', 'Посудомоечная машина':'Для посуды', 'Стиральная машина':'Стирка',
+  'Светильник':'Свет', 'Светильники':'Свет', 'Электрогитара':'Эл. гитара',
+  'Настольная лампа':'Лампа', 'Мобильный телефон':'Телефон', 'Спасательный круг':'Спас. круг',
+  'Музыкальные инструменты':'Музыка', 'Геометрические фигуры':'Фигуры', 'Кухонная утварь':'Кухня',
+  'Портативная электроника':'Гаджеты', 'Столовые приборы':'Приборы', 'Бытовая техника':'Техника',
+};
+export const exposedCaption = (canonical:string) => exposedNames[canonical] ?? canonical.replaceAll('\n',' ');
+
 /** Short category names belong to presentation, never save IDs or deal membership. */
 const categoryNames: Record<string, string> = {
   'Музыкальные инструменты': 'Музыка', 'Кухонная утварь': 'Кухня',

@@ -1,12 +1,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { applyBoard, boardKey, sourceCards } from '../../src/domain/engine';
 import { campaignCoreDeals, campaignDeals, findDeal, savedDealDefinitions } from '../../src/content/campaign';
-import { playtestCore } from '../../src/content/campaign-playtest';
+import { playtestCore,playtestLatestCore } from '../../src/content/campaign-playtest';
 import { calendarLayout, extendedRecords } from '../../src/content/campaign-meta-bank';
 import { DAILY_CALENDAR } from '../../src/config/campaign-meta';
 import { independentStep } from './playtest246-policy';
 import type { Board, BoardCommand, Deal } from '../../src/domain/types';
 import { playerActionAllowed, playerPacket } from '../../src/domain/player-actions';
+import { supplementalPlayerRoutes } from '../../src/domain/player-witnesses';
+import { semanticExtendedCore } from '../../src/content/meta253-semantic';
 
 const ownerPolicy = process.env.PF253_POLICY === 'owner';
 
@@ -29,9 +31,13 @@ for (let level = 81; level <= 200; level++) for (const row of extendedRecords(le
 for (const mode of ['azur21-v1', 'hybrid21-v1'] as const) for (const reserve of [15, 25] as const)
   for (let level = 81; level <= 101; level++) for (const { deal } of playtestCore(level, mode, reserve)!.byId.values())
     add(deal, `${mode}-r${reserve}`);
+for(const mode of ['azur21-v1','hybrid21-v1'] as const)for(const reserve of [15,25] as const)
+  for(const level of [82,98])for(const {deal} of playtestLatestCore(level,mode,reserve)!.byId.values())add(deal,`${mode}-semantic253-r${reserve}`);
+for(let level=81;level<=200;level++)for(const {deal} of semanticExtendedCore(level)?.byId.values()??[])add(deal,'ordinary-semantic253');
 for (let index = 0; index < DAILY_CALENDAR.count; index++) {
   const day = new Date(Date.parse(DAILY_CALENDAR.first + 'T00:00:00Z') + index * 86400000).toISOString().slice(0, 10);
   add(calendarLayout(index, day), 'daily400');
+  const latest=calendarLayout(index,day,true);if(latest.id!==`daily-v2-${day}`)add(latest,'daily-semantic253');
 }
 
 function step(board: Board, action: BoardCommand, deal: Deal) {
@@ -85,7 +91,15 @@ for (const { deal, families } of inventory.values()) {
     }
     const status = !rejected ? ownerPolicy ? 'PLAYER_CERTIFIED' : 'FULL_PACKET_CERTIFIED' : !obstruction && normalized.phase === 'won' ?
       ownerPolicy ? 'PLAYER_NORMALIZED_CERTIFIED' : 'NORMALIZED_ROUTE_CERTIFIED' : ownerPolicy ? 'PLAYER_NEEDS_ALTERNATIVE_PROOF' : 'NEEDS_ALTERNATIVE_PROOF';
+    let supplementalCost:number|undefined;
+    if(ownerPolicy)for(const path of supplementalPlayerRoutes(deal)){
+      let candidate=deal.initial;
+      for(const action of path){if(!playerActionAllowed(candidate,deal,action))throw Error('Inaccessible supplemental witness');candidate=step(candidate,action,deal).board;}
+      if(candidate.phase!=='won')throw Error('Supplemental finite replay did not win');
+      supplementalCost=path.length;
+    }
     const row = { id: deal.id, level: deal.campaignLevel, families: [...families], rules: deal.initial.rulesVersion,
+      ...(supplementalCost!==undefined?{supplementalPlayerProof:'INDEPENDENT_FINITE_REPLAY',supplementalCost}:{}),
       cost: deal.winningPath.length, budget: deal.initial.movesLeft, partial, inaccessible, status, examples,
       ...(rejected && !obstruction && normalized.phase === 'won' ? { proposedPath, proposedCost: proposedPath.length } : {}),
       ...(obstruction !== undefined ? { obstruction } : {}) };

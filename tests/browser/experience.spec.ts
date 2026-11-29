@@ -64,7 +64,7 @@ test('an isolated near drop is accepted, a distant miss is cancelled, and repeat
 });
 
 test('a brand new profile starts in the first deal and daily appears after the basics',async({page})=>{
-  await page.goto('/');await page.locator('#app[data-ready=true]').waitFor();await expect(page.locator('#app')).toHaveAttribute('data-screen','game');await expect(page.locator('#level-number')).toHaveText('УРОВЕНЬ 1');
+  await page.goto('/');await page.locator('#app[data-ready=true]').waitFor();await expect(page.locator('#app')).toHaveAttribute('data-screen','game');await expect(page.locator('#level-number')).toHaveText('Уровень 1');
   await page.locator('#menu').tap();await page.locator('#levels-open').tap();await expect(page.locator('#daily-play')).toBeHidden();
   await load(page,2);await page.locator('#menu').tap();await page.locator('#levels-open').tap();await expect(page.locator('#daily-play')).toBeVisible();
 });

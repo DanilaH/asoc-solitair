@@ -51,7 +51,7 @@ async function enter(page: Page, level: number, opts: { zeroUndo?: boolean; redu
     await page.locator('#next-level').tap();
     if (await page.locator('#difficulty-play').isVisible()) await page.locator('#difficulty-play').tap();
   }
-  await expect(page.locator('#level-number')).toHaveText('УРОВЕНЬ ' + level);
+  await expect(page.locator('#level-number')).toHaveText('Уровень ' + level);
   await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
 }
 

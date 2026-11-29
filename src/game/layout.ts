@@ -37,7 +37,14 @@ export function boardFrame(width: number, height: number, deckPosition: 'top' | 
   const railWidth = CARD_W + 2 * FAN_STEP + 24;
   const tableWidth = sideDeck ? gridWidth + railWidth + DECK_GAP : Math.max(gridWidth, fanWidth);
   const tableHeight = minimumHeight(sideDeck ? false : deck, deckPosition === 'bottom') + pileRoom(deal);
-  const unit = Math.min(width / tableWidth, height / tableHeight, .8 / cssScale);
+  let unit = Math.min(width / tableWidth, height / tableHeight, .8 / cssScale);
+  if(deck&&!sideDeck){
+    // Usually the reserved stack room absorbs the pinned stock values. Flat
+    // retained fields in a very short viewport have no strips to compress;
+    // also fit their three full card rows plus the actual12px status line.
+    const replaced=deckPosition==='bottom'?BOTTOM_MARGIN:DECK_GAP;
+    unit=Math.min(unit,(height-14/cssScale)/(minimumHeight(true,deckPosition==='bottom')-replaced));
+  }
   return { unit, cssUnit:unit*cssScale, offsetX: (width - tableWidth * unit) / 2, width: tableWidth, height: height / unit, sideDeck };
 }
 export interface Pose { id: string; x: number; y: number; depth: number; faceUp: boolean }
@@ -81,12 +88,13 @@ export function layout(board: Board, deal: Deal, frame: (Pick<ReturnType<typeof 
   const side = typeof frame !== 'number' && frame.sideDeck;
   const railWidth = CARD_W + 2 * FAN_STEP + 24;
   const center = (index: number) => (side && left ? railWidth + DECK_GAP : 0) + cardW / 2 + index * (cardW + GRID_GAP);
-  const spacing = Math.min(14, Math.max(0, (height - minimumHeight(side ? false : deck, bottom) - pileRoom(deal)) / 4));
   const labelGap=typeof frame!=='number'&&frame.cssUnit?Math.max(DECK_GAP,14/frame.cssUnit):DECK_GAP;
+  const footer=typeof frame!=='number'&&frame.cssUnit?Math.max(BOTTOM_MARGIN,14/frame.cssUnit):BOTTOM_MARGIN;
+  const labelExtra=deck&&!side?(bottom?footer-BOTTOM_MARGIN:labelGap-DECK_GAP):0;
+  const spacing = Math.min(14, Math.max(0, (height - minimumHeight(side ? false : deck, bottom) - pileRoom(deal)-labelExtra) / 4));
   const top = cardH / 2 + TOP_MARGIN + FOUNDATION_TAB + spacing + (deck && !bottom && !side ? STOCK_DEPTH + cardH + labelGap : 0);
   // A pinned one-line stock status needs real CSS height below a bottom fan.
   // Move that row up into open-strip space; immutable card scale is unchanged.
-  const footer=typeof frame!=='number'&&frame.cssUnit?Math.max(BOTTOM_MARGIN,14/frame.cssUnit):BOTTOM_MARGIN;
   const deckY = bottom ? height - cardH / 2 - footer : side ? top + STOCK_DEPTH : cardH / 2 + TOP_MARGIN + STOCK_DEPTH;
   const originalStock = deal.initial.stock.length + deal.initial.waste.length;
   const thickness = board.stock.length > 1 ? 3 + (STOCK_DEPTH - 3) * Math.min(1, (board.stock.length - 1) / Math.max(1, originalStock - 1)) : 0;

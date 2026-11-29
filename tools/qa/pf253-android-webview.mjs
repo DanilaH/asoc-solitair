@@ -13,14 +13,29 @@ export async function androidWebView(pkg,record){
    const socket=sockets.find(s=>s.endsWith('_'+pid))??sockets[0];
    if(!socket)throw Error('No debuggable WebView socket for app pid '+pid);
    adb('forward','tcp:9222','localabstract:'+socket);
-   const response=await fetch('http://127.0.0.1:9222/json/version',{signal:AbortSignal.timeout(4000)});
-   const version=await response.json();
+   let version={};
+   try{const response=await fetch('http://127.0.0.1:9222/json/version',{signal:AbortSignal.timeout(1500)});if(response.ok)version=await response.json();}
+   catch(error){if(attempt===0)record('webview-version-discovery',{reason:String(error),fallback:'Official Android /devtools/browser websocket'});}
    record('webview-transport',{pid,socket,browser:version.Browser,protocol:version['Protocol-Version']});
-   const raw=version.webSocketDebuggerUrl;
-   const endpoint=raw?new URL(raw):undefined;if(endpoint)endpoint.host='127.0.0.1:9222';
-   return await chromium.connectOverCDP(endpoint?.href??'http://127.0.0.1:9222',{timeout:5000});
+   // Android WebView's browser endpoint is /devtools/browser even when its
+   // /json/version omits webSocketDebuggerUrl (the official Android client
+   // uses this same endpoint). Avoid desktop HTTP discovery's trailing slash.
+   const endpoint=new URL(version.webSocketDebuggerUrl??'ws://127.0.0.1:9222/devtools/browser');endpoint.host='127.0.0.1:9222';
+   return await chromium.connectOverCDP(endpoint.href,{timeout:5000});
   }catch(error){last=String(error);if(attempt===0||attempt===34)record('webview-transport-failure',{attempt,reason:last});}
   await new Promise(r=>setTimeout(r,1000));
  }
  throw Error('BLOCKED_DEVICE: real WebView CDP unavailable: '+last);
+}
+
+export async function nativeTouch(page,x,y){
+ const cdp=await page.context().newCDPSession(page);
+ try{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+ finally{await cdp.detach();}
+}
+export async function nativeTap(page,target){
+ const locator=typeof target==='string'?page.locator(target):target;
+ await locator.waitFor({state:'visible'});if(!await locator.isEnabled())throw Error('Actual Android target disabled');
+ await locator.scrollIntoViewIfNeeded();const box=await locator.boundingBox();if(!box)throw Error('Actual Android target has no bounds');
+ await nativeTouch(page,box.x+box.width/2,box.y+box.height/2);
 }

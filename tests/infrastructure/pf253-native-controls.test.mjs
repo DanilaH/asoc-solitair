@@ -24,3 +24,23 @@ test('Android UI protocol correlates coalesced reverse-order replies and SDK-rea
 test('Android UI protocol bounds silence and rejects requests after explicit teardown',async t=>{
  const peer=await fixture(t,()=>{},25);await assert.rejects(peer.request('tree'),/timeout/);peer.close();await assert.rejects(peer.request('tree'),/disconnected/);
 });
+
+test('actual anonymous demo Skip selection is restricted to one native chrome target, excluding metadata and download CTA',async()=>{
+ const {observedDemoChrome}=await import('../../tools/qa/pf253-native-controls.mjs');
+ const pkg='com.danilah.asocsolitair.debug.azur',focus='mCurrentFocus=Window{41a515d u0 '+pkg+'/com.yandex.mobile.ads.common.AdActivity}';
+ // Minimal shape of the actual dcd tree/image, artifact15325474164. These
+ // bounds are evidence input to this test, never runtime tap coordinates.
+ const node=(path,bounds,extra={})=>({path,bounds,enabled:true,originalClickable:true,...extra});
+ const nodes=[node('0',{x:0,y:0,width:1080,height:2400},{originalClickable:false}),
+  node('0.1',{x:0,y:167,width:1080,height:105},{originalClickable:false}),
+  node('0.1.0',{x:58,y:207,width:261,height:24},{text:'[DEMO AD] РЕКЛАМА · 16+'}),
+  node('0.1.1',{x:303,y:177,width:84,height:84}),
+  node('0.1.2',{x:977,y:182,width:74,height:74}),
+  node('0.1.2.0',{x:990,y:195,width:47,height:47}),
+  node('0.2',{x:625,y:2061,width:392,height:152},{text:'Скачать'})];
+ assert.equal(observedDemoChrome(nodes,focus,pkg).path,'0.1.2');
+ assert.throws(()=>observedDemoChrome(nodes,focus.replace('com.yandex.mobile.ads.common.AdActivity','MainActivity'),pkg),/activity/);
+ assert.throws(()=>observedDemoChrome(nodes.filter(n=>!n.text?.includes('[DEMO AD]')),focus,pkg),/absent/);
+ assert.throws(()=>observedDemoChrome(nodes.filter(n=>!n.path.startsWith('0.1.2')),focus,pkg),/absent/);
+ assert.throws(()=>observedDemoChrome([...nodes,node('0.1.3',{x:890,y:182,width:74,height:74})],focus,pkg),/Ambiguous/);
+});

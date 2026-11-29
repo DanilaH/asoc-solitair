@@ -127,6 +127,7 @@ export function settleRandomJoker(save: Save, deal: Deal, request: {
   if (!board) return false;
   let replay = board;
   for (const action of request.path) {
+    if (!playerActionAllowed(replay, deal, action)) return false;
     const result = applyBoard(replay, action, deal);
     if (typeof result === 'string') return false;
     replay = result.board;

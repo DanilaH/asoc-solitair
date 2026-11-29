@@ -1,5 +1,6 @@
 import { applyBoard, boardKey, isLocked } from './engine';
 import { clearUndo, recordUndo } from './history';
+import { playerActionAllowed } from './player-actions';
 import type { Board, BoardCommand, Deal, Save } from './types';
 
 export interface ShuffleRequest {
@@ -64,6 +65,7 @@ export function commitShuffle(save: Save, deal: Deal, request: ShuffleRequest, r
   if (!next) return false;
   let board = next;
   for (const command of route) {
+    if (!playerActionAllowed(board, deal, command)) return false;
     const result = applyBoard(board, command, deal);
     if (typeof result === 'string') return false;
     board = result.board;

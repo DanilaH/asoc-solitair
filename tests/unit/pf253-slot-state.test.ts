@@ -11,8 +11,8 @@ it('explains L81–87 entitlement states without selling a sixth slot or spendin
       const count=(kind==='foundation'?save.attempt.board.foundations:save.attempt.board.tableau).length;
       platformState(save).bonusSlotCredits??={version:1,foundation:1,tableau:2};
       const state=bonusSlotState(save,deal,kind);
-      if(count===5){const before=JSON.stringify(save);expect(state.reason).toContain('5');expect(purchaseBonusSlot(save,deal,save.attempt.id,kind)).toBe(false);expect(JSON.stringify(save)).toBe(before);}
-      else{expect(state.eligible).toBe(true);expect(purchaseBonusSlot(save,deal,save.attempt.id,kind)).toBe(true);expect(bonusSlotState(save,deal,kind).eligible).toBe(false);}
+      if(count===5){const before=JSON.stringify(save);expect(state).toEqual({eligible:false,reason:kind==='foundation'?'Все 5 мест для тем уже открыты':'Все 5 столбцов уже открыты'});expect(purchaseBonusSlot(save,deal,save.attempt.id,kind)).toBe(false);expect(JSON.stringify(save)).toBe(before);}
+      else{expect(state.eligible).toBe(true);expect(purchaseBonusSlot(save,deal,save.attempt.id,kind)).toBe(true);expect(bonusSlotState(save,deal,kind)).toEqual({eligible:false,reason:'Уже открыто в этой раздаче'});}
       const credits=bonusSlotCreditCount(save,kind);
       expect(useBonusSlotCredit(save,deal,save.attempt.id,kind)).toBe(false);expect(bonusSlotCreditCount(save,kind)).toBe(credits);
     }

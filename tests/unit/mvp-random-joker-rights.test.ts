@@ -2,8 +2,10 @@ import { expect, it } from 'vitest';
 import { campaignDeals, findDeal } from '../../src/content/campaign';
 import { dailyForDay } from '../../src/content/daily';
 import { beginDeal } from '../../src/domain/campaign';
-import { dispatch, freshSave } from '../../src/domain/engine';
-import { buyRandomJokerAccess, randomJokerCount, randomJokerReady, settleRandomJoker } from '../../src/domain/random-joker';
+import { applyBoard, dispatch, freshSave } from '../../src/domain/engine';
+import { buyRandomJokerAccess, findRandomJokerPlacement, placeRandomJokerAt, randomJokerCount, randomJokerReady, settleRandomJoker } from '../../src/domain/random-joker';
+import { playerActionAllowed } from '../../src/domain/player-actions';
+import { advance } from '../../tools/qa/gameplay-oracle';
 import { switchMode } from '../../src/domain/sessions';
 import { decodeSave, SaveStore } from '../../src/platform/storage';
 import { randomJokerFixture } from '../fixtures/owner-random-joker';
@@ -159,14 +161,30 @@ it('buys, places, and restores the paid Random Joker on a certified Rules4 L16',
     { type: 'transfer', from: { kind: 'tableau', index: column }, to: { kind: 'tableau', index: 2 } },
     ...deal.winningPath.slice(prefix),
   ];
-  const proof = { attemptId: save.attempt.id, revision: save.revision, column, id: 'azj-rules4', path };
+  const staleProof = { attemptId: save.attempt.id, revision: save.revision, column, id: 'azj-rules4', path };
+  let normative = placeRandomJokerAt(save.attempt, deal, column, staleProof.id)!;
+  let inaccessible = false;
+  for (const action of path) {
+    inaccessible ||= !playerActionAllowed(normative, deal, action);
+    const next = applyBoard(normative, action, deal), independent = advance(normative, action, deal);
+    if (typeof next === 'string') throw Error(next);
+    expect(independent).toEqual(next.board); normative = next.board;
+  }
+  expect(normative.phase).toBe('won'); expect(inaccessible).toBe(true);
+  const unchanged = structuredClone(save);
+  expect(settleRandomJoker(save, deal, staleProof)).toBe(false);
+  expect(save).toEqual(unchanged); // includes paid right, wallet, revision and Undo
+  const permitted = findRandomJokerPlacement(save.attempt, deal, staleProof.id, () => 0);
+  expect(permitted).toBeTruthy();
+  const proof = { attemptId: save.attempt.id, revision: save.revision, ...permitted! };
   expect(settleRandomJoker(save, deal, proof)).toBe(true);
   expect(save.profile.coins).toBe(coins - 250);
   expect(randomJokerCount(save)).toBe(0);
   expect(save.attempt.undo).toHaveLength(0);
   save = decodeSave(JSON.stringify(save), findDeal);
   expect(save.attempt.board.joker?.card?.id).toBe(proof.id);
-  for (const action of path) {
+  for (const action of proof.path) {
+    expect(playerActionAllowed(save.attempt.board, deal, action)).toBe(true);
     const result = dispatch(save, action, deal);
     expect(result.accepted).toBe(true);
     save = result.next;

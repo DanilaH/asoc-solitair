@@ -1,5 +1,7 @@
 # Continuation checkpoint · PF253
 
+Latest narrow owner follow-up is [the independent audit correction](INDEPENDENT_AUDIT_FOLLOWUP.md). dcd CI's native demo failed honestly at anonymous Skip lookup; raw tree/image now identify the actual chrome control. Helper proof/commit filters and bought-fifth-slot reason are corrected with retained real positive/negative fixtures. No new design/balance work. Next exact-head CI/SDK result and signed APK must replace the draft delivery artifacts; do not ship dcd as the corrected audit build.
+
 Read issue253 in full (scratch copy `/workspace/scratch/2ff8a6a439f9/issue253.md`). Root task remains ALL PF01–PF10, one signed A APK >62, exact-head full project CI, no new feature/publish/live SDK or unapproved calibration. BasePR252 open/draft,1be9183,20/20 CI46248616636. Local branch feat/253-playtest-followup; no remote branch/PR/commit yet. Native SDK remains8.6.0, runtime kit a9325265.
 
 ## Completed work and running checks

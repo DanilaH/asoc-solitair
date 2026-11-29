@@ -32,8 +32,8 @@ jobs:
           sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
           echo no | avdmanager create avd --force --name pf253 --package 'system-images;android-35;google_apis;x86_64'
           sudo chmod 666 /dev/kvm
-          emulator -avd pf253 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/pf253-emulator.log 2>&1 &
-          adb wait-for-device
+          "$ANDROID_HOME/emulator/emulator" -avd pf253 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/pf253-emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
           for i in $(seq 1 150); do
             [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
             sleep 2
@@ -56,6 +56,65 @@ jobs:
           name: pf253-actual-native-demo
           path: |
             .recording/pf253-native/
+            .recording/pf253-emulator.log
+          retention-days: 14
+  pf253-native-upgrade:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-builds-azur21-v1
+          path: .recording/pf253-apk
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46248616636
+          name: android-builds-azur21-v1
+          path: .recording/pf253-old-apk
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Prepare an actual Android API35 device
+        run: |
+          sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
+          echo no | avdmanager create avd --force --name pf253 --package 'system-images;android-35;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd pf253 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/pf253-emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell settings put global window_animation_scale 0
+          adb shell input keyevent 82
+          APK=$(find .recording/pf253-old-apk -name app-debug.apk -print -quit)
+          test -n "$APK"
+          adb install -r "$APK"
+      - name: Install the recording client only
+        run: npm install --prefix .recording/pf253-client --no-package-lock --ignore-scripts @playwright/test@1.56.1
+      - name: Upgrade the installed A62 with a real saved move and retained Undo
+        run: |
+          ln -s "$PWD/.recording/pf253-client/node_modules" node_modules
+          node tools/qa/pf253-native-upgrade.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pf253-actual-native-upgrade
+          path: |
+            .recording/pf253-upgrade/
             .recording/pf253-emulator.log
           retention-days: 14
   pf253-evidence:
@@ -102,6 +161,8 @@ jobs:
       - run: npm run build
       - name: PF02 actual top, middle and bottom touch for whole packets2–5
         run: ASOC_PF253_PACKETS=1 npx playwright test tests/browser/pf253-packets.spec.ts --project=phone --workers=1 --output=test-results/pf253-packets
+      - name: PF09 actual stock2–0 and restore0/100/150, refund and reload in four orientations
+        run: ASOC_PF253_STOCK=1 npx playwright test tests/browser/pf253-stock.spec.ts --project=phone --workers=1 --output=test-results/pf253-stock
       - name: Capture and measure the candidate ink, HUD and stock regions
         run: ASOC_PF253_UI=1 npx playwright test tests/browser/pf253-ui.spec.ts --project=phone --workers=1 --output=test-results/pf253-ui
       - uses: actions/upload-artifact@v4
@@ -116,6 +177,7 @@ jobs:
             .authoring/pf253-density/
             test-results/pf253-ui/
             test-results/pf253-packets/
+            test-results/pf253-stock/
           retention-days: 14
   web:
     runs-on: ubuntu-24.04

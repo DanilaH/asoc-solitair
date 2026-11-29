@@ -16,6 +16,10 @@ import { calendarLayout } from '../../src/content/campaign-meta-bank';
 import { applyBoard } from '../../src/domain/engine';
 import { Kind,sourceCard } from '../../src/domain/hitapps-rules';
 import type { Deal } from '../../src/domain/types';
+import { DAILY_CALENDAR } from '../../src/config/campaign-meta';
+import { freshSave } from '../../src/domain/engine';
+import { decodeSave } from '../../src/platform/storage';
+import { findDeal } from '../../src/content/campaign';
 
 it('rejects arbitrary, missing, duplicated and reversed sequences before authoring',()=>{
   const s=semanticSequences[0];
@@ -51,8 +55,10 @@ it('certifies every versioned ordinary and Daily ordered path while retaining it
     expect(board.phase).toBe('won');campaign++;
   }
   for(let index=0;index<400;index++)if(semanticDailySet(index)){
-    const day=new Date(Date.UTC(2026,10,29+index)).toISOString().slice(0,10);
+    const day=new Date(Date.parse(DAILY_CALENDAR.first+'T00:00:00Z')+index*86400000).toISOString().slice(0,10);
     const old=calendarLayout(index,day),next=calendarLayout(index,day,true);expect(old.id).toBe('daily-v2-'+day);expect(next.id).toBe('daily-v3-'+day);
+    expect(decodeSave(JSON.stringify(freshSave(old,'retained-daily')),findDeal).attempt.board).toEqual(old.initial);
+    expect(decodeSave(JSON.stringify(freshSave(next,'semantic-daily')),findDeal).attempt.board).toEqual(next.initial);
     let board=next.initial;
     for(const action of next.winningPath){expect(playerActionAllowed(board,next,action)).toBe(true);board=independentStep(board,action,next).board;}
     expect(board.phase).toBe('won');daily++;

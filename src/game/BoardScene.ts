@@ -16,7 +16,7 @@ import { SpecialCardMaterial } from './special-card-material';
 import { placeBottomCounter } from './text-ink';
 import { categoryWordTotal, categoryWordsPresent } from './card-progress';
 
-interface CardView { material: SpecialCardMaterial; node: Phaser.GameObjects.Container; face: Phaser.GameObjects.Container; back: Phaser.GameObjects.Container; badge: Phaser.GameObjects.Text; content: Phaser.GameObjects.Container; caption?: Phaser.GameObjects.Text; categoryArt?: Phaser.GameObjects.Image; wordArt?: Phaser.GameObjects.Image; strip?: Phaser.GameObjects.Text | Phaser.GameObjects.Image; stripText?: string; bandHeight?: number; previewException?: {canonical:string;caption:string;reason:string}; backArt: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; puzzleArt?: { half: Phaser.GameObjects.Image; full: Phaser.GameObjects.Image } }
+interface CardView { material: SpecialCardMaterial; node: Phaser.GameObjects.Container; face: Phaser.GameObjects.Container; back: Phaser.GameObjects.Container; badge: Phaser.GameObjects.Text; content: Phaser.GameObjects.Container; caption?: Phaser.GameObjects.Text; categoryArt?: Phaser.GameObjects.Image; wordArt?: Phaser.GameObjects.Image; strip?: Phaser.GameObjects.Text | Phaser.GameObjects.Image; stripText?: string; bandHeight?: number; bandSide?: number; previewException?: {canonical:string;caption:string;reason:string}; backArt: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; puzzleArt?: { half: Phaser.GameObjects.Image; full: Phaser.GameObjects.Image } }
 interface Options {
   deal: Deal; getSave(): Save; reducedMotion(): boolean; command(command: Command): void; sound(name: string): void; allows?(command: BoardCommand): boolean;
   praise(text: string): void; jokerMode?(active: boolean): void; inspect(id: string): void; ready(scene: BoardScene, newDeal: boolean, dealId: string): void;
@@ -302,7 +302,7 @@ export class BoardScene extends Phaser.Scene {
     copy.node.setPosition(source.node.x, source.node.y).setScale(source.node.scaleX, source.node.scaleY).setAlpha(source.node.alpha).setAngle(source.node.angle).setVisible(true);
     copy.face.setVisible(source.face.visible); copy.back.setVisible(source.back.visible);
     copy.material.overlay.setVisible(source.material.overlay.visible);
-    copy.bandHeight = source.bandHeight; copy.material.setExposedBand(source.material.bandMode ? source.bandHeight : undefined);
+    copy.bandHeight = source.bandHeight; copy.bandSide=source.bandSide; copy.material.setExposedBand(source.material.bandMode ? source.bandHeight : undefined,source.bandSide);
     copy.content.setVisible(source.content.visible); copy.caption?.setVisible(source.caption?.visible ?? true);
     copy.badge.setFontSize(parseFloat(String(source.badge.style.fontSize))).setScale(source.badge.scaleX).setText(source.badge.text).setPosition(source.badge.x, source.badge.y).setVisible(source.badge.visible);
     if(source.caption && copy.caption)copy.caption.setPosition(source.caption.x,source.caption.y).setScale(source.caption.scaleX,source.caption.scaleY);
@@ -340,7 +340,7 @@ export class BoardScene extends Phaser.Scene {
     }
   }
   private showFace(view: CardView, full: boolean, strip: boolean, animate = false) {
-    view.material.setExposedBand(!full && strip ? view.bandHeight : undefined);
+    view.material.setExposedBand(!full && strip ? view.bandHeight : undefined,!full&&strip?view.bandSide:0);
     const set = (item: CardView['content'] | CardView['strip'], visible: boolean) => {
       if (!item) return;
       this.tweens.killTweensOf(item);
@@ -627,17 +627,18 @@ export class BoardScene extends Phaser.Scene {
       const wasteAbove = rearWaste ? this.metrics.poses.find(p => p.id === board.waste[board.waste.indexOf(pose.id) + 1]) : undefined;
       const band = rearWaste ? Math.abs((wasteAbove?.x ?? pose.x) - pose.x) : group < 0 ? this.cardH : Math.min(next ? next.y - pose.y : this.cardH, supportBelow ? support!.y - pose.y : this.cardH);
       const coveredCaption = band < this.cardH - 1;
-      view.bandHeight = coveredCaption && !rearWaste ? band : undefined;
+      view.bandHeight = coveredCaption ? band : undefined;
+      view.bandSide = rearWaste ? save.settings.deckSide === 'left' ? -1 : 1 : 0;
       // Centre the preview in exposed paper, leaving both the rim and the
       // incoming card clear. A squeezed band yields no misleading fragment.
       const previewRoom = Math.max(0, band - (rearWaste ? 8 : 10));
       if (view.strip instanceof Phaser.GameObjects.Text) {
-        const width = rearWaste ? this.cardH - 18 : this.cardW - (view.material.active ? 55 : 19);
+        const width = rearWaste ? this.cardH - (view.material.active?54:18) : this.cardW - (view.material.active ? 55 : 19);
         const text = def.leader ? categoryCaption(def.text, this.options.deal) : def.text;
         view.previewException = undefined;
         view.strip.setFontSize(Math.max(26, Math.min(48, 12 / this.cssUnit))).setColor('#3a3028')
           .setWordWrapWidth(rearWaste ? 0 : width / .9, false).setText(rearWaste ? text : cardCaption(text, true)).setOrigin(.5).setScale(1);
-        if (!rearWaste && view.strip.height > previewRoom && previewRoom * this.cssUnit < 24) {
+        if (rearWaste&&view.material.active&&width/view.strip.width<.8 || !rearWaste && view.strip.height > previewRoom && previewRoom * this.cssUnit < 24) {
           const short=exposedCaption(text);
           view.strip.setWordWrapWidth(0).setText(short);
           view.previewException={canonical:def.text,caption:short,reason:'Exposed band below two-line readable height; free Words Reader and hold preview retain canonical text'};
@@ -647,7 +648,7 @@ export class BoardScene extends Phaser.Scene {
       if (view.strip) {
         const side = save.settings.deckSide === 'left' ? -1 : 1;
         view.strip.setAngle(rearWaste && view.strip instanceof Phaser.GameObjects.Text ? side * 90 : 0)
-          .setPosition(rearWaste ? side * (this.cardW / 2 - band / 2) : view.material.active ? 18 : 0, rearWaste ? 0 : -this.cardH / 2 + band / 2);
+          .setPosition(rearWaste ? side * (this.cardW / 2 - band / 2) : view.material.active ? 18 : 0, rearWaste ? view.material.active ? 20 : 0 : -this.cardH / 2 + band / 2);
       }
       const cover = rearWaste ? wasteAbove?.id : supportBelow ? undefined : nextId;
       const waitingForCover = Boolean(duration && cardsAnimate && cover &&

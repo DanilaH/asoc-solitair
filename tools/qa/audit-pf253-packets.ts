@@ -100,6 +100,7 @@ for (const { deal, families } of inventory.values()) {
     }
     const row = { id: deal.id, level: deal.campaignLevel, families: [...families], rules: deal.initial.rulesVersion,
       ...(supplementalCost!==undefined?{supplementalPlayerProof:'INDEPENDENT_FINITE_REPLAY',supplementalCost}:{}),
+      ...(ownerPolicy?{playerResult:status==='PLAYER_CERTIFIED'?'CERTIFIED':status==='PLAYER_NORMALIZED_CERTIFIED'?'CONVERTED_CERTIFIED':supplementalCost!==undefined?'SUPPLEMENT_CERTIFIED':'PROOF_BLOCKED'}:{}),
       cost: deal.winningPath.length, budget: deal.initial.movesLeft, partial, inaccessible, status, examples,
       ...(rejected && !obstruction && normalized.phase === 'won' ? { proposedPath, proposedCost: proposedPath.length } : {}),
       ...(obstruction !== undefined ? { obstruction } : {}) };
@@ -110,7 +111,9 @@ for (const { deal, families } of inventory.values()) {
 }
 const counts: Record<string, number> = {};
 for (const row of rows) counts[String(row.status)] = (counts[String(row.status)] ?? 0) + 1;
+const playerCounts:Record<string,number>={};
+for(const row of rows){const status=String(row.playerResult??row.status);playerCounts[status]=(playerCounts[status]??0)+1;}
 mkdirSync('.recording/pf253', { recursive: true });
-writeFileSync(`.recording/pf253/packet-${ownerPolicy ? 'owner-policy' : 'baseline'}.json`, JSON.stringify({ version: 1, ownerPolicy, counts, rows }, null, 2));
-console.log('PF253_PACKET_SUMMARY ' + JSON.stringify({ definitions: inventory.size, counts, partialDefinitions: rows.filter(r => Number(r.partial) > 0).length,
+writeFileSync(`.recording/pf253/packet-${ownerPolicy ? 'owner-policy' : 'baseline'}.json`, JSON.stringify({ version: 1, ownerPolicy, counts, playerCounts, rows }, null, 2));
+console.log('PF253_PACKET_SUMMARY ' + JSON.stringify({ definitions: inventory.size, counts, playerCounts, partialDefinitions: rows.filter(r => Number(r.partial) > 0).length,
   firstFailures: failures.slice(0, 8).map(r => ({ id: r.id, status: r.status, partial: r.partial })) }));

@@ -11,7 +11,7 @@ let logs='';log.stdout.on('data',data=>{logs+=data;writeFileSync(out+'/logcat.tx
 let browser,recording;
 try {
   adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');
-  let pid=''; for(let i=0;i<30&&!pid;i++){pid=adb('shell','pidof',pkg);if(!pid)await new Promise(r=>setTimeout(r,1000));}
+  let pid=''; for(let i=0;i<30&&!pid;i++){try{pid=adb('shell','pidof',pkg);}catch{}if(!pid)await new Promise(r=>setTimeout(r,1000));}
   if(!pid)throw Error('BLOCKED_DEVICE: installed application did not start');
   adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid.split(' ')[0]);
   for(let i=0;i<30;i++){try{browser=await chromium.connectOverCDP('http://127.0.0.1:9222');break;}catch{await new Promise(r=>setTimeout(r,1000));}}
@@ -56,7 +56,7 @@ try {
   if(await page.locator('#helpers-open').isVisible()){
     await page.locator('#helpers-open').tap();await page.waitForTimeout(500);
     const video=page.locator('#video-hint');
-    if(await video.isVisible()&&await video.isEnabled()){await video.tap();await page.waitForTimeout(40000);record('rewarded-wait',{status:await native('status')});}
+    if(await video.isVisible()&&await video.isEnabled()){await video.tap();await page.waitForTimeout(30000);await capture('rewarded-creative');adb('shell','input','keyevent','KEYCODE_BACK');await page.waitForTimeout(3000);record('rewarded-wait',{status:await native('status'),fullscreen:await native('fullscreenState')});}
   }
   const banner=await native('bannerDiagnostics');
   const events=logs.split('\n').filter(line=>/SolitaireAds/.test(line));

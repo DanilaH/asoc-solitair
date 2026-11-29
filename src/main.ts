@@ -262,10 +262,11 @@ function positionBonusSlots(save: Save) {
   let hudWidth = leftDeck ? rect.width - hudLeft : fanEdge - 69 * unit - 7;
   let hudTop = rowTop, hudHeight = CARD_H * unit;
   if (frame.sideDeck) {
-    hudLeft = frame.offsetX + (leftDeck ? 0 : frame.width - 240) * unit;
-    hudWidth = 240 * unit;
-    const upper = Math.min(placed.stock.y + placed.stock.thickness, placed.waste.y), lower = Math.max(placed.stock.y + placed.stock.thickness, placed.waste.y);
-    hudTop = (upper + CARD_H / 2 + 8) * unit; hudHeight = (lower - upper - CARD_H - 16) * unit;
+    // A short landscape field is height-limited: the unused outside margin
+    // can hold the HUD without reducing cards or colliding with either rail pile.
+    hudWidth=Math.max(1,frame.offsetX-8);
+    hudLeft=leftDeck?rect.width-frame.offsetX+8:0;
+    hudTop=0;hudHeight=rect.height;
   }
   if (!deck) { hudLeft = 0; hudWidth = rect.width; hudTop = 0; hudHeight = 25; }
   Object.assign(hud.style, {left:`${hudLeft}px`,top:`${hudTop}px`,width:`${Math.max(1,hudWidth)}px`,height:`${Math.max(1,hudHeight)}px`});
@@ -286,7 +287,7 @@ function positionBonusSlots(save: Save) {
       const faceLeft = frame.offsetX + (offer.x - offer.width / 2) * frame.unit;
       const left = Math.max(0, Math.min(faceLeft, rect.width - touchWidth));
       button.style.left = `${left}px`;
-      button.style.top = `${(offer.y - CARD_H / 2) * frame.unit}px`;
+      button.style.top = `${rect.y-$('#game').getBoundingClientRect().y+(offer.y-CARD_H/2)*frame.unit}px`;
       button.style.width = `${touchWidth}px`;
       button.style.setProperty('--bonus-width', `${width}px`);
       button.style.setProperty('--bonus-face-left', `${faceLeft - left}px`);
@@ -1216,7 +1217,16 @@ try {
     stockRecovery.textContent = price ? `Восстановить · ${price} монет` : 'Восстановить бесплатно';
     $('#stock-cards').textContent = `Карт ${save.attempt.board.stock.length}`;
     $('#stock-recycles').textContent = `Повторов: ${save.attempt.board.recyclesLeft == null ? '∞' : save.attempt.board.recyclesLeft}`;
-    $('#stock-recovery-reason').textContent = restore.hidden ? deal.daily ? 'В ежедневной раздаче восстановление недоступно' : 'Восстановление в этой раздаче недоступно' : price !== undefined && save.profile.coins < price ? `Нужно ${price} монет. Сейчас ${save.profile.coins}` : '';
+    const stockBoard=save.attempt.board;
+    const restoreReason=screen!=='game'?'Откройте партию, чтобы восстановить колоду.':deal.daily?'В ежедневной раздаче восстановление недоступно.':
+      !deal.recovery?'В этой раздаче восстановление не предусмотрено.':stockBoard.phase!=='playing'?'Партия завершена.':
+      stockBoard.stock.length?`В колоде ещё ${stockBoard.stock.length} карт.`:stockBoard.recyclesLeft==null?'Число повторов не ограничено.':
+      stockBoard.recyclesLeft>0?`Сначала используйте оставшиеся повторы: ${stockBoard.recyclesLeft}.`:!stockBoard.waste.length?'Сброс пуст — возвращать пока нечего.':
+      price!==undefined&&save.profile.coins<price?`Нужно ${price} монет. Сейчас ${save.profile.coins}.`:
+      price===0?'Отдельное бесплатное восстановление; обычные повторы уже исчерпаны.':price!==undefined?'Цена следующего отдельного восстановления.':
+      'Восстановление сейчас недоступно.';
+    $('#restore-stock-status').textContent=restoreReason;
+    $('#stock-recovery-reason').textContent = restore.hidden||price!==undefined&&save.profile.coins<price?restoreReason:'';
     const unlimited = $<HTMLButtonElement>('#unlimited-preview');
     unlimited.disabled = saving || serviceBusy || store.needsRecovery;
     const purchase = recoveryEnabled() && quotePurchasedUnlimited(save, deal, unlimitedAccount(), Date.now());

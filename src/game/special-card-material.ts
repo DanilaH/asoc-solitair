@@ -14,6 +14,7 @@ export class SpecialCardMaterial {
   private state?: CardMaterialState;
   private cssUnit = 1;
   private band?: number;
+  private bandSide = 0;
   private signature = '';
   active = false;
 
@@ -33,15 +34,15 @@ export class SpecialCardMaterial {
   }
 
   get bandMode() { return this.band !== undefined; }
-  setExposedBand(height?: number) {
-    if (height === this.band) return;
-    this.band = height;
+  setExposedBand(height?: number, side = 0) {
+    if (height === this.band && side === this.bandSide) return;
+    this.band = height; this.bandSide = side;
     if (this.state) this.update(this.state, this.cssUnit);
   }
 
   update(state: CardMaterialState, cssUnit: number) {
     this.state = state; this.cssUnit = cssUnit;
-    const signature = JSON.stringify([state, Math.round(cssUnit * 100), this.band]);
+    const signature = JSON.stringify([state, Math.round(cssUnit * 100), this.band,this.bandSide]);
     if (signature === this.signature) return;
     this.signature = signature;
     const { w, h, edges } = this;
@@ -91,8 +92,8 @@ export class SpecialCardMaterial {
     }
     const step = (w - 12) / Math.max(1, visible.length);
     this.marks.forEach((mark, n) => {
-      const data = visible[n], x = this.bandMode ? -w / 2 + 24 : (n - (visible.length - 1) / 2) * step,
-        y = -h / 2 + (this.bandMode ? this.band! / 2 : 25);
+      const data = visible[n], x = this.bandMode ? this.bandSide ? this.bandSide*(w/2-this.band!/2) : -w / 2 + 24 : (n - (visible.length - 1) / 2) * step,
+        y = -h / 2 + (this.bandSide ? 22 : this.bandMode ? this.band! / 2 : 25);
       mark.icon.setVisible(Boolean(data?.icon)); mark.label.setVisible(Boolean(data?.text));
       if (!data) return;
       const font = Math.max(24, Math.min(32, 10 / cssUnit));
@@ -107,7 +108,7 @@ export class SpecialCardMaterial {
     // The ice layer is already visible on the entire card; its remaining count
     // gets a small blue medallion rather than a second full-width text banner.
     this.icePlate.setVisible(Boolean(state.ice) && (!this.bandMode || !state.order));
-    if (this.icePlate.visible) this.icePlate.setPosition(this.bandMode ? -w / 2 + 24 : -(visible.length - 1) / 2 * step,
-      -h / 2 + (this.bandMode ? this.band! / 2 : 25)).setRadius(this.bandMode ? Math.max(4, Math.min(16, (this.band! - 6) / 2)) : 18);
+    if (this.icePlate.visible) this.icePlate.setPosition(this.bandMode ? this.bandSide ? this.bandSide*(w/2-this.band!/2) : -w / 2 + 24 : -(visible.length - 1) / 2 * step,
+      -h / 2 + (this.bandSide ? 22 : this.bandMode ? this.band! / 2 : 25)).setRadius(this.bandMode ? Math.max(4, Math.min(16, (this.band! - 6) / 2)) : 18);
   }
 }

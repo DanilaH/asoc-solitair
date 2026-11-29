@@ -266,7 +266,7 @@ html[data-reduced=true] [data-casual] #calendar .stamp-new{animation:none}
 #game>.level[data-nodeck=true]{position:relative!important;top:auto!important;left:auto!important;flex-direction:row;align-items:center;gap:6px;height:25px!important;justify-content:space-between}
 #game>.level[data-nodeck=true] .moves{display:flex;gap:4px}
 #game>.level[data-nodeck=true] .move-track{display:none}
-#game:has(#game>.level[data-nodeck=true]) #game-root{top:25px}
+#game:has(>.level[data-nodeck=true]) #game-root{top:25px}
 #stock-status{position:absolute;pointer-events:none;z-index:2;display:flex;flex-direction:column;align-items:center;gap:0;color:#d5e5d4;font-size:11px;line-height:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #stock-recovery{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;text-align:left}
 #stock-recovery>span{grid-column:1;font-weight:800}
@@ -276,3 +276,7 @@ html[data-reduced=true] [data-casual] #calendar .stamp-new{animation:none}
 #game>.level[data-compact=true] .moves>span{grid-column:1;grid-row:1;line-height:1.05}
 #game>.level[data-compact=true] .moves strong{grid-column:2;grid-row:1;text-align:right}
 #game>.level[data-compact=true] .moves .move-track{height:3px}
+#app[data-casual][data-screen=game] #game>.level[data-nodeck=true]{gap:3px;min-height:25px;max-height:25px}
+#game>.level[data-nodeck=true] .moves{padding:1px 4px;flex-shrink:0;gap:3px}
+#game>.level[data-nodeck=true] .moves>span{white-space:nowrap}
+#game>.level[data-nodeck=true] :is(#level-number,#field-difficulty){white-space:nowrap;flex-shrink:0}

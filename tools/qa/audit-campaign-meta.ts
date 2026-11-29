@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { CAMPAIGN_META, DAILY_CALENDAR, EXTENDED_CHAPTER } from '../../src/config/campaign-meta';
 import { campaignDeals, campaignIssuance, findDeal, layoutFingerprint, selectCampaignDeal } from '../../src/content/campaign';
 import { extendedRecords } from '../../src/content/campaign-meta-bank';
+import { semanticExtendedCore } from '../../src/content/meta253-semantic';
 import { dailyForDay } from '../../src/content/daily';
 import { quoteLayoutRetry } from '../../src/app/campaign-retry';
 import { beginDeal } from '../../src/domain/campaign';
@@ -73,7 +74,8 @@ for (const base of campaignDeals.slice(EXTENDED_CHAPTER.first - 1)) {
       save.attempt.issuance = campaignIssuance(save, base, selected, previous);
       assert.equal(decodeSave(JSON.stringify(save), findDeal).attempt.dealId, selected.id);
       seen.add(layoutFingerprint(selected));
-      assert.equal(selected.initial.movesLeft, penalty ? records[0].budgets![penalty].moves : records[0].deal.initial.movesLeft);
+      const issuanceRecord=semanticExtendedCore(level)?.byLevel.get(level)?.find(row=>row.penalty===0)?.record??records[0];
+      assert.equal(selected.initial.movesLeft, penalty ? issuanceRecord.budgets![penalty].moves : issuanceRecord.deal.initial.movesLeft);
       if (turn < 2) {
         save.attempt.board = { ...save.attempt.board, phase: 'exhausted', movesLeft: 0 };
         save.attempt.director = { previousLosses: 4, restarts: 4 };
@@ -88,11 +90,17 @@ for (const base of campaignDeals.slice(EXTENDED_CHAPTER.first - 1)) {
 
 const daily = [], layoutIds = new Set<string>();
 for (let index = 0; index < DAILY_CALENDAR.count; index++) {
-  const day = turnDate(index), deal = dailyForDay(day);
+  const day = turnDate(index), deal = dailyForDay(day,2);
   assert.equal(deal.initial.rulesVersion, 4);
   assert.equal(deal.daily?.contentVersion, 2);
   const proof = certifySourceRoute(deal, deal.winningPath);
   assert(proof && proof.reserve >= 0, day);
+  const latest=dailyForDay(day);
+  if(latest.id!==deal.id){
+    assert.equal(latest.daily?.contentVersion,3);
+    assert(certifySourceRoute(latest,latest.winningPath),'Versioned semantic Daily finite certificate '+day);
+    assert.equal(decodeSave(JSON.stringify(freshSave(latest,'semantic-daily')),findDeal).attempt.dealId,latest.id);
+  }
   const layout = authoringHash([deal.initial.tableau, deal.initial.stock].map(group =>
     (group as (string | string[])[]).map(id => Array.isArray(id) ? id.map(card => deal.cards[card].text) : deal.cards[id].text)));
   assert(!layoutIds.has(layout), day);

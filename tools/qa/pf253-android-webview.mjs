@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 
 /** The API35 Google image can leave its boot launcher ANR above our activity. */
 export function releaseBootLauncher(record){
- const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8'}).trim();
+ const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
  const installed=adb('shell','pm','list','packages','com.google.android.apps.nexuslauncher').split(/\r?\n/);
  if(!installed.includes('package:com.google.android.apps.nexuslauncher'))return;
  adb('shell','am','force-stop','com.google.android.apps.nexuslauncher');
@@ -12,7 +12,7 @@ export function releaseBootLauncher(record){
 
 /** Discover the actual device socket; keep failed transport diagnostics. */
 export async function androidWebView(pkg,record,{nativeControls=false}={}){
- const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8'}).trim();
+ const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
  let device;
  try{
   releaseBootLauncher(record);

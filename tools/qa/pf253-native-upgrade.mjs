@@ -5,7 +5,8 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 const out='.recording/pf253-upgrade',pkg='com.danilah.asocsolitair.debug.azur';mkdirSync(out,{recursive:true});
-const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8'}).trim();
+const captureOptions={maxBuffer:32*1024*1024};
+const adb=(...args)=>execFileSync('adb',args,{...captureOptions,encoding:'utf8'}).trim();
 const report={packageId:pkg,events:[]};
 const event=(name,details)=>{report.events.push({name,time:new Date().toISOString(),...details});writeFileSync(out+'/upgrade.json',JSON.stringify(report,null,2));};
 const files=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(f=>f.isDirectory()?files(join(dir,f.name)):[join(dir,f.name)]);
@@ -22,7 +23,7 @@ async function saved(){return page.evaluate(async()=>{
   const {value}=await window.Capacitor.nativePromise('SolitaireStorage','get',{key:'asoc-solitaire.save.v1'});
   if(!value)throw Error('No canonical native save');return JSON.parse(value);
 });}
-async function capture(name){writeFileSync(out+'/'+name+'.png',execFileSync('adb',['exec-out','screencap','-p']));}
+async function capture(name){writeFileSync(out+'/'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));}
 try{
   await connect();assert.equal(Number(adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1]),62);const cold=await saved();assert.equal(cold.profile.coins,100);assert.equal(cold.platform.completedCampaign.length,80);
   event('old-fresh-checkpoint',{version:adb('shell','dumpsys','package',pkg).match(/versionCode=\d+[^\n]*/)?.[0],dealId:cold.attempt.dealId,wallet:cold.profile.coins,completed:80});

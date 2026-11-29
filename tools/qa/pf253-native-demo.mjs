@@ -7,7 +7,8 @@ const pkg='com.danilah.asocsolitair.debug.azur';
 // Existing product contract, src/domain/balance.ts; do not change the grant
 // to fit this recorder. One earned hint receipt grants two charges.
 const earnedHintCharges=2;
-const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8'}).trim();
+const captureOptions={maxBuffer:32*1024*1024};
+const adb=(...args)=>execFileSync('adb',args,{...captureOptions,encoding:'utf8'}).trim();
 const rows=[]; const record=(stage,data)=>{rows.push({stage,time:new Date().toISOString(),...data});writeFileSync(out+'/events.json',JSON.stringify(rows,null,2));};
 const log=spawn('adb',['logcat','-v','epoch','SolitaireAds:D','Ads:D','chromium:E','AndroidRuntime:E','*:S']);
 let logs='';log.stdout.on('data',data=>{logs+=data;writeFileSync(out+'/logcat.txt',logs);});
@@ -37,7 +38,7 @@ try {
   let pid=''; for(let i=0;i<30&&!pid;i++){try{pid=adb('shell','pidof',pkg);}catch{}if(!pid)await new Promise(r=>setTimeout(r,1000));}
   if(!pid)throw Error('BLOCKED_DEVICE: installed application did not start');
   await startRecording('banner-lifecycle');
-  writeFileSync(out+'/device-before-cdp.png',execFileSync('adb',['exec-out','screencap','-p']));
+  writeFileSync(out+'/device-before-cdp.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));
   browser=await androidWebView(pkg,record,{nativeControls:true});
   const page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()))??browser.contexts()[0].pages()[0];
   page.on('console',message=>{if(/^coffee\s/.test(message.text()))record('coffee-js',{message:message.text()});});
@@ -47,7 +48,7 @@ try {
     return await window.Capacitor.nativePromise('SolitaireAds',method,args);
   },{method,args});
   const saved=()=>page.evaluate(async()=>{const {value}=await window.Capacitor.nativePromise('SolitaireStorage','get',{key:'asoc-solitaire.save.v1'});return JSON.parse(value);});
-  const deviceOnly=stage=>writeFileSync(out+'/'+stage+'-device.png',execFileSync('adb',['exec-out','screencap','-p']));
+  const deviceOnly=stage=>writeFileSync(out+'/'+stage+'-device.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));
   const mainFocused=()=>/mCurrentFocus=.*MainActivity/.test(adb('shell','dumpsys','window'));
   const closeObservedSdkControl=async()=>{
     // Playwright1.56 serializes the regex source without JS flags. Explicit
@@ -75,7 +76,7 @@ try {
     record(stage,{banner:await native('bannerDiagnostics'),status:await native('status'),
       ui:await page.locator('#app').evaluate(el=>({screen:el.dataset.screen,teaching:el.dataset.lesson,ready:el.dataset.ready})),
       webGate:await page.locator('#banner-slot').evaluate(el=>({policy:(el).dataset.policyReason,reason:(el).dataset.bannerReason,hidden:(el).hidden,focused:document.hasFocus(),rect:el.getBoundingClientRect().toJSON()}))});
-    writeFileSync(out+'/'+stage+'-device.png',execFileSync('adb',['exec-out','screencap','-p']));
+    writeFileSync(out+'/'+stage+'-device.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));
     await page.screenshot({path:out+'/'+stage+'-webview.png'});
   };
   await capture('cold-start'); if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');
@@ -167,8 +168,8 @@ try {
   record('result',result);
   if(result.bannerStatus.startsWith('FAIL')||result.bannerStatus==='BLOCKED_PRODUCT_GATE_OR_LAYOUT'||result.interstitialStatus.startsWith('FAIL'))throw Error('FAIL_ACTUAL_SDK_PRODUCT_RESULT: '+JSON.stringify(result));
 } catch(error){
-  try{writeFileSync(out+'/failure-device.png',execFileSync('adb',['exec-out','screencap','-p']));writeFileSync(out+'/failure-windows.txt',adb('shell','dumpsys','window','windows'));}catch{}
-  record('blocked',{status:String(error).includes('BLOCKED_DEVICE')?'BLOCKED_DEVICE':'FAIL',reason:String(error)});process.exitCode=1;
+  try{writeFileSync(out+'/failure-device.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));writeFileSync(out+'/failure-windows.txt',adb('shell','dumpsys','window','windows'));}catch{}
+  record('blocked',{status:String(error).includes('BLOCKED_DEVICE')?'BLOCKED_DEVICE':'FAIL',reason:String(error),command:error.spawnargs?.slice(0,5),code:error.code});process.exitCode=1;
 }
 finally {
   writeFileSync(out+'/callbacks.json',JSON.stringify(callbackRows(),null,2));

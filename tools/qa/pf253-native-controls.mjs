@@ -10,14 +10,15 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 
 /** dcd actual SDK snapshot/image: Skip is an anonymous button in the thin
- * native demo-ad chrome, not an accessibility-labelled Close control. Only
- * identify that observed layout; never select an anonymous creative/CTA. */
+ * native demo-ad chrome, not an accessibility-labelled Close control. c541
+ * actually advanced to page2, where that same chrome sits below the image.
+ * Match only that observed layout; never select an anonymous creative/CTA. */
 export function observedDemoChrome(nodes,focus,pkg){
  if(!focus.includes(pkg+'/com.yandex.mobile.ads.common.AdActivity'))throw Error('Not the actual demo SDK activity');
  const root=nodes[0],screen=root?.bounds;if(!screen?.width||!screen.height)throw Error('No actual SDK root bounds');
  const badges=nodes.filter(n=>/\[DEMO AD\]/i.test(n.text??'')&&n.bounds?.x<screen.width/2);
  const candidates=nodes.filter(n=>n.enabled&&n.originalClickable&&!n.text?.trim()&&!n.desc&&!n.res&&
-  n.bounds?.x>screen.width*.8&&n.bounds.y>=0&&n.bounds.y<screen.height*.16&&
+  n.bounds?.x>screen.width*.8&&n.bounds.y>=screen.y&&n.bounds.y+n.bounds.height<=screen.y+screen.height&&
   n.bounds.width>8&&n.bounds.width<screen.width*.1&&n.bounds.height>8&&n.bounds.height<screen.height*.07&&
   n.bounds.width/n.bounds.height>.6&&n.bounds.width/n.bounds.height<1.5&&badges.some(badge=>{
    const parts=n.path.split('.'),other=badge.path.split('.');let common=0;while(parts[common]!==undefined&&parts[common]===other[common])common++;
@@ -30,7 +31,7 @@ export function observedDemoChrome(nodes,focus,pkg){
  const first=candidates[0].bounds,cx=first.x+first.width/2,cy=first.y+first.height/2;
  if(candidates.some(n=>Math.abs(n.bounds.x+n.bounds.width/2-cx)>8||Math.abs(n.bounds.y+n.bounds.height/2-cy)>8))throw Error('Ambiguous demo SDK chrome controls');
  return {...candidates.sort((a,b)=>b.bounds.width*b.bounds.height-a.bounds.width*a.bounds.height)[0],
-  observation:'Anonymous enabled demo SDK chrome button; Skip icon independently observed in dcd native artifact15325474164. Live tree/window/image retained; no creative/CTA selection.'};
+  observation:'Anonymous enabled demo SDK chrome button; actual Skip observed in dcd artifact15325474164 and c541 page2 artifact15326299980. Live tree/window/image retained; no creative/CTA selection.'};
 }
 
 export async function driverProtocol(port,timeout=15000){

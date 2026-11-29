@@ -39,6 +39,10 @@ test('actual anonymous demo Skip selection is restricted to one native chrome ta
   node('0.1.2.0',{x:990,y:195,width:47,height:47}),
   node('0.2',{x:625,y:2061,width:392,height:152},{text:'Скачать'})];
  assert.equal(observedDemoChrome(nodes,focus,pkg).path,'0.1.2');
+ // c541 successfully skipped page1. Its real page2 has the same thin chrome
+ // below the advertiser image (y1230), still separate from the Download CTA.
+ const page2=nodes.map(n=>n.path.startsWith('0.1')?{...n,bounds:{...n.bounds,y:n.bounds.y+1048}}:n);
+ assert.equal(observedDemoChrome(page2,focus,pkg).path,'0.1.2');
  assert.throws(()=>observedDemoChrome(nodes,focus.replace('com.yandex.mobile.ads.common.AdActivity','MainActivity'),pkg),/activity/);
  assert.throws(()=>observedDemoChrome(nodes.filter(n=>!n.text?.includes('[DEMO AD]')),focus,pkg),/absent/);
  assert.throws(()=>observedDemoChrome(nodes.filter(n=>!n.path.startsWith('0.1.2')),focus,pkg),/absent/);

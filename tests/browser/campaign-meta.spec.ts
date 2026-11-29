@@ -38,7 +38,7 @@ test('a completed PR230 save continues to L81 without another grant or life debi
     if (record) await page.screenshot({ path: info.outputPath('campaign.png'), scale: 'css' });
     return;
   }
-  await expect(page.locator('#level-number')).toHaveText('УРОВЕНЬ 81');
+  await expect(page.locator('#level-number')).toHaveText('Уровень 81');
   await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
   expect((await read(page)).attempt.board.rulesVersion).toBe(4);
   expect((await read(page)).attempt.issuance?.seed).toBeDefined();

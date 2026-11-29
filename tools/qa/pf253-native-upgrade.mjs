@@ -1,0 +1,51 @@
+import {androidWebView,nativeTap,nativeTouch} from './pf253-android-webview.mjs';
+import {execFileSync} from 'node:child_process';
+import {mkdirSync,writeFileSync,readdirSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const out='.recording/pf253-upgrade',pkg='com.danilah.asocsolitair.debug.azur';mkdirSync(out,{recursive:true});
+const captureOptions={maxBuffer:32*1024*1024};
+const adb=(...args)=>execFileSync('adb',args,{...captureOptions,encoding:'utf8'}).trim();
+const report={packageId:pkg,events:[]};
+const event=(name,details)=>{report.events.push({name,time:new Date().toISOString(),...details});writeFileSync(out+'/upgrade.json',JSON.stringify(report,null,2));};
+const files=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(f=>f.isDirectory()?files(join(dir,f.name)):[join(dir,f.name)]);
+let browser,page;
+async function connect(){
+  adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');
+  let pid='';for(let i=0;i<30&&!pid;i++){try{pid=adb('shell','pidof',pkg);}catch{}if(!pid)await new Promise(r=>setTimeout(r,1000));}
+  if(!pid)throw Error('BLOCKED_DEVICE: app process unavailable');
+  await capture('device-before-cdp-'+Date.now());
+  browser=await androidWebView(pkg,event);
+  page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()))??browser.contexts()[0].pages()[0];await page.waitForSelector('#app[data-ready=true]',{timeout:60000});
+}
+async function saved(){return page.evaluate(async()=>{
+  const {value}=await window.Capacitor.nativePromise('SolitaireStorage','get',{key:'asoc-solitaire.save.v1'});
+  if(!value)throw Error('No canonical native save');return JSON.parse(value);
+});}
+async function capture(name){writeFileSync(out+'/'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));}
+try{
+  await connect();assert.equal(Number(adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1]),62);const cold=await saved();assert.equal(cold.profile.coins,100);assert.equal(cold.platform.completedCampaign.length,80);
+  event('old-fresh-checkpoint',{version:adb('shell','dumpsys','package',pkg).match(/versionCode=\d+[^\n]*/)?.[0],dealId:cold.attempt.dealId,wallet:cold.profile.coins,completed:80});
+  if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');await page.waitForSelector('#game-root[data-dealing="0"]');await page.waitForTimeout(1000);
+  const r=await page.locator('#game-root').boundingBox();await nativeTouch(page,r.x+r.width*.87,r.y+r.height*.12);
+  let before=cold;for(let i=0;i<30;i++){before=await saved();if(before.attempt.board.stock.length===cold.attempt.board.stock.length-1)break;await page.waitForTimeout(200);}
+  assert.equal(before.attempt.board.stock.length,cold.attempt.board.stock.length-1,'Old A accepts a real draw before upgrade');assert.equal(before.attempt.undo.length,1);
+  await capture('before-update');writeFileSync(out+'/before-save.json',JSON.stringify(before));
+  await browser.close();browser=undefined;
+  const apk=files('.recording/pf253-apk').find(p=>p.endsWith('/app-debug.apk'));assert(apk);
+  event('install-update',{apkSHA256:createHash('sha256').update(readFileSync(apk)).digest('hex'),result:adb('install','-r',apk)});
+  await connect();const after=await saved();await capture('after-update');
+  assert.equal(after.attempt.id,before.attempt.id);assert.equal(after.attempt.dealId,before.attempt.dealId);
+  for(const key of ['board','undo','issuance','stockRestores','stockRestoreUndo'])assert.deepEqual(after.attempt[key],before.attempt[key],key+' survives native APK upgrade');
+  assert.deepEqual(after.profile,before.profile);assert.deepEqual(after.parked,before.parked);assert.deepEqual(after.settings,before.settings);
+  const version=adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1];assert(Number(version)>62);
+  event('upgrade-PASS',{versionCode:Number(version),sameAttempt:true,sameDeal:true,sameBoard:true,sameUndo:true,sameProfile:true,sameParked:true,sameSettings:true});
+  if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');await nativeTap(page,'#undo');
+  let undone=after;for(let i=0;i<30;i++){undone=await saved();if(!undone.attempt.undo.length)break;await page.waitForTimeout(200);}
+  assert.deepEqual(undone.attempt.board,cold.attempt.board);await capture('undo-after-update');event('retained-Undo-PASS',{undo:undone.attempt.undo.length,stock:undone.attempt.board.stock.length});
+}catch(error){event('failure',{status:String(error).includes('BLOCKED_DEVICE')?'BLOCKED_DEVICE':'FAIL',reason:String(error)});process.exitCode=1;}
+finally{
+ if(browser){const closed=await Promise.race([browser.close().then(()=>true).catch(()=>false),new Promise(r=>setTimeout(()=>r(false),5000))]);if(!closed){event('recorder-cleanup-timeout',{applicationDataUntouched:true});process.exitCode=1;}}
+ process.exit(process.exitCode??0);
+}

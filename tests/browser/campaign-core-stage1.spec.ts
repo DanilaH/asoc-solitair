@@ -46,7 +46,7 @@ async function play(page: Page, deal: Deal, actions: readonly BoardCommand[]) {
 
 async function dealOnScreen(page: Page, level: number) {
   await ready(page);
-  await expect(page.locator('#level-number')).toHaveText('УРОВЕНЬ ' + level);
+  await expect(page.locator('#level-number')).toHaveText('Уровень ' + level);
   const save = await read(page);
   expect(save.attempt.board.rulesVersion).toBe(4);
   expect(save.attempt.issuance?.policy).toBe('campaign-core-stage1-v1');

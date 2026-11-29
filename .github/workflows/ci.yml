@@ -8,6 +8,202 @@ concurrency:
   group: verify-${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 jobs:
+  pf253-native-demo:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-builds-azur21-v1
+          path: .recording/pf253-apk
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Prepare an actual Android API35 device
+        run: |
+          sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/pf253-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name pf253 --path "$ANDROID_AVD_HOME/pf253.avd" --device pixel_7 --package 'system-images;android-35;google_apis;x86_64'
+          test -s "$ANDROID_AVD_HOME/pf253.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd pf253 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/pf253-emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell settings put global window_animation_scale 0
+          adb shell input keyevent 82
+          APK=$(find .recording/pf253-apk -name app-debug.apk -print -quit)
+          test -n "$APK"
+          adb install -r "$APK"
+      - name: Install the recording client only
+        run: |
+          npm install --prefix .recording/pf253-client --no-package-lock --ignore-scripts @playwright/test@1.56.1
+          node .recording/pf253-client/node_modules/playwright/cli.js install android
+      - name: Record the actual installed SDK with real network and cadence
+        run: |
+          ln -s "$PWD/.recording/pf253-client/node_modules" node_modules
+          node tools/qa/pf253-native-demo.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pf253-actual-native-demo
+          path: |
+            .recording/pf253-native/
+            .recording/pf253-emulator.log
+          retention-days: 14
+  pf253-native-upgrade:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-builds-azur21-v1
+          path: .recording/pf253-apk
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46248616636
+          name: android-builds-azur21-v1
+          path: .recording/pf253-old-apk
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Prepare an actual Android API35 device
+        run: |
+          sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/pf253-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name pf253 --path "$ANDROID_AVD_HOME/pf253.avd" --device pixel_7 --package 'system-images;android-35;google_apis;x86_64'
+          test -s "$ANDROID_AVD_HOME/pf253.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd pf253 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/pf253-emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell settings put global window_animation_scale 0
+          adb shell input keyevent 82
+          APK=$(find .recording/pf253-old-apk -name app-debug.apk -print -quit)
+          test -n "$APK"
+          adb install -r "$APK"
+      - name: Install the recording client only
+        run: npm install --prefix .recording/pf253-client --no-package-lock --ignore-scripts @playwright/test@1.56.1
+      - name: Upgrade the installed A62 with a real saved move and retained Undo
+        run: |
+          ln -s "$PWD/.recording/pf253-client/node_modules" node_modules
+          node tools/qa/pf253-native-upgrade.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pf253-actual-native-upgrade
+          path: |
+            .recording/pf253-upgrade/
+            .recording/pf253-emulator.log
+          retention-days: 14
+  pf253-evidence:
+    runs-on: ubuntu-24.04
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_PLAYTEST: azur21-v1
+      ASOC_AD_MODE: disabled
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - run: npx vitest run tests/unit/pf253-semantic.test.ts tests/unit/pf253-slot-state.test.ts tests/unit/pf253-helper-gates.test.ts tests/unit/mvp-random-joker-rights.test.ts tests/unit/pf253-reader.test.ts tests/unit/player-packets.test.ts tests/unit/interstitial-reservation.test.ts tests/unit/banner.test.ts
+      - name: PF02 inventory and PF07 bounded density and seed comparison
+        run: |
+          npx vite build --ssr tools/qa/audit-pf253-packets.ts --outDir .recording/pf253-packet-build
+          PF253_POLICY=owner node .recording/pf253-packet-build/audit-pf253-packets.js
+          npx vite build --ssr tools/qa/verify-pf253-semantic-generation.ts --outDir .recording/pf253-semantic-generation-build
+          node .recording/pf253-semantic-generation-build/verify-pf253-semantic-generation.js
+          npx vite build --ssr tools/qa/audit-pf253-ordered-archive.ts --outDir .recording/pf253-ordered-archive-build
+          node .recording/pf253-ordered-archive-build/audit-pf253-ordered-archive.js
+          npx vite build --ssr tools/qa/build-pf253-density.ts --outDir .recording/pf253-density-build
+          node .recording/pf253-density-build/build-pf253-density.js
+          npx vite build --ssr tools/qa/audit-pf253-comparison.ts --outDir .recording/pf253-comparison-build
+          node .recording/pf253-comparison-build/audit-pf253-comparison.js
+      - run: npx playwright install --with-deps chromium
+      - name: Capture PR252 actual baseline ink at all six portrait densities
+        run: |
+          git fetch --no-tags origin 1be918304b00391bd4ea80c41f6f599e85723f5d
+          git worktree add --detach .recording/pf253-before 1be918304b00391bd4ea80c41f6f599e85723f5d
+          ln -s "$GITHUB_WORKSPACE/node_modules" .recording/pf253-before/node_modules
+          cp tests/browser/pf253-ui.spec.ts .recording/pf253-before/tests/browser/
+          cd .recording/pf253-before
+          npm run build
+          ASOC_PF253_UI=1 ASOC_PF253_PHASE=before ASOC_PF253_OUT="$GITHUB_WORKSPACE/.recording/pf253-ui-before" npx playwright test tests/browser/pf253-ui.spec.ts --project=phone --workers=1
+      - run: npm run build
+      - name: PF10 actual HUD values0/9/10/99/100/unlimited, timer and full fan at six densities
+        run: ASOC_PF253_HUD=1 npx playwright test tests/browser/pf253-hud.spec.ts --project=phone --workers=1 --output=test-results/pf253-hud
+      - name: PF01 actual scene0/10,1/10,9/10 and completion10/10 at six densities
+        run: ASOC_PF253_TEN=1 npx playwright test tests/browser/pf253-ten-counter.spec.ts --project=phone --workers=1 --output=test-results/pf253-ten
+      - name: PF02 actual top, middle and bottom touch for whole packets2–5
+        run: ASOC_PF253_PACKETS=1 npx playwright test tests/browser/pf253-packets.spec.ts --project=phone --workers=1 --output=test-results/pf253-packets
+      - name: PF02 retained ordered save, finite Hint, repeat, settlement and reload
+        run: ASOC_PF253_SAVED=1 npx playwright test tests/browser/pf253-saved-player.spec.ts --project=phone --workers=1 --output=test-results/pf253-saved-player
+      - name: PF09 actual stock2–0 and restore0/100/150, refund and reload in four orientations
+        run: ASOC_PF253_STOCK=1 npx playwright test tests/browser/pf253-stock.spec.ts --project=phone --workers=1 --output=test-results/pf253-stock
+      - name: Capture and measure the candidate ink, HUD and stock regions
+        run: ASOC_PF253_UI=1 npx playwright test tests/browser/pf253-ui.spec.ts --project=phone --workers=1 --output=test-results/pf253-ui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pf253-browser-domain-evidence
+          path: |
+            .recording/pf253/
+            .recording/pf253-ui-before/
+            .recording/pf253-ui-after/
+            .recording/issue253/
+            .authoring/pf253-density/
+            test-results/pf253-ui/
+            test-results/pf253-packets/
+            test-results/pf253-saved-player/
+            test-results/pf253-stock/
+            test-results/pf253-ten/
+            .recording/pf253-ten/
+            .recording/pf253-hud/
+            test-results/pf253-hud/
+          retention-days: 14
   web:
     runs-on: ubuntu-24.04
     steps:
@@ -188,11 +384,24 @@ jobs:
               node ".recording/economy-build-$asoc_case_profile/audit-playtest246-economy.js" "$asoc_case_profile" free partial 5 rare
             fi
           done
+      - name: PF07 paired historical A25/A15 with unchanged resources and separate player-policy sensitivity
+        if: matrix.supply != 'full' && matrix.channel != 'rv'
+        run: |
+          for pf253_reserve in 25 15; do
+            VITE_ASOC_CAMPAIGN_PLAYTEST=azur21-v1 VITE_ASOC_PLAYTEST_RESERVE="$pf253_reserve" npx vite build --ssr tools/qa/audit-pf253-economy.ts --outDir ".recording/pf253-economy-$pf253_reserve"
+            for pf253_policy in 0 1; do
+              for pf253_entry in played-prefix test-checkpoint; do
+                PF253_PLAYER_POLICY="$pf253_policy" node ".recording/pf253-economy-$pf253_reserve/audit-pf253-economy.js" azur21-v1 "$ASOC_ECONOMY_CHANNEL" "$ASOC_ECONOMY_SUPPLY" 5 regular "$pf253_entry"
+              done
+            done
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: campaign-economy-${{ matrix.supply }}-${{ matrix.channel }}
-          path: .recording/issue246/economy/
+          path: |
+            .recording/issue246/economy/
+            .recording/issue253/economy/
           retention-days: 7
   previews:
     runs-on: ubuntu-24.04

@@ -81,7 +81,7 @@ test('final candidate field settles once and continues into retained ordinary L1
   for(const action of deal.winningPath.slice(at))await touch(page,deal,action);
   await expect(page.locator('#result')).toBeVisible();const coins=(await read(page)).profile.coins;
   await page.screenshot({path:info.outputPath('chapter-result.png')});await page.locator('#next-level').tap();
-  await expect(page.locator('#level-number')).toHaveText('УРОВЕНЬ 102');
+  await expect(page.locator('#level-number')).toHaveText('Уровень 102');
   expect((await read(page)).attempt.dealId).not.toContain('-pt246-');expect((await read(page)).profile.coins).toBe(coins);
   await page.screenshot({path:info.outputPath('ordinary-102.png')});
 });

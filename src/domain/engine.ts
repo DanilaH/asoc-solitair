@@ -23,6 +23,7 @@ import { puzzleError } from './puzzle-pairs';
 import { claimGoldenCards } from './golden-cards';
 import { hammerCard, matchingStock } from './starter-boosters';
 import { assertHitappsBoard, hitappsCommands, hitappsPacket, hitappsStateKey, hitappsStep, jokerConflict } from './hitapps-board';
+import { playerActionAllowed } from './player-actions';
 
 export const STREAK = BALANCE.streak;
 export const boardRules = (board: Board): 2 | 3 | 4 => board.rulesVersion ?? RULES_VERSION;
@@ -240,7 +241,8 @@ export function dispatch(input: Save, cmd: Command, deal: Deal, today = '', vict
     markTutorial(next, 'joker-used'); events = [{ type: 'joker' }];
   } else if (cmd.type === 'hint') {
     const demo = freeHintDemo(input, deal);
-    if (!helperUnlocked(next, 'hint', deal) || cmd.revision !== input.revision || (!demo && availableHintCharges(next) <= 0) || typeof applyBoard(attempt.board, cmd.action, deal) === 'string') return refuse('Подсказка больше не подходит');
+    if (!helperUnlocked(next, 'hint', deal) || cmd.revision !== input.revision || (!demo && availableHintCharges(next) <= 0) ||
+      !playerActionAllowed(attempt.board, deal, cmd.action) || typeof applyBoard(attempt.board, cmd.action, deal) === 'string') return refuse('Подсказка больше не подходит');
     const deferred = Boolean(campaignPlaytest && !demo && !deal.training);
     if (demo) markTutorial(next, 'hint-demo');
     else if (deferred) attempt.stagedHint = { version: 1, key: boardKey(attempt.board), action: cmd.action };
@@ -388,7 +390,7 @@ export function canReachTransfer(board: Board, deal: Deal): boolean {
     const key = boardKey(position);
     if (seen.has(key)) return false;
     seen.add(key);
-    const actions = legalCommands(position, deal);
+    const actions = legalCommands(position, deal).filter(action => playerActionAllowed(position, deal, action));
     if (actions.some(action => action.type === 'transfer')) return true;
     const stock = actions[0];
     if (!stock) return false;

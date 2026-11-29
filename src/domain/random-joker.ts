@@ -2,6 +2,7 @@ import { clearUndo } from './history';
 import { applyBoard, assertBoard, boardRules, legalCommands, placeJoker } from './engine';
 import { continuationLookup, knownContinuation } from './solver';
 import { findReferenceRoute } from './ordinary-search';
+import { playerActionAllowed } from './player-actions';
 import { LEGACY_OWNER_PREVIEW } from './types';
 import { migrateRandomJokerRights, randomJokerCount, unusedRandomJoker } from './random-joker-rights';
 export { randomJokerCount } from './random-joker-rights';
@@ -40,9 +41,11 @@ export function placeRandomJokerAt(attempt: Attempt, deal: Deal, column: number,
 
 export function proveRandomJoker(board: NonNullable<ReturnType<typeof placeRandomJoker>>, deal: Deal, deadline: number) {
   const column = board.joker!.column;
-  const continuation = boardRules(board) === 4 ? continuationLookup(board, deal, deadline)
-    : (state: typeof board) => knownContinuation(state, deal);
+  const accepts = (state: typeof board, action: BoardCommand) => playerActionAllowed(state, deal, action);
+  const continuation = boardRules(board) === 4 ? continuationLookup(board, deal, deadline, accepts)
+    : (state: typeof board) => knownContinuation(state, deal, accepts);
   for (const onto of legalCommands(board, deal)) {
+    if (!playerActionAllowed(board, deal, onto)) continue;
     if (performance.now() >= deadline) return;
     if (onto.type !== 'transfer' || onto.to.kind !== 'tableau' || onto.to.index !== column) continue;
     const held = applyBoard(board, onto, deal);
@@ -50,6 +53,7 @@ export function proveRandomJoker(board: NonNullable<ReturnType<typeof placeRando
     const exits = legalCommands(held.board, deal);
     exits.sort((a, b) => Number(b.type === 'transfer' && b.to.kind === 'foundation') - Number(a.type === 'transfer' && a.to.kind === 'foundation'));
     for (const off of exits) {
+      if (!playerActionAllowed(held.board, deal, off)) continue;
       if (performance.now() >= deadline) return;
       if (off.type !== 'transfer' || off.from.kind !== 'tableau' || off.from.index !== column) continue;
       const restored = applyBoard(held.board, off, deal);
@@ -58,7 +62,7 @@ export function proveRandomJoker(board: NonNullable<ReturnType<typeof placeRando
       let finishing = restored.board;
       const direct: BoardCommand[] = [];
       for (let i = 0; i < 4; i++) {
-        const next = legalCommands(finishing, deal).find(move => move.type === 'transfer' && move.to.kind === 'foundation');
+        const next = legalCommands(finishing, deal).find(move => move.type === 'transfer' && move.to.kind === 'foundation' && playerActionAllowed(finishing, deal, move));
         if (!next) break;
         const step = applyBoard(finishing, next, deal);
         if (typeof step === 'string') break;
@@ -70,7 +74,8 @@ export function proveRandomJoker(board: NonNullable<ReturnType<typeof placeRando
       if (tail) return [onto, off, ...tail];
     }
   }
-  const result = findReferenceRoute(deal, board, 2500, true, deadline, 'verified-specials', continuation);
+  const result = findReferenceRoute(deal, board, 2500, true, deadline, 'verified-specials', continuation,
+    (state, action) => playerActionAllowed(state, deal, action));
   return result.status === 'FOUND' ? result.path : undefined;
 }
 
@@ -122,6 +127,7 @@ export function settleRandomJoker(save: Save, deal: Deal, request: {
   if (!board) return false;
   let replay = board;
   for (const action of request.path) {
+    if (!playerActionAllowed(replay, deal, action)) return false;
     const result = applyBoard(replay, action, deal);
     if (typeof result === 'string') return false;
     replay = result.board;

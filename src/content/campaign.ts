@@ -39,7 +39,8 @@ import type { Attempt, Board, BoardCommand, CampaignIssuance, Deal, Save } from 
 import { bindHitappsBank, hitappsGeometry, selectHitappsBank } from './hitapps-r4-bank';
 import { CAMPAIGN_CORE_STAGE1, campaignCorePolicy } from '../config/hitapps-r4';
 import { bindCampaignCore, recordCoreRotation, selectCampaignCore } from './campaign-core-stage1';
-import { playtestCore, playtestCoreById } from './campaign-playtest';
+import { playtestLatestCore, playtestCoreById } from './campaign-playtest';
+import { semanticExtendedCore } from './meta253-semantic';
 import { campaignPlaytest, playtestReserve } from '../config/campaign-playtest';
 
 export interface CampaignRecord {
@@ -175,10 +176,11 @@ for (const { deal } of campaignCore.byId.values()) {
   all.set(deal.id, deal);
 }
 const recentExtended = new Map<number, ReturnType<typeof bindCampaignCore>>();
-function coreFor(level: number, allowPlaytest = true) {
-  const trial = allowPlaytest && playtestCore(level);
+function coreFor(level: number, allowPlaytest = true, allowSemantic = true) {
+  const trial = allowPlaytest && playtestLatestCore(level);
   if (trial) return trial;
   if (level < EXTENDED_CHAPTER.first) return campaignCore;
+  const semantic=allowSemantic&&semanticExtendedCore(level);if(semantic)return semantic;
   let bank = recentExtended.get(level);
   if (!bank) {
     const template = extendedCampaign[level - EXTENDED_CHAPTER.first];
@@ -198,7 +200,7 @@ function coreById(id: string) {
   const level = Number(/^campaign-ha4-(\d+)-/.exec(id)?.[1]);
   if (!Number.isSafeInteger(level) || level < EXTENDED_CHAPTER.first ||
       level >= EXTENDED_CHAPTER.first + EXTENDED_CHAPTER.count) return;
-  return coreFor(level, false).byId.get(id);
+  return semanticExtendedCore(level)?.byId.get(id) ?? coreFor(level, false, false).byId.get(id);
 }
 
 export const hitappsR4Deals = () => hitappsR4Bank.values();

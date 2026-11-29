@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { campaignPlaytest, playtestReserve } from '../../src/config/campaign-playtest';
 import { campaignDeals, campaignIssuance, findDeal, selectCampaignDeal } from '../../src/content/campaign';
-import { playtestCore, playtestKey, playtestSet } from '../../src/content/campaign-playtest';
+import { playtestCore, playtestLatestCore, playtestKey, playtestSet } from '../../src/content/campaign-playtest';
 import { extendedRecords } from '../../src/content/campaign-meta-bank';
 import { freshSave, boardKey, legalCommands } from '../../src/domain/engine';
 import { selectCampaignCore } from '../../src/content/campaign-core-stage1';
@@ -40,7 +40,7 @@ for(let level=81;level<=101;level++){
       const proof=certifySourceRoute(deal,deal.winningPath)!;assert(proof);certificates++;
       if(data){
         const dealer=data.recipe.source.startsWith('AZUR')?'azur-exclusive-fy-v1' as const:undefined;
-        const features=featuresFor(data.template,{feature:data.recipe.feature as RecipeFeature|undefined,budget:450},row.seed,dealer);
+        const features=featuresFor(data.template,{feature:data.recipe.feature as RecipeFeature|undefined,budget:450},row.seed,dealer,'historical-v1');
         assert(features);
         const prepared=prepareSourceInput(data.template,{version:'hitapps-input-v2',layout:'random',stable:true,levelPenalty:0,
           cardOrder:sourceCardOrder(data.template),features,...(dealer&&{dealer})},450);
@@ -78,8 +78,11 @@ for(let level=81;level<=101;level++){
     const save=context(level),base=campaignDeals[level-1];
     const selected=bank?selectCampaignCore(bank,save,base,undefined,undefined):selectCampaignDeal(save,base);
     if(reserve===playtestReserve){
-      assert.equal(selectCampaignDeal(save,base).id,selected.id,'actual selector');
-      save.attempt=freshSave(selected,'issued').attempt;save.attempt.issuance=campaignIssuance(save,base,selected);
+      const latest=campaignPlaytest&&playtestLatestCore(level,campaignPlaytest,reserve);
+      const expectedDeal=latest?selectCampaignCore(latest,save,base,undefined,undefined):selected;
+      assert.equal(selectCampaignDeal(save,base).id,expectedDeal.id,'actual versioned selector');
+      // Frozen #246 records above still replay and decode exactly; PF05 changes future issuance only.
+      save.attempt=freshSave(expectedDeal,'issued').attempt;save.attempt.issuance=campaignIssuance(save,base,expectedDeal);
       assert.deepEqual(decodeSave(JSON.stringify(save),findDeal).attempt,save.attempt);
       let at=selected.initial;const prefix=Math.floor(selected.winningPath.length*.45);
       at=replayIndependent(at,selected.winningPath.slice(0,prefix),selected);

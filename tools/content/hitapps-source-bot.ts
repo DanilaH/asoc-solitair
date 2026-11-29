@@ -8,9 +8,9 @@ export const sourceStrategies: readonly SourceStrategy[] = ['Priority', 'Equalit
 type BotMove = { command: BoardCommand; card: string; position: number; targetCount: number; type: 0 | 1 | 2 | 3 | 4 };
 export const sourceStepCap = 500;
 
-export function sourceMoves(board: Board, deal: Deal): BotMove[] {
+export function sourceMoves(board: Board, deal: Deal, acceptAction?: (board:Board,action:BoardCommand)=>boolean): BotMove[] {
   if (!board.hitapps || board.rulesVersion !== 4 || board.phase !== 'playing') return [];
-  const commands = legalCommands(board, deal), state = board.hitapps;
+  const commands = legalCommands(board, deal).filter(action=>!acceptAction||acceptAction(board,action)), state = board.hitapps;
   const carriers = [...board.waste.slice(-1), ...board.tableau.map(column => column.at(-1))]
     .some(id => id && state.cards[id].scissors && board.faceUp.includes(id));
   if (carriers) return commands.filter((action): action is Extract<BoardCommand, { type: 'transfer' }> =>
@@ -18,8 +18,8 @@ export function sourceMoves(board: Board, deal: Deal): BotMove[] {
   const moves: BotMove[] = [];
   for (const command of commands) {
     if (command.type !== 'transfer') continue;
-    if (command.root !== undefined || command.scissors) continue;
-    const group = sourceCards(board, command.from, deal), card = group[0];
+    if ((!acceptAction && command.root !== undefined) || command.scissors) continue;
+    const group = sourceCards(board, command.from, deal, command.root), card = group[0];
     if (!card || !board.faceUp.includes(card)) continue;
     const position = command.from.kind === 'tableau' ? board.tableau[command.from.index].indexOf(card) : board.waste.length - 1;
     const home = command.to.kind === 'foundation';
@@ -52,7 +52,7 @@ export function chooseSourceMove(moves: readonly BotMove[], strategy: SourceStra
   return best;
 }
 
-export function runSourceBot(deal: Deal, policy: SourceStrategy, cap = sourceStepCap): PolicyRun {
+export function runSourceBot(deal: Deal, policy: SourceStrategy, cap = sourceStepCap, acceptAction?: (board:Board,action:BoardCommand)=>boolean): PolicyRun {
   if (!Number.isSafeInteger(cap) || cap < 1 || cap > sourceStepCap) throw Error('Invalid native-shaped simulation bound');
   let board = deal.initial, spent = 0;
   const path: BoardCommand[] = [], seen = new Set<string>();
@@ -64,7 +64,7 @@ export function runSourceBot(deal: Deal, policy: SourceStrategy, cap = sourceSte
     const key = boardKey(board);
     if (seen.has(key)) return result('UNKNOWN', 'repeated-position');
     seen.add(key);
-    const action = chooseSourceMove(sourceMoves(board, deal), policy);
+    const action = chooseSourceMove(sourceMoves(board, deal,acceptAction), policy);
     if (!action) return result('LOST', 'no-legal-action');
     const step = applyBoard(board, action, deal);
     if (typeof step === 'string' || step.consumedMoves === undefined) return result('UNKNOWN');

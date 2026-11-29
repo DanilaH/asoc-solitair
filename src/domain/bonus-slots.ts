@@ -8,6 +8,18 @@ export const bonusKindFor = (placement: string): BonusKind | undefined =>
 
 export const pilesFor = (board: Board, kind: BonusKind) => kind === 'foundation' ? board.foundations : board.tableau;
 
+/** Presentation reasons never create an entitlement or a sixth slot. */
+export function bonusSlotState(save: Save, deal: Deal, kind: BonusKind) {
+  const count = pilesFor(save.attempt.board, kind).length;
+  const offer = bonusOffer(deal, kind);
+  if (offer && count > offer.index) return { eligible: false, reason: 'Уже открыто в этой раздаче' };
+  if (count >= 5) return { eligible: false, reason: kind === 'foundation' ? 'Все 5 мест для тем уже открыты' : 'Все 5 столбцов уже открыты' };
+  if (deal.daily) return { eligible: false, reason: 'В ежедневной раздаче дополнительные слоты недоступны' };
+  if (!offer) return { eligible: false, reason: 'В этой раздаче дополнительный слот не предусмотрен' };
+  if (save.attempt.board.phase !== 'playing') return { eligible: false, reason: 'Партия завершена' };
+  return { eligible: true, reason: bonusSlotCreditCount(save, kind) ? 'Применить заработанный слот' : 'Открыть за монеты или видео' };
+}
+
 /** An immutable offer records the authored eligibility of this particular deal. */
 export function bonusOffer(deal: Deal, kind: BonusKind): { index: number; coins: number } | undefined {
   const offer = deal.bonusSlots?.[kind], index = pilesFor(deal.initial, kind).length;

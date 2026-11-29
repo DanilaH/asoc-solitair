@@ -9,6 +9,7 @@ import { applyBoundPattern, applyGoldPattern, applyIcePattern, applyLockerPatter
 import { redistributePuzzle, type SourceSlot } from './hitapps-puzzle-distribution';
 import { dealOrdinary, EmbeddedRandom } from './plain-dealer';
 import { dealAzur } from './azur-dealer';
+import { semanticSequences, semanticOrder } from '../../src/content/semantic-sequences';
 
 type Pattern<T> = { enabled: boolean; seed: number; index: number; minLevel?: number; data: T };
 export interface SourceFeatures {
@@ -38,7 +39,8 @@ export const emptyFeatures: SourceFeatures = { revision: 'hitapps-features-v1' }
 export function sourceCardOrder(deal: Deal) {
   const cards = Object.values(deal.cards);
   return cards.filter(card => card.leader).flatMap(leader => [leader.id,
-    ...cards.filter(card => !card.leader && card.category === leader.category).map(card => card.id)]);
+    ...(semanticSequences.some(s=>s.id===leader.category)?semanticOrder(deal,leader.category):
+      cards.filter(card => !card.leader && card.category === leader.category).map(card => card.id))]);
 }
 
 function phaseHash(state: State) {
@@ -84,6 +86,10 @@ export function prepareSourceInput(template: Deal, input: SourceInput, effective
         !Number.isSafeInteger(gold.total * gold.coinsPerActivation)) throw Error('Invalid gold policy bounds');
   }
   if (features.ordered?.some(category => !categories.includes(category))) throw Error('Unknown ordered category');
+  if(template.id.endsWith('-semantic253-v1'))for(const category of features.ordered??[]){
+    const expected=semanticOrder(template,category),actual=input.cardOrder.filter(id=>template.cards[id].category===category&&!template.cards[id].leader);
+    if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('Semantic card order must follow explicit ascending values');
+  }
   const sourceHash = authoringHash({ level: template.campaignLevel, input, cards: template.cards, initial: template.initial, effectiveBudget });
   const size = template.initial.tableau.map(column => column.length);
   const configuration: NonNullable<Deal['hitapps']> = { policy: 'hitapps-rules4-v1',

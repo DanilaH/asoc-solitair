@@ -48,6 +48,7 @@ import { activelyTeaching, firstBonusOffer, recordTeachingAction, teachingProtec
 import { lessonMarker, recordReleaseLearning } from './app/c8-tutorial';
 import { coversPlayableWaste, lesson, recordLearning, ruleIntroduction, ruleIntroMarker, specialRuleNote, type RuleIntro } from './app/tutorial';
 import { boardKey, boardRules, canReachTransfer, dispatch, freshSave, legalCommands, placeJoker, STREAK } from './domain/engine';
+import { playerActionAllowed } from './domain/player-actions';
 import { BALANCE } from './domain/balance';
 import { AZUR_VICTORY_DEFAULTS, AZUR_VICTORY_QA, AZUR_VICTORY_SAVE_KEY, quoteVictoryReward, victoryDifficulty } from './domain/azur-victory-reward';
 import { frozenLayers } from './domain/frozen-cards';
@@ -59,19 +60,19 @@ import { SHOP_FREE_COINS, SHOP_VIDEO_COINS, REWARD_OFFER_PREVIEW, COIN_WALLET_LE
 import { openingShuffleProof } from './domain/shuffle-intro-proof';
 import { canShuffle, commitShuffle, prepareShuffleBoard, type ShuffleRequest } from './domain/proof-shuffle';
 import { requiresContinueProof, verifiesContinue } from './domain/continuation';
-import { bonusKinds, bonusKindFor, bonusOffer, bonusPlacements, openBonusSlot, pilesFor, purchaseBonusSlot, bonusSlotCreditCount, useBonusSlotCredit } from './domain/bonus-slots';
+import { bonusKinds, bonusKindFor, bonusOffer, bonusPlacements, openBonusSlot, pilesFor, purchaseBonusSlot, bonusSlotCreditCount, bonusSlotState, useBonusSlotCredit } from './domain/bonus-slots';
 import type { BoardCommand, BonusKind, Command, Deal } from './domain/types';
 import { CARD_H, GRID_GAP, boardFrame, layout } from './game/layout';
 import { cardArtwork } from './game/art';
 import { categoryCaption } from './game/captions';
-import { cardReader } from './game/card-reader';
+import { cardReader,openColumnCards } from './game/card-reader';
 import type { HintRequest, HintResponse } from './domain/hint';
 import { BoardScene } from './game/BoardScene';
 import { createRuntime } from './platform/runtime';
 import { SaveStore, createStorage } from './platform/storage';
 import { validEvent } from './platform/analytics';
 import { createTelemetry } from './platform/telemetry';
-import { createAds } from './platform/ads';
+import { createAds, type AdRequest } from './platform/ads';
 import { NativeBanner } from './platform/banner';
 import { applyFullscreenShown, applyReceipt, buyContinue, cancelContinueVideo, canShowContinueVideo, hasVideoContinueCredit, purchaseHelper, interstitialEligible, quoteContinueVideo, useContinue, useVideoContinue, type RewardPlacement } from './domain/services';
 import type { Save, Result } from './domain/types';
@@ -219,6 +220,11 @@ function dismissDialog(dialog: HTMLDialogElement) {
   else closeDialogs();
 }
 let peeked: string | null = null;
+function condensedReaderCards(id:string,board:Save['attempt']['board']){
+  const column=board.tableau.findIndex(pile=>pile.includes(id));
+  const condensed=JSON.parse($('#game-root').dataset.condensedColumns??'[]') as {column:number}[];
+  return condensed.some(item=>item.column===column)?openColumnCards(id,deal,board):[];
+}
 function peekCard(id: string | null, previewOnly = false, board?: Save['attempt']['board']) {
   if (peeked === id) return;
   peeked = id; const panel = $('#inspect-peek'); panel.hidden = !id;
@@ -226,6 +232,8 @@ function peekCard(id: string | null, previewOnly = false, board?: Save['attempt'
   if (!id) return;
   $('#peek-status').hidden = !previewOnly;
   const card = deal.cards[id], content = cardReader(card, deal, board), image = $<HTMLImageElement>('#peek-image');
+  const stack=board?condensedReaderCards(id,board):[];
+  $('#peek-stack-status').hidden=!stack.length;$('#peek-stack-status').textContent=stack.length?`Открытых карт: ${stack.length}. Полный список — в «Словах».`:'';
   $('#peek-title').textContent = content.title; $('#peek-description').textContent = content.description ?? '';
   const artwork = cardArtwork(card, deal);
   $('#peek-description').hidden = !content.description; image.hidden = !artwork;
@@ -251,6 +259,34 @@ function showPraise(text: string) {
 function positionBonusSlots(save: Save) {
   const rect = $('#game-root').getBoundingClientRect(); if (!rect.width || !rect.height) return;
   const frame = boardFrame(rect.width, rect.height, save.settings.deckPosition, deal);
+  const placed = layout(save.attempt.board, deal, frame, save.settings.deckSide, save.settings.deckPosition);
+  const hud = $('.level'), status = $('#stock-status');
+  const deck = Boolean(deal.initial.stock.length || deal.initial.waste.length), leftDeck = save.settings.deckSide === 'left';
+  const unit = frame.unit, stockX = frame.offsetX + placed.stock.x * unit;
+  const rowTop = (placed.stock.y + placed.stock.thickness - CARD_H / 2) * unit;
+  hud.dataset.nodeck = String(!deck); status.hidden = !deck;
+  const fanEdge = stockX + (leftDeck ? 1 : -1) * (368 - 69) * unit;
+  let hudLeft = leftDeck ? fanEdge + 69 * unit + 7 : 0;
+  let hudWidth = leftDeck ? rect.width - hudLeft : fanEdge - 69 * unit - 7;
+  let hudTop = rowTop, hudHeight = CARD_H * unit;
+  if (frame.sideDeck) {
+    // A short landscape field is height-limited: the unused outside margin
+    // can hold the HUD without reducing cards or colliding with either rail pile.
+    hudWidth=Math.max(1,frame.offsetX-8);
+    hudLeft=leftDeck?rect.width-frame.offsetX+8:0;
+    hudTop=0;hudHeight=rect.height;
+  }
+  if (!deck) { hudLeft = 0; hudWidth = rect.width; hudTop = 0; hudHeight = 25; }
+  Object.assign(hud.style, {left:`${hudLeft}px`,top:`${hudTop}px`,width:`${Math.max(1,hudWidth)}px`,height:`${Math.max(1,hudHeight)}px`});
+  hud.dataset.compact = String(hudWidth < 120 || hudHeight < 95);
+  hud.dataset.constrained = String(hudHeight < 73 || hudWidth < 96);
+  // The compact two-column move row can retain the normal type size when
+  // the real reserved fan leaves enough room; compact layout needn't mean
+  // compact type on an otherwise ordinary phone.
+  hud.dataset.regularType = String(hudWidth >= 128 && hudHeight >= 73);
+  const statusWidth=(frame.sideDeck?240:368)*unit;
+  Object.assign(status.style, {left:`${frame.sideDeck?stockX-statusWidth/2:leftDeck?stockX-69*unit:stockX-299*unit}px`,
+    top:`${rowTop + CARD_H * unit + 2}px`,width:`${statusWidth}px`});
   const offers = deal.bonusSlots && ready && screen === 'game' && save.attempt.board.phase === 'playing'
     ? layout(save.attempt.board, deal, frame, save.settings.deckSide, save.settings.deckPosition).offers : [];
   for (const kind of bonusKinds) {
@@ -265,7 +301,7 @@ function positionBonusSlots(save: Save) {
       const faceLeft = frame.offsetX + (offer.x - offer.width / 2) * frame.unit;
       const left = Math.max(0, Math.min(faceLeft, rect.width - touchWidth));
       button.style.left = `${left}px`;
-      button.style.top = `${(offer.y - CARD_H / 2) * frame.unit}px`;
+      button.style.top = `${rect.y-$('#game').getBoundingClientRect().y+(offer.y-CARD_H/2)*frame.unit}px`;
       button.style.width = `${touchWidth}px`;
       button.style.setProperty('--bonus-width', `${width}px`);
       button.style.setProperty('--bonus-face-left', `${faceLeft - left}px`);
@@ -567,7 +603,8 @@ try {
   let transitionAd: { level: number; placement: CampaignInterstitialPlacement } | undefined;
   type PauseOpportunity = {
     attempt: string; dealId: string; revision: number; trigger: string;
-    acceptedAt: number; boardKey: string; moves: number | null; stage: 'settling' | 'notice' | 'request';
+    acceptedAt: number; boardKey: string; moves: number | null; stage: 'settling' | 'preflight' | 'notice' | 'request';
+    request?: AdRequest;
   };
   let pauseOpportunity: PauseOpportunity | undefined;
   let pauseTimer: ReturnType<typeof setTimeout> | undefined;
@@ -620,7 +657,7 @@ try {
   function tracePause(phase: string, opportunity?: PauseOpportunity, reason?: string) {
     if (!testSdk()) return;
     const now = Date.now(), lastShown = save.platform?.lastFullscreenAt ?? 0;
-    const detail = { phase, reason, now, launchedAt, lastShown, elapsed: now - Math.max(launchedAt, lastShown),
+    const detail = { phase, reason, now, performanceAt: performance.now(), blocks: runtime.activity.getBlockReasons(), launchedAt, lastShown, elapsed: now - Math.max(launchedAt, lastShown),
       eligibleAt: coffeeEligibleAt(save, launchedAt), attempt: opportunity?.attempt, dealId: opportunity?.dealId,
       actionRevision: opportunity?.revision, trigger: opportunity?.trigger, stage: opportunity?.stage };
     document.dispatchEvent(new CustomEvent('solitaire:coffee', { detail }));
@@ -635,14 +672,17 @@ try {
       if (alive) void ads.prepareInterstitial();
     });
   }
-  function cancelPause(reason: string) {
+  function cancelPause(reason: string, successfulReturn = false) {
     const previous = pauseOpportunity;
     if (!previous) return;
     pauseOpportunity = undefined;
     clearTimeout(pauseTimer);
     cancelAnimationFrame(pausePaint);
-    if (E4_M1 && previous.stage === 'notice' && reason !== 'dispose') backoffPause();
-    if (E4_M1 && !coffeeLabel.hidden && reason !== 'dispose' && !reducedMotion()) {
+    ads.cancelReservation();
+    if (E4_M1 && (previous.stage === 'notice' || previous.stage === 'preflight') && reason !== 'dispose') backoffPause();
+    // A refused/invalidation path removes its own presentation immediately.
+    // Only an actual SDK fullscreen return owns the normal cosmetic exit.
+    if (E4_M1 && successfulReturn && !coffeeLabel.hidden && !reducedMotion()) {
       coffeeLabel.classList.add('leaving');
       clearTimeout(overlayExit);
       overlayExit = setTimeout(() => { coffeeLabel.hidden = true; updateBanner(); }, 220);
@@ -679,13 +719,26 @@ try {
     }
     pauseOpportunity = next;
     tracePause('accepted', next);
-    const settle = () => {
+    const settle = async () => {
       if (pauseOpportunity !== next) return;
       if (!pauseContext(save, next) || !pauseReady() || performance.now() - next.acceptedAt > releaseAdCadence.coffee.settleTimeoutMs) {
         cancelPause('before-settled'); return;
       }
-      if (!pauseFieldSettled()) { pauseTimer = setTimeout(settle, 34); return; }
+      if (!pauseFieldSettled()) { pauseTimer = setTimeout(() => { void settle(); }, 34); return; }
       tracePause('settled', next);
+      next.stage = 'preflight';
+      const request: AdRequest = { kind: 'interstitial', placement: 'ads-break', mode: save.attempt.daily ? 'daily' : 'campaign', attempt: next.attempt, dealId: next.dealId };
+      const reservation = await ads.reserveInterstitial(request);
+      if (pauseOpportunity !== next) { if (reservation.ready) ads.cancelReservation(); return; }
+      if (!reservation.ready) {
+        tracePause('reserve-denied', next, reservation.reason); cancelPause('reserve-denied'); return;
+      }
+      next.request = { ...request, reservationToken: reservation.token, reservationGeneration: reservation.generation };
+      if (!pauseContext(save, next) || !ads.reservationReady(next.request) ||
+          coffeeBlocker(save, deal, Date.now(), launchedAt, campaignAdsApproved(), true)) {
+        cancelPause('after-reserve'); return;
+      }
+      tracePause('reserved', next);
       next.stage = 'notice';
       clearTimeout(overlayExit);
       coffeeLabel.classList.remove('leaving');
@@ -699,7 +752,7 @@ try {
             if (pauseOpportunity !== next) return;
             // The board settled before the notice. Suspension can queue cosmetic
             // tweens, but input and the accepted board are still guarded.
-            const blocker = !pauseContext(save, next, 'coffee-notice') ? 'context' : !pauseReady() ? 'not-ready' :
+            const blocker = !pauseContext(save, next, 'coffee-notice') ? 'context' : !next.request || !ads.reservationReady(next.request) ? 'reservation' :
               coffeeBlocker(save, deal, Date.now(), launchedAt, campaignAdsApproved(), E4_M1 || pauseFieldSettled());
             if (blocker) {
               tracePause('request-blocked', next, blocker);
@@ -708,18 +761,17 @@ try {
             next.stage = 'request';
             runtime.activity.setBlocked('coffee-notice', false);
             tracePause('request', next);
-            const outcome = await ads.show({ kind: 'interstitial', placement: 'ads-break',
-              mode: save.attempt.daily ? 'daily' : 'campaign', attempt: next.attempt, dealId: next.dealId });
+            const outcome = await ads.show(next.request!);
             if (!outcome.shown && E4_M1) backoffPause();
             else if (!outcome.shown) fullscreenRetryAt = performance.now() + 30_000;
             tracePause('return', next, outcome.outcome);
-            cancelPause('finished');
+            cancelPause('finished', outcome.shown);
             if (!pauseRearming) void ads.prepareInterstitial();
           }, releaseAdCadence.coffee.noticeMs);
         });
       });
     };
-    settle();
+    void settle();
     return true;
   }
   function scheduleAdBreak(delay = 0) {
@@ -769,12 +821,14 @@ try {
   const setInput = () => scene?.setEnabled(screen === 'game' && ready && $('#app').dataset.presentedDeal === save.attempt.dealId &&
     !saving && !runtime.activity.isBlocked() && !store.needsRecovery);
   function updateBanner() {
-    const eligible = ads.status.banner && !adFree(save, Date.now(), 'banner') &&
+    const free=adFree(save,Date.now(),'banner');
+    const eligible = ads.status.banner && !free &&
       (releaseProfile ? unlockedLevel(save) >= releaseAdCadence.banner.minimumLevel :
         screen === 'game' && (deal.campaignLevel ?? 0) >= BALANCE.ads.bannerFromLevel);
     const blocked = runtime.activity.getBlockReasons().some(reason => reason !== 'screen' && reason !== 'level-transition');
     const teaching = screen === 'game' && teachingProtected(save, deal, activelyTeaching(save, deal, currentLesson()));
     const result = screen === 'game' && save.attempt.board.phase !== 'playing';
+    $('#banner-slot').dataset.policyReason=!ads.status.banner?'sdk-unavailable':free?'ad-free':!eligible?'minimum-level':blocked?'activity':teaching?'teaching':result?'result':E4_M1&&!coffeeLabel.hidden?'coffee':'eligible';
     banner?.setEligible(eligible, blocked || teaching || result || (E4_M1 && !coffeeLabel.hidden));
   }
   store.onChange = value => {
@@ -913,7 +967,7 @@ try {
         }
         if (request.placement === 'ads-break') {
           if (casual ? !pauseOpportunity || pauseOpportunity.stage !== 'request' ||
-              !pauseContext(next, pauseOpportunity, 'ad') || !pauseReady() ||
+              !pauseContext(next, pauseOpportunity, 'ad') || !ads.reservationReady(request) ||
               coffeeBlocker(next, deal, Date.now(), launchedAt, campaignAdsApproved(), E4_M1 || pauseFieldSettled()) !== undefined
             : !eligibleAdBreak(next, deal, Date.now(), launchedAt, campaignAdsApproved(), true)) throw Error('Пауза недоступна');
           return;
@@ -980,10 +1034,12 @@ try {
       telemetry.track('ad_event', { format: event.kind, phase: event.phase, placement });
       if (event.kind === 'interstitial' && event.placement === 'ads-break' && pauseOpportunity)
         tracePause('sdk-' + event.phase, pauseOpportunity);
+      if (event.phase === 'reservation_invalidated' && pauseOpportunity?.request?.reservationToken === event.reservationToken)
+        cancelPause('native-' + (event.reason ?? 'invalidation'));
       if (!casual && event.kind === 'interstitial' && event.phase === 'loaded' && adBreakAttempt) {
         clearTimeout(adBreakTimer); adBreakTimer = undefined; scheduleAdBreak(250);
       }
-      if (event.kind === 'banner' && event.phase === 'load_error') banner?.retryAfterLoadError();
+      if (event.kind === 'banner' && event.phase === 'load_error') banner?.retryAfterLoadError(event.reason === 'watchdog' || event.reason === 'request_exception' ? 31_000 : 61_000);
     },
   });
   if (ads.bridge) banner = new NativeBanner(ads.bridge, $('#banner-slot'));
@@ -1041,7 +1097,7 @@ try {
     if(fieldNoteFrame?.attemptId!==save.attempt.id){
       const native=Object.values(deal.initial.hitapps?.cards??{});
       const teaching=Boolean(deal.training||deal.frozen||deal.bound||deal.puzzle||deal.golden||deal.starter||currentLesson()?.copy||
-        ['learn:category','learn:match','learn:stock'].some(marker=>!seenTutorial(save,marker)));
+        ((deal.campaignLevel ?? 0) <= 2 && ['learn:category','learn:match','learn:stock'].some(marker=>!seenTutorial(save,marker))));
       const actions=native.some(c=>c.scissors||c.bound);
       const rule=native.some(c=>c.ice||c.puzzle||c.gold||c.order||c.lock||c.key||c.kind>1)||Boolean(firstBonusOffer(save,deal));
       fieldNoteFrame={attemptId:save.attempt.id,kind:teaching?'lesson':actions?'actions':rule?'rule':'none'};
@@ -1086,7 +1142,10 @@ try {
   }
   window.addEventListener('pointerup', playDealSound, { ...domOptions, capture: true });
   window.addEventListener('keydown', playDealSound, domOptions);
-  const repeatHint = () => activeHint?.key === boardKey(save.attempt.board) ? activeHint.action : stagedHint(save.attempt)?.action ?? save.attempt.lessonHint;
+  const repeatHint = () => {
+    const candidate=activeHint?.key===boardKey(save.attempt.board)?activeHint.action:stagedHint(save.attempt)?.action??save.attempt.lessonHint;
+    return candidate&&playerActionAllowed(save.attempt.board,deal,candidate)?candidate:undefined;
+  };
   let hintSequence = 0;
   let pendingHint: Pick<HintRequest, 'requestId' | 'revision' | 'attemptId'> & { dealId: string } | undefined;
   let cancelShuffle: (() => void) | undefined;
@@ -1175,6 +1234,18 @@ try {
     stockRecovery.hidden = restore.hidden;
     stockRecovery.disabled = restore.disabled || serviceBusy || store.needsRecovery || recoveryClockBlocked();
     stockRecovery.textContent = price ? `Восстановить · ${price} монет` : 'Восстановить бесплатно';
+    $('#stock-cards').textContent = `Карт ${save.attempt.board.stock.length}`;
+    $('#stock-recycles').textContent = `Повторов: ${save.attempt.board.recyclesLeft == null ? '∞' : save.attempt.board.recyclesLeft}`;
+    const stockBoard=save.attempt.board;
+    const restoreReason=screen!=='game'?'Откройте партию, чтобы восстановить колоду.':deal.daily?'В ежедневной раздаче восстановление недоступно.':
+      !deal.recovery?'В этой раздаче восстановление не предусмотрено.':stockBoard.phase!=='playing'?'Партия завершена.':
+      stockBoard.stock.length?`В колоде ещё ${stockBoard.stock.length} карт.`:stockBoard.recyclesLeft==null?'Число повторов не ограничено.':
+      stockBoard.recyclesLeft>0?`Сначала используйте оставшиеся повторы: ${stockBoard.recyclesLeft}.`:!stockBoard.waste.length?'Сброс пуст — возвращать пока нечего.':
+      price!==undefined&&save.profile.coins<price?`Нужно ${price} монет. Сейчас ${save.profile.coins}.`:
+      price===0?'Отдельное бесплатное восстановление; обычные повторы уже исчерпаны.':price!==undefined?'Цена следующего отдельного восстановления.':
+      'Восстановление сейчас недоступно.';
+    $('#restore-stock-status').textContent=restoreReason;
+    $('#stock-recovery-reason').textContent = restore.hidden||price!==undefined&&save.profile.coins<price?restoreReason:'';
     const unlimited = $<HTMLButtonElement>('#unlimited-preview');
     unlimited.disabled = saving || serviceBusy || store.needsRecovery;
     const purchase = recoveryEnabled() && quotePurchasedUnlimited(save, deal, unlimitedAccount(), Date.now());
@@ -1218,7 +1289,7 @@ try {
     renderDeadEnd();
     $('#app').dataset.practice = String(training());
     reserveFieldNote();
-    $('#level-number').textContent = deal.daily ? `${training() ? 'ТРЕНИРОВКА' : 'ДЕНЬ'} · ${deal.daily.dayId}` : deal.campaignLevel ? `УРОВЕНЬ ${deal.campaignLevel}` : 'ПРОБНАЯ РАЗДАЧА';
+    $('#level-number').textContent = deal.daily ? `${training() ? 'ТРЕНИРОВКА' : 'ДЕНЬ'} · ${deal.daily.dayId}` : deal.campaignLevel ? `Уровень ${deal.campaignLevel}` : 'ПРОБНАЯ РАЗДАЧА';
     $('.level h1').textContent = deal.daily ? 'Ежедневный уровень' : deal.title;
     const hintUnlocked = helperUnlocked(save, 'hint', deal), undoUnlocked = helperUnlocked(save, 'undo', deal);
     $('#hint').hidden = !hintUnlocked; $('#undo').hidden = !undoUnlocked;
@@ -1242,8 +1313,8 @@ try {
     if (casual) done.prepend(casualIcon('dailyDeal'));
     $('#pause-title').textContent = screen === 'home' || $<HTMLDetailsElement>('#pause-options').open ? 'Настройки' : 'Пауза';
     const difficulty = $('#field-difficulty');
-    difficulty.hidden = !casual || !difficultyLabel(deal);
-    if (!difficulty.hidden) difficulty.replaceChildren(difficultyBadge(deal));
+    difficulty.hidden = false;
+    difficulty.textContent = difficultyLabel(deal) || 'Обычный';
     $('#pause-level').textContent = screen === 'home' ? 'СОЛИТЁР АССОЦИАЦИЙ' : $('#level-number').textContent;
     const hasDeck = Boolean(deal.initial.stock.length || deal.initial.waste.length);
     $('#app').dataset.deckEdge = hasDeck ? save.settings.deckSide ?? 'right' : 'right';
@@ -1500,9 +1571,10 @@ try {
     words.replaceChildren(casualIcon('book'), document.createTextNode('Рассмотреть слова · бесплатно'));
     for (const kind of ['foundation', 'tableau'] as const) {
       const offer = $<HTMLButtonElement>('#bonus-' + kind), button = $<HTMLButtonElement>('#helper-use-' + kind);
-      button.hidden = !here || offer.hidden;
-      button.disabled = blocked || offer.disabled;
-      button.textContent = (kind === 'foundation' ? 'Верхний слот' : 'Доп. столбец') + (bonusSlotCreditCount(save, kind) ? ' · заработан' : ' · монеты / видео');
+      const state = bonusSlotState(save, deal, kind), credits = bonusSlotCreditCount(save, kind);
+      button.hidden = false;
+      button.disabled = !here || blocked || !state.eligible || offer.disabled;
+      button.textContent = (kind === 'foundation' ? 'Верхний слот' : 'Доп. столбец') + ' · ' + (!here ? 'Откройте партию' : state.reason) + (credits ? ` · запас ${credits} для подходящей раздачи` : '');
     }
   }
   function renderHelperInventory() {
@@ -1512,9 +1584,9 @@ try {
     const playing = save.attempt.board.phase === 'playing';
     const rows = [
       { icon: 'hint', name: 'Подсказки', count: save.profile.hints, source: 'Награды и монеты',
-        usable: playing && helperUnlocked(save, 'hint', deal) && (availableHintCharges(save)>0 || Boolean(stagedHint(save.attempt))),
+        usable: playing && helperUnlocked(save, 'hint', deal) && (availableHintCharges(save)>0 || Boolean(repeatHint())),
         condition: save.profile.hints>0 && availableHintCharges(save)===0 ? 'Ожидает применения в другой партии'
-          : stagedHint(save.attempt) ? 'Примените показанный ход'
+          : repeatHint() ? 'Примените показанный ход'
           : helperUnlocked(save, 'hint', deal) ? 'Показывают ход на поле' : `С уровня ${HELPER_UNLOCK.hint}` },
       { icon: 'undo', name: 'Отмены', count: save.profile.undos, source: 'Награды и монеты', usable: save.attempt.board.phase !== 'won' && helperUnlocked(save, 'undo', deal) && Boolean(save.attempt.undo.length),
         condition: !helperUnlocked(save, 'undo', deal) ? `С уровня ${HELPER_UNLOCK.undo}` : 'После первого хода' },
@@ -2879,6 +2951,10 @@ try {
       else image.removeAttribute('src');
       const content = cardReader(card, deal, save.attempt.board);
       $('#word-description').hidden = content.description === undefined;
+      const stack=condensedReaderCards(id,save.attempt.board),details=$<HTMLDetailsElement>('#word-stack');
+      details.hidden=!stack.length;details.open=false;
+      details.querySelector('summary')!.textContent=`Открытые карты столбца · ${stack.length} · бесплатно`;
+      details.querySelector('ol')!.replaceChildren(...stack.map(card=>{const item=document.createElement('li');item.dataset.cardId=card.id;item.textContent=(card.leader?'Тема: ':card.order?`№${card.order} · `:'')+card.text;return item;}));
       $('#word-title').textContent = content.title; $('#word-description').textContent = content.description ?? '';
       openDialog('#inspect-dialog');
     },
@@ -2911,6 +2987,7 @@ try {
     const rect = root.getBoundingClientRect(), key = [rect.x, rect.y, rect.width, rect.height].join(':');
     const resized = game.scale.width !== next.backing.width || game.scale.height !== next.backing.height || game.scale.zoom !== next.rect.width / next.backing.width;
     if (!resized && key === boardSize) return;
+    if (pauseOpportunity?.stage !== 'request') cancelPause('resize');
     boardSize = key;
     repaintFrames = Math.max(repaintFrames, 2);
     if (resized) { game.scale.setZoom(next.rect.width / next.backing.width); game.scale.resize(next.backing.width, next.backing.height); }

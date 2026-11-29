@@ -2,6 +2,7 @@ import { campaignPlaytest, playtestReserve, type CampaignPlaytest } from '../con
 import type { Deal } from '../domain/types';
 import { bindCampaignCore } from './campaign-core-stage1';
 import { unpackMetaDeal, type PackedMetaDeal } from './campaign-meta-pack';
+import semanticBank from './playtest253-semantic-bank';
 import { playtestShards, playtestShardKeys } from './playtest246-bank';
 
 export interface PlaytestSet {
@@ -37,8 +38,30 @@ export function playtestCore(level: number, mode=campaignPlaytest, reserve=playt
   return result;
 }
 export function playtestCoreById(id: string) {
+  const semantic=semanticPlaytestById(id);if(semantic)return semantic;
   const match=/^campaign-ha4-(\d+)-.*-pt246-r(15|25)(?:-|$)/.exec(id);
   if (!match) return;
   const level=Number(match[1]), reserve=Number(match[2]) as 15|25;
   return playtestCore(level,'azur21-v1',reserve)?.byId.get(id) ?? playtestCore(level,'hybrid21-v1',reserve)?.byId.get(id);
+}
+
+const semanticSets=JSON.parse(semanticBank) as Record<string,PlaytestSet>;
+const semanticCache=new Map<string,ReturnType<typeof bindCampaignCore>>();
+/** Future issuance only; playtestCore remains the immutable A/B/15/25 control. */
+export function playtestLatestCore(level:number,mode=campaignPlaytest,reserve=playtestReserve){
+  if(!mode)return;
+  const key=playtestKey(level,mode),data=semanticSets[key];
+  if(!data)return playtestCore(level,mode,reserve);
+  const cacheKey=key+':'+reserve;
+  let result=semanticCache.get(cacheKey);
+  if(!result){
+    result=bindCampaignCore(new Map([[data.template.id,data.template]]),new Map(),data.controls[String(reserve) as '15'|'25'].map(row=>unpackMetaDeal(row,data.template)));
+    semanticCache.set(cacheKey,result);
+  }
+  return result;
+}
+export function semanticPlaytestById(id:string){
+  const match=/^campaign-ha4-(\d+)-.*-pt253-semantic-v1-r(15|25)(?:-|$)/.exec(id);
+  if(!match)return;
+  return playtestLatestCore(Number(match[1]),'azur21-v1',Number(match[2]) as 15|25)?.byId.get(id);
 }

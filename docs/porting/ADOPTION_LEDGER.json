@@ -2087,5 +2087,24 @@
     "evidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md",
     "sourceStatusChange": false,
     "physicalAndroid": "UNOBSERVED"
+  },
+  "playtestFollowup253": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/253",
+    "pr": "https://github.com/DanilaH/asoc-solitair/pull/254",
+    "base": "1be918304b00391bd4ea80c41f6f599e85723f5d",
+    "status": "IMPLEMENTING_NOT_ACCEPTED",
+    "evidence": "docs/qa/issue253/DELIVERY.md",
+    "scope": "All PF01–PF10; retain PR252 material/effects/recorded audio, all mechanics and immutable save rights. No roadmap exclusions.",
+    "packetPolicy": "Whole accessible ordinary packets; owner-approved ordered top-card exception.5733 playable named definitions independently certified;34 exact retained certificate states/114prefix references also finite at original budgets. No hidden partial input, rules migration or helper grant.",
+    "semanticIssuance": "Versioned own sequence registry; retain historical A/B/ordinary/Daily v2 lookup; new semantic certificates use new identities.",
+    "difficulty": "A25/original density remain selected. A15 and isolated L86 G10/64 are research only.",
+    "native": "Recorded checkpoint c541/CI46301669727/API35/WebView124: signed A62-to-A63 canonical save/Undo upgrade passes; real demo banner/Coffee and first actual Skip to SDK page2 observed. Page2 chrome lies below advertiser image; recorder now recognizes the observed shared native strip without creative/CTA selection. Exact final-build terminal/earned/unearned/network-recovery results belong to PR254 and delivered report; no physical-phone PASS.",
+    "roadmap": "All115 systems/38 packets/15 commerce families/9 Unico candidates retained; #233 awaits owner acceptance.",
+    "independentAuditFollowup": {
+      "comment": "https://github.com/DanilaH/asoc-solitair/pull/254#issuecomment-7260997851",
+      "scope": "Only helper player-policy proof/settlement gates, purchased fifth-slot reason and remaining actual SDK acceptance; no redesign/calibration",
+      "evidence": "docs/qa/issue253/INDEPENDENT_AUDIT_FOLLOWUP.md",
+      "status": "IMPLEMENTED; final exact-build validation in PR254/report; not owner-accepted"
+    }
   }
 }

@@ -5,6 +5,7 @@ import { unpackMetaDeal, type PackedMetaDeal } from './campaign-meta-pack';
 import { dailyRecipes, extendedRecipes, metaTemplate } from './campaign-meta-recipes';
 
 import { campaignShards, dailyShards } from './campaign-meta-bank/index';
+import { semanticDailySet } from './meta253-semantic';
 
 function bankReader(shards: readonly string[], bank: 'campaign' | 'daily', shardSize: number) {
   let cachedStart = -1;
@@ -40,7 +41,13 @@ export function extendedRecords(level: number) {
   });
 }
 
-export function calendarLayout(index: number, dayId: string): Deal {
+export function calendarLayout(index: number, dayId: string, semanticVersion = false): Deal {
+  const semantic=semanticVersion&&semanticDailySet(index);
+  if(semantic){
+    const record=unpackMetaDeal(semantic.entries[0],semantic.template);
+    const {campaignLevel,...deal}=bindHitappsBank(new Map([[semantic.template.id,semantic.template]]),[record]).values().next().value!.deal;
+    return {...deal,id:`daily-v3-${dayId}`,title:'Задание дня',daily:{dayId,contentVersion:3,poolId:deal.id},tags:['daily']};
+  }
   const recipe = dailyRecipes[index];
   const rows = forDay(index);
   if (!recipe || !rows || rows.length !== 1) throw Error(`Missing Daily certificate ${index}`);

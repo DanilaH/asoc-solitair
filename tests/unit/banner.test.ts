@@ -17,7 +17,7 @@ function harness(fractional = false) {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { frame = cb; return 1; });
   vi.stubGlobal('cancelAnimationFrame', () => { frame = undefined; });
-  const slot = { hidden: true, style: { height: '60px' }, getBoundingClientRect: () => ({ x: fractional ? 12.25 : 0, y: fractional ? 740.25 : 700, width: fractional ? width - 24.5 : width, height: parseInt(slot.style.height) }) } as unknown as HTMLElement;
+  const slot = { dataset:{}, hidden: true, style: { height: '60px' }, getBoundingClientRect: () => ({ x: fractional ? 12.25 : 0, y: fractional ? 740.25 : 700, width: fractional ? width - 24.5 : width, height: parseInt(slot.style.height) }) } as unknown as HTMLElement;
   const geometry = { webView: { x: 0, y: 0, width: 360, height: 800 }, root: { width: 360, height: 800 }, adHeight: fractional ? 58 : 90 };
   const bridge = { measureBanner: vi.fn(async () => geometry), placeBanner: vi.fn(async () => undefined), hideBanner: vi.fn(async () => undefined) } as unknown as AdsBridge;
   const banner = new NativeBanner(bridge, slot);
@@ -65,5 +65,18 @@ it('retains one placement for stable Home/Game geometry until focus is lost', as
   h.focus(true);
   await h.frame();
   expect(h.bridge.placeBanner).toHaveBeenCalledTimes(2);
+  h.banner.destroy();
+});
+
+it('does not cache a native-refused placement when focus changes inside the bridge flight', async () => {
+  const h = harness(true);
+  h.bridge.placeBanner = vi.fn(async () => ({ applied: false, reason: 'native_state' }));
+  h.banner.setEligible(true, false); await h.frame();
+  expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
+  h.bridge.placeBanner = vi.fn(async () => ({ applied: true }));
+  h.banner.setEligible(true, false); await h.frame();
+  expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
+  h.banner.setEligible(true, false); await h.frame();
+  expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
   h.banner.destroy();
 });

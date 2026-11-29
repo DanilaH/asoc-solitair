@@ -7,7 +7,7 @@ import { buyUnlimitedAccess, grantUnlimitedAccess } from '../../src/domain/campa
 import { dispatch, freshSave } from '../../src/domain/engine';
 import { campaignId } from '../../src/domain/progression';
 import type { Deal, Save } from '../../src/domain/types';
-import { boardFrame, layout } from '../../src/game/layout';
+import { boardFrame, layout, CARD_H, CARD_W } from '../../src/game/layout';
 import { losingPath } from '../fixtures/content8-loss';
 import { move, read } from './wallet-fixture';
 
@@ -648,7 +648,7 @@ test('shows a readable Unlimited timer and permits stock recovery at 320x480 wit
     slot.style.height = '60px';
   });
   await reserveBanner();
-  await expect(page.locator('#stock-recovery')).toContainText('Повторы колоды исчерпаны');
+  await expect(page.locator('#stock-recovery>span')).toHaveText('Повторы исчерпаны');
   const restore = page.locator('#stock-recovery-button');
   await expect(restore).toHaveText('Восстановить бесплатно');
   const timer = page.locator('#unlimited-countdown');
@@ -675,6 +675,7 @@ test('shows a readable Unlimited timer and permits stock recovery at 320x480 wit
     return {
       scroll: [scrollX, scrollY, document.querySelector('#play-screen')!.scrollTop],
       timer: rect('#unlimited-countdown'), value: rect('#unlimited-countdown strong'),
+      hud: rect('#game>.level'),
       board: rect('#game-root'), restore, banner: rect('#banner-slot'), center,
       hitsRestore: button.contains(document.elementFromPoint(center.x, center.y)),
     };
@@ -685,7 +686,24 @@ test('shows a readable Unlimited timer and permits stock recovery at 320x480 wit
   expect(bounds.timer.left).toBeGreaterThanOrEqual(0);
   expect(bounds.timer.right).toBeLessThanOrEqual(320);
   expect(bounds.timer.top).toBeGreaterThanOrEqual(0);
-  expect(bounds.timer.bottom).toBeLessThanOrEqual(bounds.board.top + 1);
+  // PF10 moves the existing timer into the reserved deck-row HUD. Preserve
+  // readability/reachability and verify the real card geometry stays clear.
+  expect(bounds.timer.top).toBeGreaterThanOrEqual(bounds.hud.top - 1);
+  expect(bounds.timer.bottom).toBeLessThanOrEqual(bounds.hud.bottom + 1);
+  expect(bounds.timer.left).toBeGreaterThanOrEqual(bounds.hud.left - 1);
+  expect(bounds.timer.right).toBeLessThanOrEqual(bounds.hud.right + 1);
+  const current = await read(page);
+  const frame = boardFrame(bounds.board.width, bounds.board.height, current.settings.deckPosition, level16);
+  const geometry = layout(current.attempt.board, level16, frame, current.settings.deckSide, current.settings.deckPosition);
+  const cards = [...geometry.poses, ...geometry.targets.filter(t => t.location.kind === 'foundation'),
+    ...geometry.stock ? [geometry.stock] : []];
+  for (const card of cards) {
+    const left = bounds.board.x + frame.offsetX + (card.x - CARD_W / 2) * frame.unit;
+    const top = bounds.board.y + (card.y - CARD_H / 2) * frame.unit;
+    const overlap = Math.min(bounds.timer.right, left + CARD_W * frame.unit) - Math.max(bounds.timer.left, left) > .5 &&
+      Math.min(bounds.timer.bottom, top + CARD_H * frame.unit) - Math.max(bounds.timer.top, top) > .5;
+    expect(overlap, 'The actual timer stays clear of every card, foundation slot and deck').toBe(false);
+  }
   expect(bounds.banner.height).toBe(60);
   expect(bounds.banner.bottom).toBeLessThanOrEqual(480);
   expect(bounds.restore.top).toBeGreaterThanOrEqual(bounds.board.bottom - 1);

@@ -644,7 +644,7 @@ export class BoardScene extends Phaser.Scene {
         view.previewException = undefined;
         view.strip.setFontSize(Math.max(26, Math.min(48, 12 / this.cssUnit))).setColor('#3a3028')
           .setWordWrapWidth(rearWaste ? 0 : width / .9, false).setText(rearWaste ? text : cardCaption(text, true)).setOrigin(.5).setScale(1);
-        if (rearWaste&&view.material.active&&width/view.strip.width<.8 || !rearWaste && view.strip.height > previewRoom && previewRoom * this.cssUnit < 24) {
+        if (rearWaste&&width/view.strip.width<.8 || !rearWaste && view.strip.height > previewRoom && previewRoom * this.cssUnit < 24) {
           const short=exposedCaption(text);
           view.strip.setWordWrapWidth(0).setText(short);
           view.previewException={canonical:def.text,caption:short,reason:'Exposed band below two-line readable height; free Words Reader and hold preview retain canonical text'};

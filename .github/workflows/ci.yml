@@ -1,6 +1,7 @@
 name: Verify and build
 on:
   push:
+    branches-ignore: [qa/253-native-no-reward]
   pull_request:
 permissions:
   contents: read

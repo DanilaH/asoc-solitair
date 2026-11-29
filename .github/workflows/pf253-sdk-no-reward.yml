@@ -1,0 +1,61 @@
+name: PF253 supplemental actual SDK acceptance
+on:
+  push:
+    branches: [qa/253-native-no-reward]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual-no-earned:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46304017814
+          name: android-builds-azur21-v1
+          path: .recording/pf253-apk
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Install the exact delivered signed APK on Android API35
+        run: |
+          APK=$(find .recording/pf253-apk -name app-debug.apk -print -quit)
+          test -n "$APK"
+          echo "0f7e6096a121d3cf911126baa952530717418b8ca15e04dd1acf54f069322b9e  $APK" | sha256sum -c -
+          sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/pf253-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name pf253 --path "$ANDROID_AVD_HOME/pf253.avd" --device pixel_7 --package 'system-images;android-35;google_apis;x86_64'
+          test -s "$ANDROID_AVD_HOME/pf253.ini"
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd pf253 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/pf253-emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell settings put global window_animation_scale 0
+          adb shell input keyevent 82
+          adb install -r "$APK"
+      - name: Install recording transport only
+        run: |
+          npm install --prefix .recording/pf253-client --no-package-lock --ignore-scripts @playwright/test@1.56.1
+          ln -s "$PWD/.recording/pf253-client/node_modules" node_modules
+      - name: Real SDK load refusal, zero reward, actual input and autonomous recovery
+        run: node tools/qa/pf253-native-no-reward.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pf253-actual-no-reward-f1ff-apk
+          path: |
+            .recording/pf253-no-reward/
+            .recording/pf253-emulator.log
+          retention-days: 14

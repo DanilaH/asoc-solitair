@@ -1,5 +1,5 @@
 {
-  "status": "BOUNDED_PROOF_BLOCKED_NOT_UNSOLVABILITY",
+  "status": "RESOLVED_BY_INDEPENDENT_FINITE_PLAYER_PROOFS",
   "ownerPolicy": "ordered exposed top card; other maximal accessible packets whole",
   "base": "1be918304b00391bd4ea80c41f6f599e85723f5d",
   "bounds": {
@@ -6227,5 +6227,26 @@
         "generatedGold": 0
       }
     }
-  ]
+  ],
+  "priorStatus": "BOUNDED_PROOF_BLOCKED_NOT_UNSOLVABILITY",
+  "resolution": {
+    "initials": {
+      "L45": {
+        "cost": 166,
+        "strictBudget": 181
+      },
+      "L98": {
+        "cost": 60,
+        "strictBudget": 67
+      }
+    },
+    "savedCertificatePrefixes": {
+      "distinctStates": 34,
+      "namedReferences": 114,
+      "unknown": 0,
+      "evidence": "PF02_SAVED_PROOFS.json"
+    },
+    "normativeRulesIdsBudgetsMigration": "UNCHANGED",
+    "note": "Original failed normalization states and bounded UNKNOWN observations below remain historical evidence. New finite routes, not new rules or budgets, resolve them."
+  }
 }

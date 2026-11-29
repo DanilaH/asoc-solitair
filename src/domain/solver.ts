@@ -1,7 +1,7 @@
 import { applyBoard, boardKey, boardRules, legalCommands } from './engine';
 import type { Board, BoardCommand, Deal } from './types';
 import { bonusKinds, bonusOffer, pilesFor } from './bonus-slots';
-import { supplementalPlayerRoutes } from './player-witnesses';
+import { supplementalPlayerRoutes,supplementalSavedPlayerRoutes } from './player-witnesses';
 type ActionPolicy = (board: Board, action: BoardCommand) => boolean;
 export type SearchResult = { status: 'SOLVED'; path: BoardCommand[]; visited: number }
   | { status: 'UNKNOWN' | 'UNSOLVABLE'; visited: number };
@@ -32,6 +32,10 @@ export function knownContinuation(board: Board, deal: Deal, acceptAction?: Actio
   const legacy = boardRules(board) === 2;
   const routes = legacy ? [deal.legacyWinningPath ?? deal.winningPath] : [...(acceptAction?supplementalPlayerRoutes(deal):[]),deal.winningPath, ...(deal.recoveryPaths ?? [])];
   const match = (state: Board) => {
+    if(acceptAction&&!legacy)for(const saved of supplementalSavedPlayerRoutes(deal)){
+      const continuation=matchRoute(state,deal,saved.path,acceptAction,saved.board);
+      if(continuation)return continuation;
+    }
     for (const route of routes) {
       const continuation = matchRoute(state, deal, route, acceptAction);
       if (continuation) return continuation;
@@ -68,12 +72,14 @@ export function continuationLookup(initial: Board, deal: Deal, deadline = Infini
     board.foundations.map(pile=>contents(board,pile)).sort(), contents(board,board.stock), contents(board,board.waste),
     contents(board,board.collected.slice().sort()), board.joker, board.keys, board.recyclesLeft, board.retainedMoves,
     board.hitapps?.generatedGold, board.hitapps?.spent.length]);
-  const routes = boardRules(initial) === 2 ? [deal.legacyWinningPath ?? deal.winningPath]
-    : [...(acceptAction?supplementalPlayerRoutes(deal):[]),deal.winningPath, ...(deal.recoveryPaths ?? [])];
+  const routes = (boardRules(initial) === 2 ? [deal.legacyWinningPath ?? deal.winningPath]
+    : [...(acceptAction?supplementalPlayerRoutes(deal):[]),deal.winningPath, ...(deal.recoveryPaths ?? [])])
+    .map(path=>({path,board:deal.initial}));
+  if(acceptAction&&boardRules(initial)!==2)routes.unshift(...supplementalSavedPlayerRoutes(deal));
   const index = new Map<string, { foundations: string[]; path: BoardCommand[] }[]>();
-  for (const witness of routes) {
+  for (const {path:witness,board:origin} of routes) {
     if (performance.now() >= deadline) break;
-    let current: Board = { ...structuredClone(deal.initial), rulesVersion: boardRules(initial), movesLeft: null };
+    let current: Board = { ...structuredClone(origin), rulesVersion: boardRules(initial), movesLeft: null };
     for (const kind of bonusKinds) {
       const offer = bonusOffer(deal, kind);
       if (offer && pilesFor(initial, kind).length > offer.index) pilesFor(current, kind).push([]);
@@ -115,8 +121,8 @@ export function continuationLookup(initial: Board, deal: Deal, deadline = Infini
   };
 }
 
-function matchRoute(board: Board, deal: Deal, witness: BoardCommand[], acceptAction?: ActionPolicy): BoardCommand[] | null {
-  let current: Board = { ...structuredClone(deal.initial), rulesVersion: boardRules(board), movesLeft: null };
+function matchRoute(board: Board, deal: Deal, witness: BoardCommand[], acceptAction?: ActionPolicy,origin:Board=deal.initial): BoardCommand[] | null {
+  let current: Board = { ...structuredClone(origin), rulesVersion: boardRules(board), movesLeft: null };
   for (const kind of bonusKinds) {
     const offer = bonusOffer(deal, kind);
     if (offer && pilesFor(board, kind).length > offer.index) pilesFor(current, kind).push([]);

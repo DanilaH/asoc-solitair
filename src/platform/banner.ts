@@ -49,6 +49,7 @@ export class NativeBanner {
     const reserve = this.eligible && !this.oversized;
     this.slot.hidden = !reserve;
     const visible = reserve && !this.blocked && document.hasFocus();
+    this.slot.dataset.bannerReason=!this.eligible?'eligibility':this.oversized?'oversized':this.blocked?'activity':!document.hasFocus()?'focus':'visible';
     if (!visible && this.visible) this.hide();
     this.visible = visible;
     if (visible) this.schedule();

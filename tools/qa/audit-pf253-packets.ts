@@ -7,7 +7,8 @@ import { DAILY_CALENDAR } from '../../src/config/campaign-meta';
 import { independentStep } from './playtest246-policy';
 import type { Board, BoardCommand, Deal } from '../../src/domain/types';
 import { playerActionAllowed, playerPacket } from '../../src/domain/player-actions';
-import { supplementalPlayerRoutes } from '../../src/domain/player-witnesses';
+import { supplementalPlayerRoutes,supplementalSavedPlayerRoutes } from '../../src/domain/player-witnesses';
+import { knownContinuation } from '../../src/domain/solver';
 import { semanticExtendedCore } from '../../src/content/meta253-semantic';
 
 const ownerPolicy = process.env.PF253_POLICY === 'owner';
@@ -98,7 +99,20 @@ for (const { deal, families } of inventory.values()) {
       if(candidate.phase!=='won')throw Error('Supplemental finite replay did not win');
       supplementalCost=path.length;
     }
+    let savedPrefixProofs=0;
+    if(ownerPolicy)for(const saved of supplementalSavedPlayerRoutes(deal)){
+      let restored=deal.initial;
+      for(const action of deal.winningPath.slice(0,saved.prefix))restored=step(restored,action,deal).board;
+      if(boardKey(restored)!==boardKey(saved.board))throw Error('Retained prefix identity mismatch');
+      for(const path of [saved.path,knownContinuation(restored,deal,(b,a)=>playerActionAllowed(b,deal,a))]){
+        if(!path)throw Error('Retained player continuation unavailable');let candidate=restored;
+        for(const action of path){if(!playerActionAllowed(candidate,deal,action))throw Error('Inaccessible retained tail');candidate=step(candidate,action,deal).board;}
+        if(candidate.phase!=='won')throw Error('Retained tail does not win within actual remaining budget');
+      }
+      savedPrefixProofs++;
+    }
     const row = { id: deal.id, level: deal.campaignLevel, families: [...families], rules: deal.initial.rulesVersion,
+      ...(savedPrefixProofs?{savedPrefixProofs}:{}),
       ...(supplementalCost!==undefined?{supplementalPlayerProof:'INDEPENDENT_FINITE_REPLAY',supplementalCost}:{}),
       ...(ownerPolicy?{playerResult:status==='PLAYER_CERTIFIED'?'CERTIFIED':status==='PLAYER_NORMALIZED_CERTIFIED'?'CONVERTED_CERTIFIED':supplementalCost!==undefined?'SUPPLEMENT_CERTIFIED':'PROOF_BLOCKED'}:{}),
       cost: deal.winningPath.length, budget: deal.initial.movesLeft, partial, inaccessible, status, examples,
@@ -116,4 +130,6 @@ for(const row of rows){const status=String(row.playerResult??row.status);playerC
 mkdirSync('.recording/pf253', { recursive: true });
 writeFileSync(`.recording/pf253/packet-${ownerPolicy ? 'owner-policy' : 'baseline'}.json`, JSON.stringify({ version: 1, ownerPolicy, counts, playerCounts, rows }, null, 2));
 console.log('PF253_PACKET_SUMMARY ' + JSON.stringify({ definitions: inventory.size, counts, playerCounts, partialDefinitions: rows.filter(r => Number(r.partial) > 0).length,
+  savedPrefixProofs:rows.reduce((n,r)=>n+Number(r.savedPrefixProofs??0),0),unresolvedPlayerProofs:playerCounts.PROOF_BLOCKED??0,
   firstFailures: failures.slice(0, 8).map(r => ({ id: r.id, status: r.status, partial: r.partial })) }));
+if(counts.BASELINE_REPLAY_ERROR||ownerPolicy&&playerCounts.PROOF_BLOCKED)process.exitCode=1;

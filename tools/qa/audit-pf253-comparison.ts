@@ -35,7 +35,10 @@ function inspect(d:Deal,reserve:number,seed:number,kind:string){
     shortestFoundPlayerFiniteCost:playerCosts.length?Math.min(...playerCosts):null,
     optimality:'UNKNOWN',effectiveBudget:d.initial.movesLeft,
     remainingAfterWitness:board.movesLeft,reservePercent:100*(d.initial.movesLeft!-d.winningPath.length)/d.winningPath.length,
-    tailActions:tail,playerCertificate:player?'REPLAYED_CONVERTED_WITNESS':'NEEDS_ALTERNATIVE_PROOF',playerCost:player?.length,
+    tailActions:tail,sourceCertificate:player?'REPLAYED_CONVERTED_WITNESS':'ORIGINAL_REQUIRES_PLAYER_ALTERNATIVE',
+    playerCertificate:playerCosts.length?'REPLAYED_PLAYER_PROOF':'PROOF_BLOCKED',playerCost:playerCosts.length?Math.min(...playerCosts):null,
+    remainingAfterPlayerProof:playerCosts.length?d.initial.movesLeft!-Math.min(...playerCosts):null,
+    playerReservePercent:playerCosts.length?100*(d.initial.movesLeft!-Math.min(...playerCosts))/Math.min(...playerCosts):null,
     firstPolicy:{historical:{status:original.status,consumedMoves:original.steps,actions:original.path.length},
       wholePacket:{status:whole.status,consumedMoves:whole.steps,actions:whole.path.length}},
     helpers:0,wallet:'Separate actual-domain PF253 economy scenarios; no human win-rate or time claim'});

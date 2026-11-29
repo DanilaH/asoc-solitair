@@ -28,6 +28,7 @@ public class SolitaireAdsPlugin extends Plugin {
     private long retryAt;
     private BannerAdView banner;
     private int bannerWidth;
+    private int bannerRequestedHeight;
     private long bannerGeneration, bannerRetryAt;
     private boolean bannerLoaded, bannerWanted;
     private int bannerRequests, bannerLoads;
@@ -447,11 +448,16 @@ public class SolitaireAdsPlugin extends Plugin {
                 int dp=(int)Math.floor(width/getContext().getResources().getDisplayMetrics().density);
                 // Reuse the working seeds-bits compact creative. Request the
                 // real SDK height; never crop a taller sticky banner to50dp.
-                banner.setAdSize(BannerAdSize.inline(getContext(),dp,50));
+                BannerAdSize size=BannerAdSize.inline(getContext(),dp,50);
+                bannerRequestedHeight=size.getHeightInPixels(getContext());
+                banner.setAdSize(size);
                 banner.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
             }
-            int h=banner.getMeasuredHeight();
-            if (h<=0) { call.resolve(); return; }
+            // An unattached, unloaded BannerAdView can measure0. The SDK's
+            // requested size is available before load (as in seeds-bits), so
+            // placement and the first request must not depend on its content.
+            int h=bannerRequestedHeight;
+            if (h<=0) { diagnostic("banner","measure_deferred","sdk_size_zero",(int)Math.min(Integer.MAX_VALUE,bannerGeneration));call.resolve(); return; }
             int[] w=new int[2],p=new int[2]; web.getLocationOnScreen(w); parent.getLocationOnScreen(p);
             JSObject o=new JSObject();
             o.put("webView",rect(w[0]-p[0],w[1]-p[1],web.getWidth(),web.getHeight()));
@@ -461,7 +467,7 @@ public class SolitaireAdsPlugin extends Plugin {
             o.put("adHeight",h);
             if (BuildConfig.AD_MODE.equals("test"))
                 android.util.Log.d("SolitaireAds", "banner measure cssViewport=" + viewport + " cssSlotX=" + left +
-                        " cssSlotWidth=" + slot + " nativeWidth=" + width + " nativeHeight=" + h + " density=" +
+                        " cssSlotWidth=" + slot + " nativeWidth=" + width + " nativeHeight=" + h + " prelayoutHeight=" + banner.getMeasuredHeight() + " density=" +
                         getContext().getResources().getDisplayMetrics().density + " web=" + o.optJSONObject("webView") + " safe=" + safe);
             call.resolve(o);
         } catch (Exception e) { call.reject("Banner measurement failed"); }
@@ -485,7 +491,7 @@ public class SolitaireAdsPlugin extends Plugin {
             JSONObject r=placement.getJSONObject("rect"); FrameLayout parent=(FrameLayout)getActivity().findViewById(android.R.id.content);
             int x=r.getInt("x"),y=r.getInt("y"),width=r.getInt("width"),height=r.getInt("height");
             View web=getBridge().getWebView(); int[] w=new int[2],p=new int[2]; web.getLocationOnScreen(w);parent.getLocationOnScreen(p);
-            if (width<=0 || height<=0 || x<parent.getPaddingLeft() || y<parent.getPaddingTop() || x+width>parent.getWidth()-parent.getPaddingRight() || y+height>parent.getHeight()-parent.getPaddingBottom() || x<w[0]-p[0] || y<w[1]-p[1] || x+width>w[0]-p[0]+web.getWidth() || y+height>w[1]-p[1]+web.getHeight() || width!=bannerWidth || height<banner.getMeasuredHeight()) { hide(); bannerPlacementResult(call,false,"bounds");return; }
+            if (width<=0 || height<=0 || x<parent.getPaddingLeft() || y<parent.getPaddingTop() || x+width>parent.getWidth()-parent.getPaddingRight() || y+height>parent.getHeight()-parent.getPaddingBottom() || x<w[0]-p[0] || y<w[1]-p[1] || x+width>w[0]-p[0]+web.getWidth() || y+height>w[1]-p[1]+web.getHeight() || width!=bannerWidth || height<Math.max(bannerRequestedHeight,banner.getMeasuredHeight())) { hide(); bannerPlacementResult(call,false,"bounds");return; }
             FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(width,height,Gravity.TOP|Gravity.LEFT);
             lp.leftMargin=x-parent.getPaddingLeft();lp.topMargin=y-parent.getPaddingTop();
             if (banner.getParent()==null) parent.addView(banner,lp);
@@ -550,6 +556,7 @@ public class SolitaireAdsPlugin extends Plugin {
         result.put("rect",rect(visible.left,visible.top,visible.width(),visible.height()));
         result.put("view",banner == null ? 0 : System.identityHashCode(banner)); result.put("requests",bannerRequests);
         result.put("loads",bannerLoads); result.put("generation",bannerGeneration); result.put("reason",bannerHiddenReason);
+        result.put("requestedHeight",bannerRequestedHeight);result.put("measuredHeight",banner==null?0:banner.getMeasuredHeight());
         result.put("foreground",!background); result.put("focused",getActivity().hasWindowFocus());
         result.put("sdkMode",BuildConfig.AD_MODE); result.put("packageId",getContext().getPackageName());
         result.put("version",BuildConfig.VERSION_NAME); result.put("versionCode",BuildConfig.VERSION_CODE);
@@ -561,7 +568,7 @@ public class SolitaireAdsPlugin extends Plugin {
         if (generation >= bannerGeneration) { bannerGeneration = generation; hide(); }
         call.resolve();
     }); }
-    private void destroyBanner() { if (banner!=null) { banner.setBannerAdEventListener(null);if (banner.getParent() instanceof FrameLayout) ((FrameLayout)banner.getParent()).removeView(banner);banner.destroy();banner=null; } bannerLoaded=false;bannerRetryAt=0; }
+    private void destroyBanner() { if (banner!=null) { banner.setBannerAdEventListener(null);if (banner.getParent() instanceof FrameLayout) ((FrameLayout)banner.getParent()).removeView(banner);banner.destroy();banner=null; } bannerRequestedHeight=0;bannerLoaded=false;bannerRetryAt=0; }
     @Override protected void handleOnPause() {
         background = true; suspendBanner("background"); invalidateReservation("background"); markPresentationAway(session);
         if (session != null && !session.invoked) finish(session, "cancelled");

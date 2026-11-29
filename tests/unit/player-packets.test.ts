@@ -6,6 +6,7 @@ import { playerActionAllowed, playerPacket } from '../../src/domain/player-actio
 import { resolveHintRoute } from '../../src/domain/hint';
 import { verifiesContinue } from '../../src/domain/continuation';
 import { findReferenceRoute } from '../../src/domain/ordinary-search';
+import { knownContinuation,continuationLookup } from '../../src/domain/solver';
 import type { Board, BoardCommand, Deal } from '../../src/domain/types';
 
 function ordinaryPair(): Deal {
@@ -53,4 +54,17 @@ it('rejects inaccessible cached hint/Continue tails and finds a finite whole-pac
   const searched = findReferenceRoute(deal, deal.initial, 100, true, Infinity, 'verified-specials', () => deal.winningPath,
     (board, action) => playerActionAllowed(board, deal, action));
   expect(searched.status).toBe('FOUND'); expect(searched.path).toHaveLength(1);
+});
+it('retains a finite player route after an old ordered group transfer, with no extra moves or helper rights',()=>{
+  const deal=findDeal('campaign-ha4-17-17002-521dd7d50128183f-334ebabc')!;
+  let board=deal.initial;
+  for(const action of deal.winningPath.slice(0,5)){const next=applyBoard(board,action,deal);if(typeof next==='string')throw Error(next);board=next.board;}
+  expect(board.movesLeft).toBe(63);const before=structuredClone(board),accept=(b:Board,a:BoardCommand)=>playerActionAllowed(b,deal,a);
+  const path=knownContinuation(board,deal,accept);expect(path).toHaveLength(63);
+  expect(continuationLookup(board,deal,Infinity,accept)(board)).toBeTruthy();
+  for(const action of path!){expect(accept(board,action)).toBe(true);const next=applyBoard(board,action,deal);if(typeof next==='string')throw Error(next);board=next.board;}
+  expect(board.phase).toBe('won');expect(board.movesLeft).toBe(0);expect(before.movesLeft).toBe(63);
+  const first=applyBoard(before,path![0],deal);if(typeof first==='string')throw Error(first);
+  expect(knownContinuation(first.board,deal,accept)).toHaveLength(62);
+  expect(verifiesContinue({id:'saved',dealId:deal.id,board:{...before,movesLeft:0,phase:'exhausted'}},{attemptId:'saved',deal,path:path!})).toBe(false);
 });

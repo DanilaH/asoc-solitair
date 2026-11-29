@@ -817,12 +817,14 @@ try {
   const setInput = () => scene?.setEnabled(screen === 'game' && ready && $('#app').dataset.presentedDeal === save.attempt.dealId &&
     !saving && !runtime.activity.isBlocked() && !store.needsRecovery);
   function updateBanner() {
-    const eligible = ads.status.banner && !adFree(save, Date.now(), 'banner') &&
+    const free=adFree(save,Date.now(),'banner');
+    const eligible = ads.status.banner && !free &&
       (releaseProfile ? unlockedLevel(save) >= releaseAdCadence.banner.minimumLevel :
         screen === 'game' && (deal.campaignLevel ?? 0) >= BALANCE.ads.bannerFromLevel);
     const blocked = runtime.activity.getBlockReasons().some(reason => reason !== 'screen' && reason !== 'level-transition');
     const teaching = screen === 'game' && teachingProtected(save, deal, activelyTeaching(save, deal, currentLesson()));
     const result = screen === 'game' && save.attempt.board.phase !== 'playing';
+    $('#banner-slot').dataset.policyReason=!ads.status.banner?'sdk-unavailable':free?'ad-free':!eligible?'minimum-level':blocked?'activity':teaching?'teaching':result?'result':E4_M1&&!coffeeLabel.hidden?'coffee':'eligible';
     banner?.setEligible(eligible, blocked || teaching || result || (E4_M1 && !coffeeLabel.hidden));
   }
   store.onChange = value => {

@@ -177,6 +177,8 @@ jobs:
         run: ASOC_PF253_TEN=1 npx playwright test tests/browser/pf253-ten-counter.spec.ts --project=phone --workers=1 --output=test-results/pf253-ten
       - name: PF02 actual top, middle and bottom touch for whole packets2–5
         run: ASOC_PF253_PACKETS=1 npx playwright test tests/browser/pf253-packets.spec.ts --project=phone --workers=1 --output=test-results/pf253-packets
+      - name: PF02 retained ordered save, finite Hint, repeat, settlement and reload
+        run: ASOC_PF253_SAVED=1 npx playwright test tests/browser/pf253-saved-player.spec.ts --project=phone --workers=1 --output=test-results/pf253-saved-player
       - name: PF09 actual stock2–0 and restore0/100/150, refund and reload in four orientations
         run: ASOC_PF253_STOCK=1 npx playwright test tests/browser/pf253-stock.spec.ts --project=phone --workers=1 --output=test-results/pf253-stock
       - name: Capture and measure the candidate ink, HUD and stock regions
@@ -193,6 +195,7 @@ jobs:
             .authoring/pf253-density/
             test-results/pf253-ui/
             test-results/pf253-packets/
+            test-results/pf253-saved-player/
             test-results/pf253-stock/
             test-results/pf253-ten/
             .recording/pf253-ten/

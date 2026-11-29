@@ -38,12 +38,12 @@ export class NativeBanner {
     this.blocked = blocked;
     this.syncVisibility();
   }
-  retryAfterLoadError() {
+  retryAfterLoadError(delay = 61_000) {
     clearTimeout(this.retry);
     this.retry = setTimeout(() => {
       this.appliedGeometry = undefined;
       this.schedule();
-    }, 61_000);
+    }, delay);
   }
   private syncVisibility() {
     const reserve = this.eligible && !this.oversized;
@@ -83,8 +83,15 @@ export class NativeBanner {
         this.slot.style.height = `${placement.heightCss}px`; this.dirty = true; return;
       }
       if (placement.kind !== 'place') { this.hide(); return; }
-      await this.bridge.placeBanner({ placement, generation });
-      if (generation === this.generation) this.appliedGeometry = geometry;
+      const result = await this.bridge.placeBanner({ placement, generation });
+      if (generation === this.generation) {
+        if (result?.applied === false) {
+          // A native focus/insets race is not an applied placement. The next
+          // safe layout must revalidate even when the CSS rectangle is equal.
+          this.appliedGeometry = undefined;
+          this.retryAfterLoadError(1000);
+        } else this.appliedGeometry = geometry;
+      }
     } catch {
       if (generation === this.generation) { this.hide(); this.retryAfterLoadError(); }
     }

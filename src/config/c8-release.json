@@ -30,7 +30,7 @@
         "unlockLevel": 3, "startupMs": 180000, "spacingMs": 180000,
         "modes": ["campaign", "daily"], "triggerMove": true, "triggerCategory": true, "triggerRecycle": true,
         "minRemainingStepsPercent": null, "maxByDifficulty": {},
-        "noticeMs": 850, "settleTimeoutMs": 2500, "ordinaryActionsAfterLesson": 2
+        "noticeMs": 1200, "settleTimeoutMs": 2500, "ordinaryActionsAfterLesson": 2
       }
     }
   },

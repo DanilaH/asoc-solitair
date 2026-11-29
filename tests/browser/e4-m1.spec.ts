@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 import { campaignCoreDeals, findDeal } from '../../src/content/campaign';
 import { restoreCampaignStock } from '../../src/domain/campaign-recovery';
 import type { BoardCommand, Save } from '../../src/domain/types';
@@ -14,11 +15,28 @@ if (record) test.use({ video: 'on' });
 
 const baseline = findDeal('campaign-c8-wave-016-c8-core-r1-rights-r1')!;
 const now = Date.UTC(2026, 10, 27, 12);
-type Call = { method: string; options: Record<string, string> };
-type Browser = Window & { stage2Ads: { calls: Call[]; fill: boolean; preload: () => void; replay: () => void; hang: boolean; foreground: boolean; nativeSession: 'active' | 'awaiting-terminal' | 'idle' } };
+type Call = { method: string; options: Record<string, string>; at?: number };
+type Browser = Window & { stage2Ads: { calls: Call[]; fill: boolean; reserveReason?: string; preload: () => void; replay: () => void; invalidate: (reason: string) => void; hang: boolean; foreground: boolean; nativeSession: 'active' | 'awaiting-terminal' | 'idle' } };
 const game = (page: Page) => page.locator('#game-root');
 const calls = (page: Page) => page.evaluate(() => (window as unknown as Browser).stage2Ads.calls);
 const showCount = async (page: Page) => (await calls(page)).filter(call => call.method === 'show').length;
+
+async function observeCoffee(page: Page) {
+  await page.addInitScript(() => {
+    const audit = { frames: [] as number[], traces: [] as { phase: string; performanceAt: number; blocks: string[] }[] };
+    Object.assign(window, { coffeeAudit: audit });
+    document.addEventListener('solitaire:coffee', e => audit.traces.push((e as CustomEvent).detail));
+    const frame = () => {
+      const label = document.querySelector<HTMLElement>('.coffee-pause-label');
+      if (label && !label.hidden && label.getBoundingClientRect().width > 0) audit.frames.push(performance.now());
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+}
+const coffeeAudit = (page: Page) => page.evaluate(() => (window as unknown as { coffeeAudit: {
+  frames: number[]; traces: { phase: string; performanceAt: number; blocks: string[] }[];
+} }).coffeeAudit);
 
 async function open(page: Page, save: Save, withAds = true) {
   save.contentVersion = 8;
@@ -30,8 +48,12 @@ async function open(page: Page, save: Save, withAds = true) {
     const calls: Call[] = [];
     let loaded = true, shown: object | null = null, earned: object | null = null, original: object | null = null;
     let onAd: ((event: object) => void) | undefined;
+    let lease: { token: string; generation: number; expires: number; request: Record<string, string> } | undefined, generation = 1;
     const stage2Ads = { calls, fill: false, hang: false, foreground: true, nativeSession: 'idle' as Browser['stage2Ads']['nativeSession'],
-      preload: () => { loaded = true; onAd?.({ kind: 'interstitial', phase: 'loaded' }); },
+      reserveReason: '',
+      preload: () => { loaded = true; generation++; onAd?.({ kind: 'interstitial', phase: 'loaded' }); },
+      invalidate: (reason: string) => { const old = lease; lease = undefined; loaded = false;
+        if (old) onAd?.({ kind: 'interstitial', phase: 'reservation_invalidated', placement: 'ads-break', reservationToken: old.token, reason }); },
       replay: () => { earned = original; onAd?.({ kind: 'rewarded', phase: 'earned' }); } };
     const headers = (name: string, methods: string[], events = false) => ({ name,
       methods: [...methods.map(name => ({ name, rtype: 'promise' })),
@@ -43,7 +65,7 @@ async function open(page: Page, save: Save, withAds = true) {
           headers('SolitaireStorage', ['get', 'set', 'remove', 'readRecoveryClock']),
           headers('SolitaireAudio', ['configure'], true), headers('SolitaireFeedback', ['pulse', 'cancel']),
           headers('SolitaireAnalytics', ['report']),
-          headers('SolitaireAds', ['status', 'prepareInterstitial', 'discardInterstitial', 'show', 'pending', 'acknowledge',
+          headers('SolitaireAds', ['status', 'prepareInterstitial', 'discardInterstitial', 'reserveInterstitial', 'releaseInterstitialReservation', 'show', 'pending', 'acknowledge',
             'pendingShown', 'acknowledgeShown', 'fullscreenState', 'hideBanner', 'measureBanner', 'placeBanner', 'dispose'], true),
         ],
         async nativeCallback(plugin: string, _method: string, _options: object, callback: (event: object) => void) {
@@ -59,9 +81,18 @@ async function open(page: Page, save: Save, withAds = true) {
             if (method === 'readRecoveryClock') return { boot: 1, elapsed: performance.now() };
           }
           if (plugin !== 'SolitaireAds') return {};
-          calls.push({ method, options });
+          calls.push({ method, options, at: performance.now() });
           if (method === 'status') return { ready: true, mode: 'test', rewarded: true, banner: true, interstitial: true, interstitialLoaded: loaded };
-          if (method === 'discardInterstitial') loaded = false;
+          if (method === 'discardInterstitial') { loaded = false; lease = undefined; }
+          if (method === 'reserveInterstitial') {
+            if (stage2Ads.reserveReason === 'throw') throw Error('Native preflight unavailable');
+            const reason = stage2Ads.reserveReason || (!loaded ? 'not_loaded' : lease || stage2Ads.nativeSession !== 'idle' ? 'busy' : !stage2Ads.foreground ? 'focus' : '');
+            if (reason) return { ready: false, reason };
+            lease = { token: 'stage2-reservation-' + generation, generation, expires: performance.now() + 5000, request: { ...options } };
+            loaded = false; onAd?.({ kind: 'interstitial', phase: 'reserved', placement: options.placement });
+            return { ready: true, token: lease.token, generation, expiresInMs: 5000 };
+          }
+          if (method === 'releaseInterstitialReservation' && lease?.token === options.token) stage2Ads.invalidate('released');
           if (method === 'pending') return { receipts: earned ? [earned] : [], activeLife: null };
           if (method === 'pendingShown') return { shown };
           if (method === 'fullscreenState') return { foreground: stage2Ads.foreground, session: stage2Ads.nativeSession, shown: stage2Ads.nativeSession !== 'idle' };
@@ -72,6 +103,12 @@ async function open(page: Page, save: Save, withAds = true) {
             return { webView: { x: 0, y: 0, width, height }, root: { width, height }, adHeight: 50 };
           }
           if (method === 'show') {
+            if (options.reservationToken) {
+              if (!lease || lease.token !== options.reservationToken || lease.generation !== Number(options.reservationGeneration) ||
+                  performance.now() >= lease.expires || ['attempt', 'dealId', 'mode', 'placement'].some(k => lease!.request[k] !== options[k]))
+                return { shown: false, outcome: 'unavailable' };
+              lease = undefined;
+            }
             if (!stage2Ads.fill) return { shown: false, outcome: 'unavailable' };
             shown = { ...options, schema: 1, id: 'stage2-display', shownAt: Date.now() };
             if (options.kind === 'rewarded') original = { ...options, schema: 1, id: 'stage2-earned' };
@@ -187,6 +224,7 @@ test('S3-A restores ordinary controls after a shown video loses dismissal', asyn
 });
 
 test('Coffee has one fullscreen notice until a fresh preload, cooldown and accepted action', async ({ page }, info) => {
+  await observeCoffee(page);
   const save = profileAt(baseline, 'stage2-coffee');
   save.settings.reducedMotion = false;
   await open(page, save);
@@ -205,6 +243,12 @@ test('Coffee has one fullscreen notice until a fresh preload, cooldown and accep
   expect(await label.boundingBox()).toMatchObject({ x: 0, y: 0, width: await page.evaluate(() => innerWidth), height: await page.evaluate(() => innerHeight) });
   await expect.poll(() => showCount(page)).toBe(1);
   await expect(label).toBeHidden();
+  const audit = await coffeeAudit(page), painted = audit.traces.find(t => t.phase === 'notice-painted')!;
+  expect(painted).toBeTruthy();
+  const requested = (await calls(page)).find(c => c.method === 'show')!;
+  expect(requested.at! - painted.performanceAt).toBeGreaterThanOrEqual(1200);
+  expect(requested.options.reservationToken).toBeTruthy();
+  expect((await calls(page)).findIndex(c => c.method === 'reserveInterstitial')).toBeLessThan((await calls(page)).findIndex(c => c.method === 'show'));
   const first = await read(page);
   expect(first.platform?.lastFullscreenAt).toBe(0);
   expect(first.attempt.adBreakShown).toBeUndefined();
@@ -220,6 +264,40 @@ test('Coffee has one fullscreen notice until a fresh preload, cooldown and accep
   await expect(label).toBeVisible();
   await expect.poll(() => showCount(page)).toBe(2);
   await expect(label).toBeHidden();
+});
+
+for (const reason of ['not_loaded', 'busy', 'focus', 'expired', 'throw']) test(`PF04 native preflight ${reason}: zero overlay frames, blocks and show requests`, async ({ page }, info) => {
+  test.skip(before, 'New native reservation contract');
+  await observeCoffee(page);
+  const save = profileAt(baseline, 'pf04-' + reason); save.settings.reducedMotion = false;
+  await open(page, save); await page.clock.fastForward(181_000); await page.bringToFront();
+  await page.evaluate(reason => { const mock = (window as unknown as Browser).stage2Ads; mock.reserveReason = reason; mock.preload(); }, reason);
+  await move(page, baseline, baseline.winningPath[0]);
+  await expect.poll(async () => (await coffeeAudit(page)).traces.some(t => t.phase === 'reserve-denied')).toBe(true);
+  await page.waitForTimeout(120);
+  const audit = await coffeeAudit(page);
+  expect(audit.frames).toEqual([]); expect(audit.traces.some(t => t.phase === 'notice-painted')).toBe(false);
+  expect(audit.traces.every(t => !t.blocks.includes('coffee-notice') && !t.blocks.includes('ad'))).toBe(true);
+  expect(await showCount(page)).toBe(0);
+  const first = await read(page); expect(first.platform?.lastFullscreenAt).toBe(0);
+  await move(page, baseline, baseline.winningPath[1]);
+  expect((await read(page)).revision).toBeGreaterThan(first.revision);
+  expect(await showCount(page)).toBe(0);
+  await writeFile(info.outputPath('pf04-no-overlay.json'), JSON.stringify({ reason, audit, calls: await calls(page) }, null, 2));
+});
+
+test('PF04 native invalidation after a painted notice clears it immediately without a show', async ({ page }, info) => {
+  test.skip(before, 'New native reservation contract'); await observeCoffee(page);
+  const save = profileAt(baseline, 'pf04-invalidation'); save.settings.reducedMotion = false;
+  await open(page, save); await page.clock.fastForward(181_000); await page.bringToFront();
+  await page.evaluate(() => (window as unknown as Browser).stage2Ads.preload());
+  await move(page, baseline, baseline.winningPath[0]);
+  const label = page.locator('.coffee-pause-label'); await expect(label).toBeVisible();
+  await page.evaluate(() => (window as unknown as Browser).stage2Ads.invalidate('focus'));
+  await expect(label).toBeHidden(); await expect(label).not.toHaveClass(/leaving/);
+  expect(await showCount(page)).toBe(0); expect((await read(page)).platform?.lastFullscreenAt).toBe(0);
+  await move(page, baseline, baseline.winningPath[1]);
+  await writeFile(info.outputPath('pf04-invalidation.json'), JSON.stringify({ audit: await coffeeAudit(page), calls: await calls(page) }, null, 2));
 });
 
 test('a stuck campaign presents a closable panel without spending a life', async ({ page }, info) => {

@@ -47,7 +47,20 @@ const key = (board: Board) => JSON.stringify([
 ]);
 
 export function findReferenceRoute(deal: Deal, initial: Board, cap: number, allowLower = true, deadline = Infinity,
-  mode?: 'verified-specials', continuation?: (board: Board) => BoardCommand[] | null) {
+  mode?: 'verified-specials', continuation?: (board: Board) => BoardCommand[] | null,
+  acceptAction?: (board: Board, action: BoardCommand) => boolean) {
+  const permittedTail = (board: Board): BoardCommand[] | null | undefined => {
+    const path = continuation?.(board);
+    if (!path || !acceptAction) return path;
+    let current = board;
+    for (const action of path) {
+      if (!acceptAction(current, action)) return null;
+      const next = applyBoard(current, action, deal);
+      if (typeof next === 'string') return null;
+      current = next.board;
+    }
+    return current.phase === 'won' ? path : null;
+  };
   const plainR4 = initial.rulesVersion === 4 && initial.hitapps && !deal.hitapps?.assemblies.length && !deal.hitapps?.gold && !initial.joker &&
     Object.values(initial.hitapps.cards).every(card => !card.bound && !card.scissors && !card.ice && !card.lock && !card.key && card.kind <= 1);
   const identity = plainR4 ? key : mode === 'verified-specials' || initial.rulesVersion === 4 ? boardKey : key;
@@ -102,7 +115,7 @@ export function findReferenceRoute(deal: Deal, initial: Board, cap: number, allo
     const node = pop();
     if ((seen.get(node.key) ?? Infinity) < node.steps) continue;
     visited++;
-    const tail = node.board.phase === 'won' ? [] : continuation?.(node.board);
+    const tail = node.board.phase === 'won' ? [] : permittedTail(node.board);
     if (tail) {
       const path: BoardCommand[] = [];
       for (let n: Node = node; n.parent; n = n.parent) path.push(n.action!);
@@ -118,6 +131,7 @@ export function findReferenceRoute(deal: Deal, initial: Board, cap: number, allo
     if (continuation) actions.sort((a, b) => priority(a) - priority(b));
     for (const action of actions) {
       if (continuation && performance.now() >= deadline) break;
+      if (acceptAction && !acceptAction(node.board, action)) continue;
       if (!allowLower && action.type === 'transfer' && action.to.kind === 'tableau') continue;
       const result = applyBoard(node.board, action, deal);
       if (typeof result === 'string') {
@@ -126,7 +140,7 @@ export function findReferenceRoute(deal: Deal, initial: Board, cap: number, allo
         throw Error(result);
       }
       if (result.board.phase === 'exhausted') continue;
-      const tail = continuation?.(result.board);
+      const tail = permittedTail(result.board);
       if (tail) {
         const path: BoardCommand[] = [action];
         for (let n: Node = node; n.parent; n = n.parent) path.push(n.action!);

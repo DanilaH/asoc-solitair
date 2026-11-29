@@ -67,3 +67,16 @@ it('retains one placement for stable Home/Game geometry until focus is lost', as
   expect(h.bridge.placeBanner).toHaveBeenCalledTimes(2);
   h.banner.destroy();
 });
+
+it('does not cache a native-refused placement when focus changes inside the bridge flight', async () => {
+  const h = harness(true);
+  h.bridge.placeBanner = vi.fn(async () => ({ applied: false, reason: 'native_state' }));
+  h.banner.setEligible(true, false); await h.frame();
+  expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
+  h.bridge.placeBanner = vi.fn(async () => ({ applied: true }));
+  h.banner.setEligible(true, false); await h.frame();
+  expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
+  h.banner.setEligible(true, false); await h.frame();
+  expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
+  h.banner.destroy();
+});

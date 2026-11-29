@@ -30,19 +30,23 @@ public class SolitaireAdsPlugin extends Plugin {
     private int bannerWidth;
     private long bannerGeneration, bannerRetryAt;
     private boolean bannerLoaded, bannerWanted;
+    private int bannerRequests, bannerLoads;
+    private String bannerHiddenReason = "not_requested";
     private InterstitialAdLoader interLoader;
     private RewardedAdLoader rewardLoader;
     private InterstitialAd interstitial;
+    private InterstitialReservation<InterstitialAd> reservation;
+    private final Runnable preloadRetry = this::prepareInterstitialNow;
     private RewardedAd rewarded;
     private RewardJournal journal, shownJournal;
     private Session session;
     private final android.view.ViewTreeObserver.OnWindowFocusChangeListener focusListener = focused -> {
         Session active = session;
-        if (!focused) { hide(); markPresentationAway(active); }
+        if (!focused) { suspendBanner("focus"); invalidateReservation("focus"); markPresentationAway(active); }
         else if (active != null) {
             checkPresentation(active);
             handler.postDelayed(() -> checkPresentation(active), FOREGROUND_SETTLE_MS);
-        }
+        } else { restoreBanner(); prepareInterstitialNow(); }
     };
     private static final long FOREGROUND_SETTLE_MS = 1200;
     private static final class Session {
@@ -70,6 +74,7 @@ public class SolitaireAdsPlugin extends Plugin {
                     interLoader = new InterstitialAdLoader(getContext());
                     rewardLoader = new RewardedAdLoader(getContext()); ready = true;
                     event("interstitial", "initialized");
+                    prepareInterstitialNow();
                 }));
             } catch (RuntimeException ignored) { event("interstitial", "init_error"); }
         });
@@ -83,11 +88,15 @@ public class SolitaireAdsPlugin extends Plugin {
         event(kind, phase, placement);
     }
     private void event(String kind, String phase, @Nullable String placement) {
+        event(kind, phase, placement, null);
+    }
+    private void event(String kind, String phase, @Nullable String placement, @Nullable String reason) {
         if (destroyed) return;
         if (BuildConfig.AD_MODE.equals("test"))
             android.util.Log.d("SolitaireAds", kind + " " + (placement == null ? "shared" : placement) + " " + phase);
         JSObject e = new JSObject(); e.put("kind", kind); e.put("phase", phase);
         if (placement != null) e.put("placement", placement);
+        if (reason != null) e.put("reason", reason);
         notifyListeners("adEvent", e);
     }
     private void impression(Session s, @Nullable ImpressionData data) {
@@ -137,13 +146,21 @@ public class SolitaireAdsPlugin extends Plugin {
     }); }
     @PluginMethod public void prepareInterstitial(PluginCall call) { handler.post(() -> {
         call.resolve();
-        if (!available("interstitial") || preparing || interstitial != null || session != null || background || SystemClock.elapsedRealtime() < retryAt) return;
+        prepareInterstitialNow();
+    }); }
+    private void retryInterstitial() {
+        handler.removeCallbacks(preloadRetry);
+        if (!destroyed) handler.postDelayed(preloadRetry, Math.max(1, retryAt - SystemClock.elapsedRealtime()));
+    }
+    private void prepareInterstitialNow() {
+        if (!available("interstitial") || preparing || interstitial != null || reservation != null || session != null || background || !getActivity().hasWindowFocus()) return;
+        if (SystemClock.elapsedRealtime() < retryAt) { retryInterstitial(); return; }
         final int generation = ++preloadGeneration;
         preparing = true; event("interstitial", "request");
         Runnable timeout = () -> {
             if (!preparing || generation != preloadGeneration) return;
             preparing = false; preloadGeneration++; retryAt = SystemClock.elapsedRealtime() + 30000;
-            interLoader.cancelLoading(); event("interstitial", "load_error");
+            interLoader.cancelLoading(); diagnostic("interstitial", "load_error", "watchdog", generation); retryInterstitial();
         };
         handler.postDelayed(timeout, 15000);
         try {
@@ -155,18 +172,66 @@ public class SolitaireAdsPlugin extends Plugin {
                 public void onAdFailedToLoad(@NonNull AdRequestError error) {
                     if (destroyed || generation != preloadGeneration) return;
                     handler.removeCallbacks(timeout); preparing = false; retryAt = SystemClock.elapsedRealtime() + 30000;
-                    event("interstitial", "load_error");
+                    diagnostic("interstitial", "load_error", "sdk_" + error.getCode(), generation); retryInterstitial();
                 }
             });
         } catch (RuntimeException error) { timeout.run(); }
+    }
+    private void diagnostic(String kind, String phase, String reason, int generation) {
+        event(kind, phase, session != null && session.kind.equals(kind) ? session.placement : null, reason);
+        if (BuildConfig.AD_MODE.equals("test")) {
+            JSObject row = new JSObject(); row.put("kind", kind); row.put("stage", phase); row.put("reason", reason);
+            row.put("generation", generation); row.put("elapsedMs", SystemClock.elapsedRealtime());
+            android.util.Log.d("SolitaireAds", "diagnostic " + row);
+        }
+    }
+    private boolean journalsIdle() {
+        try { return journal.pending() == null && shownJournal.pending() == null; }
+        catch (Exception error) { return false; }
+    }
+    private void invalidateReservation(String reason) {
+        InterstitialReservation<InterstitialAd> old = reservation;
+        if (old == null) return;
+        reservation = null; old.cancel(); old.ad.setAdEventListener(null); preloadGeneration++;
+        retryAt = Math.max(retryAt, SystemClock.elapsedRealtime() + 30000); retryInterstitial();
+        JSObject e = new JSObject(); e.put("kind", "interstitial"); e.put("phase", "reservation_invalidated");
+        e.put("placement", old.placement); e.put("reservationToken", old.token); e.put("reason", reason);
+        notifyListeners("adEvent", e);
+        diagnostic("interstitial", "reservation_released", reason, old.generation);
+    }
+    @PluginMethod public void reserveInterstitial(PluginCall call) { handler.post(() -> {
+        String placement = call.getString("placement", ""), attempt = call.getString("attempt", "");
+        String dealId = call.getString("dealId", ""), mode = call.getString("mode", "");
+        String reason = !placement.equals("ads-break") || (!mode.equals("campaign") && !mode.equals("daily")) ||
+            !attempt.matches("[a-zA-Z0-9_-]{1,100}") || !dealId.matches("[a-zA-Z0-9_-]{1,100}") ? "identity" :
+            !BuildConfig.AD_MODE.equals("test") && !BuildConfig.CAMPAIGN_ADS_APPROVED ? "policy" :
+            !available("interstitial") ? "disabled" : background || !getActivity().hasWindowFocus() ? "focus" :
+            session != null || reservation != null ? "busy" : !journalsIdle() ? "journal" : interstitial == null ? "not_loaded" : null;
+        if (reason != null) {
+            JSObject result = new JSObject(); result.put("ready", false); result.put("reason", reason); call.resolve(result);
+            diagnostic("interstitial", "reserve_denied", reason, preloadGeneration); return;
+        }
+        InterstitialReservation<InterstitialAd> held = new InterstitialReservation<>(interstitial, preloadGeneration,
+            placement, attempt, dealId, mode, SystemClock.elapsedRealtime());
+        reservation = held; interstitial = null;
+        handler.postDelayed(() -> { if (reservation == held) invalidateReservation("expired"); }, InterstitialReservation.TTL_MS);
+        JSObject result = new JSObject(); result.put("ready", true); result.put("token", held.token);
+        result.put("generation", held.generation); result.put("expiresInMs", InterstitialReservation.TTL_MS); call.resolve(result);
+        diagnostic("interstitial", "reserved", "ready", held.generation);
+    }); }
+    @PluginMethod public void releaseInterstitialReservation(PluginCall call) { handler.post(() -> {
+        if (reservation != null && reservation.token.equals(call.getString("token", ""))) invalidateReservation("released");
+        call.resolve();
     }); }
     @PluginMethod public void discardInterstitial(PluginCall call) { handler.post(() -> {
         if (session == null) {
+            invalidateReservation("discarded");
             preloadGeneration++;
             if (preparing && interLoader != null) interLoader.cancelLoading();
             preparing = false;
             if (interstitial != null) interstitial.setAdEventListener(null);
             interstitial = null;
+            retryAt = Math.max(retryAt, SystemClock.elapsedRealtime() + 30000); retryInterstitial();
             event("interstitial", "discarded");
         }
         call.resolve();
@@ -190,10 +255,18 @@ public class SolitaireAdsPlugin extends Plugin {
             (kind.equals("rewarded") ? !rewardPlacement : (!pauseAllowed && !campaignInterstitial && (!placement.equals("continue") || !mode.equals("campaign"))))) {
             call.reject("Invalid ad request"); return;
         }
-        if (!available(kind) || session != null || background || !getActivity().hasWindowFocus()) { resolve(call, false, "unavailable"); return; }
-        try { if (journal.pending() != null || shownJournal.pending() != null) { resolve(call, false, "unavailable"); return; } }
-        catch (Exception error) { resolve(call, false, "unavailable"); return; }
-        Session s = new Session(call, kind, placement, attempt, mode, dealId); session = s; hide();
+        if (!available(kind) || session != null || background || !getActivity().hasWindowFocus()) { declineReservedShow(call, "native_state"); return; }
+        try { if (journal.pending() != null || shownJournal.pending() != null) { declineReservedShow(call, "journal"); return; } }
+        catch (Exception error) { declineReservedShow(call, "journal_error"); return; }
+        String token = call.getString("reservationToken", "");
+        if (reservation != null || !token.isEmpty()) {
+            InterstitialReservation<InterstitialAd> held = reservation;
+            InterstitialAd owned = held == null || !kind.equals("interstitial") ? null : held.consume(token,
+                call.getInt("reservationGeneration", -1), placement, attempt, dealId, mode, SystemClock.elapsedRealtime());
+            if (owned == null) { declineReservedShow(call, "reservation_stale"); return; }
+            reservation = null; interstitial = owned;
+        }
+        Session s = new Session(call, kind, placement, attempt, mode, dealId); session = s; suspendBanner("fullscreen");
         try {
             if (kind.equals("interstitial")) {
                 if (interstitial == null) { finish(s, "unavailable"); return; }
@@ -221,6 +294,10 @@ public class SolitaireAdsPlugin extends Plugin {
             }
         } catch (RuntimeException error) { event(kind, "show_error"); finish(s, "error"); }
     }); }
+    private void declineReservedShow(PluginCall call, String reason) {
+        if (reservation != null && reservation.token.equals(call.getString("reservationToken", ""))) invalidateReservation(reason);
+        resolve(call, false, "unavailable");
+    }
     private void beforeShow(Session s) {
         s.invoked = true; s.invokedAt = SystemClock.elapsedRealtime();
         handler.postDelayed(() -> checkPresentation(s), 8000);
@@ -350,6 +427,7 @@ public class SolitaireAdsPlugin extends Plugin {
         if (rewardLoader != null && !s.invoked && s.kind.equals("rewarded")) rewardLoader.cancelLoading();
         if (interstitial != null && s.kind.equals("interstitial")) { interstitial.setAdEventListener(null); interstitial = null; }
         if (!s.resolved) resolve(s.call, s.shown, outcome, !s.earned && (!s.invoked || !s.shown || outcome.equals("dismissed")));
+        restoreBanner(); prepareInterstitialNow();
     }
     @PluginMethod public void measureBanner(PluginCall call) { handler.post(() -> {
         if (!available("banner") || background || session!=null || !getActivity().hasWindowFocus()) { call.resolve(); return; }
@@ -367,7 +445,9 @@ public class SolitaireAdsPlugin extends Plugin {
                 bannerWidth=width;
                 banner=new BannerAdView(getActivity());
                 int dp=(int)Math.floor(width/getContext().getResources().getDisplayMetrics().density);
-                banner.setAdSize(BannerAdSize.sticky(getContext(),dp));
+                // Reuse the working seeds-bits compact creative. Request the
+                // real SDK height; never crop a taller sticky banner to50dp.
+                banner.setAdSize(BannerAdSize.inline(getContext(),dp,50));
                 banner.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
             }
             int h=banner.getMeasuredHeight();
@@ -396,16 +476,16 @@ public class SolitaireAdsPlugin extends Plugin {
     @PluginMethod public void placeBanner(PluginCall call) { handler.post(() -> {
         long generation = bannerCounter(call.getData().opt("generation"));
         if (generation < 0) { call.reject("Invalid banner generation"); return; }
-        if (generation <= bannerGeneration) { call.resolve(); return; }
+        if (generation <= bannerGeneration) { bannerPlacementResult(call,false,"stale"); return; }
         bannerGeneration = generation;
         JSObject placement=call.getObject("placement");
         if (banner==null || placement==null || !placement.optString("kind").equals("place") ||
-                background || session!=null || destroyed || !getActivity().hasWindowFocus()) { hide(); call.resolve(); return; }
+                background || session!=null || destroyed || !getActivity().hasWindowFocus()) { hide(); bannerPlacementResult(call,false,"native_state"); return; }
         try {
             JSONObject r=placement.getJSONObject("rect"); FrameLayout parent=(FrameLayout)getActivity().findViewById(android.R.id.content);
             int x=r.getInt("x"),y=r.getInt("y"),width=r.getInt("width"),height=r.getInt("height");
             View web=getBridge().getWebView(); int[] w=new int[2],p=new int[2]; web.getLocationOnScreen(w);parent.getLocationOnScreen(p);
-            if (width<=0 || height<=0 || x<parent.getPaddingLeft() || y<parent.getPaddingTop() || x+width>parent.getWidth()-parent.getPaddingRight() || y+height>parent.getHeight()-parent.getPaddingBottom() || x<w[0]-p[0] || y<w[1]-p[1] || x+width>w[0]-p[0]+web.getWidth() || y+height>w[1]-p[1]+web.getHeight() || width!=bannerWidth || height<banner.getMeasuredHeight()) { hide(); call.resolve();return; }
+            if (width<=0 || height<=0 || x<parent.getPaddingLeft() || y<parent.getPaddingTop() || x+width>parent.getWidth()-parent.getPaddingRight() || y+height>parent.getHeight()-parent.getPaddingBottom() || x<w[0]-p[0] || y<w[1]-p[1] || x+width>w[0]-p[0]+web.getWidth() || y+height>w[1]-p[1]+web.getHeight() || width!=bannerWidth || height<banner.getMeasuredHeight()) { hide(); bannerPlacementResult(call,false,"bounds");return; }
             FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(width,height,Gravity.TOP|Gravity.LEFT);
             lp.leftMargin=x-parent.getPaddingLeft();lp.topMargin=y-parent.getPaddingTop();
             if (banner.getParent()==null) parent.addView(banner,lp);
@@ -414,35 +494,67 @@ public class SolitaireAdsPlugin extends Plugin {
                 if (previous.width != lp.width || previous.height != lp.height ||
                         previous.leftMargin != lp.leftMargin || previous.topMargin != lp.topMargin) banner.setLayoutParams(lp);
             }
-            bannerWanted=true;banner.setVisibility(bannerLoaded?View.VISIBLE:View.INVISIBLE);
+            bannerWanted=true;restoreBanner();
             if (BuildConfig.AD_MODE.equals("test"))
                 android.util.Log.d("SolitaireAds", "banner placed generation=" + generation +
                         " view=" + System.identityHashCode(banner) + " rect=" + r);
             if (!bannerLoaded && android.os.SystemClock.elapsedRealtime()>=bannerRetryAt) {
                 bannerRetryAt=Long.MAX_VALUE; final BannerAdView target=banner;
                 target.setBannerAdEventListener(new BannerAdEventListener() {
-                    public void onAdLoaded() { if (banner!=target || destroyed) return; bannerLoaded=true;target.setVisibility(bannerWanted && !background && session==null && getActivity().hasWindowFocus()?View.VISIBLE:View.INVISIBLE);event("banner","loaded"); }
-                    public void onAdFailedToLoad(@NonNull AdRequestError error) { if (banner!=target || destroyed) return;bannerRetryAt=android.os.SystemClock.elapsedRealtime()+60000;event("banner","load_error"); }
+                    public void onAdLoaded() { if (banner!=target || destroyed) return; bannerLoaded=true;bannerLoads++;restoreBanner();event("banner","loaded"); }
+                    public void onAdFailedToLoad(@NonNull AdRequestError error) {
+                        if (banner!=target || destroyed) return;
+                        bannerRetryAt=SystemClock.elapsedRealtime()+60000;
+                        diagnostic("banner","load_error","sdk_"+error.getCode(),(int)Math.min(Integer.MAX_VALUE,bannerGeneration));
+                    }
                     public void onAdClicked() {}
                     public void onImpression(@Nullable ImpressionData data) { if (banner==target) recordImpression("banner", "campaign-banner", UUID.randomUUID().toString(), data); }
                 });
-                event("banner","request");
+                bannerRequests++;event("banner","request");
                 handler.postDelayed(() -> {
                     if (banner != target || bannerLoaded || bannerRetryAt != Long.MAX_VALUE || destroyed) return;
                     destroyBanner();
                     bannerRetryAt = SystemClock.elapsedRealtime() + 30000;
-                    event("banner", "load_error");
+                    diagnostic("banner", "load_error", "watchdog", (int)Math.min(Integer.MAX_VALUE,bannerGeneration));
                 }, 15000);
                 try { target.loadAd(new AdRequest.Builder(unit("banner")).build()); }
                 catch (RuntimeException error) {
                     bannerRetryAt = SystemClock.elapsedRealtime() + 30000;
-                    event("banner", "load_error");
+                    diagnostic("banner", "load_error", "request_exception", (int)Math.min(Integer.MAX_VALUE,bannerGeneration));
                 }
             }
-            call.resolve();
+            bannerPlacementResult(call,true,"");
         } catch (Exception e) { hide();call.reject("Banner placement failed"); }
     }); }
-    private void hide() { bannerWanted=false; if (banner!=null) banner.setVisibility(View.INVISIBLE); }
+    private void bannerPlacementResult(PluginCall call, boolean applied, String reason) {
+        JSObject result = new JSObject(); result.put("applied",applied); result.put("reason",reason); call.resolve(result);
+        if (!applied) diagnostic("banner","placement_deferred",reason,(int)Math.min(Integer.MAX_VALUE,bannerGeneration));
+    }
+    private void suspendBanner(String reason) {
+        bannerHiddenReason = reason;
+        if (banner != null) banner.setVisibility(View.INVISIBLE);
+    }
+    private void restoreBanner() {
+        if (banner == null) return;
+        boolean visible = bannerWanted && bannerLoaded && !destroyed && !background && session == null && getActivity().hasWindowFocus();
+        banner.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+        if (visible) bannerHiddenReason = "";
+    }
+    private void hide() { bannerWanted=false; suspendBanner("web_hidden"); }
+    /** Actual native view diagnostics, independent of the web reservation. Demo-only. */
+    @PluginMethod public void bannerDiagnostics(PluginCall call) { handler.post(() -> {
+        if (!BuildConfig.AD_MODE.equals("test")) { call.reject("Demo diagnostics only"); return; }
+        android.graphics.Rect visible = new android.graphics.Rect();
+        JSObject result = new JSObject(); result.put("requested",bannerWanted); result.put("loaded",bannerLoaded);
+        result.put("visible",banner != null && banner.isShown() && banner.getGlobalVisibleRect(visible));
+        result.put("rect",rect(visible.left,visible.top,visible.width(),visible.height()));
+        result.put("view",banner == null ? 0 : System.identityHashCode(banner)); result.put("requests",bannerRequests);
+        result.put("loads",bannerLoads); result.put("generation",bannerGeneration); result.put("reason",bannerHiddenReason);
+        result.put("foreground",!background); result.put("focused",getActivity().hasWindowFocus());
+        result.put("sdkMode",BuildConfig.AD_MODE); result.put("packageId",getContext().getPackageName());
+        result.put("version",BuildConfig.VERSION_NAME); result.put("versionCode",BuildConfig.VERSION_CODE);
+        result.put("elapsedMs",SystemClock.elapsedRealtime()); call.resolve(result);
+    }); }
     @PluginMethod public void hideBanner(PluginCall call) { handler.post(() -> {
         long generation = bannerCounter(call.getData().opt("generation"));
         if (generation < 0) { call.reject("Invalid banner generation"); return; }
@@ -451,11 +563,12 @@ public class SolitaireAdsPlugin extends Plugin {
     }); }
     private void destroyBanner() { if (banner!=null) { banner.setBannerAdEventListener(null);if (banner.getParent() instanceof FrameLayout) ((FrameLayout)banner.getParent()).removeView(banner);banner.destroy();banner=null; } bannerLoaded=false;bannerRetryAt=0; }
     @Override protected void handleOnPause() {
-        background = true; hide(); markPresentationAway(session);
+        background = true; suspendBanner("background"); invalidateReservation("background"); markPresentationAway(session);
         if (session != null && !session.invoked) finish(session, "cancelled");
     }
     @Override protected void handleOnResume() {
         background = false;
+        restoreBanner(); prepareInterstitialNow();
         Session active = session;
         if (active != null) {
             checkPresentation(active);
@@ -464,7 +577,7 @@ public class SolitaireAdsPlugin extends Plugin {
     }
     @PluginMethod public void dispose(PluginCall call) { handler.post(() -> { handleOnDestroy(); call.resolve(); }); }
     @Override protected void handleOnDestroy() {
-        destroyed = true; hide(); destroyBanner(); preloadGeneration++; handler.removeCallbacksAndMessages(null);
+        destroyed = true; invalidateReservation("disposed"); hide(); destroyBanner(); preloadGeneration++; handler.removeCallbacksAndMessages(null);
         getActivity().getWindow().getDecorView().getViewTreeObserver().removeOnWindowFocusChangeListener(focusListener);
         if (session != null) finish(session, "cancelled");
         if (interLoader != null) interLoader.cancelLoading();

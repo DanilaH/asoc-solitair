@@ -1,6 +1,7 @@
 import { applyBoard, boardKey, boardRules, legalCommands } from './engine';
 import type { Board, BoardCommand, Deal } from './types';
 import { bonusKinds, bonusOffer, pilesFor } from './bonus-slots';
+import { playerActionAllowed } from './player-actions';
 export type SearchResult = { status: 'SOLVED'; path: BoardCommand[]; visited: number }
   | { status: 'UNKNOWN' | 'UNSOLVABLE'; visited: number };
 
@@ -13,6 +14,7 @@ export function solve(start: Board, deal: Deal, limit = 8000, deadline = Infinit
     const { board, path } = queue[head++];
     if (board.phase === 'won') return { status: 'SOLVED', path, visited: head };
     for (const action of legalCommands(board, deal)) {
+      if (!playerActionAllowed(board, deal, action)) continue;
       const result = applyBoard(board, action, deal);
       if (typeof result === 'string') continue;
       const remaining = result.board.movesLeft ?? Infinity;
@@ -39,6 +41,7 @@ export function knownContinuation(board: Board, deal: Deal): BoardCommand[] | nu
   if (direct || !lower || !board.tableau[lower.index]?.length) return direct;
   // A group temporarily parked in the extra column can rejoin an authored route.
   for (const action of legalCommands(board, deal)) {
+    if (!playerActionAllowed(board, deal, action)) continue;
     if (action.type !== 'transfer' || action.from.kind !== 'tableau' || action.from.index !== lower.index) continue;
     const next = applyBoard(board, action, deal);
     if (typeof next === 'string') continue;
@@ -100,6 +103,7 @@ export function continuationLookup(initial: Board, deal: Deal, deadline = Infini
       let valid = true;
       for (const action of path) {
         if (performance.now() >= deadline) return null;
+        if (!playerActionAllowed(replay, deal, action)) { valid = false; break; }
         const next = applyBoard(replay, action, deal);
         if (typeof next === 'string') { valid = false; break; }
         replay = next.board;
@@ -133,7 +137,17 @@ function matchRoute(board: Board, deal: Deal, witness: BoardCommand[]): BoardCom
         from: action.from.kind === 'foundation' ? { ...action.from, index: slots[action.from.index] } : action.from,
         to: action.to.kind === 'foundation' ? { ...action.to, index: slots[action.to.index] } : action.to,
       } : action);
-      if (board.movesLeft === null || path.length <= board.movesLeft) return path;
+      if (board.movesLeft === null || path.length <= board.movesLeft) {
+        let replay = board;
+        let valid = true;
+        for (const action of path) {
+          if (!playerActionAllowed(replay, deal, action)) { valid = false; break; }
+          const next = applyBoard(replay, action, deal);
+          if (typeof next === 'string') { valid = false; break; }
+          replay = next.board;
+        }
+        if (valid && replay.phase === 'won') return path;
+      }
     }
     const result = applyBoard(current, witness[index], deal);
     if (typeof result === 'string') return null;

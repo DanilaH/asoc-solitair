@@ -71,7 +71,7 @@ import { createRuntime } from './platform/runtime';
 import { SaveStore, createStorage } from './platform/storage';
 import { validEvent } from './platform/analytics';
 import { createTelemetry } from './platform/telemetry';
-import { createAds } from './platform/ads';
+import { createAds, type AdRequest } from './platform/ads';
 import { NativeBanner } from './platform/banner';
 import { applyFullscreenShown, applyReceipt, buyContinue, cancelContinueVideo, canShowContinueVideo, hasVideoContinueCredit, purchaseHelper, interstitialEligible, quoteContinueVideo, useContinue, useVideoContinue, type RewardPlacement } from './domain/services';
 import type { Save, Result } from './domain/types';
@@ -567,7 +567,8 @@ try {
   let transitionAd: { level: number; placement: CampaignInterstitialPlacement } | undefined;
   type PauseOpportunity = {
     attempt: string; dealId: string; revision: number; trigger: string;
-    acceptedAt: number; boardKey: string; moves: number | null; stage: 'settling' | 'notice' | 'request';
+    acceptedAt: number; boardKey: string; moves: number | null; stage: 'settling' | 'preflight' | 'notice' | 'request';
+    request?: AdRequest;
   };
   let pauseOpportunity: PauseOpportunity | undefined;
   let pauseTimer: ReturnType<typeof setTimeout> | undefined;
@@ -620,7 +621,7 @@ try {
   function tracePause(phase: string, opportunity?: PauseOpportunity, reason?: string) {
     if (!testSdk()) return;
     const now = Date.now(), lastShown = save.platform?.lastFullscreenAt ?? 0;
-    const detail = { phase, reason, now, launchedAt, lastShown, elapsed: now - Math.max(launchedAt, lastShown),
+    const detail = { phase, reason, now, performanceAt: performance.now(), blocks: runtime.activity.getBlockReasons(), launchedAt, lastShown, elapsed: now - Math.max(launchedAt, lastShown),
       eligibleAt: coffeeEligibleAt(save, launchedAt), attempt: opportunity?.attempt, dealId: opportunity?.dealId,
       actionRevision: opportunity?.revision, trigger: opportunity?.trigger, stage: opportunity?.stage };
     document.dispatchEvent(new CustomEvent('solitaire:coffee', { detail }));
@@ -635,14 +636,17 @@ try {
       if (alive) void ads.prepareInterstitial();
     });
   }
-  function cancelPause(reason: string) {
+  function cancelPause(reason: string, successfulReturn = false) {
     const previous = pauseOpportunity;
     if (!previous) return;
     pauseOpportunity = undefined;
     clearTimeout(pauseTimer);
     cancelAnimationFrame(pausePaint);
-    if (E4_M1 && previous.stage === 'notice' && reason !== 'dispose') backoffPause();
-    if (E4_M1 && !coffeeLabel.hidden && reason !== 'dispose' && !reducedMotion()) {
+    ads.cancelReservation();
+    if (E4_M1 && (previous.stage === 'notice' || previous.stage === 'preflight') && reason !== 'dispose') backoffPause();
+    // A refused/invalidation path removes its own presentation immediately.
+    // Only an actual SDK fullscreen return owns the normal cosmetic exit.
+    if (E4_M1 && successfulReturn && !coffeeLabel.hidden && !reducedMotion()) {
       coffeeLabel.classList.add('leaving');
       clearTimeout(overlayExit);
       overlayExit = setTimeout(() => { coffeeLabel.hidden = true; updateBanner(); }, 220);
@@ -679,13 +683,26 @@ try {
     }
     pauseOpportunity = next;
     tracePause('accepted', next);
-    const settle = () => {
+    const settle = async () => {
       if (pauseOpportunity !== next) return;
       if (!pauseContext(save, next) || !pauseReady() || performance.now() - next.acceptedAt > releaseAdCadence.coffee.settleTimeoutMs) {
         cancelPause('before-settled'); return;
       }
-      if (!pauseFieldSettled()) { pauseTimer = setTimeout(settle, 34); return; }
+      if (!pauseFieldSettled()) { pauseTimer = setTimeout(() => { void settle(); }, 34); return; }
       tracePause('settled', next);
+      next.stage = 'preflight';
+      const request: AdRequest = { kind: 'interstitial', placement: 'ads-break', mode: save.attempt.daily ? 'daily' : 'campaign', attempt: next.attempt, dealId: next.dealId };
+      const reservation = await ads.reserveInterstitial(request);
+      if (pauseOpportunity !== next) { if (reservation.ready) ads.cancelReservation(); return; }
+      if (!reservation.ready) {
+        tracePause('reserve-denied', next, reservation.reason); cancelPause('reserve-denied'); return;
+      }
+      next.request = { ...request, reservationToken: reservation.token, reservationGeneration: reservation.generation };
+      if (!pauseContext(save, next) || !ads.reservationReady(next.request) ||
+          coffeeBlocker(save, deal, Date.now(), launchedAt, campaignAdsApproved(), true)) {
+        cancelPause('after-reserve'); return;
+      }
+      tracePause('reserved', next);
       next.stage = 'notice';
       clearTimeout(overlayExit);
       coffeeLabel.classList.remove('leaving');
@@ -699,7 +716,7 @@ try {
             if (pauseOpportunity !== next) return;
             // The board settled before the notice. Suspension can queue cosmetic
             // tweens, but input and the accepted board are still guarded.
-            const blocker = !pauseContext(save, next, 'coffee-notice') ? 'context' : !pauseReady() ? 'not-ready' :
+            const blocker = !pauseContext(save, next, 'coffee-notice') ? 'context' : !next.request || !ads.reservationReady(next.request) ? 'reservation' :
               coffeeBlocker(save, deal, Date.now(), launchedAt, campaignAdsApproved(), E4_M1 || pauseFieldSettled());
             if (blocker) {
               tracePause('request-blocked', next, blocker);
@@ -708,18 +725,17 @@ try {
             next.stage = 'request';
             runtime.activity.setBlocked('coffee-notice', false);
             tracePause('request', next);
-            const outcome = await ads.show({ kind: 'interstitial', placement: 'ads-break',
-              mode: save.attempt.daily ? 'daily' : 'campaign', attempt: next.attempt, dealId: next.dealId });
+            const outcome = await ads.show(next.request!);
             if (!outcome.shown && E4_M1) backoffPause();
             else if (!outcome.shown) fullscreenRetryAt = performance.now() + 30_000;
             tracePause('return', next, outcome.outcome);
-            cancelPause('finished');
+            cancelPause('finished', outcome.shown);
             if (!pauseRearming) void ads.prepareInterstitial();
           }, releaseAdCadence.coffee.noticeMs);
         });
       });
     };
-    settle();
+    void settle();
     return true;
   }
   function scheduleAdBreak(delay = 0) {
@@ -913,7 +929,7 @@ try {
         }
         if (request.placement === 'ads-break') {
           if (casual ? !pauseOpportunity || pauseOpportunity.stage !== 'request' ||
-              !pauseContext(next, pauseOpportunity, 'ad') || !pauseReady() ||
+              !pauseContext(next, pauseOpportunity, 'ad') || !ads.reservationReady(request) ||
               coffeeBlocker(next, deal, Date.now(), launchedAt, campaignAdsApproved(), E4_M1 || pauseFieldSettled()) !== undefined
             : !eligibleAdBreak(next, deal, Date.now(), launchedAt, campaignAdsApproved(), true)) throw Error('Пауза недоступна');
           return;
@@ -980,10 +996,12 @@ try {
       telemetry.track('ad_event', { format: event.kind, phase: event.phase, placement });
       if (event.kind === 'interstitial' && event.placement === 'ads-break' && pauseOpportunity)
         tracePause('sdk-' + event.phase, pauseOpportunity);
+      if (event.phase === 'reservation_invalidated' && pauseOpportunity?.request?.reservationToken === event.reservationToken)
+        cancelPause('native-' + (event.reason ?? 'invalidation'));
       if (!casual && event.kind === 'interstitial' && event.phase === 'loaded' && adBreakAttempt) {
         clearTimeout(adBreakTimer); adBreakTimer = undefined; scheduleAdBreak(250);
       }
-      if (event.kind === 'banner' && event.phase === 'load_error') banner?.retryAfterLoadError();
+      if (event.kind === 'banner' && event.phase === 'load_error') banner?.retryAfterLoadError(event.reason === 'watchdog' || event.reason === 'request_exception' ? 31_000 : 61_000);
     },
   });
   if (ads.bridge) banner = new NativeBanner(ads.bridge, $('#banner-slot'));
@@ -2911,6 +2929,7 @@ try {
     const rect = root.getBoundingClientRect(), key = [rect.x, rect.y, rect.width, rect.height].join(':');
     const resized = game.scale.width !== next.backing.width || game.scale.height !== next.backing.height || game.scale.zoom !== next.rect.width / next.backing.width;
     if (!resized && key === boardSize) return;
+    if (pauseOpportunity?.stage !== 'request') cancelPause('resize');
     boardSize = key;
     repaintFrames = Math.max(repaintFrames, 2);
     if (resized) { game.scale.setZoom(next.rect.width / next.backing.width); game.scale.resize(next.backing.width, next.backing.height); }

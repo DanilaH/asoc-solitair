@@ -3,6 +3,7 @@ import { releaseProfile } from '../config/profile';
 import { installSceneTextSharpness } from '@danilah/mini-games-kit/phaser';
 import { cardCaption, categoryCaption } from './captions';
 import { applyBoard, isLocked, packet, sourceCards } from '../domain/engine';
+import { playerActionAllowed, playerPacket } from '../domain/player-actions';
 import { isPictureJoined, picturePair, puzzleHalf } from '../domain/puzzle-pairs';
 import type { BoardCommand, Command, Deal, GameEvent, Location, Save } from '../domain/types';
 import { boardFrame, cardMetrics, dragTarget, dropTarget, layout, slotCount, tableauPresentation } from './layout';
@@ -112,7 +113,8 @@ export class BoardScene extends Phaser.Scene {
     const key = `${from.kind}:${from.index}:${to.kind}:${to.index}:${root ?? ''}`;
     if (!this.dropValidity.has(key)) {
       const action = this.dropAction(from, to, root);
-      this.dropValidity.set(key, this.options.allows?.(action) !== false && typeof applyBoard(board, action, this.options.deal) !== 'string');
+      this.dropValidity.set(key, playerActionAllowed(board, this.options.deal, action) &&
+        this.options.allows?.(action) !== false && typeof applyBoard(board, action, this.options.deal) !== 'string');
     }
     return this.dropValidity.get(key)!;
   }
@@ -1060,10 +1062,8 @@ export class BoardScene extends Phaser.Scene {
     const card = this.hitCard(x, y);
     const stock = Boolean(board.stock.length || board.waste.length) && !chosenTarget && inside(x, y, this.stockTarget);
     if (stock && performance.now() < this.stockBusyUntil) return;
-    const position = board.hitapps && source?.kind === 'tableau' && card ? board.tableau[source.index].indexOf(card.id) : -1;
     const whole = source ? sourceCards(board, source, this.options.deal) : [];
-    const root = chosenTarget ? this.selectedRoot : source?.kind === 'tableau' && position > board.tableau[source.index].length - whole.length &&
-      sourceCards(board, source, this.options.deal, position).length ? position : undefined;
+    const root = chosenTarget ? this.selectedRoot : source ? playerPacket(board, source, this.options.deal, whole).root : undefined;
     const ids = from ? sourceCards(board, from, this.options.deal, root) : card ? [card.id] : [];
     this.press = { ...origin, toggle: Boolean(source && this.selected && same(source, this.selected) && root === this.selectedRoot), from, root, stock, inspectId: card?.id,
       target: chosenTarget, poses: this.metrics.poses.filter(p => ids.includes(p.id)).map(p => ({ ...p, x: this.views.get(p.id)!.node.x, y: this.views.get(p.id)!.node.y })) };
@@ -1201,7 +1201,7 @@ export class BoardScene extends Phaser.Scene {
       }
     }
     if (hover && this.selected) {
-      const valid = this.canDrop(this.selected, hover.location);
+      const valid = this.canDrop(this.selected, hover.location, this.selectedRoot);
       const key = `${hover.location.kind}:${hover.location.index}:${valid}`;
       if (this.hoverKey !== key) { this.hoverKey = key; this.hoverSince = performance.now(); }
       this.targetLight(hover, valid, this.options.reducedMotion() ? 1 : Math.min(1, (performance.now() - this.hoverSince) / 75));

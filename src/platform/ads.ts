@@ -3,15 +3,19 @@ import { DurableReceiptQueue, type ReceiptCommitResult, type GameplayActivityCoo
 import type { NativeBannerPlacement, NativeBannerPlacementInput } from '@danilah/mini-games-kit/layout';
 import { parseFullscreenShown, parseReceipt, type EarnedReceipt, type FullscreenShown, type AdPlacement } from '../domain/services';
 
-export interface AdRequest { kind: 'rewarded' | 'interstitial'; placement: AdPlacement; attempt: string; dealId: string; mode: 'campaign' | 'daily' }
+export interface AdRequest { kind: 'rewarded' | 'interstitial'; placement: AdPlacement; attempt: string; dealId: string; mode: 'campaign' | 'daily'; reservationToken?: string; reservationGeneration?: number }
+export type InterstitialReservationResult = { ready: false; reason: string } |
+  { ready: true; token: string; generation: number; expiresInMs: number };
 export interface AdOutcome { shown: boolean; terminalNoReward?: true; pendingTerminal?: true; outcome: 'dismissed' | 'unavailable' | 'error' | 'cancelled' }
 export interface AdStatus { rewarded: boolean; interstitial: boolean; banner: boolean; mode: string; ready?: boolean; interstitialLoaded?: boolean; campaignApproved?: boolean; livesApproved?: boolean; offersApproved?: boolean }
-export interface AdEvent { kind: 'rewarded' | 'interstitial' | 'banner'; phase: string; placement?: string }
+export interface AdEvent { kind: 'rewarded' | 'interstitial' | 'banner'; phase: string; placement?: string; reason?: string; reservationToken?: string }
 interface PendingLife { id: string; dealId: string }
 export interface AdsBridge {
   status(): Promise<AdStatus>;
   prepareInterstitial(): Promise<void>;
   discardInterstitial?(): Promise<void>;
+  reserveInterstitial?(request: AdRequest): Promise<InterstitialReservationResult>;
+  releaseInterstitialReservation?(options: { token: string }): Promise<void>;
   show(request: AdRequest): Promise<AdOutcome>;
   fullscreenState?(): Promise<{ foreground: boolean; session: 'idle' | 'active' | 'awaiting-terminal'; shown: boolean }>;
   pending(): Promise<{ receipts: unknown[]; activeLife?: PendingLife | null }>;
@@ -21,7 +25,7 @@ export interface AdsBridge {
   acknowledgeShown(options: { id: string }): Promise<void>;
   cancelPending(): Promise<void>;
   measureBanner(options: { viewportWidth: number; slotX: number; slotWidth: number }): Promise<Omit<NativeBannerPlacementInput, 'slot' | 'viewport'> | null>;
-  placeBanner(options: { placement: NativeBannerPlacement; generation: number }): Promise<void>;
+  placeBanner(options: { placement: NativeBannerPlacement; generation: number }): Promise<void | { applied: boolean; reason?: string }>;
   hideBanner(options: { generation: number }): Promise<void>;
   dispose(): Promise<void>;
   addListener(name: 'adEvent', callback: (event: AdEvent) => void): Promise<PluginListenerHandle>;
@@ -60,6 +64,21 @@ export function createAds(options: {
   let listener: PluginListenerHandle | undefined;
   let recoveryFlight: Promise<void> | undefined, shownFlight: Promise<boolean> | undefined, prepareFlight: Promise<void> | undefined, statusFlight: Promise<void> | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let reservationRevision = 0;
+  let reservationFlight: Promise<InterstitialReservationResult> | undefined;
+  let reservation: { token: string; generation: number; expiresAt: number; request: AdRequest } | undefined;
+  const sameRequest = (a: AdRequest, b: AdRequest) => a.kind === b.kind && a.placement === b.placement &&
+    a.attempt === b.attempt && a.dealId === b.dealId && a.mode === b.mode;
+  function cancelReservation() {
+    reservationRevision++;
+    const old = reservation; reservation = undefined;
+    if (old) void native?.releaseInterstitialReservation?.({ token: old.token }).catch(() => undefined);
+  }
+  function reservationReady(request: AdRequest) {
+    return Boolean(alive && reservation && performance.now() < reservation.expiresAt &&
+      sameRequest(reservation.request, request) && request.reservationToken === reservation.token &&
+      request.reservationGeneration === reservation.generation);
+  }
   const queue = new DurableReceiptQueue<EarnedReceipt>({ commit: async r => {
     if (!alive) throw Error('Disposed receipt receiver');
     return options.commit(r);
@@ -168,11 +187,12 @@ export function createAds(options: {
   if (native) {
     void native.addListener('adEvent', event => {
       if (!alive) return;
-      if (event.kind === 'interstitial' && ['loaded', 'load_error', 'show', 'show_error', 'dismiss', 'discarded'].includes(event.phase)) {
+      if (event.kind === 'interstitial' && ['loaded', 'load_error', 'show', 'show_error', 'dismiss', 'discarded', 'reserved', 'reservation_invalidated'].includes(event.phase)) {
         readinessRevision++;
         if (event.phase === 'loaded') interstitialEpoch++;
         status = { ...status, interstitialLoaded: event.phase === 'loaded' };
       }
+      if (event.phase === 'reservation_invalidated' && event.reservationToken === reservation?.token) cancelReservation();
       if (event.phase === 'initialized') void refresh();
       options.onEvent(event);
       if (['earned', 'receipt_pending', 'dismiss'].includes(event.phase)) void recoverEarned();
@@ -185,7 +205,38 @@ export function createAds(options: {
     get bridge() { return native; },
     get showing() { return showing; },
     get interstitialEpoch() { return interstitialEpoch; },
+    reservationReady,
+    cancelReservation,
+    reserveInterstitial(request: AdRequest): Promise<InterstitialReservationResult> {
+      if (!alive || !native?.reserveInterstitial || !status.interstitial || showing || reservation || reservationFlight || options.activity.isBlocked())
+        return Promise.resolve({ ready: false, reason: 'unavailable' });
+      const revision = ++reservationRevision, started = performance.now();
+      reservationFlight = (async (): Promise<InterstitialReservationResult> => {
+        if (!await nativeCanShow() || !await withinShownCheck(recoverShown()) || !alive || revision !== reservationRevision || options.activity.isBlocked())
+          return { ready: false, reason: 'context' };
+        const pending = native.reserveInterstitial!({ ...request }).then(value => {
+          if (value.ready && (!alive || revision !== reservationRevision)) {
+            void native.releaseInterstitialReservation?.({ token: value.token }).catch(() => undefined);
+            return { ready: false as const, reason: 'cancelled' };
+          }
+          return value;
+        });
+        const value = await withinShownCheck(pending);
+        if (!value) { if (revision === reservationRevision) reservationRevision++; return { ready: false, reason: 'timeout' }; }
+        if (!value.ready) return value;
+        const expiresAt = started + Math.min(5000, Math.max(0, value.expiresInMs));
+        if (!value.token || !Number.isSafeInteger(value.generation) || expiresAt <= performance.now() || options.activity.isBlocked()) {
+          void native.releaseInterstitialReservation?.({ token: value.token }).catch(() => undefined);
+          return { ready: false, reason: 'expired' };
+        }
+        reservation = { token: value.token, generation: value.generation, expiresAt, request: { ...request } };
+        readinessRevision++; status = { ...status, interstitialLoaded: false };
+        return value;
+      })().catch(() => ({ ready: false as const, reason: 'error' })).finally(() => { reservationFlight = undefined; });
+      return reservationFlight;
+    },
     async discardInterstitial() {
+      cancelReservation();
       readinessRevision++;
       status = { ...status, interstitialLoaded: false };
       if (native?.discardInterstitial) await withinShownCheck(native.discardInterstitial()).catch(() => undefined);
@@ -196,13 +247,14 @@ export function createAds(options: {
       return await nativeCanShow() && Boolean(await withinShownCheck(recoverShown())) && await reconcileOffer();
     },
     prepareInterstitial(): Promise<void> {
-      if (!alive || !native || showing || !status.interstitial) return Promise.resolve();
+      if (!alive || !native || showing || reservation || reservationFlight || !status.interstitial) return Promise.resolve();
       if (prepareFlight) return prepareFlight;
       prepareFlight = native.prepareInterstitial().catch(() => undefined).finally(() => { prepareFlight = undefined; });
       return prepareFlight;
     },
     async show(request: AdRequest): Promise<AdOutcome> {
       if (!alive || !native || showing || options.activity.isBlocked()) return unavailable;
+      if (request.reservationToken && !reservationReady(request) || reservation && !reservationReady(request)) return unavailable;
       options.onEvent({ kind: request.kind, phase: 'show_request', placement: request.placement });
       if (!status[request.kind]) { options.onEvent({ kind: request.kind, phase: 'unavailable', placement: request.placement }); return unavailable; }
       showing = true;
@@ -215,6 +267,10 @@ export function createAds(options: {
         options.activity.setBlocked('ad', true);
         await options.beforeShow({ ...request });
         if (!alive) return unavailable;
+        if (request.reservationToken) {
+          if (!reservationReady(request)) return unavailable;
+          reservation = undefined; reservationRevision++;
+        }
         enteredNative = true;
         const result = await showUntilForeground({ ...request });
         if (result.pendingTerminal) nativeNeedsTerminal = true;
@@ -229,6 +285,7 @@ export function createAds(options: {
         return result;
       } catch { return { shown: false, outcome: 'error', ...(!enteredNative && { terminalNoReward: true as const }) }; }
       finally {
+        if (!enteredNative && request.reservationToken) cancelReservation();
         showing = false;
         if (ownsActivity) options.activity.setBlocked('ad', false);
         if (alive) void recover();
@@ -236,6 +293,7 @@ export function createAds(options: {
     },
     destroy() {
       if (!alive) return; alive = false;
+      cancelReservation();
       clearTimeout(retry); void listener?.remove().catch(() => undefined);
       void native?.dispose().catch(() => undefined);
     },

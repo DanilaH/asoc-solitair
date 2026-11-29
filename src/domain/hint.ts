@@ -2,6 +2,7 @@ import { boardRules } from './engine';
 import { findReferenceRoute } from './ordinary-search';
 import { continuationLookup, knownContinuation, solve, type SearchResult } from './solver';
 import type { Board, BoardCommand, Deal } from './types';
+import { playerActionAllowed } from './player-actions';
 
 /** A charge buys a step on a verified continuation, never an arbitrary legal move. */
 export type HintResolution = { status: 'SOLVED'; action: BoardCommand }
@@ -28,7 +29,8 @@ export function resolveHintRoute(board: Board, deal: Deal, limit = 4000): Search
     if (fullBoard || deal.tags?.includes('ordinary-dealer')) {
       const deadline = performance.now() + (fullBoard ? 3200 : 1500);
       const search = findReferenceRoute(deal, board, limit, true, deadline,
-        fullBoard ? 'verified-specials' : undefined, continuationLookup(board, deal, deadline));
+        fullBoard ? 'verified-specials' : undefined, continuationLookup(board, deal, deadline),
+        (current, action) => playerActionAllowed(current, deal, action));
       return search.status === 'FOUND' && search.path[0]
         ? { status: 'SOLVED', path: search.path, visited: search.visited } : { status: 'UNKNOWN', visited: search.visited };
     }

@@ -278,6 +278,10 @@ html[data-reduced=true] [data-casual] #calendar .stamp-new{animation:none}
 #game>.level[data-compact=true] .moves>span{grid-column:1;grid-row:1;line-height:1.05}
 #game>.level[data-compact=true] .moves strong{grid-column:2;grid-row:1;text-align:right}
 #game>.level[data-compact=true] .moves .move-track{height:3px}
+#game>.level[data-compact=true][data-regular-type=true] #level-number{font-size:16px}
+#game>.level[data-compact=true][data-regular-type=true] #field-difficulty,
+#game>.level[data-compact=true][data-regular-type=true] .moves>span{font-size:12px}
+#game>.level[data-compact=true][data-regular-type=true] .moves strong{font-size:24px}
 #app[data-casual][data-screen=game] #game>.level[data-nodeck=true]{gap:3px;min-height:25px;max-height:25px}
 #game>.level[data-nodeck=true] .moves{padding:1px 4px;flex-shrink:0;gap:3px}
 #game>.level[data-nodeck=true] .moves>span{white-space:nowrap}

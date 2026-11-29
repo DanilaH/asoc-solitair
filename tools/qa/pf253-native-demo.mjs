@@ -4,6 +4,9 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const out='.recording/pf253-native'; mkdirSync(out,{recursive:true});
 const pkg='com.danilah.asocsolitair.debug.azur';
+// Existing product contract, src/domain/balance.ts; do not change the grant
+// to fit this recorder. One earned hint receipt grants two charges.
+const earnedHintCharges=2;
 const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8'}).trim();
 const rows=[]; const record=(stage,data)=>{rows.push({stage,time:new Date().toISOString(),...data});writeFileSync(out+'/events.json',JSON.stringify(rows,null,2));};
 const log=spawn('adb',['logcat','-v','epoch','SolitaireAds:D','Ads:D','chromium:E','AndroidRuntime:E','*:S']);
@@ -127,11 +130,11 @@ try {
       for(let elapsed=0;elapsed<waitMs;elapsed+=1000){await page.waitForTimeout(1000);if(outcome==='watch-to-earned'&&callback(logs.slice(start),'rewarded','earned'))break;}
       deviceOnly('rewarded-'+outcome);if(callback(logs.slice(start),'rewarded','show')||!mainFocused())adb('shell','input','keyevent','KEYCODE_BACK');await page.waitForTimeout(3000);
       await returned();const earned=callback(logs.slice(start),'rewarded','earned');let afterReward=await saved();
-      for(let i=0;i<50&&afterReward.profile.hints-beforeReward.profile.hints!==(earned?1:0);i++){await page.waitForTimeout(200);afterReward=await saved();}
+      for(let i=0;i<50&&afterReward.profile.hints-beforeReward.profile.hints!==(earned?earnedHintCharges:0);i++){await page.waitForTimeout(200);afterReward=await saved();}
       const hintDelta=afterReward.profile.hints-beforeReward.profile.hints;
-      record('rewarded-'+outcome+'-return',{earned,hintDelta,
+      record('rewarded-'+outcome+'-return',{earned,hintDelta,expectedHintDelta:earned?earnedHintCharges:0,
         beforeReceipts:beforeReward.platform?.receipts?.length,afterReceipts:afterReward.platform?.receipts?.length,fullscreen:await native('fullscreenState'),status:await native('status')});
-      if(hintDelta!==(earned?1:0))throw Error('FAIL_ACTUAL_REWARD_SETTLEMENT: canonical hint delta disagrees with actual earned callback');
+      if(hintDelta!==(earned?earnedHintCharges:0))throw Error('FAIL_ACTUAL_REWARD_SETTLEMENT: canonical hint delta disagrees with actual earned callback and existing two-charge contract');
       await capture('rewarded-'+outcome+'-returned');
       await stopRecording();
       if((await native('fullscreenState')).session!=='idle')break;

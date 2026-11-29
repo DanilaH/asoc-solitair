@@ -280,6 +280,10 @@ function positionBonusSlots(save: Save) {
   Object.assign(hud.style, {left:`${hudLeft}px`,top:`${hudTop}px`,width:`${Math.max(1,hudWidth)}px`,height:`${Math.max(1,hudHeight)}px`});
   hud.dataset.compact = String(hudWidth < 120 || hudHeight < 95);
   hud.dataset.constrained = String(hudHeight < 73 || hudWidth < 96);
+  // The compact two-column move row can retain the normal type size when
+  // the real reserved fan leaves enough room; compact layout needn't mean
+  // compact type on an otherwise ordinary phone.
+  hud.dataset.regularType = String(hudWidth >= 128 && hudHeight >= 73);
   const statusWidth=(frame.sideDeck?240:368)*unit;
   Object.assign(status.style, {left:`${frame.sideDeck?stockX-statusWidth/2:leftDeck?stockX-69*unit:stockX-299*unit}px`,
     top:`${rowTop + CARD_H * unit + 2}px`,width:`${statusWidth}px`});

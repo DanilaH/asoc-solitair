@@ -30,7 +30,7 @@ for(const [width,height,dpr,banner] of [[320,480,1,90],[320,480,2.75,90],[360,64
      const rect=(e:Element)=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height};};
      const hud=rect(el),items=Array.from(el.querySelectorAll('#level-number,#field-difficulty,#moves-caption,#moves,#unlimited-countdown')).filter(e=>!(e as HTMLElement).hidden).map(e=>{
       const range=document.createRange();range.selectNodeContents(e);return{id:e.id,text:e.textContent,font:parseFloat(getComputedStyle(e).fontSize),box:rect(e),ink:Array.from(range.getClientRects()).map(r=>({x:r.x,y:r.y,width:r.width,height:r.height}))};
-     });return{hud,movesPanel:rect(el.querySelector('.moves')!),compact:(el as HTMLElement).dataset.compact,constrained:(el as HTMLElement).dataset.constrained,items};
+     });return{hud,movesPanel:rect(el.querySelector('.moves')!),compact:(el as HTMLElement).dataset.compact,constrained:(el as HTMLElement).dataset.constrained,regularType:(el as HTMLElement).dataset.regularType,items};
     });
     const root=(await page.locator('#game-root').boundingBox())!,frame=boardFrame(root.width,root.height,deckPosition,deal),poses=layout(save.attempt.board,deal,frame,deckSide,deckPosition);
     const stockStatus=await page.locator('#stock-status').evaluate(el=>{const b=el.getBoundingClientRect();return{x:b.x,y:b.y,width:b.width,height:b.height,parts:Array.from(el.children).map(e=>{const r=e.getBoundingClientRect();return{text:e.textContent,x:r.x,y:r.y,width:r.width,height:r.height};})};});
@@ -45,7 +45,10 @@ for(const [width,height,dpr,banner] of [[320,480,1,90],[320,480,2.75,90],[360,64
       expect(r.y,item.id+' top (font ascent)').toBeGreaterThanOrEqual(measurements.hud.y-3.5);expect(r.y+r.height,item.id+' bottom (font descent)').toBeLessThanOrEqual(measurements.hud.y+measurements.hud.height+3.5);
       if(item.id==='moves'||item.id==='moves-caption'){expect(r.y).toBeGreaterThanOrEqual(measurements.movesPanel.y-3.5);expect(r.y+r.height).toBeLessThanOrEqual(measurements.movesPanel.y+measurements.movesPanel.height+3.5);}
      }
-     expect(item.font).toBeGreaterThanOrEqual(item.id==='moves'?20:item.id==='level-number'?14:11);
+     // These ordinary-phone fixtures have measured room for the requested
+     // normal type; do not let a product compact flag lower the assertion.
+     const normal=width>=360;
+     expect(item.font).toBeGreaterThanOrEqual(item.id==='moves'?(normal?24:20):item.id==='level-number'?(normal?16:14):normal&&item.id!=='unlimited-countdown'?12:11);
     }
     const time=measurements.items.find(i=>i.id==='unlimited-countdown'),level=measurements.items.find(i=>i.id==='level-number')!;
     if(time)for(const a of time.ink)for(const b of level.ink)expect(Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)),'Timer has its own space beside level').toBe(0);

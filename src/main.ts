@@ -59,7 +59,7 @@ import { SHOP_FREE_COINS, SHOP_VIDEO_COINS, REWARD_OFFER_PREVIEW, COIN_WALLET_LE
 import { openingShuffleProof } from './domain/shuffle-intro-proof';
 import { canShuffle, commitShuffle, prepareShuffleBoard, type ShuffleRequest } from './domain/proof-shuffle';
 import { requiresContinueProof, verifiesContinue } from './domain/continuation';
-import { bonusKinds, bonusKindFor, bonusOffer, bonusPlacements, openBonusSlot, pilesFor, purchaseBonusSlot, bonusSlotCreditCount, useBonusSlotCredit } from './domain/bonus-slots';
+import { bonusKinds, bonusKindFor, bonusOffer, bonusPlacements, openBonusSlot, pilesFor, purchaseBonusSlot, bonusSlotCreditCount, bonusSlotState, useBonusSlotCredit } from './domain/bonus-slots';
 import type { BoardCommand, BonusKind, Command, Deal } from './domain/types';
 import { CARD_H, GRID_GAP, boardFrame, layout } from './game/layout';
 import { cardArtwork } from './game/art';
@@ -251,6 +251,27 @@ function showPraise(text: string) {
 function positionBonusSlots(save: Save) {
   const rect = $('#game-root').getBoundingClientRect(); if (!rect.width || !rect.height) return;
   const frame = boardFrame(rect.width, rect.height, save.settings.deckPosition, deal);
+  const placed = layout(save.attempt.board, deal, frame, save.settings.deckSide, save.settings.deckPosition);
+  const hud = $('.level'), status = $('#stock-status');
+  const deck = Boolean(deal.initial.stock.length || deal.initial.waste.length), leftDeck = save.settings.deckSide === 'left';
+  const unit = frame.unit, stockX = frame.offsetX + placed.stock.x * unit;
+  const rowTop = (placed.stock.y + placed.stock.thickness - CARD_H / 2) * unit;
+  hud.dataset.nodeck = String(!deck); status.hidden = !deck;
+  const fanEdge = stockX + (leftDeck ? 1 : -1) * (368 - 69) * unit;
+  let hudLeft = leftDeck ? fanEdge + 69 * unit + 7 : 0;
+  let hudWidth = leftDeck ? rect.width - hudLeft : fanEdge - 69 * unit - 7;
+  let hudTop = rowTop, hudHeight = CARD_H * unit;
+  if (frame.sideDeck) {
+    hudLeft = frame.offsetX + (leftDeck ? 0 : frame.width - 240) * unit;
+    hudWidth = 240 * unit;
+    const upper = Math.min(placed.stock.y + placed.stock.thickness, placed.waste.y), lower = Math.max(placed.stock.y + placed.stock.thickness, placed.waste.y);
+    hudTop = (upper + CARD_H / 2 + 8) * unit; hudHeight = (lower - upper - CARD_H - 16) * unit;
+  }
+  if (!deck) { hudLeft = 0; hudWidth = rect.width; hudTop = 0; hudHeight = 25; }
+  Object.assign(hud.style, {left:`${hudLeft}px`,top:`${hudTop}px`,width:`${Math.max(1,hudWidth)}px`,height:`${Math.max(1,hudHeight)}px`});
+  hud.dataset.compact = String(hudWidth < 120 || hudHeight < 95);
+  hud.dataset.constrained = String(hudHeight < 73 || hudWidth < 96);
+  Object.assign(status.style, {left:`${stockX - 69 * unit}px`,top:`${rowTop + CARD_H * unit + 2}px`,width:`${138 * unit}px`});
   const offers = deal.bonusSlots && ready && screen === 'game' && save.attempt.board.phase === 'playing'
     ? layout(save.attempt.board, deal, frame, save.settings.deckSide, save.settings.deckPosition).offers : [];
   for (const kind of bonusKinds) {
@@ -1059,7 +1080,7 @@ try {
     if(fieldNoteFrame?.attemptId!==save.attempt.id){
       const native=Object.values(deal.initial.hitapps?.cards??{});
       const teaching=Boolean(deal.training||deal.frozen||deal.bound||deal.puzzle||deal.golden||deal.starter||currentLesson()?.copy||
-        ['learn:category','learn:match','learn:stock'].some(marker=>!seenTutorial(save,marker)));
+        ((deal.campaignLevel ?? 0) <= 2 && ['learn:category','learn:match','learn:stock'].some(marker=>!seenTutorial(save,marker))));
       const actions=native.some(c=>c.scissors||c.bound);
       const rule=native.some(c=>c.ice||c.puzzle||c.gold||c.order||c.lock||c.key||c.kind>1)||Boolean(firstBonusOffer(save,deal));
       fieldNoteFrame={attemptId:save.attempt.id,kind:teaching?'lesson':actions?'actions':rule?'rule':'none'};
@@ -1193,6 +1214,9 @@ try {
     stockRecovery.hidden = restore.hidden;
     stockRecovery.disabled = restore.disabled || serviceBusy || store.needsRecovery || recoveryClockBlocked();
     stockRecovery.textContent = price ? `Восстановить · ${price} монет` : 'Восстановить бесплатно';
+    $('#stock-cards').textContent = `Карт ${save.attempt.board.stock.length}`;
+    $('#stock-recycles').textContent = `Повторов ${save.attempt.board.recyclesLeft === null ? '∞' : save.attempt.board.recyclesLeft}`;
+    $('#stock-recovery-reason').textContent = restore.hidden ? deal.daily ? 'В ежедневной раздаче восстановление недоступно' : 'Восстановление в этой раздаче недоступно' : price !== undefined && save.profile.coins < price ? `Нужно ${price} монет. Сейчас ${save.profile.coins}` : '';
     const unlimited = $<HTMLButtonElement>('#unlimited-preview');
     unlimited.disabled = saving || serviceBusy || store.needsRecovery;
     const purchase = recoveryEnabled() && quotePurchasedUnlimited(save, deal, unlimitedAccount(), Date.now());
@@ -1236,7 +1260,7 @@ try {
     renderDeadEnd();
     $('#app').dataset.practice = String(training());
     reserveFieldNote();
-    $('#level-number').textContent = deal.daily ? `${training() ? 'ТРЕНИРОВКА' : 'ДЕНЬ'} · ${deal.daily.dayId}` : deal.campaignLevel ? `УРОВЕНЬ ${deal.campaignLevel}` : 'ПРОБНАЯ РАЗДАЧА';
+    $('#level-number').textContent = deal.daily ? `${training() ? 'ТРЕНИРОВКА' : 'ДЕНЬ'} · ${deal.daily.dayId}` : deal.campaignLevel ? `Уровень ${deal.campaignLevel}` : 'ПРОБНАЯ РАЗДАЧА';
     $('.level h1').textContent = deal.daily ? 'Ежедневный уровень' : deal.title;
     const hintUnlocked = helperUnlocked(save, 'hint', deal), undoUnlocked = helperUnlocked(save, 'undo', deal);
     $('#hint').hidden = !hintUnlocked; $('#undo').hidden = !undoUnlocked;
@@ -1260,8 +1284,8 @@ try {
     if (casual) done.prepend(casualIcon('dailyDeal'));
     $('#pause-title').textContent = screen === 'home' || $<HTMLDetailsElement>('#pause-options').open ? 'Настройки' : 'Пауза';
     const difficulty = $('#field-difficulty');
-    difficulty.hidden = !casual || !difficultyLabel(deal);
-    if (!difficulty.hidden) difficulty.replaceChildren(difficultyBadge(deal));
+    difficulty.hidden = false;
+    difficulty.textContent = difficultyLabel(deal) || 'Обычный';
     $('#pause-level').textContent = screen === 'home' ? 'СОЛИТЁР АССОЦИАЦИЙ' : $('#level-number').textContent;
     const hasDeck = Boolean(deal.initial.stock.length || deal.initial.waste.length);
     $('#app').dataset.deckEdge = hasDeck ? save.settings.deckSide ?? 'right' : 'right';
@@ -1518,9 +1542,10 @@ try {
     words.replaceChildren(casualIcon('book'), document.createTextNode('Рассмотреть слова · бесплатно'));
     for (const kind of ['foundation', 'tableau'] as const) {
       const offer = $<HTMLButtonElement>('#bonus-' + kind), button = $<HTMLButtonElement>('#helper-use-' + kind);
-      button.hidden = !here || offer.hidden;
-      button.disabled = blocked || offer.disabled;
-      button.textContent = (kind === 'foundation' ? 'Верхний слот' : 'Доп. столбец') + (bonusSlotCreditCount(save, kind) ? ' · заработан' : ' · монеты / видео');
+      const state = bonusSlotState(save, deal, kind), credits = bonusSlotCreditCount(save, kind);
+      button.hidden = false;
+      button.disabled = !here || blocked || !state.eligible || offer.disabled;
+      button.textContent = (kind === 'foundation' ? 'Верхний слот' : 'Доп. столбец') + ' · ' + (!here ? 'Откройте партию' : state.reason) + (credits ? ` · запас ${credits} для подходящей раздачи` : '');
     }
   }
   function renderHelperInventory() {

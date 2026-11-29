@@ -80,3 +80,14 @@ it('releases a reservation when durable pre-show eligibility refuses the operati
   expect(h.native.show).not.toHaveBeenCalled(); expect(h.native.releaseInterstitialReservation).toHaveBeenCalledExactlyOnceWith({ token: ready.token });
   expect(h.activity.isBlocked()).toBe(false);
 });
+
+it('a definitive native invalidation releases the pre-show block even when eligibility has not returned', async () => {
+  const h = await harness(), eligibility = deferred<void>();
+  h.beforeShow.mockImplementationOnce(async () => { await eligibility.promise; return undefined; });
+  await h.ads.reserveInterstitial(request);
+  const shown = h.ads.show({ ...request, reservationToken: ready.token, reservationGeneration: ready.generation }); await flush();
+  expect(h.activity.isBlocked()).toBe(true);
+  h.emit({ kind: 'interstitial', phase: 'reservation_invalidated', reservationToken: ready.token, reason: 'focus' });
+  expect(await shown).toMatchObject({ shown: false }); expect(h.activity.isBlocked()).toBe(false);
+  eligibility.resolve(); await flush(); expect(h.native.show).not.toHaveBeenCalled();
+});

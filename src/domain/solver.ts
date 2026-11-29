@@ -1,11 +1,11 @@
 import { applyBoard, boardKey, boardRules, legalCommands } from './engine';
 import type { Board, BoardCommand, Deal } from './types';
 import { bonusKinds, bonusOffer, pilesFor } from './bonus-slots';
-import { playerActionAllowed } from './player-actions';
+type ActionPolicy = (board: Board, action: BoardCommand) => boolean;
 export type SearchResult = { status: 'SOLVED'; path: BoardCommand[]; visited: number }
   | { status: 'UNKNOWN' | 'UNSOLVABLE'; visited: number };
 
-export function solve(start: Board, deal: Deal, limit = 8000, deadline = Infinity): SearchResult {
+export function solve(start: Board, deal: Deal, limit = 8000, deadline = Infinity, acceptAction?: ActionPolicy): SearchResult {
   const queue: { board: Board; path: BoardCommand[] }[] = [{ board: start, path: [] }];
   const seen = new Map<string, number>();
   seen.set(boardKey(start), start.movesLeft ?? Infinity);
@@ -14,7 +14,7 @@ export function solve(start: Board, deal: Deal, limit = 8000, deadline = Infinit
     const { board, path } = queue[head++];
     if (board.phase === 'won') return { status: 'SOLVED', path, visited: head };
     for (const action of legalCommands(board, deal)) {
-      if (!playerActionAllowed(board, deal, action)) continue;
+      if (acceptAction && !acceptAction(board, action)) continue;
       const result = applyBoard(board, action, deal);
       if (typeof result === 'string') continue;
       const remaining = result.board.movesLeft ?? Infinity;
@@ -27,12 +27,12 @@ export function solve(start: Board, deal: Deal, limit = 8000, deadline = Infinit
   return { status: head < queue.length ? 'UNKNOWN' : 'UNSOLVABLE', visited: head };
 }
 
-export function knownContinuation(board: Board, deal: Deal): BoardCommand[] | null {
+export function knownContinuation(board: Board, deal: Deal, acceptAction?: ActionPolicy): BoardCommand[] | null {
   const legacy = boardRules(board) === 2;
   const routes = legacy ? [deal.legacyWinningPath ?? deal.winningPath] : [deal.winningPath, ...(deal.recoveryPaths ?? [])];
   const match = (state: Board) => {
     for (const route of routes) {
-      const continuation = matchRoute(state, deal, route);
+      const continuation = matchRoute(state, deal, route, acceptAction);
       if (continuation) return continuation;
     }
     return null;
@@ -41,7 +41,7 @@ export function knownContinuation(board: Board, deal: Deal): BoardCommand[] | nu
   if (direct || !lower || !board.tableau[lower.index]?.length) return direct;
   // A group temporarily parked in the extra column can rejoin an authored route.
   for (const action of legalCommands(board, deal)) {
-    if (!playerActionAllowed(board, deal, action)) continue;
+    if (acceptAction && !acceptAction(board, action)) continue;
     if (action.type !== 'transfer' || action.from.kind !== 'tableau' || action.from.index !== lower.index) continue;
     const next = applyBoard(board, action, deal);
     if (typeof next === 'string') continue;
@@ -52,7 +52,7 @@ export function knownContinuation(board: Board, deal: Deal): BoardCommand[] | nu
 }
 
 /** Request-local witness index. Slot permutations are matched, budgets are replayed. */
-export function continuationLookup(initial: Board, deal: Deal, deadline = Infinity) {
+export function continuationLookup(initial: Board, deal: Deal, deadline = Infinity, acceptAction?: ActionPolicy) {
   // Same-category ordinary words may trade places after draw/transfer changes.
   // This is a candidate-tail index, never a search-state equivalence. IDs and
   // last-transition marks remain untouched on the actual board. Full normative
@@ -103,7 +103,7 @@ export function continuationLookup(initial: Board, deal: Deal, deadline = Infini
       let valid = true;
       for (const action of path) {
         if (performance.now() >= deadline) return null;
-        if (!playerActionAllowed(replay, deal, action)) { valid = false; break; }
+        if (acceptAction && !acceptAction(replay, action)) { valid = false; break; }
         const next = applyBoard(replay, action, deal);
         if (typeof next === 'string') { valid = false; break; }
         replay = next.board;
@@ -114,7 +114,7 @@ export function continuationLookup(initial: Board, deal: Deal, deadline = Infini
   };
 }
 
-function matchRoute(board: Board, deal: Deal, witness: BoardCommand[]): BoardCommand[] | null {
+function matchRoute(board: Board, deal: Deal, witness: BoardCommand[], acceptAction?: ActionPolicy): BoardCommand[] | null {
   let current: Board = { ...structuredClone(deal.initial), rulesVersion: boardRules(board), movesLeft: null };
   for (const kind of bonusKinds) {
     const offer = bonusOffer(deal, kind);
@@ -141,7 +141,7 @@ function matchRoute(board: Board, deal: Deal, witness: BoardCommand[]): BoardCom
         let replay = board;
         let valid = true;
         for (const action of path) {
-          if (!playerActionAllowed(replay, deal, action)) { valid = false; break; }
+          if (acceptAction && !acceptAction(replay, action)) { valid = false; break; }
           const next = applyBoard(replay, action, deal);
           if (typeof next === 'string') { valid = false; break; }
           replay = next.board;

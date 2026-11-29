@@ -107,7 +107,7 @@ export function layout(board: Board, deal: Deal, frame: (Pick<ReturnType<typeof 
     if (board.joker?.column === index) entries.splice(board.joker.boundary, 0, null);
     const steps = entries.slice(0, -1), open = steps.filter(id => id === null || board.faceUp.includes(id)).length, closed = steps.length - open;
     const available = Math.max(0, tableauBottom - tableauY - cardH / 2);
-    let closedStep = 18, openStep = 44;
+    let closedStep = 18, openStep = 60;
     if (closed && open * openStep + closed * closedStep > available)
       closedStep = Math.min(18, Math.max(6, (available - open * openStep) / closed), available / (closed + 2 * open));
     if (open * openStep + closed * closedStep > available) openStep = Math.max(0, (available - closed * closedStep) / Math.max(1, open));

@@ -1,3 +1,4 @@
+import { semanticOrderedTemplate } from '../../src/content/semantic-sequences';
 import { featuresFor } from './hitapps-feature-recipes';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -19,14 +20,15 @@ assert(mode === 'campaign' || mode === 'daily');
 const daily = mode === 'daily', recipes = daily ? dailyRecipes : extendedRecipes;
 const begin = Number(beginText ?? 0), end = Number(endText ?? recipes.length);
 assert(Number.isInteger(begin) && begin >= 0 && Number.isInteger(end) && end <= recipes.length && end > begin);
-const output = `.authoring/campaign-meta/${mode}`;
+const output = `.authoring/campaign-meta-semantic253/${mode}`;
 mkdirSync(output, { recursive: true });
 const noRandom = () => { throw Error('Expected a recorded seed'); };
 
 
 for (let index = begin; index < end; index++) {
   const recipe = recipes[index], level = daily ? 1001 + index : EXTENDED_CHAPTER.first + index;
-  const template = metaTemplate(recipe, daily ? `meta-daily-source-${index + 1}` : `campaign-meta-source-${level}`, level);
+  const legacyTemplate = metaTemplate(recipe, daily ? `meta-daily-source-${index + 1}` : `campaign-meta-source-${level}`, level);
+  const template = recipe.feature === 'ordered' ? semanticOrderedTemplate(legacyTemplate, index % 2) : legacyTemplate;
   const entries: PackedMetaDeal[] = [], geometries = new Set<string>();
   const target = daily ? 1 : 3, minimum = daily ? recipe.budget - 5 : adjustedMoveBudget(recipe.budget, -5, true) - 1;
   for (let offset = 1; offset <= 420 && entries.length < target; offset++) {

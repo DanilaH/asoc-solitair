@@ -29,7 +29,7 @@ for (const row of candidates) {
     const deadline = start + 20000;
     const accept = (board: Board, action: BoardCommand) => ownerPolicy ? playerActionAllowed(board, deal, action) : wholePacketAction(board, deal, action);
     const search = findReferenceRoute(deal, deal.initial, 10000, true, deadline, 'verified-specials',
-      ownerPolicy ? continuationLookup(deal.initial, deal, deadline) : undefined, accept);
+      ownerPolicy ? continuationLookup(deal.initial, deal, deadline, accept) : undefined, accept);
     result = { ...search, ms: Math.round(performance.now() - start) };
     if (search.status === 'FOUND') {
       let board = deal.initial;

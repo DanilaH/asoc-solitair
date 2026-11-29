@@ -37,20 +37,21 @@ export function findContinue(attempt: ContinueAttempt, deal: Deal, limit = 3000,
   const collected = new Set(start.collected);
   if (Object.values(deal.cards).filter(card => card.leader && !collected.has(card.id)).length > BALANCE.continueMoves)
     return { status: 'UNSOLVABLE' };
-  const known = knownContinuation(start, deal);
+  const accepts = (board: Board, action: BoardCommand) => playerActionAllowed(board, deal, action);
+  const known = knownContinuation(start, deal, accepts);
   if (known && verifiesContinue(attempt, { attemptId: attempt.id, deal, path: known }))
     return { status: 'PROVEN_RECOVERABLE', path: known };
   if (performance.now() >= deadline) return { status: 'UNKNOWN' };
   if (start.rulesVersion === 4) {
     // One request-local deadline and node budget. A pruned graph is not a proof
     // of impossibility; only the sound lower bound above can reject Rules4.
-    const lookup = continuationLookup(start, deal, deadline);
+    const lookup = continuationLookup(start, deal, deadline, accepts);
     const result = findReferenceRoute(deal, start, limit, true, deadline, 'verified-specials', lookup,
-      (board, action) => playerActionAllowed(board, deal, action));
+      accepts);
     return result.status === 'FOUND' && verifiesContinue(attempt, { attemptId: attempt.id, deal, path: result.path })
       ? { status: 'PROVEN_RECOVERABLE', path: result.path } : { status: 'UNKNOWN' };
   }
-  const result = solve(start, deal, limit, deadline);
+  const result = solve(start, deal, limit, deadline, accepts);
   return result.status === 'SOLVED'
     ? verifiesContinue(attempt, { attemptId: attempt.id, deal, path: result.path })
       ? { status: 'PROVEN_RECOVERABLE', path: result.path } : { status: 'UNKNOWN' }

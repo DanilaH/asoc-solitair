@@ -27,7 +27,7 @@ for(const recipe of recipes){
   const geometries=new Set<string>();
   for(let offset=1;offset<=32&&selected.length<3;offset++){
     const seed=recipe.level*10000+24600+offset, features=featuresFor(template,{feature:recipe.feature,budget:450},seed,
-      recipe.dealer==='azur-exclusive-fy-v1'?recipe.dealer:undefined);
+      recipe.dealer==='azur-exclusive-fy-v1'?recipe.dealer:undefined,'historical-v1');
     if(!features){trials.push({seed,status:'PATTERN_INPUT_UNKNOWN'});continue;}
     const deadline=performance.now()+850;
     const result=authorSourceCandidate(template,{

@@ -13,8 +13,10 @@ import type { Pose, Target } from './layout';
 import { specialCardCues, type SpecialCardCue } from './special-card-feedback';
 import { cardMaterialState } from './special-card-state';
 import { SpecialCardMaterial } from './special-card-material';
+import { placeBottomCounter } from './text-ink';
+import { categoryWordTotal, categoryWordsPresent } from './card-progress';
 
-interface CardView { material: SpecialCardMaterial; node: Phaser.GameObjects.Container; face: Phaser.GameObjects.Container; back: Phaser.GameObjects.Container; badge: Phaser.GameObjects.Text; content: Phaser.GameObjects.Container; caption?: Phaser.GameObjects.Text; categoryArt?: Phaser.GameObjects.Image; wordArt?: Phaser.GameObjects.Image; strip?: Phaser.GameObjects.Text | Phaser.GameObjects.Image; stripText?: string; backArt: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; puzzleArt?: { half: Phaser.GameObjects.Image; full: Phaser.GameObjects.Image } }
+interface CardView { material: SpecialCardMaterial; node: Phaser.GameObjects.Container; face: Phaser.GameObjects.Container; back: Phaser.GameObjects.Container; badge: Phaser.GameObjects.Text; content: Phaser.GameObjects.Container; caption?: Phaser.GameObjects.Text; categoryArt?: Phaser.GameObjects.Image; wordArt?: Phaser.GameObjects.Image; strip?: Phaser.GameObjects.Text | Phaser.GameObjects.Image; stripText?: string; bandHeight?: number; backArt: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; puzzleArt?: { half: Phaser.GameObjects.Image; full: Phaser.GameObjects.Image } }
 interface Options {
   deal: Deal; getSave(): Save; reducedMotion(): boolean; command(command: Command): void; sound(name: string): void; allows?(command: BoardCommand): boolean;
   praise(text: string): void; jokerMode?(active: boolean): void; inspect(id: string): void; ready(scene: BoardScene, newDeal: boolean, dealId: string): void;
@@ -280,7 +282,7 @@ export class BoardScene extends Phaser.Scene {
       strip = this.add.image(0, -this.cardH / 2 + 11, image).setDisplaySize(18, 18); face.add(strip); strip.setVisible(false);
     } else {
       caption = this.label(0, -10, card.text, 31, '#203e48', 104); caption.setOrigin(.5); content.add(caption);
-      strip = this.add.text(0, 0, card.text.length > 12 ? card.text.slice(0, 11) + '…' : card.text, { fontFamily: 'Nunito, Arial', fontSize: '16px', fontStyle: 'bold', color: releaseProfile ? '#39505d' : '#79909c' }).setOrigin(.5);
+      strip = this.add.text(0, 0, card.text, { fontFamily: 'Nunito, Arial', fontSize: '26px', lineSpacing: -4, fontStyle: 'bold', color: releaseProfile ? '#39505d' : '#79909c' }).setOrigin(.5);
       strip.setScale(Math.min(1, (this.cardW - 14) / strip.width)); face.add(strip); strip.setVisible(false);
     }
     const badge = this.label(0, this.cardH / 2 - 18, '', 26, '#694729').setOrigin(.5); content.add(badge);
@@ -300,6 +302,7 @@ export class BoardScene extends Phaser.Scene {
     copy.node.setPosition(source.node.x, source.node.y).setScale(source.node.scaleX, source.node.scaleY).setAlpha(source.node.alpha).setAngle(source.node.angle).setVisible(true);
     copy.face.setVisible(source.face.visible); copy.back.setVisible(source.back.visible);
     copy.material.overlay.setVisible(source.material.overlay.visible);
+    copy.bandHeight = source.bandHeight; copy.material.setExposedBand(source.material.bandMode ? source.bandHeight : undefined);
     copy.content.setVisible(source.content.visible); copy.caption?.setVisible(source.caption?.visible ?? true);
     copy.badge.setFontSize(parseFloat(String(source.badge.style.fontSize))).setScale(source.badge.scaleX).setText(source.badge.text).setPosition(source.badge.x, source.badge.y).setVisible(source.badge.visible);
     if(source.caption && copy.caption)copy.caption.setPosition(source.caption.x,source.caption.y).setScale(source.caption.scaleX,source.caption.scaleY);
@@ -337,6 +340,7 @@ export class BoardScene extends Phaser.Scene {
     }
   }
   private showFace(view: CardView, full: boolean, strip: boolean, animate = false) {
+    view.material.setExposedBand(!full && strip ? view.bandHeight : undefined);
     const set = (item: CardView['content'] | CardView['strip'], visible: boolean) => {
       if (!item) return;
       this.tweens.killTweensOf(item);
@@ -345,7 +349,7 @@ export class BoardScene extends Phaser.Scene {
       this.tweens.add({ targets: item, alpha: visible ? 1 : 0, duration: 105, ease: 'Sine.easeOut',
         onComplete: () => item.setVisible(visible).setAlpha(1) });
     };
-    set(view.content, full); set(view.material.overlay, full); set(view.strip, strip);
+    set(view.content, full); set(view.material.overlay, full || strip && view.material.bandMode); set(view.strip, strip);
   }
   private showcaseUnderLift(press: CardPress) {
     const board = this.options.getSave().attempt.board, from = press.from;
@@ -481,7 +485,7 @@ export class BoardScene extends Phaser.Scene {
       const target = this.metrics.targets.find(t => t.location.kind === 'foundation' && t.location.index === i)!;
       const leader = ids.map(id => this.options.deal.cards[id]).find(card => card.leader), title = this.foundationTitles[i];
       title.setVisible(Boolean(leader)); if (!leader) return;
-      const { x, y } = target, total = Object.values(this.options.deal.cards).filter(card => card.category === leader.category && !card.leader).length, count = ids.length - 1;
+      const { x, y } = target, total = categoryWordTotal(this.options.deal, leader.category), count = categoryWordsPresent(this.options.deal, ids);
       const tabLeft = x - this.cardW / 2 + 2, tabTop = y - this.cardH / 2 - 32;
       this.foundationArt.fillStyle(0xffdbac).fillRoundedRect(tabLeft, tabTop, this.cardW - 4, 31, 14);
       this.foundationArt.lineStyle(1.5, 0xb98158).strokeRoundedRect(tabLeft, tabTop, this.cardW - 4, 31, 14);
@@ -489,7 +493,9 @@ export class BoardScene extends Phaser.Scene {
       title.setScale(Math.min(1, (this.cardW - 18) / Math.max(1, title.width)));
       for (let dot = 0; dot < total; dot++) {
         const px = x + (dot - (total - 1) / 2) * Math.min(11, (this.cardW - 30) / Math.max(1, total));
-        this.foundationArt.fillStyle(dot < count ? 0x218e95 : 0xe7ece4).fillCircle(px, y + this.cardH / 2 - 22, 3.6).lineStyle(1, 0x7b9ca5).strokeCircle(px, y + this.cardH / 2 - 22, 3.6);
+        const front = ids.at(-1), icy = front && cardMaterialState(board, this.options.deal, front).ice;
+        const py = y + this.cardH / 2 - (icy ? 58 : 50);
+        this.foundationArt.fillStyle(dot < count ? 0x218e95 : 0xe7ece4).fillCircle(px, py, 3.6).lineStyle(1, 0x7b9ca5).strokeCircle(px, py, 3.6);
       }
     });
     const foundationTops = board.foundations.filter(ids => ids.length).map(ids => ids.filter(id => !this.options.deal.cards[id].leader).at(-1) ?? ids.at(-1)!);
@@ -577,15 +583,18 @@ export class BoardScene extends Phaser.Scene {
         view.puzzleArt.full.setVisible(joined);
       }
       const def = this.options.deal.cards[pose.id];
+      const foundation = board.foundations.some(ids => ids.includes(pose.id));
       const materialState = cardMaterialState(board, this.options.deal, pose.id);
       view.material.update(materialState, this.cssUnit);
       const specialHeader = view.material.active;
-      if(view.wordArt)view.wordArt.setY(specialHeader?0:-4).setDisplaySize(specialHeader?84:96,specialHeader?84:96);
+      if(view.wordArt){const size=foundation?68:materialState.bound?56:materialState.ice?72:specialHeader?84:96;
+        view.wordArt.setY(foundation?-10:materialState.bound?-12:materialState.ice?-6:specialHeader?0:-4).setDisplaySize(size,size);}
       if (view.caption) {
-        const maxHeight = specialHeader ? 80 : view.categoryArt ? 68 : 104;
-        view.caption.setY(materialState.booster ? 49 : specialHeader ? 0 : view.categoryArt ? 8 : -10)
+        const maxHeight = foundation ? (materialState.ice ? 54 : 68) : materialState.bound ? (materialState.ice ? 48 : 58) : materialState.ice ? 70 : specialHeader ? 80 : view.categoryArt ? 68 : 104;
+        view.caption.setY(materialState.booster ? 49 : foundation ? -12 : materialState.bound ? -14 : materialState.ice ? -6 : specialHeader ? 0 : view.categoryArt ? 8 : -10)
           .setScale(Math.min(1,(this.cardW-12)/Math.max(1,view.caption.width),maxHeight/Math.max(1,view.caption.height)));
-        if(view.categoryArt) view.categoryArt.setPosition(specialHeader ? -48 : 0, specialHeader ? 65 : -44).setDisplaySize(specialHeader ? 24 : 40,specialHeader ? 24 : 40);
+        if(view.categoryArt) {const small=specialHeader||foundation;
+          view.categoryArt.setPosition(specialHeader ? -48 : 0, specialHeader ? 65 : foundation ? -52 : -44).setDisplaySize(small?24:40,small?24:40);}
         view.badge.setX(specialHeader && view.categoryArt ? 15 : 0);
       }
 
@@ -599,19 +608,16 @@ export class BoardScene extends Phaser.Scene {
         if (origin) view.node.setPosition(origin.x, origin.y).setScale(1).setAlpha(1).setAngle(0);
       }
       const group = board.tableau.findIndex(col => col.includes(pose.id));
-      const columnPacket = group >= 0 ? packet(board, group, this.options.deal) : undefined;
+      const columnPacket = group >= 0 ? playerPacket(board, { kind: 'tableau', index: group }, this.options.deal,
+        packet(board, group, this.options.deal)).ids : undefined;
       const groupIds = columnPacket ? columnPacket.includes(pose.id) ? columnPacket : [] : board.foundations.find(col => col.includes(pose.id)) ?? [];
-      const total = Object.values(this.options.deal.cards).filter(c => c.category === def.category && !c.leader).length;
+      const total = categoryWordTotal(this.options.deal, def.category);
       view.badge.setFontSize(Math.max(26,Math.min(32,10/this.cssUnit))).setScale(1);
-      view.badge.setText(def.leader ? `${groupIds.filter(id => !this.options.deal.cards[id].leader).length} / ${total}` : def.rank ? `${def.rank} / ${total}` : groupIds.length > 1 ? `×${groupIds.length}` : '');
-      const foundation = board.foundations.some(ids => ids.includes(pose.id));
-      // Ordered leaders already have a rule label above and progress dots below.
-      // A second fraction at the rule-label baseline obscures both.
-      view.badge.setVisible(!(foundation && def.ordered));
-      if (foundation) {
-        view.badge.setText(def.ordered || def.rank ? view.badge.text : '');
-        view.badge.setY(-this.cardH / 2 + 20);
-      } else view.badge.setY(this.cardH / 2 - (specialHeader ? 10 : 4) - view.badge.height/2);
+      view.badge.setText(def.leader || foundation ? `${categoryWordsPresent(this.options.deal, groupIds)} / ${total}` :
+        materialState.order || def.rank ? '' : groupIds.length > 1 ? `×${groupIds.length}` : '');
+      view.badge.setScale(Math.min(1, (this.cardW-(specialHeader&&view.categoryArt?50:16))/Math.max(1,view.badge.width)));
+      view.badge.setVisible(Boolean(view.badge.text));
+      placeBottomCounter(view.badge, this.cardH, this.cssUnit, materialState.ice ? 16 : 8);
       const column = group >= 0 ? tableauPresentation(board, this.options.deal, group) : [], nextId = column[column.indexOf(pose.id) + 1];
       const next = group >= 0 && nextId ? this.metrics.poses.find(p => p.id === nextId) : undefined;
       const support = this.metrics.joker;
@@ -620,23 +626,27 @@ export class BoardScene extends Phaser.Scene {
       const wasteAbove = rearWaste ? this.metrics.poses.find(p => p.id === board.waste[board.waste.indexOf(pose.id) + 1]) : undefined;
       const band = rearWaste ? Math.abs((wasteAbove?.x ?? pose.x) - pose.x) : group < 0 ? this.cardH : Math.min(next ? next.y - pose.y : this.cardH, supportBelow ? support!.y - pose.y : this.cardH);
       const coveredCaption = band < this.cardH - 1;
+      view.bandHeight = coveredCaption && !rearWaste ? band : undefined;
       // Centre the preview in exposed paper, leaving both the rim and the
       // incoming card clear. A squeezed band yields no misleading fragment.
       const previewRoom = Math.max(0, band - (rearWaste ? 8 : 10));
       if (view.strip instanceof Phaser.GameObjects.Text) {
-        view.strip.setFontSize(rearWaste ? 26 : 26).setColor('#3a3028').setText(rearWaste ? def.leader ? categoryCaption(def.text, this.options.deal) : def.text : view.stripText!).setOrigin(.5).setScale(1);
-        view.strip.setScale(Math.min(1, (rearWaste ? this.cardH - 18 : this.cardW - 19) / Math.max(1, view.strip.width), previewRoom / Math.max(1, view.strip.height)));
+        const width = rearWaste ? this.cardH - 18 : this.cardW - (view.material.active ? 55 : 19);
+        const text = def.leader ? categoryCaption(def.text, this.options.deal) : def.text;
+        view.strip.setFontSize(Math.max(26, Math.min(36, 11 / this.cssUnit))).setColor('#3a3028')
+          .setWordWrapWidth(rearWaste ? 0 : width / .9, false).setText(rearWaste ? text : cardCaption(text, true)).setOrigin(.5).setScale(1);
+        view.strip.setScale(Math.min(.9, width / Math.max(1, view.strip.width)), Math.min(1, previewRoom / Math.max(1, view.strip.height)));
       } else if (view.strip) { const size = Math.min(rearWaste ? 24 : 22, previewRoom); view.strip.setDisplaySize(Math.max(1, size), Math.max(1, size)); }
       if (view.strip) {
         const side = save.settings.deckSide === 'left' ? -1 : 1;
         view.strip.setAngle(rearWaste && view.strip instanceof Phaser.GameObjects.Text ? side * 90 : 0)
-          .setPosition(rearWaste ? side * (this.cardW / 2 - band / 2) : 0, rearWaste ? 0 : -this.cardH / 2 + band / 2);
+          .setPosition(rearWaste ? side * (this.cardW / 2 - band / 2) : view.material.active ? 18 : 0, rearWaste ? 0 : -this.cardH / 2 + band / 2);
       }
       const cover = rearWaste ? wasteAbove?.id : supportBelow ? undefined : nextId;
       const waitingForCover = Boolean(duration && cardsAnimate && cover &&
         (returningIds.includes(cover) || movedIds.includes(cover) && !movedIds.includes(pose.id) ||
           command?.type === 'draw' && cover === board.waste.at(-1)));
-      const stripVisible = Boolean(coveredCaption && pose.faceUp && view.strip && previewRoom >= 12 && (!(view.strip instanceof Phaser.GameObjects.Text) || view.strip.scaleX >= .65));
+      const stripVisible = Boolean(coveredCaption && pose.faceUp && view.strip && previewRoom > 0);
       if (waitingForCover && cover) this.coveredFaces.set(pose.id, { frontId: cover, strip: stripVisible });
       this.showFace(view, !coveredCaption || waitingForCover, !waitingForCover && stripVisible,
         Boolean(previous?.poses.some(old => old.id === pose.id && old.faceUp) && pose.faceUp && duration && !entering && !movedIds.includes(pose.id)));
@@ -828,6 +838,7 @@ export class BoardScene extends Phaser.Scene {
     completed.node.setPosition(0, 0).setScale(1).setAlpha(1).setAngle(0).setVisible(false);
     completed.face.setVisible(true); completed.back.setVisible(false); completed.strip?.setVisible(false);
     completed.badge.setText(`${count} / ${count}`);
+    placeBottomCounter(completed.badge, this.cardH, this.cssUnit);
     const halo = this.add.graphics()
       .fillStyle(0xfff1b9, .65).fillRoundedRect(-this.cardW / 2 + 9, -this.cardH / 2 + 5, this.cardW - 18, 6, 3)
       .fillStyle(0xffe3a5, .28).fillRoundedRect(-this.cardW / 2 + 5, -this.cardH / 2 + 10, 5, this.cardH * .43, 2.5).setAlpha(0);

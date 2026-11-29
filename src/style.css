@@ -661,3 +661,4 @@ html[data-reduced=true] .coin-debit{animation:none}
 .dead-end-actions .secondary { min-height:32px; margin:0; padding:3px 7px; font-size:11px; line-height:1.15 }
 #feedback-row:has(#dead-end:not([hidden])) { height:auto; min-height:48px }
 #feedback-row:has(#dead-end:not([hidden])) :is(#no-transfer,#lesson-note,#stock-recovery,#praise) { visibility:hidden }
+

@@ -41,8 +41,9 @@ export function placeRandomJokerAt(attempt: Attempt, deal: Deal, column: number,
 
 export function proveRandomJoker(board: NonNullable<ReturnType<typeof placeRandomJoker>>, deal: Deal, deadline: number) {
   const column = board.joker!.column;
-  const continuation = boardRules(board) === 4 ? continuationLookup(board, deal, deadline)
-    : (state: typeof board) => knownContinuation(state, deal);
+  const accepts = (state: typeof board, action: BoardCommand) => playerActionAllowed(state, deal, action);
+  const continuation = boardRules(board) === 4 ? continuationLookup(board, deal, deadline, accepts)
+    : (state: typeof board) => knownContinuation(state, deal, accepts);
   for (const onto of legalCommands(board, deal)) {
     if (!playerActionAllowed(board, deal, onto)) continue;
     if (performance.now() >= deadline) return;

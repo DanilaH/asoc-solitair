@@ -1,0 +1,185 @@
+[
+  {
+    "key": "azur-82",
+    "source": "AZUR static551–2000 geometry; own counts, words, features, RNG adapter and certified budgets",
+    "recipe": {
+      "key": "azur-82",
+      "level": 82,
+      "slots": 3,
+      "columns": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "groups": 8,
+      "physical": 48,
+      "displayTier": 2,
+      "feature": "ordered",
+      "dealer": "azur-exclusive-fy-v1",
+      "topics": [
+        "spices",
+        "grains",
+        "dairy",
+        "cutlery",
+        "appliances",
+        "portable",
+        "computer",
+        "dishes"
+      ],
+      "source": "AZUR static551–2000 geometry; own counts, words, features, RNG adapter and certified budgets"
+    },
+    "attempts": [
+      {
+        "seed": 844601,
+        "status": "NO_QUALIFYING_CANDIDATE",
+        "phases": [
+          "PRODUCT_PROOF_UNKNOWN"
+        ]
+      },
+      {
+        "seed": 844602,
+        "status": "CERTIFIED",
+        "layoutHash": "8e7f36b5d3d8f8528d170b0d2c7d4b5cf2c14bf00475daa3650e66e8d7b3cce5",
+        "cost": 103,
+        "routeHash": "402218f93d0be598fd2832a0cba37c82c93eb277b14131c542aa2db1cba59223",
+        "effects": {
+          "draw": 49,
+          "flip": 63,
+          "transfer": 52,
+          "ordered": 10,
+          "complete": 8,
+          "recycle": 2
+        }
+      },
+      {
+        "seed": 844603,
+        "status": "NO_QUALIFYING_CANDIDATE",
+        "phases": [
+          "PRODUCT_PROOF_UNKNOWN"
+        ]
+      },
+      {
+        "seed": 844604,
+        "status": "CERTIFIED",
+        "layoutHash": "405e4d38ec0ba93493b19b3cc66984d3c1f3785fde50ec26a9bf57ffdefb05fe",
+        "cost": 104,
+        "routeHash": "f8e80335173c93b23b5405c1f37b58a53dc8dde258703ab9d146a84bb66295c5",
+        "effects": {
+          "transfer": 52,
+          "flip": 65,
+          "draw": 51,
+          "recycle": 1,
+          "complete": 8,
+          "ordered": 8
+        }
+      },
+      {
+        "seed": 844605,
+        "status": "CERTIFIED",
+        "layoutHash": "93111e2a12779c4359d9e35dee9b59c9b04f554d1676e5ba6f6e5fc9dc0eb040",
+        "cost": 98,
+        "routeHash": "204488a65b2ba9d4f315bf3dca7f42e4da03f04d7929998f5e24317a69e1accb",
+        "effects": {
+          "transfer": 56,
+          "flip": 55,
+          "ordered": 14,
+          "draw": 41,
+          "complete": 8,
+          "recycle": 1
+        }
+      }
+    ],
+    "selected": 3,
+    "ms": 2157
+  },
+  {
+    "key": "azur-98",
+    "source": "AZUR static551–2000 geometry; own counts, words, features, RNG adapter and certified budgets",
+    "recipe": {
+      "key": "azur-98",
+      "level": 98,
+      "slots": 3,
+      "columns": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "groups": 6,
+      "physical": 36,
+      "displayTier": 2,
+      "feature": "ordered",
+      "dealer": "azur-exclusive-fy-v1",
+      "topics": [
+        "weeks",
+        "gemstoneshapes",
+        "bakerytools",
+        "writing",
+        "ru81-1",
+        "dishes"
+      ],
+      "source": "AZUR static551–2000 geometry; own counts, words, features, RNG adapter and certified budgets"
+    },
+    "attempts": [
+      {
+        "seed": 1004601,
+        "status": "NO_QUALIFYING_CANDIDATE",
+        "phases": [
+          "PRODUCT_PROOF_UNKNOWN"
+        ]
+      },
+      {
+        "seed": 1004602,
+        "status": "NO_QUALIFYING_CANDIDATE",
+        "phases": [
+          "PRODUCT_PROOF_UNKNOWN"
+        ]
+      },
+      {
+        "seed": 1004603,
+        "status": "CERTIFIED",
+        "layoutHash": "ab59e1ab38a694d1ef07e88272245885fd1408440a707856d67a6d2c78384052",
+        "cost": 59,
+        "routeHash": "cc004d425ba5821aa3616e9cf2ccaaea63d6290392600d891de90a97c205a20d",
+        "effects": {
+          "transfer": 41,
+          "flip": 32,
+          "draw": 18,
+          "ordered": 8,
+          "complete": 6
+        }
+      },
+      {
+        "seed": 1004604,
+        "status": "CERTIFIED",
+        "layoutHash": "f9060db3706331eeffea1f96d3f8cb3097484c4f7c4a748107cd26af4554f3d5",
+        "cost": 59,
+        "routeHash": "d8f04f9789d7f5610ec8af01d60367ddc6cb4425ace80209f2949054b0039fb9",
+        "effects": {
+          "transfer": 41,
+          "flip": 32,
+          "ordered": 7,
+          "draw": 18,
+          "complete": 6
+        }
+      },
+      {
+        "seed": 1004605,
+        "status": "CERTIFIED",
+        "layoutHash": "f923e5db916d4d1080c3b8fb21921511584d46dd782244e69a57badf4687e409",
+        "cost": 59,
+        "routeHash": "e14479a133c918cf2a1db26a1e9e6f8197d6067a1d192b598dac2bfc985ff5c2",
+        "effects": {
+          "transfer": 41,
+          "flip": 32,
+          "ordered": 10,
+          "draw": 18,
+          "complete": 6
+        }
+      }
+    ],
+    "selected": 3,
+    "ms": 1479
+  }
+]

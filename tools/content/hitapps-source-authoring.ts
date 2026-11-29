@@ -9,6 +9,7 @@ import { applyBoundPattern, applyGoldPattern, applyIcePattern, applyLockerPatter
 import { redistributePuzzle, type SourceSlot } from './hitapps-puzzle-distribution';
 import { dealOrdinary, EmbeddedRandom } from './plain-dealer';
 import { dealAzur } from './azur-dealer';
+import { semanticSequences, semanticOrder } from '../../src/content/semantic-sequences';
 
 type Pattern<T> = { enabled: boolean; seed: number; index: number; minLevel?: number; data: T };
 export interface SourceFeatures {
@@ -38,7 +39,8 @@ export const emptyFeatures: SourceFeatures = { revision: 'hitapps-features-v1' }
 export function sourceCardOrder(deal: Deal) {
   const cards = Object.values(deal.cards);
   return cards.filter(card => card.leader).flatMap(leader => [leader.id,
-    ...cards.filter(card => !card.leader && card.category === leader.category).map(card => card.id)]);
+    ...(semanticSequences.some(s=>s.id===leader.category)?semanticOrder(deal,leader.category):
+      cards.filter(card => !card.leader && card.category === leader.category).map(card => card.id))]);
 }
 
 function phaseHash(state: State) {

@@ -93,7 +93,7 @@ public class SolitaireAdsPlugin extends Plugin {
     private void event(String kind, String phase, @Nullable String placement, @Nullable String reason) {
         if (destroyed) return;
         if (BuildConfig.AD_MODE.equals("test"))
-            android.util.Log.d("SolitaireAds", kind + " " + (placement == null ? "shared" : placement) + " " + phase);
+            android.util.Log.d("SolitaireAds", kind + " " + (placement == null ? "shared" : placement) + " " + phase + (reason == null ? "" : " reason=" + reason));
         JSObject e = new JSObject(); e.put("kind", kind); e.put("phase", phase);
         if (placement != null) e.put("placement", placement);
         if (reason != null) e.put("reason", reason);

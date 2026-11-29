@@ -39,7 +39,7 @@ import type { Attempt, Board, BoardCommand, CampaignIssuance, Deal, Save } from 
 import { bindHitappsBank, hitappsGeometry, selectHitappsBank } from './hitapps-r4-bank';
 import { CAMPAIGN_CORE_STAGE1, campaignCorePolicy } from '../config/hitapps-r4';
 import { bindCampaignCore, recordCoreRotation, selectCampaignCore } from './campaign-core-stage1';
-import { playtestCore, playtestCoreById } from './campaign-playtest';
+import { playtestLatestCore, playtestCoreById } from './campaign-playtest';
 import { campaignPlaytest, playtestReserve } from '../config/campaign-playtest';
 
 export interface CampaignRecord {
@@ -176,7 +176,7 @@ for (const { deal } of campaignCore.byId.values()) {
 }
 const recentExtended = new Map<number, ReturnType<typeof bindCampaignCore>>();
 function coreFor(level: number, allowPlaytest = true) {
-  const trial = allowPlaytest && playtestCore(level);
+  const trial = allowPlaytest && playtestLatestCore(level);
   if (trial) return trial;
   if (level < EXTENDED_CHAPTER.first) return campaignCore;
   let bank = recentExtended.get(level);

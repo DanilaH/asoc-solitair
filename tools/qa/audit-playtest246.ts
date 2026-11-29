@@ -40,7 +40,7 @@ for(let level=81;level<=101;level++){
       const proof=certifySourceRoute(deal,deal.winningPath)!;assert(proof);certificates++;
       if(data){
         const dealer=data.recipe.source.startsWith('AZUR')?'azur-exclusive-fy-v1' as const:undefined;
-        const features=featuresFor(data.template,{feature:data.recipe.feature as RecipeFeature|undefined,budget:450},row.seed,dealer);
+        const features=featuresFor(data.template,{feature:data.recipe.feature as RecipeFeature|undefined,budget:450},row.seed,dealer,'historical-v1');
         assert(features);
         const prepared=prepareSourceInput(data.template,{version:'hitapps-input-v2',layout:'random',stable:true,levelPenalty:0,
           cardOrder:sourceCardOrder(data.template),features,...(dealer&&{dealer})},450);

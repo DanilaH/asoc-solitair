@@ -21,7 +21,8 @@ export function resolveHint(board: Board, deal: Deal, limit = 4000): HintResolut
 /** Full continuation is exposed for independent oracle checks, not sent to the UI. */
 export function resolveHintRoute(board: Board, deal: Deal, limit = 4000): SearchResult | { status: 'UNAVAILABLE' } {
   if (board.phase !== 'playing') return { status: 'UNAVAILABLE' };
-  const known = knownContinuation(board, deal);
+  const accepts = (state: Board, action: BoardCommand) => playerActionAllowed(state, deal, action);
+  const known = knownContinuation(board, deal, accepts);
   if (!known && (boardRules(board) === 4 || boardRules(board) === 3 && !board.joker)) {
     // Locks and puzzle pairs need the exact board identity and normative actions.
     // Only a complete verified route qualifies for a paid hint in either search.
@@ -29,11 +30,10 @@ export function resolveHintRoute(board: Board, deal: Deal, limit = 4000): Search
     if (fullBoard || deal.tags?.includes('ordinary-dealer')) {
       const deadline = performance.now() + (fullBoard ? 3200 : 1500);
       const search = findReferenceRoute(deal, board, limit, true, deadline,
-        fullBoard ? 'verified-specials' : undefined, continuationLookup(board, deal, deadline),
-        (current, action) => playerActionAllowed(current, deal, action));
+        fullBoard ? 'verified-specials' : undefined, continuationLookup(board, deal, deadline, accepts), accepts);
       return search.status === 'FOUND' && search.path[0]
         ? { status: 'SOLVED', path: search.path, visited: search.visited } : { status: 'UNKNOWN', visited: search.visited };
     }
   }
-  return known ? { status: 'SOLVED', path: known, visited: 0 } : solve(board, deal, limit);
+  return known ? { status: 'SOLVED', path: known, visited: 0 } : solve(board, deal, limit, Infinity, accepts);
 }

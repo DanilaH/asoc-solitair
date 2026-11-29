@@ -66,13 +66,17 @@ export function createAds(options: {
   let retry: ReturnType<typeof setTimeout> | undefined;
   let reservationRevision = 0;
   let reservationFlight: Promise<InterstitialReservationResult> | undefined;
-  let reservation: { token: string; generation: number; expiresAt: number; request: AdRequest } | undefined;
+  let reservation: { token: string; generation: number; expiresAt: number; request: AdRequest;
+    invalidated: Promise<void>; invalidate(): void; expiry: ReturnType<typeof setTimeout> } | undefined;
   const sameRequest = (a: AdRequest, b: AdRequest) => a.kind === b.kind && a.placement === b.placement &&
     a.attempt === b.attempt && a.dealId === b.dealId && a.mode === b.mode;
   function cancelReservation() {
     reservationRevision++;
     const old = reservation; reservation = undefined;
-    if (old) void native?.releaseInterstitialReservation?.({ token: old.token }).catch(() => undefined);
+    if (old) {
+      clearTimeout(old.expiry); old.invalidate();
+      void native?.releaseInterstitialReservation?.({ token: old.token }).catch(() => undefined);
+    }
   }
   function reservationReady(request: AdRequest) {
     return Boolean(alive && reservation && performance.now() < reservation.expiresAt &&
@@ -229,7 +233,15 @@ export function createAds(options: {
           void native.releaseInterstitialReservation?.({ token: value.token }).catch(() => undefined);
           return { ready: false, reason: 'expired' };
         }
-        reservation = { token: value.token, generation: value.generation, expiresAt, request: { ...request } };
+        let invalidate!: () => void;
+        const invalidated = new Promise<void>(resolve => { invalidate = resolve; });
+        const expiry = setTimeout(() => {
+          if (reservation?.token !== value.token) return;
+          cancelReservation();
+          if (alive) options.onEvent({ kind: 'interstitial', phase: 'reservation_invalidated', placement: request.placement,
+            reservationToken: value.token, reason: 'local_expiry' });
+        }, Math.max(1, expiresAt - performance.now()));
+        reservation = { token: value.token, generation: value.generation, expiresAt, request: { ...request }, invalidated, invalidate, expiry };
         readinessRevision++; status = { ...status, interstitialLoaded: false };
         return value;
       })().catch(() => ({ ready: false as const, reason: 'error' })).finally(() => { reservationFlight = undefined; });
@@ -265,11 +277,18 @@ export function createAds(options: {
         if (!await nativeCanShow() || !await withinShownCheck(recoverShown()) || !alive || options.activity.isBlocked()) return unavailable;
         ownsActivity = true;
         options.activity.setBlocked('ad', true);
-        await options.beforeShow({ ...request });
+        const held = request.reservationToken ? reservation : undefined;
+        const eligibility = options.beforeShow({ ...request });
+        if (held) {
+          // Native cancellation is definitive while we have not entered show.
+          // A late read-only/durable eligibility completion cannot resurrect it.
+          const authorized = await Promise.race([eligibility.then(() => true), held.invalidated.then(() => false)]);
+          if (!authorized) return unavailable;
+        } else await eligibility;
         if (!alive) return unavailable;
         if (request.reservationToken) {
           if (!reservationReady(request)) return unavailable;
-          reservation = undefined; reservationRevision++;
+          clearTimeout(reservation!.expiry); reservation = undefined; reservationRevision++;
         }
         enteredNative = true;
         const result = await showUntilForeground({ ...request });

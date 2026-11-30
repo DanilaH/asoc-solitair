@@ -1,0 +1,45 @@
+/** Offline CI-only canonical saves. Never imported by the application or copied to dist. */
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {campaignDeals,archivedCampaignCore,campaignIssuance,findDeal} from '../../src/content/campaign';
+import {release255Core} from '../../src/content/release255';
+import {playtestCore} from '../../src/content/campaign-playtest';
+import {dailyForDay} from '../../src/content/daily';
+import {freshSave,dispatch} from '../../src/domain/engine';
+import {profileAt} from '../../tests/fixtures/functional-audit-225';
+import {decodeSave} from '../../src/platform/storage';
+import {orderedFixture} from '../../tests/fixtures/release255-ordered';
+import {applyBoard} from '../../src/domain/engine';
+import type {Deal} from '../../src/domain/types';
+const a=playtestCore(81,'azur21-v1',25)!,aEntry=a.byLevel.get(81)!.find(e=>e.penalty===0)!;
+const oldA=a.byId.get(aEntry.deal.id+'-m1')!.deal;
+const ordinary=archivedCampaignCore(81),oEntry=ordinary.byLevel.get(81)!.find(e=>e.penalty===0)!;
+const oldOrdinary=ordinary.byId.get(oEntry.deal.id+'-m1')!.deal;
+function canonical(deal:Deal){
+ const save=profileAt(deal,'r255-native-'+createHash('sha256').update(deal.id).digest('hex').slice(0,20));save.profile.coins=1234;save.profile.hints=3;save.profile.undos=5;
+ save.settings.reducedMotion=false;save.settings.deckPosition='top';save.settings.deckSide='right';
+ save.campaign!.tutorials.push('intro:bonus-tableau','intro:bonus-foundation','learn:covered-waste','learn:ordered','learn:keys','learn:frozen','learn:bound','learn:picture','ftue:shuffle-used:r1');
+ save.attempt.teachingAds={version:1,ordinary:2};
+ save.attempt.issuance=campaignIssuance(save,campaignDeals[deal.campaignLevel!-1],deal);
+ const daily=dailyForDay('2026-11-29',2);let parked=freshSave(daily,'r255-parked-daily');
+ const action=daily.winningPath[0];parked=dispatch(parked,action,daily).next;
+ save.parked={daily:{...parked.attempt,daily:{dayId:daily.daily!.dayId,contentVersion:daily.daily!.contentVersion}}};
+ decodeSave(JSON.stringify(save),findDeal);return save;
+}
+const ordinarySave=canonical(oldOrdinary),azurSave=canonical(oldA);
+const rc=release255Core(81,ordinary),rcEntry=rc.byLevel.get(81)!.find(e=>e.penalty===0)!;
+const sdkSave=canonical(rc.byId.get(rcEntry.deal.id+'-m1')!.deal);
+const ordered=[2,3,4,5].map(size=>{
+ const item=orderedFixture(size),save=canonical(item.deal);save.attempt.board=structuredClone(item.board);
+ decodeSave(JSON.stringify(save),findDeal);
+ const full=applyBoard(item.board,item.full,item.deal),front=applyBoard(item.board,item.front,item.deal);
+ if(typeof full==='string'||typeof front==='string')throw Error('Canonical native ordered action unavailable');
+ return {save,ids:item.ids,full:item.full,front:item.front,afterFull:full.board,afterFront:front.board};
+});
+const output={version:1,head:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),authority:'CI_ONLY_CANONICAL_NATIVE_STORAGE_FIXTURE_NOT_SHIPPED',
+ oldVersion:62,ordinary:{packageId:'com.danilah.asocsolitair.debug',save:ordinarySave},
+ azur:{packageId:'com.danilah.asocsolitair.debug.azur',save:azurSave},
+ sdk:{packageId:'com.danilah.asocsolitair.debug.rc',save:sdkSave},ordered,freshL1:{completed:0,coins:100,level:1,baseId:campaignDeals[0].id}};
+mkdirSync('.recording/issue255',{recursive:true});writeFileSync('.recording/issue255/native-fixtures.json',JSON.stringify(output,null,2));
+console.log('R255_NATIVE_FIXTURES '+JSON.stringify({head:output.head,ordinary:oldOrdinary.id,azur:oldA.id,parked:azurSave.parked?.daily?.dealId,shipped:false}));

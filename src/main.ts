@@ -1,3 +1,4 @@
+import {installNativeWindow} from './platform/window';
 import privacyPolicy from './app/privacy.html?raw';
 import { CAMPAIGN_META } from './config/campaign-meta';
 import { M1_RETENTION } from './config/retention-m1';
@@ -49,6 +50,7 @@ import { lessonMarker, recordReleaseLearning } from './app/c8-tutorial';
 import { coversPlayableWaste, lesson, recordLearning, ruleIntroduction, ruleIntroMarker, specialRuleNote, type RuleIntro } from './app/tutorial';
 import { boardKey, boardRules, canReachTransfer, dispatch, freshSave, legalCommands, placeJoker, STREAK } from './domain/engine';
 import { playerActionAllowed } from './domain/player-actions';
+import {orderedDropMessage} from './game/ordered-cues';
 import { BALANCE } from './domain/balance';
 import { AZUR_VICTORY_DEFAULTS, AZUR_VICTORY_QA, AZUR_VICTORY_SAVE_KEY, quoteVictoryReward, victoryDifficulty } from './domain/azur-victory-reward';
 import { frozenLayers } from './domain/frozen-cards';
@@ -80,9 +82,12 @@ import './style.css';
 import './art.css';
 import './casual.css';
 import './release-polish.css';
+import './release255.css';
+import {configureReleasePanels,syncCoinPanels} from './app/release-panels';
 import { finishStartup, showStartupFailure } from './app/startup';
 import { casualIcon, configureCasualDialogs, configureCasualHome, prizeIcon, prizeToken, progressTrack, taskProgressBaseline, videoGlyph, winStamps } from './app/casual-ui';
 
+installNativeWindow();
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const azurInteractionFeedback = releaseProfile?.capabilities.drawInvalidCoinFeedback === 'active' ||
   import.meta.env.VITE_AZUR_FEEL_QA === '1';
@@ -98,10 +103,11 @@ if (casual) {
   configureCasualHome(qaLevelPicker);
   if (sequentialCampaign) $('#level-picker-open').hidden = true;
   configureCasualDialogs();
+  configureReleasePanels();
   if (E4_M1) $('#app').dataset.economy = 'm1';
   for (const [selector, icon] of [['#restart', 'cycle'], ['#levels-open', 'link']] as const)
     $(selector).prepend(casualIcon(icon));
-  $('.result-star').replaceChildren(Object.assign(new Image(), { src: 'art/ui/reward-emblem.webp', alt: '' }));
+  $('.result-star').replaceChildren(Object.assign(new Image(), { src: 'art/generated/panels255-v1/chest.webp', alt: '' }));
   $('#result-earnings span').replaceChildren(casualIcon('coin'));
   for (const icon of ['hint', 'undo', 'joker'] as const) {
     $(`#${icon}-offer h3`).prepend(casualIcon(icon));
@@ -280,12 +286,13 @@ function positionBonusSlots(save: Save) {
   Object.assign(hud.style, {left:`${hudLeft}px`,top:`${hudTop}px`,width:`${Math.max(1,hudWidth)}px`,height:`${Math.max(1,hudHeight)}px`});
   hud.dataset.compact = String(hudWidth < 120 || hudHeight < 95);
   hud.dataset.constrained = String(hudHeight < 73 || hudWidth < 96);
+  hud.dataset.short=String(hudHeight<73);
   // The compact two-column move row can retain the normal type size when
   // the real reserved fan leaves enough room; compact layout needn't mean
   // compact type on an otherwise ordinary phone.
-  hud.dataset.regularType = String(hudWidth >= 128 && hudHeight >= 73);
-  const statusWidth=(frame.sideDeck?240:368)*unit;
-  Object.assign(status.style, {left:`${frame.sideDeck?stockX-statusWidth/2:leftDeck?stockX-69*unit:stockX-299*unit}px`,
+  hud.dataset.regularType = String(hudWidth >= 128 && hudHeight >= 73 || hudWidth >= 80 && hudHeight >= 90);
+  const statusWidth=138*unit;
+  Object.assign(status.style, {left:`${stockX-statusWidth/2}px`,
     top:`${rowTop + CARD_H * unit + 2}px`,width:`${statusWidth}px`});
   const offers = deal.bonusSlots && ready && screen === 'game' && save.attempt.board.phase === 'playing'
     ? layout(save.attempt.board, deal, frame, save.settings.deckSide, save.settings.deckPosition).offers : [];
@@ -415,6 +422,14 @@ try {
   }
   const systemMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reducedMotion = () => systemMotion.matches || save.settings.reducedMotion;
+  function syncHomePresentation(){
+    const root=$('#app');
+    root.dataset.homeMotion=String(casual&&screen==='home'&&!document.hidden&&!reducedMotion()&&
+      runtime.activity.getBlockReasons().every(reason=>reason==='screen'));
+    const tray=document.querySelector('.casual-tray');
+    if(screen==='home'&&tray){const top=tray.getBoundingClientRect().bottom-root.getBoundingClientRect().top;
+      if(top>0)root.style.setProperty('--home-cream-start',top+'px');}
+  }
   let presentingCommand = false;
   wallet = new WalletPresentation(save.profile.coins, $('#coin-layer'), $('#coins'), $('#helper-wallet-amount'), $('#wallet-open'), animated => {
     runtime.play('coins', 'ui');
@@ -1066,6 +1081,7 @@ try {
     video.hidden = !offer || !ads.status.rewarded;
     video.disabled = busy || video.hidden;
     if (!offer) return;
+    if(casual){$('#panel-bonus-amount').hidden=false;$('#panel-bonus-amount').textContent=bonusSelection?.kind==='foundation'?'+1 место для темы':'+1 столбец';}
     buy.textContent = `Открыть за ${offer.coins} монет`;
     $('#bonus-balance').textContent = save.profile.coins < offer.coins
       ? `Не хватает ${offer.coins - save.profile.coins} монет.` : `В кошельке ${save.profile.coins} монет.`;
@@ -1235,7 +1251,9 @@ try {
     stockRecovery.disabled = restore.disabled || serviceBusy || store.needsRecovery || recoveryClockBlocked();
     stockRecovery.textContent = price ? `Восстановить · ${price} монет` : 'Восстановить бесплатно';
     $('#stock-cards').textContent = `Карт ${save.attempt.board.stock.length}`;
-    $('#stock-recycles').textContent = `Повторов: ${save.attempt.board.recyclesLeft == null ? '∞' : save.attempt.board.recyclesLeft}`;
+    const recycles=save.attempt.board.recyclesLeft==null?'∞':String(save.attempt.board.recyclesLeft);
+    $('#stock-recycles').textContent=`Повт.: ${recycles}`;
+    $('#stock-recycles').setAttribute('aria-label',`Осталось повторов: ${recycles}`);
     const stockBoard=save.attempt.board;
     const restoreReason=screen!=='game'?'Откройте партию, чтобы восстановить колоду.':deal.daily?'В ежедневной раздаче восстановление недоступно.':
       !deal.recovery?'В этой раздаче восстановление не предусмотрено.':stockBoard.phase!=='playing'?'Партия завершена.':
@@ -1266,6 +1284,7 @@ try {
     joker.disabled = saving || recoveryClockBlocked() || (canBuy && save.profile.coins < jokerPrice);
     joker.textContent = canBuy ? `Заряд случайного Джокера · ${jokerPrice} монет` : 'Случайный Джокер · 1';
     $('#app').dataset.screen = screen;
+    syncHomePresentation();
     $('#game-surface').hidden = screen !== 'game';
     syncMotionPreference();
     const board = save.attempt.board;
@@ -1437,6 +1456,7 @@ try {
     const retryVideo = canContinue && !credits && videoFailed;
     const showCoinOffer = exhausted && requiresProof && proofStatus === 'PROVEN_RECOVERABLE' && credits === 0;
     const canBuyContinue = showCoinOffer && save.profile.coins >= BALANCE.continueCoinPrice;
+    if(casual){$('#panel-continue-amount').hidden=!(showCoinOffer||canContinue);$('#panel-continue-amount').textContent=`+${BALANCE.continueMoves} ходов`;}
     const continueBusy = saving || serviceBusy || store.needsRecovery;
     const coinButton = $<HTMLButtonElement>('#result-continue-coins');
     const recoveryLabel = recoveryEnabled() && deal.recovery ? 'Возродить партию' : 'Продолжить';
@@ -1707,8 +1727,8 @@ try {
       $('#result-copy').textContent = daily ? payout?.length ? 'Ежедневная раздача пройдена' : 'Тренировка завершена'
         : deal.campaignLevel === CAMPAIGN_LENGTH ? 'Последняя раздача пройдена' : '';
       const emblem = $('.result-star img') as HTMLImageElement;
-      emblem.src = 'art/ui/reward-emblem.webp';
-    } else if (casual) ($('.result-star img') as HTMLImageElement).src = 'art/ui/heart.webp';
+      emblem.src = 'art/generated/panels255-v1/chest.webp';
+    } else if (casual) ($('.result-star img') as HTMLImageElement).src = 'art/generated/panels255-v1/moves.webp';
     const goldenReward = won && payout?.find(reward => reward.reason === 'golden_cards');
     if (goldenReward) $('#result-copy').textContent = `За золотые карты начислено ${goldenReward.coins} монет.`;
     const cycleReward = payout?.find(r => r.reason === 'campaign_win_cycle');
@@ -1991,7 +2011,8 @@ try {
           cell.animate(reducedMotion() ? [fade, {}] : [fade, { ...fade, transform: 'translateY(2px) scale(.83)' }, {}], { duration: 240 });
         }
       }
-      telemetry.track('move_rejected', { reason: result.reason ?? 'unknown' }); message(result.reason ?? 'Сюда не подходит', true);
+      const reason=ordinary?orderedDropMessage(before,deal,cmd as BoardCommand)??result.reason:result.reason;
+      telemetry.track('move_rejected', { reason: reason ?? 'unknown' }); message(reason ?? 'Сюда не подходит', true);
     }
     renderHud();
     if (result.accepted && !reducedMotion() && !runtime.activity.isBlocked()) {
@@ -2464,7 +2485,7 @@ try {
     const free = $<HTMLButtonElement>('#shop-free-claim'), freeReady = canClaimShopCoins(save, deal, now, casual);
     free.hidden = !shopContext || casual && !freeReady;
     free.disabled = busy || !freeReady;
-    free.textContent = freeReady ? `Забрать ${SHOP_FREE_COINS} монет` : future ? 'Бесплатные монеты пока недоступны' : 'Монеты получены';
+    free.textContent = freeReady ? casual?'Забрать бесплатно':`Забрать ${SHOP_FREE_COINS} монет` : future ? 'Бесплатные монеты пока недоступны' : 'Монеты получены';
     const freeStatus = $('#shop-claim-status');
     freeStatus.hidden = !shopContext || casual && freeReady;
     showCountdown(freeStatus, !shopContext || freeReady ? undefined : ((future ? shop!.freeDay : day) + 1) * 86_400_000,
@@ -2474,7 +2495,8 @@ try {
     video.hidden = casual ? !shopContext || !shopAvailable || !videoQuote :
       integratedOffers ? !shopContext : !available || !videoQuote;
     video.disabled = busy || !shopAvailable || !videoQuote;
-    video.textContent = shop?.earnedDay === day ? 'Монеты за видео получены' : `${SHOP_VIDEO_COINS} монет за видео`;
+    video.textContent = shop?.earnedDay === day ? 'Монеты за видео получены' : casual?'Смотреть видео':`${SHOP_VIDEO_COINS} монет за видео`;
+    if(casual)syncCoinPanels(Boolean(shopContext),SHOP_FREE_COINS,SHOP_VIDEO_COINS);
     const videoStatus = $('#shop-video-status');
     videoStatus.hidden = !shopContext;
     const after = save.rewardOffers?.freeAfter ?? 0;
@@ -2750,7 +2772,7 @@ try {
     }[intro];
     $('#learn-copy').textContent = {
       joker: 'Временное место для одной группы. Один раз за раздачу. Можно пройти и без Джокера.',
-      ordered: 'Соединяйте соседние номера без пропусков. К категории добавляйте по порядку, начиная с первого.',
+      ordered: 'На столе собирайте 3 → 2 → 1. За видимую полоску берётся весь пакет; за переднюю карту — только она. В тему переносите по одной: 1 → 2 → 3.',
       keys: keyCount === 1 ? 'Откройте карту с ключом, чтобы снять замок со столбца.'
         : `Открывайте карты с ключами. Когда счётчик дойдёт до ${keyCount}, замок со столбца снимется.`,
     }[intro];
@@ -3004,10 +3026,14 @@ try {
   });
   for (const selector of ['#result', '#result-title', '#result-total']) resultResize.observe($(selector));
   window.addEventListener('resize', resizeToRoot, domOptions);
+  const homeSurfaceResize=new ResizeObserver(syncHomePresentation);
+  const homeTray=document.querySelector('.casual-tray');if(homeTray)homeSurfaceResize.observe(homeTray);
+  homeSurfaceResize.observe($('#app'));abort.signal.addEventListener('abort',()=>homeSurfaceResize.disconnect(),{once:true});
   window.addEventListener('resize', () => { cancelCoins(); if ($<HTMLDialogElement>('#result').open) pinWallet(); }, domOptions);
   document.querySelectorAll('.sheet-body').forEach(body => body.addEventListener('scroll', () => cancelCoins(), domOptions));
   let wasBackground = runtime.activity.getBlockReasons().some(reason => reason === 'visibility' || reason === 'native-background');
   const unblock = runtime.activity.onBlockReasonsChange(() => {
+    syncHomePresentation();
     const background = runtime.activity.getBlockReasons().some(reason => reason === 'visibility' || reason === 'native-background');
     const resumed = wasBackground && !background;
     wasBackground = background;
@@ -4123,7 +4149,7 @@ try {
       }
     }
   }, 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTimedContent(); }, domOptions);
+  document.addEventListener('visibilitychange', () => { syncHomePresentation(); if (!document.hidden) refreshTimedContent(); }, domOptions);
   const checkpoint = setInterval(() => {
     if (!alive || saving || pauseOpportunity || workerDeadline || store.needsRecovery || !save.attempt.telemetry?.started) return;
     const activeMs = telemetry.activeMs();

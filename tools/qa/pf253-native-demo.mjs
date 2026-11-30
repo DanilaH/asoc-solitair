@@ -2,8 +2,8 @@
 import {androidWebView,nativeTap,nativeTouch,releaseBootLauncher} from './pf253-android-webview.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-const out='.recording/pf253-native'; mkdirSync(out,{recursive:true});
-const pkg='com.danilah.asocsolitair.debug.azur';
+const out=process.env.ASOC_NATIVE_OUT??'.recording/pf253-native'; mkdirSync(out,{recursive:true});
+const pkg=process.env.ASOC_NATIVE_PACKAGE??'com.danilah.asocsolitair.debug.azur';
 // Existing product contract, src/domain/balance.ts; do not change the grant
 // to fit this recorder. One earned hint receipt grants two charges.
 const earnedHintCharges=2;
@@ -39,7 +39,7 @@ try {
   if(!pid)throw Error('BLOCKED_DEVICE: installed application did not start');
   await startRecording('banner-lifecycle');
   writeFileSync(out+'/device-before-cdp.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));
-  browser=await androidWebView(pkg,record,{nativeControls:true});
+  browser=await androidWebView(pkg,record,{nativeControls:true,outDir:out});
   const page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()))??browser.contexts()[0].pages()[0];
   page.on('console',message=>{if(/^coffee\s/.test(message.text()))record('coffee-js',{message:message.text()});});
   await page.waitForSelector('#app[data-ready=true]',{timeout:60000});
@@ -66,11 +66,30 @@ try {
     }
   };
   const returned=async()=>{
-    for(let i=0;i<35;i++){
+    // The real demo provider also serves multi-page video creatives. Its
+    // close control may legitimately appear after the old 35-poll window.
+    // Wait on the real SDK/window, never manufacture a dismissal or click
+    // an anonymous creative because its close control is not available yet.
+    const started=Date.now(),deadline=started+150000;let nextControlQuery=started,backAttempted=false;
+    record('sdk-return-wait',{maxWallMs:150000,requires:'Actual idle native session and foreground MainActivity'});
+    while(Date.now()<deadline){
       if(mainFocused()){
         const state=await native('fullscreenState');if(state.session==='idle'&&state.foreground)return state;
       }
-      else if(i>0&&i%5===0){try{await closeObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}}
+      else if(Date.now()>=nextControlQuery){
+        nextControlQuery=Date.now()+5000;
+        try{await closeObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}
+        // This observed multi-page creative has no accessible Close/Skip even
+        // after two minutes. Try the real user's system Back once, only while
+        // the provider Activity owns focus. SDK idle/foreground and settlement
+        // checks below still decide success; never force or simulate a terminal.
+        const focus=adb('shell','dumpsys','window').split('\n').find(l=>l.includes('mCurrentFocus='))??'';
+        if(!backAttempted&&Date.now()-started>=120000&&focus.includes(pkg+'/com.yandex.mobile.ads.common.AdActivity')){
+          backAttempted=true;deviceOnly('sdk-before-system-Back');
+          adb('shell','input','keyevent','KEYCODE_BACK');
+          record('actual-sdk-system-Back',{focusedWindow:focus.trim(),oneRealBack:true});
+        }
+      }
       await new Promise(r=>setTimeout(r,1000));
     }
     deviceOnly('sdk-return-unconfirmed');throw Error('FAIL_RECORDING_CONTROLS: actual SDK return/terminal not confirmed; input remains protected');
@@ -85,7 +104,7 @@ try {
   };
   await capture('cold-start'); if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');
   await page.waitForTimeout(2500);
-  for(const selector of ['#learn-rule [data-close]','#learn [data-close]'])if(await page.locator(selector).isVisible())await nativeTap(page,selector);
+  for(const selector of ['#learn-rule .primary[data-lesson-close]','#learn [data-close]'])if(await page.locator(selector).isVisible())await nativeTap(page,selector);
   await capture('cold-L81');
   // Wait for actual network fill, retaining diagnostics rather than treating the DOM slot as proof.
   for(let i=0;i<18;i++){await page.waitForTimeout(5000);const b=await native('bannerDiagnostics');record('fill-poll',{banner:b});if(b.visible&&b.loaded)break;}
@@ -171,6 +190,7 @@ try {
     evidence:'Actual demo SDK. Early dismiss, watch-to-earned and real offline transport/recovery are attempted separately. Unobserved provider no-fill stays NOT_OBSERVED; mocks are separate.',banner};
   record('result',result);
   if(result.bannerStatus.startsWith('FAIL')||result.bannerStatus==='BLOCKED_PRODUCT_GATE_OR_LAYOUT'||result.interstitialStatus.startsWith('FAIL'))throw Error('FAIL_ACTUAL_SDK_PRODUCT_RESULT: '+JSON.stringify(result));
+  if(result.bannerStatus!=='OBSERVED_REAL_VIEW'||result.coffeeStatus!=='OBSERVED_REAL_COFFEE_CALLBACK'||result.rewardedStatus!=='OBSERVED_EARNED')throw Error('INCOMPLETE_ACTUAL_SDK_ACCEPTANCE: real banner/Coffee/earned observation required: '+JSON.stringify(result));
 } catch(error){
   try{writeFileSync(out+'/failure-device.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));writeFileSync(out+'/failure-windows.txt',adb('shell','dumpsys','window','windows'));}catch{}
   record('blocked',{status:String(error).includes('BLOCKED_DEVICE')?'BLOCKED_DEVICE':'FAIL',reason:String(error),command:error.spawnargs?.slice(0,5),code:error.code});process.exitCode=1;

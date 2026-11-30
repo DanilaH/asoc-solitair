@@ -67,6 +67,15 @@ jobs:
   pf253-native-upgrade:
     needs: android
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {profile: azur, artifact: azur21-v1, package: com.danilah.asocsolitair.debug.azur}
+          - {profile: ordinary, artifact: ordinary, package: com.danilah.asocsolitair.debug}
+    env:
+      ASOC_UPGRADE_CASE: ${{ matrix.profile }}
+      ASOC_NATIVE_PACKAGE: ${{ matrix.package }}
     timeout-minutes: 25
     permissions:
       contents: read
@@ -80,14 +89,23 @@ jobs:
           node-version-file: .nvmrc
       - uses: actions/download-artifact@v4
         with:
-          name: android-builds-azur21-v1
+          name: android-builds-${{ matrix.artifact }}
           path: .recording/pf253-apk
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: 46248616636
-          name: android-builds-azur21-v1
+          name: android-builds-${{ matrix.artifact }}
           path: .recording/pf253-old-apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          path: .recording/r255-upgrade-fixtures
+      - name: Locate canonical native active and parked fixtures
+        run: |
+          asoc_fixture_path=$(find .recording/r255-upgrade-fixtures -name r255-native-fixtures.json -print -quit)
+          test -n "$asoc_fixture_path"
+          echo "ASOC_NATIVE_FIXTURES=$asoc_fixture_path" >> "$GITHUB_ENV"
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -115,14 +133,14 @@ jobs:
           adb install -r "$APK"
       - name: Install the recording client only
         run: npm install --prefix .recording/pf253-client --no-package-lock --ignore-scripts @playwright/test@1.56.1
-      - name: Upgrade the installed A62 with a real saved move and retained Undo
+      - name: Upgrade the installed original62 with real input, active/parked saves and retained Undo
         run: |
           ln -s "$PWD/.recording/pf253-client/node_modules" node_modules
           node tools/qa/pf253-native-upgrade.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pf253-actual-native-upgrade
+          name: pf253-actual-native-upgrade-${{ matrix.profile }}
           path: |
             .recording/pf253-upgrade/
             .recording/pf253-emulator.log
@@ -691,12 +709,18 @@ jobs:
             campaign: azur21-v1
           - profile: hybrid21-v1
             campaign: hybrid21-v1
+          - profile: rc255-v1
+            campaign: ''
+            issuance: rc255-v1
+            rc: '1'
     env:
       VITE_ASOC_PROFILE: c8-release-v1
       ASOC_AD_MODE: test
       ASOC_APK_VARIANT: debug
       VITE_ASOC_CAMPAIGN_PLAYTEST: ${{ matrix.campaign }}
       ASOC_CAMPAIGN_PLAYTEST: ${{ matrix.campaign }}
+      VITE_ASOC_ISSUANCE: ${{ matrix.issuance }}
+      ASOC_RC: ${{ matrix.rc }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -739,6 +763,12 @@ jobs:
           ASOC_REWARD_OFFERS_ADS_READY: ${{ vars.ASOC_REWARD_OFFERS_ADS_READY }}
         run: node tools/qa/release-readiness.mjs
       - run: npm run typecheck
+      - name: Prepare canonical native acceptance saves outside the shipped payload
+        if: matrix.profile == 'rc255-v1'
+        run: |
+          npx vite build --ssr tools/qa/release255-native-fixtures.ts --outDir .recording/r255-native-fixture-build
+          node .recording/r255-native-fixture-build/release255-native-fixtures.js
+          cp .recording/issue255/native-fixtures.json "$RUNNER_TEMP/r255-native-fixtures.json"
       - run: npm run android:sync
       - uses: actions/cache@v4
         with:
@@ -793,9 +823,201 @@ jobs:
           path: |
             .recording/release-readiness.json
             ${{ runner.temp }}/release-manifest-debug.json
+            ${{ runner.temp }}/r255-native-fixtures.json
             dist/release-manifest.json
             native/android/app/build/outputs/apk/**/*.apk
             native/android/app/build/outputs/mapping/release/
             native/android/app/build/test-results/testDebugUnitTest/
             native/android/app/build/reports/tests/testDebugUnitTest/
           retention-days: 7
+
+  release255-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: disabled
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - name: Preserve accepted art/audio, normative engine, SDK, economy and complete source registry
+        run: |
+          git fetch --no-tags --depth=1 origin f1ffac26501e9a848a7e3a20e19d9c574ba6f706
+          node tools/qa/verify-release255-contract.mjs
+      - name: Preserve 5733 old certificates and all retained-prefix references before budget admission
+        run: |
+          npx vite build --ssr tools/qa/audit-pf253-packets.ts --outDir .recording/r255-packet-build
+          PF253_POLICY=owner node .recording/r255-packet-build/audit-pf253-packets.js
+      - name: Reproduce the approved formula and independently certify every issued seed and penalty
+        run: |
+          npx vite build --ssr tools/qa/build-release255.ts --outDir .recording/r255-admission-build
+          node .recording/r255-admission-build/build-release255.js
+          git diff --exit-code -- src/content/release255-admission.ts docs/qa/issue255/BUDGET_COMPARISON.json docs/qa/issue255/BUDGET_COMPARISON.csv
+          VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/verify-release255.ts --outDir .recording/r255-verify-build
+          node .recording/r255-verify-build/verify-release255.js
+      - name: Full/top selection, other gates, semantic registry, exact native/CSS projection
+        run: npx vitest run tests/unit/release255-packets.test.ts tests/unit/release255-window.test.ts tests/unit/release255-rotation.test.ts tests/unit/pf253-helper-gates.test.ts tests/unit/pf253-slot-state.test.ts tests/unit/mvp-random-joker-rights.test.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Build the explicit L1 web candidate without a checkpoint
+        run: VITE_ASOC_ISSUANCE=rc255-v1 npm run build
+      - name: Real ordered tap/drag against canonical archived states
+        run: ASOC_R255_UI=1 VITE_ASOC_ISSUANCE=rc255-v1 npx playwright test tests/browser/release255-ordered.spec.ts --project=phone --workers=1 --output=.recording/issue255/ordered-results
+      - name: Actual same-seed HUD comparison, all fan sizes, Daily/training and complete ordered solution
+        run: |
+          VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/release255-visual-fixtures.ts --outDir .recording/r255-visual-fixture-build
+          node .recording/r255-visual-fixture-build/release255-visual-fixtures.js
+          ASOC_R255_VISUAL=1 npx playwright test tests/browser/release255-visual.spec.ts --project=phone --workers=1 --output=.recording/issue255/visual-results
+      - name: Record the exact PR254 baseline beside the candidate without changing its artifact
+        run: |
+          git worktree add --detach .recording/r255-before f1ffac26501e9a848a7e3a20e19d9c574ba6f706
+          ln -s "$GITHUB_WORKSPACE/node_modules" .recording/r255-before/node_modules
+          cd .recording/r255-before
+          VITE_ASOC_CAMPAIGN_PLAYTEST=azur21-v1 npm run build
+          cp "$GITHUB_WORKSPACE/tests/browser/release255-visual.spec.ts" tests/browser/
+          ASOC_R255_VISUAL=1 ASOC_R255_PHASE=before ASOC_R255_FIXTURES="$GITHUB_WORKSPACE/.recording/issue255/visual-fixtures.json" ASOC_R255_OUT="$GITHUB_WORKSPACE/.recording/issue255/visual-before" npx playwright test tests/browser/release255-visual.spec.ts --grep 'Actual same-seed|Actual Home' --project=phone --workers=1 --output=.recording/visual-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release255-comparison-and-regression
+          path: |
+            .recording/issue255/
+            .recording/pf253/packet-owner-policy.json
+            docs/qa/issue255/
+            test-results/
+            playwright-report/
+          retention-days: 14
+
+  release255-native-acceptance:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          path: .recording/r255-apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-builds-azur21-v1
+          path: .recording/r255-installed-a
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Prepare an actual target36 Android device
+        run: |
+          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/r255-avd"
+          mkdir -p "$ANDROID_AVD_HOME" .recording/issue255
+          echo no | avdmanager create avd --force --name r255 --path "$ANDROID_AVD_HOME/r255.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd r255 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue255/emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          asoc_rc_apk=$(find .recording/r255-apk -name app-debug.apk -print -quit)
+          asoc_rc_fixtures=$(find .recording/r255-apk -name r255-native-fixtures.json -print -quit)
+          test -n "$asoc_rc_apk"
+          test -n "$asoc_rc_fixtures"
+          sha256sum "$asoc_rc_apk" > .recording/issue255/installed-apk.sha256
+          cp "$asoc_rc_fixtures" .recording/issue255/native-fixtures.json
+          asoc_a_apk=$(find .recording/r255-installed-a -name app-debug.apk -print -quit)
+          test -n "$asoc_a_apk"
+          adb install "$asoc_a_apk"
+          node tools/qa/rc255-native-coexistence.mjs
+          adb install "$asoc_rc_apk"
+      - name: Install the recording transport only
+        run: |
+          npm install --prefix .recording/r255-client --no-package-lock --ignore-scripts @playwright/test@1.56.1
+          node .recording/r255-client/node_modules/playwright/cli.js install android
+          ln -s "$PWD/.recording/r255-client/node_modules" node_modules
+      - name: Actual fresh L1, ordered input, immersive/Insets/navigation/IME and Home frame/CPU evidence
+        run: node tools/qa/rc255-native-acceptance.mjs
+      - name: Real demo banner, Coffee, rewarded earned and SDK return on the same RC
+        env:
+          ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+          ASOC_NATIVE_OUT: .recording/issue255/actual-sdk
+        run: node tools/qa/pf253-native-demo.mjs
+      - name: Reset only the emulator canonical scenario for a separate no-earned transport test
+        run: node tools/qa/reset-native-rc255-sdk.mjs
+      - name: Real no-earned SDK load refusal, unchanged money/rights/Undo and automatic network recovery
+        env:
+          ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+          ASOC_NATIVE_OUT: .recording/issue255/actual-no-earned
+        run: node tools/qa/pf253-native-no-reward.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release255-actual-native-acceptance
+          path: .recording/issue255/
+          include-hidden-files: true
+          retention-days: 14
+
+  release255-economy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {family: rc255-v1, issuance: rc255-v1, campaign: '', reserve: '15'}
+          - {family: azur21-v1, issuance: '', campaign: azur21-v1, reserve: '25'}
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_ISSUANCE: ${{ matrix.issuance }}
+      VITE_ASOC_CAMPAIGN_PLAYTEST: ${{ matrix.campaign }}
+      R255_STUDY: '1'
+      PF253_PLAYER_POLICY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - name: Reuse the bounded246/253 resource harness for the paired L1–200 candidate
+        shell: bash
+        run: |
+          npx vite build --ssr tools/qa/audit-pf253-economy.ts --outDir .recording/r255-economy-build
+          for asoc_scenario in 'free no-optional' 'free partial' 'rv partial' 'rv-nofill partial'; do
+            read -r asoc_channel asoc_supply <<< "$asoc_scenario"
+            node .recording/r255-economy-build/audit-pf253-economy.js '${{ matrix.family }}' "$asoc_channel" "$asoc_supply" 5 regular played-prefix
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release255-economy-${{ matrix.family }}
+          path: .recording/issue255/
+          include-hidden-files: true
+          retention-days: 14

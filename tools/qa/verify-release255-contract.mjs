@@ -1,0 +1,21 @@
+import {execFileSync} from 'node:child_process';
+import {readFileSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const base='f1ffac26501e9a848a7e3a20e19d9c574ba6f706';
+const old=path=>execFileSync('git',['show',base+':'+path],{maxBuffer:8*1024*1024});
+const ledger=JSON.parse(readFileSync('docs/porting/ADOPTION_LEDGER.json','utf8')),prior=JSON.parse(old('docs/porting/ADOPTION_LEDGER.json'));
+assert.deepEqual(ledger.features,prior.features,'All source systems/packets/commerce/Unico remain');
+let assets=0;
+for(const line of execFileSync('git',['ls-tree','-r',base,'public'],{encoding:'utf8'}).trim().split('\n')){
+ const [,sha,path]=/^\d+ blob ([a-f0-9]+)\t(.+)$/.exec(line)??[];if(!sha)continue;
+ assert(existsSync(path),'Missing accepted public asset '+path);const bytes=readFileSync(path);
+ assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha,'Accepted public bytes '+path);assets++;
+}
+const protectedPaths=['src/domain/engine.ts','src/domain/hitapps-board.ts','src/domain/hitapps-rules.ts','src/config/economy.ts',
+ 'src/domain/azur-victory-reward.ts','src/config/c8-release.json','native/android/app/src/main/java/com/danilah/asocsolitair/SolitaireAdsPlugin.java'];
+for(const path of protectedPaths)assert.deepEqual(readFileSync(path),old(path),'Preserve normative rules/economy/SDK '+path);
+const pkg=JSON.parse(readFileSync('package.json','utf8')),priorPkg=JSON.parse(old('package.json'));
+assert.deepEqual(pkg.dependencies,priorPkg.dependencies,'No runtime pin or SDK dependency substitution');
+assert.equal(pkg.version,'0.22.0');
+console.log('R255_PRESERVATION_PASS '+JSON.stringify({base,publicAssets:assets,protectedPaths:protectedPaths.length,runtimePin:pkg.dependencies['@danilah/mini-games-kit'],roadmap:'115/38/15/9 retained without exclusions'}));

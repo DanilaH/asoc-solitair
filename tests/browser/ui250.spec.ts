@@ -128,6 +128,7 @@ async function audit(page:Page,name:string,surface:string,shot=true){
       dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id)};
   });
   // Collapse duplicate text fragments from wrapping, preserve raw geometry for review.
+  writeFileSync(root+'/last-layout.json',JSON.stringify({name,...info},null,2));
   expect({name,outside:info.outside,clip:info.clip,overflows:info.overflows,intersect:info.intersect,iconIssues:info.iconIssues}).toEqual({name,outside:false,clip:[],overflows:[],intersect:[],iconIssues:[]});
   const series=info.buttons.find(b=>b.node==='#win-cycle-open');if(series)expect(series.h).toBeGreaterThanOrEqual(44);
   report.push({family,name,selector:surface,...info});

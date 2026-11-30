@@ -2106,5 +2106,43 @@
       "evidence": "docs/qa/issue253/INDEPENDENT_AUDIT_FOLLOWUP.md",
       "status": "IMPLEMENTED; final exact-build validation in PR254/report; not owner-accepted"
     }
+  },
+  "releaseCandidate255": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/255",
+    "pr": "https://github.com/DanilaH/asoc-solitair/pull/256",
+    "base": "f1ffac26501e9a848a7e3a20e19d9c574ba6f706",
+    "status": "IMPLEMENTED_FINAL_VERIFICATION",
+    "evidence": "docs/qa/issue255/DELIVERY.md",
+    "ownerVisualReview": "Owner accepted the common R03/R04 sheet in PR256; spread this system to all active panels, without another redesign loop.",
+    "deliberateOverrides": [
+      "PF01 ordinary visible fractions and packet sizes removed; semantic dots retained",
+      "PF02 ordered top-only replaced by the set of full packet and permitted front-card commands; archived Rules4 predicates and historical rules unchanged",
+      "A25 trial selection replaced only for new RC issuance by approved versioned A15 L81-101 and R07 formula on nonteaching ordinary finite sets",
+      "Fresh L81 checkpoint remains an A/B engineering profile; separate RC uses explicit rc255-v1 issuance and fresh L1"
+    ],
+    "localEvidence": {
+      "oldDefinitions": 5853,
+      "playableCertificates": 5733,
+      "retainedStates": 34,
+      "retainedPrefixReferences": 114,
+      "unresolvedOldProofs": 0,
+      "rcSeeds": 666,
+      "rcSeedPenaltyVariants": 1874,
+      "dailyReplay": 400,
+      "orderedActualTapDragCases": 24,
+      "dotRasterViewports": 6,
+      "hudValues": 144,
+      "hudSupplementaryStates": 40,
+      "panelCaptures": 91,
+      "allMenuText150": true,
+      "stockOrientations": 4,
+      "livesResponsiveStates": 4,
+      "retainedLivesTitleWalletSeparation": true,
+    "panelFitContent": true,
+      "independentBudgetExceptions": 0
+    },
+    "limits": "Owner physical Android smoke, organic provider no-fill and closing rewarded before earned require separately observed evidence. CI/model paths do not establish human balance or source-wide native parity.",
+    "roadmap": "All115 source IDs/38 packets/15 commerce families/9 Unico retained. No live IDs, IAP, production key or publication.",
+    "nativeScope": "Fresh L1/test identity and own-Activity immersive observed on API36; final exact-head SDK/window/navigation/upgrade results are separate CI artifacts, never inferred from browser evidence."
   }
 }

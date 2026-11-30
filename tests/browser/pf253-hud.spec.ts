@@ -34,8 +34,12 @@ for(const [width,height,dpr,banner] of [[320,480,1,90],[320,480,2.75,90],[360,64
     });
     const root=(await page.locator('#game-root').boundingBox())!,frame=boardFrame(root.width,root.height,deckPosition,deal),poses=layout(save.attempt.board,deal,frame,deckSide,deckPosition);
     const stockStatus=await page.locator('#stock-status').evaluate(el=>{const b=el.getBoundingClientRect();return{x:b.x,y:b.y,width:b.width,height:b.height,parts:Array.from(el.children).map(e=>{const r=e.getBoundingClientRect();return{text:e.textContent,x:r.x,y:r.y,width:r.width,height:r.height};})};});
+    writeFileSync(out+'/last-state.json',JSON.stringify({moves,deckPosition,deckSide,...measurements,stockStatus},null,2));
     expect(stockStatus.y+stockStatus.height,'Pinned stock labels remain above the dock').toBeLessThanOrEqual(root.y+root.height+.5);
-    expect(stockStatus.parts[0].x+stockStatus.parts[0].width,'Separate cards and recycles values').toBeLessThanOrEqual(stockStatus.parts[1].x+.5);
+    // R01 deliberately removes the visible duplicate. Its accessible diagnostic remains.
+    await expect(page.locator('#stock-cards')).toHaveCSS('clip-path','inset(50%)');
+    expect(stockStatus.parts[1].x,'One anchored recycle value').toBeGreaterThanOrEqual(stockStatus.x-.5);
+    expect(stockStatus.parts[1].x+stockStatus.parts[1].width).toBeLessThanOrEqual(stockStatus.x+stockStatus.width+.5);
     for(const p of poses.poses){const x=root.x+frame.offsetX+(p.x-CARD_W/2)*frame.unit,y=root.y+(p.y-CARD_H/2)*frame.unit;
      expect(Math.max(0,Math.min(x+CARD_W*frame.unit,stockStatus.x+stockStatus.width)-Math.max(x,stockStatus.x))*Math.max(0,Math.min(y+CARD_H*frame.unit,stockStatus.y+stockStatus.height)-Math.max(y,stockStatus.y)),'Stock values outside card faces').toBeLessThan(1);
     }

@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {mkdirSync,writeFileSync} from 'node:fs';
+import sharp from 'sharp';
 import {semanticSequences} from '../../src/content/semantic-sequences';
 import {Kind,sourceCard} from '../../src/domain/hitapps-rules';
 import {applyBoard,freshSave} from '../../src/domain/engine';
@@ -45,19 +46,19 @@ async function sceneCall(page:Page,operation:string,payload:unknown){
         if(operation==='state'){
           scene.options.getSave().attempt.board=payload.board;
           if(payload.freezeCompletion){scene.showPraise=()=>{scene.time.paused=true;scene.tweens.pauseAll();};}
-          scene.sync(payload.events,false,payload.command);return true;
+          scene.sync(payload.events,false,payload.command);scene.game.loop.wake();return true;
         }
         const rows=[],canvas=scene.sys.game.canvas.getBoundingClientRect(),zoom=canvas.width/scene.scale.width;
         const inspect=node=>{
           if(node.visible===false||node.alpha===0)return;
-          if(node.type==='Text'&&/^\\d+ \\/ 10$/.test(node.text)){
-            const t=node,w=t.canvas.width,h=t.canvas.height,p=t.context.getImageData(0,0,w,h).data;
-            let l=w,r=-1,top=h,b=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[(y*w+x)*4+3]){l=Math.min(l,x);r=Math.max(r,x+1);top=Math.min(top,y);b=Math.max(b,y+1);}
-            const card=t.parentContainer.parentContainer.parentContainer,c=card.getWorldTransformMatrix(),m=t.getWorldTransformMatrix(),det=c.a*c.d-c.b*c.c;
-            const pts=[];for(const x of [l,r])for(const y of [top,b]){const a=x*t.width/w-t.displayOriginX,d=y*t.height/h-t.displayOriginY,wx=m.a*a+m.c*d+m.tx,wy=m.b*a+m.d*d+m.ty;
-              pts.push({x:canvas.x+wx*zoom,y:canvas.y+wy*zoom,localY:(-c.b*(wx-c.tx)+c.a*(wy-c.ty))/det});}
-            rows.push({text:t.text,gapCSS:(scene.cardH/2-8-Math.max(...pts.map(p=>p.localY)))*Math.hypot(c.c,c.d)*zoom,
-              bounds:{x:Math.min(...pts.map(p=>p.x)),y:Math.min(...pts.map(p=>p.y)),width:Math.max(...pts.map(p=>p.x))-Math.min(...pts.map(p=>p.x)),height:Math.max(...pts.map(p=>p.y))-Math.min(...pts.map(p=>p.y))}});
+          if(node.type==='Text'&&/^(?:\\d+ \\/ \\d+|×\\d+)$/.test(node.text))rows.push({kind:'ordinaryCounter',text:node.text});
+          if(node.name==='category-progress'&&node.getData('total')){
+            const total=node.getData('total'),count=node.getData('count'),m=node.getWorldTransformMatrix(),points=[];
+            for(let i=0;i<total;i++){
+              const x=(i-(total-1)/2)*Math.min(11,(scene.cardW-28)/Math.max(1,total)),y=scene.cardH/2-20;
+              points.push({x:canvas.x+(m.a*x+m.c*y+m.tx)*zoom,y:canvas.y+(m.b*x+m.d*y+m.ty)*zoom,filled:i<count});
+            }
+            rows.push({kind:'dots',total,count,commands:node.commandBuffer.length,points});
           }
           for(const child of node.list??[])inspect(child);
         };inspect(scene.world);return rows;
@@ -65,7 +66,7 @@ async function sceneCall(page:Page,operation:string,payload:unknown){
   }finally{await cdp.detach();}
 }
 for(const [width,height,dpr,banner] of [[320,480,1,90],[320,480,2.75,90],[360,640,1,60],[360,640,2.75,60],[393,851,1,60],[393,851,2.75,60]])
-test(`actual scene counter0/10,1/10,9/10 and completion10/10 ${width}x${height} DPR${dpr}`,async({browser})=>{
+test(`actual scene dots0/10,1/10,9/10 and completion10/10 without ordinary numbers ${width}x${height} DPR${dpr}`,async({browser})=>{
   test.setTimeout(120000);
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,isMobile:true,hasTouch:true});const page=await context.newPage();
   await page.goto('/');await expect(page.locator('#app')).toHaveAttribute('data-ready','true');if(await page.locator('#home-play').isVisible())await page.locator('#home-play').tap();
@@ -76,10 +77,21 @@ test(`actual scene counter0/10,1/10,9/10 and completion10/10 ${width}x${height} 
   const folder='.recording/pf253-ten/'+width+'x'+height+'-dpr'+dpr;mkdirSync(folder,{recursive:true});const measurements=[];
   for(const count of [0,1,8,9,10]){
     await sceneCall(page,'state',{...states[count],freezeCompletion:count===10});
-    const expected=count+' / 10';let ink:any[]=[];
-    await expect.poll(async()=>{ink=await sceneCall(page,'measure',{});return ink?.some(row=>row.text===expected);}).toBe(true);
-    for(const row of ink.filter(row=>row.text===expected))expect(row.gapCSS).toBeGreaterThanOrEqual(2);
-    measurements.push({renderOnlyFixture:true,count,ink});await page.screenshot({path:folder+'/'+count+'-of-10.png'});
+    let ink:any[]=[];
+    await expect.poll(async()=>{ink=await sceneCall(page,'measure',{});return ink?.some(row=>row.kind==='dots'&&row.total===10&&row.count===count);}).toBe(true);
+    await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    expect(ink.filter(row=>row.kind==='ordinaryCounter'),'R01 removes visible count/fraction/packet ink').toEqual([]);
+    const dots=ink.filter(row=>row.kind==='dots'&&row.total===10&&row.count===count);expect(dots.length).toBeGreaterThan(0);
+    expect(dots.every(row=>row.commands>0)).toBe(true);
+    const shot=await page.screenshot({path:folder+'/'+count+'-of-10.png'}),raster=await sharp(shot).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+    const samples=[];
+    for(const row of dots)for(const point of row.points){
+      const x=Math.min(raster.info.width-1,Math.max(0,Math.floor(point.x*raster.info.width/width))),y=Math.min(raster.info.height-1,Math.max(0,Math.floor(point.y*raster.info.height/height))),i=(y*raster.info.width+x)*4;
+      const actual=[...raster.data.subarray(i,i+3)],expected=point.filled?[33,142,149]:[231,236,228];
+      samples.push({x,y,actual,filled:point.filled});
+      expect(Math.max(...actual.map((v,n)=>Math.abs(v-expected[n]))),'Actual filled/empty progress dot pixel').toBeLessThan(55);
+    }
+    measurements.push({renderOnlyFixture:true,count,ink,samples});
   }
   writeFileSync(folder+'/ink.json',JSON.stringify(measurements,null,2));await context.close();
 });

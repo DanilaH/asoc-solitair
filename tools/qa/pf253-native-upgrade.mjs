@@ -4,7 +4,9 @@ import {mkdirSync,writeFileSync,readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-const out='.recording/pf253-upgrade',pkg='com.danilah.asocsolitair.debug.azur';mkdirSync(out,{recursive:true});
+import {installNativeFixture} from './native-canonical-fixture.mjs';
+const upgradeCase=process.env.ASOC_UPGRADE_CASE??'azur';
+const out=process.env.ASOC_NATIVE_OUT??'.recording/pf253-upgrade',pkg=process.env.ASOC_NATIVE_PACKAGE??'com.danilah.asocsolitair.debug.azur';mkdirSync(out,{recursive:true});
 const captureOptions={maxBuffer:32*1024*1024};
 const adb=(...args)=>execFileSync('adb',args,{...captureOptions,encoding:'utf8'}).trim();
 const report={packageId:pkg,events:[]};
@@ -25,8 +27,14 @@ async function saved(){return page.evaluate(async()=>{
 });}
 async function capture(name){writeFileSync(out+'/'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));}
 try{
-  await connect();assert.equal(Number(adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1]),62);const cold=await saved();assert.equal(cold.profile.coins,100);assert.equal(cold.platform.completedCampaign.length,80);
-  event('old-fresh-checkpoint',{version:adb('shell','dumpsys','package',pkg).match(/versionCode=\d+[^\n]*/)?.[0],dealId:cold.attempt.dealId,wallet:cold.profile.coins,completed:80});
+  await connect();assert.equal(Number(adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1]),62);let cold=await saved();assert.equal(cold.profile.coins,100);assert.equal(cold.platform?.completedCampaign.length??0,upgradeCase==='azur'?80:0);
+  event('old-fresh-start',{version:adb('shell','dumpsys','package',pkg).match(/versionCode=\d+[^\n]*/)?.[0],dealId:cold.attempt.dealId,wallet:cold.profile.coins,completed:upgradeCase==='azur'?80:0});
+  if(process.env.ASOC_NATIVE_FIXTURES){
+    const fixtures=JSON.parse(readFileSync(process.env.ASOC_NATIVE_FIXTURES,'utf8')),fixture=fixtures[upgradeCase];assert(fixture);assert.equal(fixture.packageId,pkg);
+    await browser.close();browser=undefined;installNativeFixture(pkg,fixture.save,event);await connect();cold=await saved();
+    assert.equal(cold.attempt.dealId,fixture.save.attempt.dealId);assert.deepEqual(cold.parked?.daily?.board,fixture.save.parked?.daily?.board);
+    event('old-canonical-active-and-parked-loaded',{dealId:cold.attempt.dealId,parkedId:cold.parked?.daily?.dealId,canonicalFixture:true});
+  }
   if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');await page.waitForSelector('#game-root[data-dealing="0"]');await page.waitForTimeout(1000);
   const r=await page.locator('#game-root').boundingBox();await nativeTouch(page,r.x+r.width*.87,r.y+r.height*.12);
   let before=cold;for(let i=0;i<30;i++){before=await saved();if(before.attempt.board.stock.length===cold.attempt.board.stock.length-1)break;await page.waitForTimeout(200);}

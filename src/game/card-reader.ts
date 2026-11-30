@@ -3,6 +3,7 @@ import { cardArtwork } from './art';
 import { frozenLayers } from '../domain/frozen-cards';
 import { isBoundCard } from '../domain/bound-cards';
 import { puzzleHalf } from '../domain/puzzle-pairs';
+import {orderedCategory} from '../domain/ordered-category';
 
 const categoryNotes: Record<string, string> = {
   music: 'Предметы, на которых играют музыку.',
@@ -21,7 +22,7 @@ export function openColumnCards(id:string,deal:Deal,board:Board){
 /** Presentation only: full names and boundaries never change published memberships. */
 export function cardReader(card: Card, deal: Deal, board?: Board): { title: string; description?: string } {
   let description = cardArtwork(card, deal) ? undefined : card.explanation;
-  if (card.leader && !card.ordered) {
+  if (card.leader && !orderedCategory(deal,card.category)) {
     const categories = new Set(Object.values(deal.cards).map(c => c.category));
     if (card.category === 'kitchen') {
       description = 'Приспособления, которыми готовят еду.' + (categories.has('dishes') ? ' В этой раздаче посуда для подачи еды и напитков собрана отдельно.' : '');

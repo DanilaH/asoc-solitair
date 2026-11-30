@@ -1,5 +1,6 @@
 import {_android} from 'playwright';
 import {execFileSync} from 'node:child_process';
+import {mkdirSync,writeFileSync} from 'node:fs';
 import {nativeControls as createNativeControls} from './pf253-native-controls.mjs';
 
 /** The API35 Google image can leave its boot launcher ANR above our activity. */
@@ -7,22 +8,60 @@ export function releaseBootLauncher(record){
  const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
  const installed=adb('shell','pm','list','packages','com.google.android.apps.nexuslauncher').split(/\r?\n/);
  if(!installed.includes('package:com.google.android.apps.nexuslauncher'))return;
+ const focus=adb('shell','dumpsys','window').split('\n').find(line=>line.includes('mCurrentFocus='))??'';
+ // A healthy launcher may own Taskbar while Android's first immersive help
+ // is attaching. Do not kill it speculatively: one CI image actually crashed
+ // system_server in ImmersiveModeConfirmation. Only release a focused ANR.
+ if(!focus.includes('com.google.android.apps.nexuslauncher')||!/(?:Not.?Responding|ApplicationError|\bANR\b)/i.test(focus)){
+  record('emulator-launcher-kept',{focusedWindow:focus.trim(),reason:'No focused launcher ANR; no system package mutation'});return;
+ }
  adb('shell','am','force-stop','com.google.android.apps.nexuslauncher');
- record('emulator-launcher-release',{packageId:'com.google.android.apps.nexuslauncher',reason:'External Pixel Launcher ANR observed on API35 CI; release its window before app input',applicationDataUntouched:true});
+ record('emulator-launcher-release',{packageId:'com.google.android.apps.nexuslauncher',focusedWindow:focus.trim(),reason:'Actual focused launcher ANR blocks app input',applicationDataUntouched:true});
+}
+
+/** R02's first immersive launch shows a real Android SystemUI help window.
+ * Accept only the observed help and its labelled button; SDK focus guards stay. */
+export async function dismissImmersiveHelp(out,record){
+ const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',maxBuffer:32*1024*1024,timeout:30000}).trim();
+ const helpVisible=()=>adb('shell','dumpsys','window','windows').split(/(?=\s*Window #\d+ Window\{)/).some(section=>
+  /^\s*Window #\d+ Window\{[^\n]*ImmersiveModeConfirmation/.test(section)&&/^\s*isVisible=true\s*$/m.test(section));
+ if(!helpVisible())return;
+ mkdirSync(out,{recursive:true});
+ writeFileSync(out+'/system-fullscreen-help-before.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:32*1024*1024}));
+ adb('shell','uiautomator','dump','/sdcard/r255-fullscreen-help.xml');
+ const xml=adb('shell','cat','/sdcard/r255-fullscreen-help.xml');writeFileSync(out+'/system-fullscreen-help.xml',xml);
+ if(!/text="Viewing full screen"/.test(xml)){
+  if(!helpVisible()){record('system-fullscreen-help-disappeared',{reason:'Actual window closed before its accessibility snapshot; no guessed input'});return;}
+  throw Error('BLOCKED_DEVICE: unknown visible SystemUI fullscreen help; no guessed dismissal');
+ }
+ const nodes=[...xml.matchAll(/<node\b[^>]*>/g)].map(m=>m[0]);
+ // API35's framework window uses android:id/ok; the observed API36
+ // SystemUI window uses com.android.systemui:id/ok. Both real XMLs are retained.
+ const button=nodes.find(n=>(/package="android"/.test(n)&&/resource-id="android:id\/ok"/.test(n)||/package="com\.android\.systemui"/.test(n)&&/resource-id="com\.android\.systemui:id\/ok"/.test(n))&&/class="android\.widget\.Button"/.test(n)&&/text="Got it"/.test(n)&&/clickable="true"/.test(n)&&/enabled="true"/.test(n));
+ const bounds=button&&/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(button);
+ if(!bounds)throw Error('BLOCKED_DEVICE: labelled SystemUI Got it button absent');
+ const x=(Number(bounds[1])+Number(bounds[3]))/2,y=(Number(bounds[2])+Number(bounds[4]))/2;
+ record('actual-system-fullscreen-help',{window:'ImmersiveModeConfirmation',text:'Viewing full screen',button:'Got it',bounds:bounds.slice(1).map(Number)});
+ adb('shell','input','tap',String(Math.round(x)),String(Math.round(y)));
+ for(let n=0;n<30;n++){if(!helpVisible()){record('system-fullscreen-help-dismissed',{realSystemUiInput:true});return;}await new Promise(r=>setTimeout(r,100));}
+ throw Error('BLOCKED_DEVICE: SystemUI fullscreen help remained after its real labelled button');
 }
 
 /** Discover the actual device socket; keep failed transport diagnostics. */
-export async function androidWebView(pkg,record,{nativeControls=false}={}){
+export async function androidWebView(pkg,record,{nativeControls=false,outDir='.recording/pf253-native'}={}){
  const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
  let device,controls,controlsBootstrap=false;
  try{
   releaseBootLauncher(record);
+  await dismissImmersiveHelp(outDir,record);
   [device]=await _android.devices({omitDriverInstall:true});
   if(!device)throw Error('No authenticated emulator');
   // The official Android transport identifies itself as clank. Desktop CDP
   // sends Browser.setDownloadBehavior, which real WebView124 rejects.
   const view=await device.webView({pkg},{timeout:45000}),page=await view.page();
-  if(nativeControls){controlsBootstrap=true;controls=await createNativeControls(pkg,'.recording/pf253-native',record);controlsBootstrap=false;}
+  await page.waitForSelector('#app[data-ready=true]',{timeout:60000});
+  await dismissImmersiveHelp(outDir,record);
+  if(nativeControls){controlsBootstrap=true;controls=await createNativeControls(pkg,outDir,record);controlsBootstrap=false;}
   record('webview-transport',{pid:adb('shell','pidof',pkg),transport:'Playwright Android WebView',userAgent:await page.evaluate(()=>navigator.userAgent)});
   return{contexts:()=>[page.context()],nativeInfo:selector=>controls.info(selector),close:async()=>{await controls?.close();await device.close();}};
  }catch(error){

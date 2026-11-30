@@ -1,3 +1,4 @@
+import {orderedCategory} from '../domain/ordered-category';
 import { applyBoard, isLocked, legalCommands, sameBoardCommand, sourceCards } from '../domain/engine';
 import { knownContinuation } from '../domain/solver';
 import { completedLevels, freeHintDemo, freeUndoPractice, markTutorial, seenTutorial } from '../domain/progression';
@@ -120,7 +121,7 @@ export function ruleIntroduction(save: Save, deal: Deal): RuleIntro | undefined 
   if (deal.daily || save.attempt.board.phase !== 'playing') return;
   const rules: RuleIntro[] = [];
   if (isJokerLesson(deal)) rules.push('joker');
-  if (Object.values(deal.cards).some(card => card.ordered)) rules.push('ordered');
+  if (Object.values(deal.cards).some(card => card.leader&&orderedCategory(deal,card.category))) rules.push('ordered');
   if (deal.lock) rules.push('keys');
   return rules.find(rule => !seenTutorial(save, ruleIntroMarker(rule, deal)) &&
     (rule !== 'joker' || !seenTutorial(save, 'joker-used')));

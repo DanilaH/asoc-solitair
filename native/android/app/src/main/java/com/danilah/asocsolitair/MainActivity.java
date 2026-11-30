@@ -8,6 +8,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 public class MainActivity extends BridgeActivity {
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -16,29 +17,44 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SolitaireFeedbackPlugin.class);
         registerPlugin(SolitaireStoragePlugin.class);
         registerPlugin(SolitaireAudioPlugin.class);
+        registerPlugin(SolitaireWindowPlugin.class);
         super.onCreate(savedInstanceState);
         applyGameTextZoom();
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(false);
         View content = findViewById(android.R.id.content);
-        content.setBackgroundColor(0xff075741);
-        ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
-            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
-            return WindowInsetsCompat.CONSUMED;
-        });
+        content.setBackgroundColor(0xff1c676b);
+        // Background reaches physical edges. Interactive safe bounds are
+        // projected once into CSS by SolitaireWindow, not native padding.
+        content.setPadding(0, 0, 0, 0);
         ViewCompat.requestApplyInsets(content);
+        immersive();
     }
 
     @Override public void onResume() {
         super.onResume();
         applyGameTextZoom();
+        immersive();
     }
 
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         applyGameTextZoom();
+        immersive();
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) immersive();
+    }
+
+    private void immersive() {
+        // Only our Activity owns this call; never touch a provider AdActivity.
+        if (!hasWindowFocus()) return;
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        controller.hide(WindowInsetsCompat.Type.systemBars());
     }
 
     private void applyGameTextZoom() {

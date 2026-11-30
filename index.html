@@ -37,8 +37,8 @@
   </section>
   <div id="play-screen" hidden>
   <main id="game" aria-label="Карточное поле"><div id="game-root"></div>
-    <section class="level" aria-label="Состояние партии"><span id="level-number">Уровень 1</span><span id="field-difficulty"></span><h1>Найдите общее</h1><div class="moves"><span id="moves-caption">Осталось ходов</span><strong id="moves">32</strong><div class="move-track"><i id="move-fill"></i></div></div><span id="unlimited-countdown" role="timer" aria-label="Осталось времени без лимита" hidden><strong></strong></span></section>
-    <div id="stock-status" aria-label="Колода"><span id="stock-cards">Карт 0</span><span id="stock-recycles">Повторов 0</span></div>
+    <section class="level" aria-label="Состояние партии"><span id="level-number">Уровень 1</span><span id="field-difficulty"></span><h1>Найдите общее</h1><div class="moves"><span id="moves-caption">Ходы</span><strong id="moves">32</strong><div class="move-track"><i id="move-fill"></i></div></div><span id="unlimited-countdown" role="timer" aria-label="Осталось времени без лимита" hidden><strong></strong></span></section>
+    <div id="stock-status" aria-label="Колода"><span id="stock-cards" class="sr-only">Карт 0</span><span id="stock-recycles">Повторов 0</span></div>
     <button id="bonus-foundation" class="board-bonus" aria-label="Дополнительный слот для темы" hidden><span class="board-bonus-face"><span aria-hidden="true">+</span>Тема</span></button>
     <button id="bonus-tableau" class="board-bonus" aria-label="Дополнительный столбец" hidden><span class="board-bonus-face"><span aria-hidden="true">+</span>Столбец</span></button><div id="loading">Раскладываем карты…</div></main>
   <div id="feedback-row"><p id="recovery-clock-status" role="status" hidden>Проверяем время ходов без лимита. Можно вернуться на главную.</p><p id="message" role="status"></p><aside id="lesson-note" hidden><p id="lesson-copy" role="status"></p><div id="source-special-actions" hidden></div></aside><p id="no-transfer" role="status" hidden>Переносов нет даже после полного круга колоды.</p><aside id="dead-end" hidden aria-labelledby="dead-end-label">
@@ -53,7 +53,7 @@
 </div>
 <div id="coin-layer" aria-hidden="true"></div>
 <dialog id="learn-rule" aria-labelledby="learn-title"><button class="close" data-lesson-close aria-label="Закрыть">×</button><h2 id="learn-title"></h2>
-  <div class="rule-example ordered-example" aria-hidden="true"><span class="rule-card">1</span><span class="rule-arrow">→</span><span class="rule-card">2</span><span class="rule-arrow">→</span><span class="rule-card">3</span></div>
+  <div class="rule-example ordered-example" aria-hidden="true"><div class="ordered-stage"><small>На столе: 3 → 2 → 1<br>За полоску — весь пакет.<br>За переднюю — только 1.</small><div class="ordered-demo-packet"><span class="rule-card">3</span><span class="rule-card">2</span><span class="rule-card">1</span></div></div><div class="ordered-stage"><small>В тему — по одной,<br>по возрастанию.</small><span>1 → 2 → 3</span></div></div>
   <div class="rule-example keys-example" aria-hidden="true"><span id="lesson-keys"></span><span class="rule-arrow">→</span><img class="demo-lock" src="art/generated/special-v1/lock.webp" alt=""></div>
   <div class="rule-example joker-example" aria-hidden="true"><span class="rule-card joker-support"><img src="art/generated/special-v1/joker.webp" alt=""></span><span class="rule-card demo-group">Группа</span></div>
   <p id="learn-copy"></p><button class="primary" data-lesson-close>Попробовать</button>

@@ -50,9 +50,19 @@ function sample(d:Deal,reduce=false){
   return s;
 }
 async function load(page:Page,s:Save,banner=0){
-  if(page.url()==='about:blank'){await page.clock.install({time:new Date(now)});await page.goto('/');}
-  await page.evaluate(v=>localStorage.setItem('asoc-solitaire.save.v1',JSON.stringify(v)),s);
+  if(page.url()==='about:blank'){
+    await page.clock.install({time:new Date(now)});
+    await page.addInitScript(()=>{
+      // Seed before the baseline SaveStore starts, as in the candidate harness.
+      // A pending write from the previous live app must not replace this case.
+      const seed=sessionStorage.getItem('ui250-next-save');
+      if(seed){sessionStorage.removeItem('ui250-next-save');localStorage.setItem('asoc-solitaire.save.v1',seed);}
+    });
+    await page.goto('/');
+  }
+  await page.evaluate(v=>sessionStorage.setItem('ui250-next-save',JSON.stringify(v)),s);
   await page.reload();await expect(page.locator('#app')).toHaveAttribute('data-ready','true',{timeout:15000});
+  await expect.poll(async()=>(await read(page)).attempt.dealId).toBe(s.attempt.dealId);
   if(banner)await page.locator('#banner-slot').evaluate((n,h)=>{n.removeAttribute('hidden');n.style.height=h+'px'},banner);
   await page.evaluate(()=>document.fonts.ready);
 }

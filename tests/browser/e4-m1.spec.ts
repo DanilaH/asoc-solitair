@@ -175,11 +175,15 @@ test('S2-A ordinary Next considers level-start only after the shared cooldown', 
   save.campaign!.tutorials.push('intro:bonus-tableau', 'intro:bonus-foundation');
   save.attempt.teachingAds = { version: 1, ordinary: 2 };
   await open(page, save);
-  await page.clock.fastForward(121_000);
   await move(page, deal, deal.winningPath.at(-1)!);
   await expect(page.locator('#next-level')).toHaveText('Дальше');
   await page.bringToFront();
   await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
+  // This policy uses Date.now(). The CI trace observed fastForward's clock
+  // reverting from123s to2s on foreground. Set the same121s wall time AFTER
+  // focus, assert it, and retain the actual show/settlement requirements.
+  await page.clock.setSystemTime(new Date(now + 121_000));
+  expect(await page.evaluate(() => Date.now())).toBeGreaterThanOrEqual(now + 121_000);
   await page.evaluate(() => { const mock = (window as unknown as Browser).stage2Ads; mock.fill = true; mock.preload(); });
   await page.locator('#next-level').tap();
   await expect(page.locator('#level-number')).toHaveText('Уровень 7');

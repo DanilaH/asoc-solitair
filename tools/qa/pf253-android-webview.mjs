@@ -23,12 +23,17 @@ export function releaseBootLauncher(record){
  * Accept only the observed help and its labelled button; SDK focus guards stay. */
 export async function dismissImmersiveHelp(out,record){
  const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',maxBuffer:32*1024*1024,timeout:30000}).trim();
- if(!adb('shell','dumpsys','window','windows').includes('ImmersiveModeConfirmation'))return;
+ const helpVisible=()=>adb('shell','dumpsys','window','windows').split(/(?=\s*Window #\d+ Window\{)/).some(section=>
+  /^\s*Window #\d+ Window\{[^\n]*ImmersiveModeConfirmation/.test(section)&&/^\s*isVisible=true\s*$/m.test(section));
+ if(!helpVisible())return;
  mkdirSync(out,{recursive:true});
  writeFileSync(out+'/system-fullscreen-help-before.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:32*1024*1024}));
  adb('shell','uiautomator','dump','/sdcard/r255-fullscreen-help.xml');
  const xml=adb('shell','cat','/sdcard/r255-fullscreen-help.xml');writeFileSync(out+'/system-fullscreen-help.xml',xml);
- if(!/text="Viewing full screen"/.test(xml))throw Error('BLOCKED_DEVICE: unknown SystemUI fullscreen help; no guessed dismissal');
+ if(!/text="Viewing full screen"/.test(xml)){
+  if(!helpVisible()){record('system-fullscreen-help-disappeared',{reason:'Actual window closed before its accessibility snapshot; no guessed input'});return;}
+  throw Error('BLOCKED_DEVICE: unknown visible SystemUI fullscreen help; no guessed dismissal');
+ }
  const nodes=[...xml.matchAll(/<node\b[^>]*>/g)].map(m=>m[0]);
  // API35's framework window uses android:id/ok; the observed API36
  // SystemUI window uses com.android.systemui:id/ok. Both real XMLs are retained.
@@ -38,7 +43,7 @@ export async function dismissImmersiveHelp(out,record){
  const x=(Number(bounds[1])+Number(bounds[3]))/2,y=(Number(bounds[2])+Number(bounds[4]))/2;
  record('actual-system-fullscreen-help',{window:'ImmersiveModeConfirmation',text:'Viewing full screen',button:'Got it',bounds:bounds.slice(1).map(Number)});
  adb('shell','input','tap',String(Math.round(x)),String(Math.round(y)));
- for(let n=0;n<30;n++){if(!adb('shell','dumpsys','window','windows').includes('ImmersiveModeConfirmation')){record('system-fullscreen-help-dismissed',{realSystemUiInput:true});return;}await new Promise(r=>setTimeout(r,100));}
+ for(let n=0;n<30;n++){if(!helpVisible()){record('system-fullscreen-help-dismissed',{realSystemUiInput:true});return;}await new Promise(r=>setTimeout(r,100));}
  throw Error('BLOCKED_DEVICE: SystemUI fullscreen help remained after its real labelled button');
 }
 

@@ -42,7 +42,9 @@ try{
  await home();await hiddenBars('fresh-L1-home');await motionSample('enabled');
  await setReduced(true);await motionSample('reduced');assert.equal(await page.locator('html').getAttribute('data-reduced'),'true');await setReduced(false);
  await game();await page.locator('#level-number').waitFor({state:'visible'});assert.equal((await page.locator('#level-number').innerText()).trim(),'Уровень 1');await hiddenBars('fresh-L1-game-FTUE');
- await nativeTap(page,'#menu');await capture('settings');adb('shell','input','keyevent','4');assert.equal(await page.locator('#settings').isVisible(),false);await hiddenBars('settings-Back-return');
+ // One real Back must settle its native dispatch and the accepted sheet exit.
+ // Never synthesize a dialog close or a second Back to satisfy this check.
+ await nativeTap(page,'#menu');await capture('settings');adb('shell','input','keyevent','4');await page.waitForSelector('#settings',{state:'hidden',timeout:5000});assert.equal(await page.locator('#settings').isVisible(),false);await hiddenBars('settings-Back-return');
  const wm=adb('shell','wm','size').match(/Physical size: (\d+)x(\d+)/);assert(wm);const width=Number(wm[1]),height=Number(wm[2]);adb('shell','input','swipe',String(width/2|0),'0',String(width/2|0),String(Math.round(height*.12)),'250');await pause(250);const reveal=await capture('transient-bars-reveal');assert(reveal.native.barsVisible||/mCurrentFocus=.*NotificationShade/.test(adb('shell','dumpsys','window')),'Actual transient system bars must be observed');adb('shell','input','keyevent','4');await hiddenBars('transient-return');if(await page.locator('#settings').isVisible())adb('shell','input','keyevent','4');
  adb('shell','input','keyevent','3');await pause(500);adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');await pause(500);await hiddenBars('foreground-return');
  const overlay=adb('shell','cmd','overlay','list');writeFileSync(out+'/overlays.txt',overlay);

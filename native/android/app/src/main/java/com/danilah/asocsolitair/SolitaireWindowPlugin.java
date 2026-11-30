@@ -39,7 +39,16 @@ public class SolitaireWindowPlugin extends Plugin {
         result.put("webX", location[0]); result.put("webY", location[1]); result.put("webWidth", web.getWidth()); result.put("webHeight", web.getHeight());
         result.put("windowWidth", getActivity().getWindow().getDecorView().getWidth());
         result.put("windowHeight", getActivity().getWindow().getDecorView().getHeight());
-        result.put("barsVisible", insets != null && insets.isVisible(WindowInsetsCompat.Type.systemBars()));
+        // A combined isVisible mask means ALL requested types are visible.
+        // Immersive must instead detect ANY bar, including a transient single
+        // status/navigation bar. Keep each actual observation in QA captures.
+        boolean statusVisible = insets != null && insets.isVisible(WindowInsetsCompat.Type.statusBars());
+        boolean navigationVisible = insets != null && insets.isVisible(WindowInsetsCompat.Type.navigationBars());
+        boolean captionVisible = insets != null && insets.isVisible(WindowInsetsCompat.Type.captionBar());
+        result.put("statusBarVisible", statusVisible);
+        result.put("navigationBarVisible", navigationVisible);
+        result.put("captionBarVisible", captionVisible);
+        result.put("barsVisible", statusVisible || navigationVisible || captionVisible);
         result.put("imeVisible", insets != null && insets.isVisible(WindowInsetsCompat.Type.ime()));
         return result;
     }

@@ -30,6 +30,9 @@ test('Actual same-seed L81/L85 at360/393/compact320 with banner reservation',asy
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true}),page=await context.newPage();await open(page,save,banner);
   await expect(page.locator('#level-number')).toHaveText(`Уровень ${level}`);await expect(page.locator('#moves')).toHaveText(String(save.attempt.board.movesLeft));
   const geometry=await page.locator('.level,#level-number,#field-difficulty,#moves,#moves-caption,#game-root').evaluateAll(nodes=>nodes.map(el=>({id:el.id||el.className,text:el.textContent,font:getComputedStyle(el).fontSize,box:el.getBoundingClientRect().toJSON()})));
+  if(phase==='after')for(const item of geometry.filter(item=>['level-number','field-difficulty','moves','moves-caption'].includes(item.id))){
+   const normal=width>=360;expect(parseFloat(item.font),item.id+' actual comparison minimum').toBeGreaterThanOrEqual(item.id==='moves'?(normal?24:20):item.id==='level-number'?(normal?16:14):normal?12:11);
+  }
   const root=(await page.locator('#game-root').boundingBox())!,frame=boardFrame(root.width,root.height,save.settings.deckPosition,deal),g=layout(save.attempt.board,deal,frame,save.settings.deckSide,save.settings.deckPosition);
   rows.push({phase,width,height,banner,dealId:deal.id,sourceId:deal.issuance255?.sourceId??deal.id,seed:deal.issuance255?.inputHash,geometry,deckRow:{stock:g.stock,fan:g.poses.filter(p=>save.attempt.board.waste.includes(p.id)),frame}});
   await page.screenshot({path:`${out}/L${level}-${width}.png`});await context.close();

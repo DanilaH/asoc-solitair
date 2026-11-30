@@ -88,3 +88,12 @@ it('ordered cues reveal only public next values and rank explanations do not mas
  expect(orderedDropMessage(locked,deal,wrong)).toBeUndefined();
  expect(orderedDropMessage(board,deal,transfer({kind:'foundation',index:0}))).toContain('по одной');
 });
+
+it('native-only ordered metadata still introduces the existing tutorial and leader direction without rewriting the definition',async()=>{
+ const deal=fixture(3);delete deal.cards.topic.ordered;const before=structuredClone(deal);
+ const {freshSave}=await import('../../src/domain/engine'),{ruleIntroduction}=await import('../../src/app/tutorial'),{cardMaterialState}=await import('../../src/game/special-card-state');
+ const save=freshSave(deal,'native-only-order');expect(ruleIntroduction(save,deal)).toBe('ordered');
+ expect(cardMaterialState(save.attempt.board,deal,'topic').order).toBe(-1);
+ expect(cardMaterialState(save.attempt.board,deal,'w1').order).toBe(1);
+ save.campaign={version:1,tutorials:['intro:ordered']};expect(ruleIntroduction(save,deal)).toBeUndefined();expect(deal).toEqual(before);
+});

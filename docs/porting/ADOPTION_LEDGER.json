@@ -2111,8 +2111,8 @@
     "issue": "https://github.com/DanilaH/asoc-solitair/issues/255",
     "pr": "https://github.com/DanilaH/asoc-solitair/pull/256",
     "base": "f1ffac26501e9a848a7e3a20e19d9c574ba6f706",
-    "status": "IMPLEMENTING_NOT_ACCEPTED",
-    "evidence": "docs/qa/issue255/PROGRESS.md",
+    "status": "IMPLEMENTED_FINAL_VERIFICATION",
+    "evidence": "docs/qa/issue255/DELIVERY.md",
     "ownerVisualReview": "Owner accepted the common R03/R04 sheet in PR256; spread this system to all active panels, without another redesign loop.",
     "deliberateOverrides": [
       "PF01 ordinary visible fractions and packet sizes removed; semantic dots retained",
@@ -2130,9 +2130,16 @@
       "rcSeedPenaltyVariants": 1874,
       "dailyReplay": 400,
       "orderedActualTapDragCases": 24,
-      "dotRasterViewports": 6
+      "dotRasterViewports": 6,
+      "hudValues": 144,
+      "hudSupplementaryStates": 40,
+      "panelCaptures": 91,
+      "allMenuText150": true,
+      "stockOrientations": 4,
+      "independentBudgetExceptions": 0
     },
-    "limits": "Local checkpoints are not final CI/native/owner PASS. Physical Android, organic provider no-fill and demo dismiss before earned require separately observed evidence.",
-    "roadmap": "All115 source IDs/38 packets/15 commerce families/9 Unico retained. No live IDs, IAP, production key or publication."
+    "limits": "Owner physical Android smoke, organic provider no-fill and closing rewarded before earned require separately observed evidence. CI/model paths do not establish human balance or source-wide native parity.",
+    "roadmap": "All115 source IDs/38 packets/15 commerce families/9 Unico retained. No live IDs, IAP, production key or publication.",
+    "nativeScope": "Fresh L1/test identity and own-Activity immersive observed on API36; final exact-head SDK/window/navigation/upgrade results are separate CI artifacts, never inferred from browser evidence."
   }
 }

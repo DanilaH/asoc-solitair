@@ -49,3 +49,20 @@ The following reachable embedded surfaces also use the family system or their ex
 | native storage/clock recovery | C | Existing blocking recovery/retry and truthful pending state; no new overwrite or grant |
 
 All amounts remain dynamic. Decorative hero assets contain no numbers/text: existing own coin and heart, plus the three own transparent helpers/chest/moves WebP assets with provenance. Utility panels keep a clean title/group/action composition. The original nodes/IDs are moved into headings/body/footer, not cloned; existing handlers, Back/focus return, receipts, entitlement checks and native advertising remain owners of behavior.
+
+## Actual evidence mapping
+
+The full raw crops use `panels-before/<viewport>-<surface>.png` and `panels-all/<viewport>-<surface>.png`; matching normal surfaces include wallet, helpers/top and bottom, lives, daily bonus, tasks, calendar, streak, appearance, settings/pause, privacy, win/loss and next. The baseline is exact PR254 A25, not an older visual approximation. [The common before/after sheet](R04_FINAL_COMPARISON.webp) shows six actual panels at360×640; original crops remain in the evidence package.
+
+| Additional surface/state | Actual interaction/evidence |
+| --- | --- |
+| Bonus slots/reader/privacy/Shuffle/Random Joker | `panels-recovery-final/text150-*`, real opening/closing at150%; board/profile unchanged after inspection and cancellation |
+| All menu inventories and wallet extremes | `panels/text150-*`, balances0/99/100000/12345678/MAX_SAFE, actual helper routing/return; disabled primary reasons and unchanged resource policy |
+| Ordered introduction | `visual-after/ordered-tutorial.png` and complete ordered video; existing tutorial marker/close action, actual104-command solution |
+| Coffee/banner/rewarded/no-earned transport | Final native SDK event log, native screenshots/video and actual receipts; browser reservation-only banner is explicitly labelled |
+| Continue/result offers, claim/claimed, Daily replacement, restart | Existing functional/economy browser suites and original receipt/rights unit assertions, plus UI250 win/loss/short-result/claim interactions; no new grant authority |
+| Native storage/startup/clock recovery, public Reader peek, stock/dead-end | Shared utility surface colors/type/controls with existing handlers; recovery/clock/Reader/stock browser suites retain exact state checks |
+| Retained album/liveops | Existing canonical retained-save/cohesion tests, actual legacy album crop; unavailable entry points remain hidden |
+| QA/IAP surfaces | Registry-only retention; not promoted to active acceptance or enabled in RC |
+
+These mappings distinguish visually captured states from domain/state assertions and actual SDK outcomes. No screenshot alone proves an earned receipt, no-fill, affordability, claim, move or save migration.

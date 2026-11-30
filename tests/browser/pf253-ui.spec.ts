@@ -93,6 +93,7 @@ for (const [width, height, dpr, banner] of [[320, 480, 1, 90], [320, 480, 2.75, 
         expect(ink.length, 'Inspect the actual production renderer').toBeGreaterThan(0);
         if(!before)expect(ink.filter(row=>row.visible&&row.kind==='strip'&&Math.min(row.font,row.fontY??row.font)<8.9),'No squashed text presented as readable').toEqual([]);
         const bottomCounters = ink.filter(r => r.visible && r.kind === 'badge' && r.localCenterY > 0);
+        if(!before)expect(ink.filter(r=>r.visible&&r.kind==='badge'),'R01 supersedes ordinary count ink; all special material/rank assertions remain').toEqual([]);
         const violations = bottomCounters.filter(r => r.bottomGapCSS < 2);
         const chrome = await page.locator('.level,#level-number,#moves,#field-difficulty,#stock-status,#game-root,#banner-slot').evaluateAll(items => items.map(el => {
           const rect = el.getBoundingClientRect(), style = getComputedStyle(el);

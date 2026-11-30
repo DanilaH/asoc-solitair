@@ -1,7 +1,7 @@
 import {expect,it} from 'vitest';
 import {playtestLatestCore} from '../../src/content/campaign-playtest';
 import {release255Core} from '../../src/content/release255';
-import {archivedCampaignCore,campaignDeals} from '../../src/content/campaign';
+import {archivedCampaignCore} from '../../src/content/campaign';
 import {recordCoreRotation,selectCampaignCore} from '../../src/content/campaign-core-stage1';
 import {freshSave} from '../../src/domain/engine';
 import {campaignCorePolicy} from '../../src/config/hitapps-r4';
@@ -9,7 +9,7 @@ import type {Deal} from '../../src/domain/types';
 import {releaseProfile} from '../../src/config/profile';
 it.skipIf(!releaseProfile)('A15 changes budgets while retaining exact A25 seed ranking and old rotation history',()=>{
  for(let level=81;level<=101;level++)for(const penalty of [-5,0,10]){
-  const baseline=playtestLatestCore(level,'azur21-v1',25)!,rc=release255Core(level,archivedCampaignCore(level)),base=campaignDeals[level-1];
+  const baseline=playtestLatestCore(level,'azur21-v1',25)!,rc=release255Core(level,archivedCampaignCore(level)),base=baseline.byLevel.get(level)![0].deal;
   const save=freshSave(base,'same-rotation-seed-'+level);save.difficultyPenalty=penalty;
   let previous=save.attempt,previousDeal:Deal|undefined;
   for(let pass=0;pass<6;pass++){

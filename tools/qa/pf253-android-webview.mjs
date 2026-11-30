@@ -23,7 +23,9 @@ export async function dismissImmersiveHelp(out,record){
  const xml=adb('shell','cat','/sdcard/r255-fullscreen-help.xml');writeFileSync(out+'/system-fullscreen-help.xml',xml);
  if(!/text="Viewing full screen"/.test(xml))throw Error('BLOCKED_DEVICE: unknown SystemUI fullscreen help; no guessed dismissal');
  const nodes=[...xml.matchAll(/<node\b[^>]*>/g)].map(m=>m[0]);
- const button=nodes.find(n=>/package="com\.android\.systemui"/.test(n)&&/text="Got it"/.test(n)&&/clickable="true"/.test(n)&&/enabled="true"/.test(n));
+ // API35's framework window uses android:id/ok; the observed API36
+ // SystemUI window uses com.android.systemui:id/ok. Both real XMLs are retained.
+ const button=nodes.find(n=>(/package="android"/.test(n)&&/resource-id="android:id\/ok"/.test(n)||/package="com\.android\.systemui"/.test(n)&&/resource-id="com\.android\.systemui:id\/ok"/.test(n))&&/class="android\.widget\.Button"/.test(n)&&/text="Got it"/.test(n)&&/clickable="true"/.test(n)&&/enabled="true"/.test(n));
  const bounds=button&&/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(button);
  if(!bounds)throw Error('BLOCKED_DEVICE: labelled SystemUI Got it button absent');
  const x=(Number(bounds[1])+Number(bounds[3]))/2,y=(Number(bounds[2])+Number(bounds[4]))/2;

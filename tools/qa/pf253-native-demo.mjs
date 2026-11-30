@@ -85,7 +85,7 @@ try {
   };
   await capture('cold-start'); if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');
   await page.waitForTimeout(2500);
-  for(const selector of ['#learn-rule [data-close]','#learn [data-close]'])if(await page.locator(selector).isVisible())await nativeTap(page,selector);
+  for(const selector of ['#learn-rule .primary[data-lesson-close]','#learn [data-close]'])if(await page.locator(selector).isVisible())await nativeTap(page,selector);
   await capture('cold-L81');
   // Wait for actual network fill, retaining diagnostics rather than treating the DOM slot as proof.
   for(let i=0;i<18;i++){await page.waitForTimeout(5000);const b=await native('bannerDiagnostics');record('fill-poll',{banner:b});if(b.visible&&b.loaded)break;}

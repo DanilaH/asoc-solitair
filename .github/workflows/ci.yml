@@ -875,6 +875,19 @@ jobs:
         run: VITE_ASOC_ISSUANCE=rc255-v1 npm run build
       - name: Real ordered tap/drag against canonical archived states
         run: ASOC_R255_UI=1 VITE_ASOC_ISSUANCE=rc255-v1 npx playwright test tests/browser/release255-ordered.spec.ts --project=phone --workers=1 --output=.recording/issue255/ordered-results
+      - name: Actual same-seed HUD comparison, all fan sizes, Daily/training and complete ordered solution
+        run: |
+          VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/release255-visual-fixtures.ts --outDir .recording/r255-visual-fixture-build
+          node .recording/r255-visual-fixture-build/release255-visual-fixtures.js
+          ASOC_R255_VISUAL=1 npx playwright test tests/browser/release255-visual.spec.ts --project=phone --workers=1 --output=.recording/issue255/visual-results
+      - name: Record the exact PR254 baseline beside the candidate without changing its artifact
+        run: |
+          git worktree add --detach .recording/r255-before f1ffac26501e9a848a7e3a20e19d9c574ba6f706
+          ln -s "$GITHUB_WORKSPACE/node_modules" .recording/r255-before/node_modules
+          cd .recording/r255-before
+          VITE_ASOC_CAMPAIGN_PLAYTEST=azur21-v1 npm run build
+          cp "$GITHUB_WORKSPACE/tests/browser/release255-visual.spec.ts" tests/browser/
+          ASOC_R255_VISUAL=1 ASOC_R255_PHASE=before ASOC_R255_FIXTURES="$GITHUB_WORKSPACE/.recording/issue255/visual-fixtures.json" ASOC_R255_OUT="$GITHUB_WORKSPACE/.recording/issue255/visual-before" npx playwright test tests/browser/release255-visual.spec.ts --grep 'Actual same-seed|Actual Home' --project=phone --workers=1 --output=.recording/visual-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -976,7 +989,6 @@ jobs:
       VITE_ASOC_PROFILE: c8-release-v1
       VITE_ASOC_ISSUANCE: ${{ matrix.issuance }}
       VITE_ASOC_CAMPAIGN_PLAYTEST: ${{ matrix.campaign }}
-      VITE_ASOC_PLAYTEST_RESERVE: ${{ matrix.reserve }}
       R255_STUDY: '1'
       PF253_PLAYER_POLICY: '1'
     steps:

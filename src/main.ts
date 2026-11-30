@@ -290,7 +290,7 @@ function positionBonusSlots(save: Save) {
   // The compact two-column move row can retain the normal type size when
   // the real reserved fan leaves enough room; compact layout needn't mean
   // compact type on an otherwise ordinary phone.
-  hud.dataset.regularType = String(hudWidth >= 128 && hudHeight >= 73);
+  hud.dataset.regularType = String(hudWidth >= 128 && hudHeight >= 73 || hudWidth >= 80 && hudHeight >= 90);
   const statusWidth=138*unit;
   Object.assign(status.style, {left:`${stockX-statusWidth/2}px`,
     top:`${rowTop + CARD_H * unit + 2}px`,width:`${statusWidth}px`});

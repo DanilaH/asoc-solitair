@@ -69,7 +69,10 @@ const manifest = {
   },
   packageId: apkVariant === 'debug' ? appId + suffix + (issuancePolicy==='rc255-v1'?'.rc':campaignPlaytest === 'azur21-v1' ? '.azur' : campaignPlaytest === 'hybrid21-v1' ? '.hybrid' : '') : appId,
   ...(issuancePolicy?{issuancePolicy:{version:issuancePolicy,start:1,checkpoint:false,campaign:200,daily:400,
-    azur:{first:81,last:101,reserve:15},budgetFormula:'min(Bcurrent,C+max(12,ceil(.15*C)))',
+    azur:{first:81,last:101,reserve:15},
+    earlyTopics:{version:'heritage-v1',levels:[6,7,10,13],certificatesSha256:
+      createHash('sha256').update(await readFile(new URL('src/content/heritage-certificates.json',root))).digest('hex')},
+    budgetFormula:'min(Bcurrent,C+max(12,ceil(.15*C)))',
     admissionSha256:createHash('sha256').update(await readFile(new URL('src/content/release255-admission.ts',root))).digest('hex')}}:{}),
   ...(campaignPlaytest ? { campaignPlaytest: { version: 'campaign-playtest246-v1', profile: campaignPlaytest,
     reserve: playtestReserve, first: 81, last: 101, checkpoint: 'new-install-only', authority: 'PRODUCT_ADAPTED' } } : {}),

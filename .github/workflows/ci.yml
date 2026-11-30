@@ -1,11 +1,13 @@
 name: Verify and build
 on:
   push:
+    branches-ignore: ['feat/257-russian-solitaire']
+    tags: ['**']
   pull_request:
 permissions:
   contents: read
 concurrency:
-  group: verify-${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
+  group: verify-${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
   pf253-native-demo:
@@ -868,6 +870,10 @@ jobs:
           git diff --exit-code -- src/content/release255-admission.ts docs/qa/issue255/BUDGET_COMPARISON.json docs/qa/issue255/BUDGET_COMPARISON.csv
           VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/verify-release255.ts --outDir .recording/r255-verify-build
           node .recording/r255-verify-build/verify-release255.js
+      - name: Verify all heritage variants and restore their historical and new save identities
+        run: |
+          VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/verify-heritage.ts --outDir .recording/r257-verify-build
+          node .recording/r257-verify-build/verify-heritage.js
       - name: Full/top selection, other gates, semantic registry, exact native/CSS projection
         run: npx vitest run tests/unit/release255-packets.test.ts tests/unit/release255-window.test.ts tests/unit/release255-rotation.test.ts tests/unit/pf253-helper-gates.test.ts tests/unit/pf253-slot-state.test.ts tests/unit/mvp-random-joker-rights.test.ts
       - run: npx playwright install --with-deps chromium
@@ -875,11 +881,20 @@ jobs:
         run: VITE_ASOC_ISSUANCE=rc255-v1 npm run build
       - name: Real ordered tap/drag against canonical archived states
         run: ASOC_R255_UI=1 VITE_ASOC_ISSUANCE=rc255-v1 npx playwright test tests/browser/release255-ordered.spec.ts --project=phone --workers=1 --output=.recording/issue255/ordered-results
+      - name: Clean-start progression through levels 1–13 on the heritage RC
+        run: ASOC_R257_UI=1 VITE_ASOC_ISSUANCE=rc255-v1 npx playwright test tests/browser/heritage-progression.spec.ts --project=phone --workers=1 --output=.recording/issue257/progression-results
       - name: Actual same-seed HUD comparison, all fan sizes, Daily/training and complete ordered solution
         run: |
           VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/release255-visual-fixtures.ts --outDir .recording/r255-visual-fixture-build
           node .recording/r255-visual-fixture-build/release255-visual-fixtures.js
           ASOC_R255_VISUAL=1 npx playwright test tests/browser/release255-visual.spec.ts --project=phone --workers=1 --output=.recording/issue255/visual-results
+      - name: Record the same live screens and board bounds on the exact R255 parent and H01–H06 candidate
+        run: |
+          git fetch --no-tags --depth=1 origin bb9d3337a2ccfc331d827b4e023b118b37b35c4e
+          git worktree add --detach .recording/r257-before bb9d3337a2ccfc331d827b4e023b118b37b35c4e
+          ln -s "$GITHUB_WORKSPACE/node_modules" .recording/r257-before/node_modules
+          (cd .recording/r257-before && VITE_ASOC_ISSUANCE=rc255-v1 npm run build)
+          node tools/qa/record-heritage.mjs .recording/r257-before/dist
       - name: Record the exact PR254 baseline beside the candidate without changing its artifact
         run: |
           git worktree add --detach .recording/r255-before f1ffac26501e9a848a7e3a20e19d9c574ba6f706
@@ -894,6 +909,7 @@ jobs:
           name: release255-comparison-and-regression
           path: |
             .recording/issue255/
+            .recording/issue257/
             .recording/pf253/packet-owner-policy.json
             docs/qa/issue255/
             test-results/
@@ -904,6 +920,9 @@ jobs:
     needs: android
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -919,6 +938,12 @@ jobs:
         with:
           name: android-builds-azur21-v1
           path: .recording/r255-installed-a
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46428115892
+          name: android-builds-rc255-v1
+          path: .recording/r257-old-apk
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -950,24 +975,48 @@ jobs:
           node tools/qa/rc255-native-coexistence.mjs
           adb install "$asoc_rc_apk"
       - name: Install the recording transport only
+        id: r257-device
         run: |
           npm install --prefix .recording/r255-client --no-package-lock --ignore-scripts @playwright/test@1.56.1
           node .recording/r255-client/node_modules/playwright/cli.js install android
           ln -s "$PWD/.recording/r255-client/node_modules" node_modules
       - name: Actual fresh L1, ordered input, immersive/Insets/navigation/IME and Home frame/CPU evidence
         run: node tools/qa/rc255-native-acceptance.mjs
+      - name: Load the canonical advertising scenario independently of the window assertion
+        id: r257-sdk-fixture
+        if: ${{ !cancelled() && steps.r257-device.outcome == 'success' }}
+        run: node tools/qa/reset-native-rc255-sdk.mjs
       - name: Real demo banner, Coffee, rewarded earned and SDK return on the same RC
+        if: ${{ !cancelled() && steps.r257-sdk-fixture.outcome == 'success' }}
         env:
           ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
           ASOC_NATIVE_OUT: .recording/issue255/actual-sdk
         run: node tools/qa/pf253-native-demo.mjs
       - name: Reset only the emulator canonical scenario for a separate no-earned transport test
+        id: r257-no-earned-fixture
+        if: ${{ !cancelled() && steps.r257-device.outcome == 'success' }}
         run: node tools/qa/reset-native-rc255-sdk.mjs
       - name: Real no-earned SDK load refusal, unchanged money/rights/Undo and automatic network recovery
+        if: ${{ !cancelled() && steps.r257-no-earned-fixture.outcome == 'success' }}
         env:
           ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
           ASOC_NATIVE_OUT: .recording/issue255/actual-no-earned
         run: node tools/qa/pf253-native-no-reward.mjs
+      - name: Upgrade the exact signed R255 package with retained L6, parked Daily, Undo and claims
+        if: ${{ !cancelled() && steps.r257-device.outcome == 'success' }}
+        env:
+          ASOC_UPGRADE_CASE: heritage
+          ASOC_UPGRADE_FROM_CODE: '64'
+          ASOC_UPGRADE_NEW_DIR: .recording/r255-apk
+          ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+          ASOC_NATIVE_OUT: .recording/issue255/heritage-upgrade
+          ASOC_NATIVE_FIXTURES: .recording/issue255/native-fixtures.json
+        run: |
+          adb uninstall "$ASOC_NATIVE_PACKAGE"
+          asoc_baseline=$(find .recording/r257-old-apk -name app-debug.apk -print -quit)
+          test -n "$asoc_baseline"
+          adb install "$asoc_baseline"
+          node tools/qa/pf253-native-upgrade.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

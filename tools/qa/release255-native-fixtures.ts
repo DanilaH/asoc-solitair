@@ -30,6 +30,11 @@ function canonical(deal:Deal){
 const ordinarySave=canonical(oldOrdinary),azurSave=canonical(oldA);
 const rc=release255Core(81,ordinary),rcEntry=rc.byLevel.get(81)!.find(e=>e.penalty===0)!;
 const sdkSave=canonical(rc.byId.get(rcEntry.deal.id+'-m1')!.deal);
+const rc6=release255Core(6,archivedCampaignCore(6));
+const rc6Entry=rc6.byLevel.get(6)!.find(e=>e.penalty===0)!;
+const heritageUpgrade=canonical(rc6.byId.get(rc6Entry.deal.id+'-m1')!.deal);
+heritageUpgrade.platform!.receipts.push('heritage-upgrade-retained-receipt');
+heritageUpgrade.settings.sfx=false;
 const ordered=[2,3,4,5].map(size=>{
  const item=orderedFixture(size),save=canonical(item.deal);save.attempt.board=structuredClone(item.board);
  decodeSave(JSON.stringify(save),findDeal);
@@ -40,6 +45,7 @@ const ordered=[2,3,4,5].map(size=>{
 const output={version:1,head:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),authority:'CI_ONLY_CANONICAL_NATIVE_STORAGE_FIXTURE_NOT_SHIPPED',
  oldVersion:62,ordinary:{packageId:'com.danilah.asocsolitair.debug',save:ordinarySave},
  azur:{packageId:'com.danilah.asocsolitair.debug.azur',save:azurSave},
+ heritage:{packageId:'com.danilah.asocsolitair.debug.rc',save:heritageUpgrade},
  sdk:{packageId:'com.danilah.asocsolitair.debug.rc',save:sdkSave},ordered,freshL1:{completed:0,coins:100,level:1,baseId:campaignDeals[0].id}};
 mkdirSync('.recording/issue255',{recursive:true});writeFileSync('.recording/issue255/native-fixtures.json',JSON.stringify(output,null,2));
 console.log('R255_NATIVE_FIXTURES '+JSON.stringify({head:output.head,ordinary:oldOrdinary.id,azur:oldA.id,parked:azurSave.parked?.daily?.dealId,shipped:false}));

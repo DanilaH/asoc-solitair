@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1c666a"><title>Солитёр ассоциаций</title>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1c666a"><title>Русский солитёр: Ассоциации</title>
 <style>
   html[data-c8-loading] { background:#155861 }
   html[data-c8-loading] #app, html[data-c8-loading] #game-surface { visibility:hidden }
@@ -13,7 +13,7 @@
 <div id="app" data-screen="home">
   <header><button id="menu" class="round" aria-label="Настройки"><span class="hamburger"></span></button><span id="wallet-anchor"><button id="wallet-open" class="wallet" aria-label="Монеты"><span class="coin-icon">✦</span><span id="coins">100</span><span class="wallet-plus">+</span></button></span><section class="streak-row" aria-label="Серия переносов"><div id="streak" class="streak"></div><span id="streak-reward" class="streak-reward">+2 <span>✦</span><small id="streak-bank" hidden></small></span></section></header>
   <section id="home" aria-label="Кампания">
-    <div class="brand-scene"><img class="linked-emblem" src="art/ui/linked-cards.webp" alt="Две связанные по смыслу карточки"><h1><small>СОЛИТЁР</small>Ассоциаций</h1></div>
+    <div class="brand-scene"><img class="linked-emblem" src="art/ui/linked-cards.webp" alt="Две связанные по смыслу карточки"><h1><span class="heritage-wordmark">РУССКИЙ СОЛИТЁР</span><small>Ассоциации</small></h1></div>
 
     <div class="home-actions"><div class="campaign-context"><strong>Кампания</strong><span id="home-progress"></span></div><button id="home-play" class="home-primary">Играть<small>Уровень 1</small></button>
     <div id="home-unlock-track" class="unlock-track" hidden></div><button id="level-picker-open" class="levels-link">Выбрать уровень</button></div>
@@ -59,7 +59,7 @@
   <p id="learn-copy"></p><button class="primary" data-lesson-close>Попробовать</button>
 </dialog>
 <div id="game-surface" aria-hidden="true" hidden></div><aside id="inspect-peek" role="tooltip" hidden><img id="peek-image" alt="" hidden><strong id="peek-title"></strong><p id="peek-description"></p><small id="peek-stack-status" hidden></small><small id="peek-status" hidden>Только просмотр</small></aside>
-<dialog id="settings" aria-labelledby="pause-title"><button class="close" data-close aria-label="Закрыть">×</button><span class="eyebrow" id="pause-level">СОЛИТЁР АССОЦИАЦИЙ</span><h2 id="pause-title">Пауза</h2>
+<dialog id="settings" aria-labelledby="pause-title"><button class="close" data-close aria-label="Закрыть">×</button><span class="eyebrow" id="pause-level">РУССКИЙ СОЛИТЁР: АССОЦИАЦИИ</span><h2 id="pause-title">Пауза</h2>
 <button class="secondary" id="restart">Начать заново</button>
 <button class="secondary" id="levels-open">Главное меню</button>
 <button class="secondary" id="helpers-open">Помощники</button><details id="pause-options"><summary>Настройки</summary><label class="setting"><span>Звуки</span><input type="checkbox" id="sfx" checked></label><label class="setting"><span>Вибрация</span><input type="checkbox" id="haptics" checked></label><label class="setting"><span>Меньше движения</span><input type="checkbox" id="reduced"></label><section id="card-language-controls" hidden><label for="card-language">Язык карт · уровень 81</label><select id="card-language"><option value="ru">Русский</option><option value="en">English</option></select><button id="locale-restart" class="secondary" hidden>Начать заново с выбранным языком</button></section><button class="secondary" id="appearance-settings">Оформление и положение колоды</button><button class="secondary" id="privacy-open">Конфиденциальность</button></details>

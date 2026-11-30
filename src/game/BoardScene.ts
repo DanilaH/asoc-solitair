@@ -36,6 +36,7 @@ const inside = (x: number, y: number, target: { x: number; y: number; width: num
   Math.abs(x - target.x) <= target.width / 2 && Math.abs(y - target.y) <= target.height / 2;
 const same = (a: Location, b: Location) => a.kind === b.kind && a.index === b.index;
 const TAP_SLOP_CSS_PX = 10;
+const CATEGORY_PRAISE = ['Ловко!', 'Складно!', 'Всё сошлось!', 'Как по маслу!', 'Знатно!', 'Дело спорится!'];
 const exceededTapSlop = (press: CardPress, pointer: BoardPointer) =>
   Math.hypot(pointer.clientX - press.clientX, pointer.clientY - press.clientY) > TAP_SLOP_CSS_PX;
 
@@ -894,7 +895,7 @@ export class BoardScene extends Phaser.Scene {
       const hold = reduced ? 130 : 120;
       collection.readableUntil = performance.now() + hold;
       contact?.();
-      this.showPraise(['Отлично!', 'Есть связь!', 'Так держать!', 'Блестяще!'][this.praiseIndex++ % 4]);
+      this.showPraise(CATEGORY_PRAISE[this.praiseIndex++ % CATEGORY_PRAISE.length]);
       if (!reduced) {
         halo.setAlpha(1); this.tweens.add({ targets: halo, alpha: 0, duration: 210, ease: 'Sine.easeOut' });
         if (large) {

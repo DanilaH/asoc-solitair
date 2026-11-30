@@ -44,6 +44,8 @@ import { semanticExtendedCore } from './meta253-semantic';
 import { campaignPlaytest, playtestReserve } from '../config/campaign-playtest';
 import {releaseCandidate255} from '../config/release-candidate';
 import {release255Core} from './release255';
+import { heritageDeal, heritageSourceId, heritageThemes, isHeritageDealId } from './heritage';
+import heritageCertificates from './heritage-certificates.json' with { type: 'json' };
 
 export interface CampaignRecord {
   id: string; version: number; campaignLevel: number; title: string; topics: TopicSelection[];
@@ -195,7 +197,22 @@ function coreFor(level: number, allowPlaytest = true, allowSemantic = true, allo
   if (recentExtended.size > 4) recentExtended.delete(recentExtended.keys().next().value!);
   return bank;
 }
-function coreById(id: string) {
+const heritageHashes: Readonly<Record<string, string>> = heritageCertificates;
+type CampaignCoreLayout = NonNullable<ReturnType<ReturnType<typeof bindCampaignCore>['byId']['get']>>;
+const heritageLayouts = new Map<string, CampaignCoreLayout>();
+function coreById(id: string): CampaignCoreLayout | undefined {
+  if (isHeritageDealId(id)) {
+    const cached = heritageLayouts.get(id);
+    if (cached) return cached;
+    const source = coreById(heritageSourceId(id));
+    const hash = heritageHashes[id];
+    if (!source || !hash || !source.deal.issuance255) return;
+    const deal = heritageDeal(source.deal);
+    if (deal.id !== id) return;
+    const entry = { ...source, deal, hash };
+    heritageLayouts.set(id, entry);
+    return entry;
+  }
   if(id.includes('-rc255-v1')){
     const level=Number(/^campaign-ha4-(\d+)-/.exec(id)?.[1]);
     if(Number.isSafeInteger(level)&&level>=6&&level<=200)
@@ -248,13 +265,19 @@ export function selectCampaignDeal(save: Save, base: Deal, previous?: Attempt): 
   const level = base.campaignLevel!;
   const lesson = teachingByLevel.get(level);
   if (CAMPAIGN_CORE_STAGE1 && level <= CAMPAIGN_LENGTH && (level < EXTENDED_CHAPTER.first || CAMPAIGN_META)) {
-    const previousDeal = previous && findDeal(previous.dealId);
+    // Rotation compares the physical layout of the prior attempt to the source bank.
+    const previousDeal = previous && findDeal(heritageSourceId(previous.dealId));
     const firstEncounter = level > 15 && previousDeal?.campaignLevel !== level &&
       !save.platform?.completedCampaign.includes(campaignId(level));
     // The archived exact demos contain commands whose target positions are part of the lesson.
     if (firstEncounter && lesson?.base.id === base.id) return lesson.deal;
     if (firstEncounter && (base.training || c8CoreTeachingLevels.has(level))) return base;
-    return selectCampaignCore(coreFor(level), save, base, previous, previousDeal);
+    const selected = selectCampaignCore(coreFor(level), save, base, previous, previousDeal);
+    if (!releaseCandidate255 || !heritageThemes[level]) return selected;
+    const localized = heritageDeal(selected);
+    const certified = coreById(localized.id);
+    if (!certified) throw Error(`Uncertified heritage definition: ${localized.id}`);
+    return certified.deal;
   }
   if (releaseProfile && lesson?.base.id === base.id && !save.platform?.completedCampaign.includes(campaignId(base.campaignLevel!)))
     return lesson.deal;

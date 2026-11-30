@@ -70,13 +70,26 @@ try {
     // close control may legitimately appear after the old 35-poll window.
     // Wait on the real SDK/window, never manufacture a dismissal or click
     // an anonymous creative because its close control is not available yet.
-    const started=Date.now(),deadline=started+150000;let nextControlQuery=started;
+    const started=Date.now(),deadline=started+150000;let nextControlQuery=started,backAttempted=false;
     record('sdk-return-wait',{maxWallMs:150000,requires:'Actual idle native session and foreground MainActivity'});
     while(Date.now()<deadline){
       if(mainFocused()){
         const state=await native('fullscreenState');if(state.session==='idle'&&state.foreground)return state;
       }
-      else if(Date.now()>=nextControlQuery){nextControlQuery=Date.now()+5000;try{await closeObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}}
+      else if(Date.now()>=nextControlQuery){
+        nextControlQuery=Date.now()+5000;
+        try{await closeObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}
+        // This observed multi-page creative has no accessible Close/Skip even
+        // after two minutes. Try the real user's system Back once, only while
+        // the provider Activity owns focus. SDK idle/foreground and settlement
+        // checks below still decide success; never force or simulate a terminal.
+        const focus=adb('shell','dumpsys','window').split('\n').find(l=>l.includes('mCurrentFocus='))??'';
+        if(!backAttempted&&Date.now()-started>=120000&&focus.includes(pkg+'/com.yandex.mobile.ads.common.AdActivity')){
+          backAttempted=true;deviceOnly('sdk-before-system-Back');
+          adb('shell','input','keyevent','KEYCODE_BACK');
+          record('actual-sdk-system-Back',{focusedWindow:focus.trim(),oneRealBack:true});
+        }
+      }
       await new Promise(r=>setTimeout(r,1000));
     }
     deviceOnly('sdk-return-unconfirmed');throw Error('FAIL_RECORDING_CONTROLS: actual SDK return/terminal not confirmed; input remains protected');
@@ -177,6 +190,7 @@ try {
     evidence:'Actual demo SDK. Early dismiss, watch-to-earned and real offline transport/recovery are attempted separately. Unobserved provider no-fill stays NOT_OBSERVED; mocks are separate.',banner};
   record('result',result);
   if(result.bannerStatus.startsWith('FAIL')||result.bannerStatus==='BLOCKED_PRODUCT_GATE_OR_LAYOUT'||result.interstitialStatus.startsWith('FAIL'))throw Error('FAIL_ACTUAL_SDK_PRODUCT_RESULT: '+JSON.stringify(result));
+  if(result.bannerStatus!=='OBSERVED_REAL_VIEW'||result.coffeeStatus!=='OBSERVED_REAL_COFFEE_CALLBACK'||result.rewardedStatus!=='OBSERVED_EARNED')throw Error('INCOMPLETE_ACTUAL_SDK_ACCEPTANCE: real banner/Coffee/earned observation required: '+JSON.stringify(result));
 } catch(error){
   try{writeFileSync(out+'/failure-device.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));writeFileSync(out+'/failure-windows.txt',adb('shell','dumpsys','window','windows'));}catch{}
   record('blocked',{status:String(error).includes('BLOCKED_DEVICE')?'BLOCKED_DEVICE':'FAIL',reason:String(error),command:error.spawnargs?.slice(0,5),code:error.code});process.exitCode=1;

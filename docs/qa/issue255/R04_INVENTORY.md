@@ -66,3 +66,5 @@ The full raw crops use `panels-before/<viewport>-<surface>.png` and `panels-all/
 | QA/IAP surfaces | Registry-only retention; not promoted to active acceptance or enabled in RC |
 
 These mappings distinguish visually captured states from domain/state assertions and actual SDK outcomes. No screenshot alone proves an earned receipt, no-fill, affordability, claim, move or save migration.
+
+Registered dialogs explicitly use `height:fit-content` under the same safe maximum height, preserving body scrolling and all original actions. Actual native WebView133 exposed a large empty Pause tail; the native recorder now measures it and requires at most8 CSS pixels below the last child. The comparison sheet's six candidate frames were refreshed from the same canonical A25 retained fixtures after this correction. Local normal/recovery/text150 and four short-screen lives cases pass; final native evidence still belongs to the exact-head CI.

@@ -15,6 +15,7 @@ export const rc255SourceId=(id:string)=>id.replace(/-rc255-v1(?=-m1$|$)/,'');
 export function release255Core(level:number,ordinary:Bank):Bank {
  const cached=cache.get(level);if(cached)return cached;
  const source=level>=81&&level<=101?playtestLatestCore(level,'azur21-v1',15)!:ordinary;
+ const rotationControl=level>=81&&level<=101?playtestLatestCore(level,'azur21-v1',25):undefined;
  // Exact opening definitions and authored lessons retain their identities and limits.
  if(level<=5)return source;
  const byId:Bank['byId']=new Map(),byLevel:Bank['byLevel']=new Map();
@@ -23,6 +24,8 @@ export function release255Core(level:number,ordinary:Bank):Bank {
   const key=entry.deal.id.replace(/-budget-[mp]\d+(?=-core-stage1-v1)/,'').replace(/-m1$/,'');
   const row=admissions()[key],variant=row?.variants[String(entry.penalty)];
   if(!row||!variant)throw Error('Uncertified RC issuance '+entry.deal.id);
+  const rotation=rotationControl?.byLevel.get(level)?.find(e=>e.record.seed===entry.record.seed&&e.penalty===entry.penalty);
+  if(rotation&&(rotation.geometry!==entry.geometry||rotation.record.cost!==entry.record.cost))throw Error('RC changed seed geometry/source adaptive cost '+entry.deal.id);
   const labelled=semantic255(entry.deal,level);
   const deal={...labelled,id:rc255DealId(labelled.id),version:labelled.version+1,
    editorialStatus:'rc255-independent-player-certified',
@@ -32,7 +35,7 @@ export function release255Core(level:number,ordinary:Bank):Bank {
     ...(row.exception?{exception:row.exception}:{})}};
   // Keep source certificate/cost intact: the existing adaptive ordering uses it.
   // The RC passport carries the separate, actually replayed player certificate.
-  byId.set(deal.id,{...entry,deal,hash:variant.hash});
+  byId.set(deal.id,{...entry,deal,hash:variant.hash,geometryId:rotation?.geometryId??entry.geometryId});
  }
  byLevel.set(level,(source.byLevel.get(level)??[]).map(e=>byId.get(rc255DealId(e.deal.id))!));
  if(!byLevel.get(level)?.length||byLevel.get(level)!.some(e=>!e))throw Error('Incomplete RC seed set L'+level);

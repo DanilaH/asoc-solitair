@@ -2,8 +2,8 @@
 import {androidWebView,nativeTap,nativeTouch,releaseBootLauncher} from './pf253-android-webview.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-const out='.recording/pf253-native'; mkdirSync(out,{recursive:true});
-const pkg='com.danilah.asocsolitair.debug.azur';
+const out=process.env.ASOC_NATIVE_OUT??'.recording/pf253-native'; mkdirSync(out,{recursive:true});
+const pkg=process.env.ASOC_NATIVE_PACKAGE??'com.danilah.asocsolitair.debug.azur';
 // Existing product contract, src/domain/balance.ts; do not change the grant
 // to fit this recorder. One earned hint receipt grants two charges.
 const earnedHintCharges=2;
@@ -39,7 +39,7 @@ try {
   if(!pid)throw Error('BLOCKED_DEVICE: installed application did not start');
   await startRecording('banner-lifecycle');
   writeFileSync(out+'/device-before-cdp.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));
-  browser=await androidWebView(pkg,record,{nativeControls:true});
+  browser=await androidWebView(pkg,record,{nativeControls:true,outDir:out});
   const page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()))??browser.contexts()[0].pages()[0];
   page.on('console',message=>{if(/^coffee\s/.test(message.text()))record('coffee-js',{message:message.text()});});
   await page.waitForSelector('#app[data-ready=true]',{timeout:60000});

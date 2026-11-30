@@ -51,6 +51,12 @@ export function configureReleasePanels(){
   const {heading,body}=normalize(dialog),hero=heroes[dialog.id];
   observeScrollEdges(body);
   if(dialog.id==='campaign-lives')for(const id of ['campaign-lives-status','campaign-lives-timer','campaign-life-recovery'])body.append(document.getElementById(id)!);
+  if(['bonus-offer','campaign-lives','result'].includes(dialog.id)){
+   const amount=document.createElement('strong');amount.className='panel-amount';
+   amount.id=dialog.id==='result'?'panel-continue-amount':dialog.id==='bonus-offer'?'panel-bonus-amount':'panel-life-amount';
+   if(dialog.id==='campaign-lives')amount.textContent='+1 жизнь';else amount.hidden=true;
+   body.prepend(amount);
+  }
   if(hero)heading.prepend(image(hero));
   if(dialog.id==='helpers'){
    const intro=document.createElement('div');intro.className='panel-helper-intro';

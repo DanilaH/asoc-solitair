@@ -24,7 +24,8 @@ test(`stock counts, two recycles, restore0/100/150, Undo and reload ${deckPositi
   const ledger:unknown[]=[];
   async function check(){const actual=await read(page),b=actual.attempt.board;
     await expect(page.locator('#stock-cards')).toHaveText('Карт '+b.stock.length);
-    await expect(page.locator('#stock-recycles')).toHaveText('Повторов: '+(b.recyclesLeft??'∞'));
+    await expect(page.locator('#stock-recycles')).toHaveText('Повт.: '+(b.recyclesLeft??'∞'));
+    await expect(page.locator('#stock-recycles')).toHaveAttribute('aria-label','Осталось повторов: '+(b.recyclesLeft??'∞'));
     ledger.push({stock:b.stock.length,waste:b.waste.length,recycles:b.recyclesLeft,quote:restoreQuote(actual.attempt,deal),wallet:actual.profile.coins,moves:b.movesLeft,restores:actual.attempt.stockRestores});
     return actual;
   }

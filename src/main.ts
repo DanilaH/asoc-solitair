@@ -1081,6 +1081,7 @@ try {
     video.hidden = !offer || !ads.status.rewarded;
     video.disabled = busy || video.hidden;
     if (!offer) return;
+    if(casual){$('#panel-bonus-amount').hidden=false;$('#panel-bonus-amount').textContent=bonusSelection?.kind==='foundation'?'+1 место для темы':'+1 столбец';}
     buy.textContent = `Открыть за ${offer.coins} монет`;
     $('#bonus-balance').textContent = save.profile.coins < offer.coins
       ? `Не хватает ${offer.coins - save.profile.coins} монет.` : `В кошельке ${save.profile.coins} монет.`;
@@ -1250,7 +1251,9 @@ try {
     stockRecovery.disabled = restore.disabled || serviceBusy || store.needsRecovery || recoveryClockBlocked();
     stockRecovery.textContent = price ? `Восстановить · ${price} монет` : 'Восстановить бесплатно';
     $('#stock-cards').textContent = `Карт ${save.attempt.board.stock.length}`;
-    $('#stock-recycles').textContent = `Повторов: ${save.attempt.board.recyclesLeft == null ? '∞' : save.attempt.board.recyclesLeft}`;
+    const recycles=save.attempt.board.recyclesLeft==null?'∞':String(save.attempt.board.recyclesLeft);
+    $('#stock-recycles').textContent=`Повт.: ${recycles}`;
+    $('#stock-recycles').setAttribute('aria-label',`Осталось повторов: ${recycles}`);
     const stockBoard=save.attempt.board;
     const restoreReason=screen!=='game'?'Откройте партию, чтобы восстановить колоду.':deal.daily?'В ежедневной раздаче восстановление недоступно.':
       !deal.recovery?'В этой раздаче восстановление не предусмотрено.':stockBoard.phase!=='playing'?'Партия завершена.':
@@ -1453,6 +1456,7 @@ try {
     const retryVideo = canContinue && !credits && videoFailed;
     const showCoinOffer = exhausted && requiresProof && proofStatus === 'PROVEN_RECOVERABLE' && credits === 0;
     const canBuyContinue = showCoinOffer && save.profile.coins >= BALANCE.continueCoinPrice;
+    if(casual){$('#panel-continue-amount').hidden=!(showCoinOffer||canContinue);$('#panel-continue-amount').textContent=`+${BALANCE.continueMoves} ходов`;}
     const continueBusy = saving || serviceBusy || store.needsRecovery;
     const coinButton = $<HTMLButtonElement>('#result-continue-coins');
     const recoveryLabel = recoveryEnabled() && deal.recovery ? 'Возродить партию' : 'Продолжить';

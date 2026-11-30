@@ -489,7 +489,7 @@ export class BoardScene extends Phaser.Scene {
     if (keyEvents.length && lockTarget) this.presentKeys(keyEvents, events.some(e => e.type === 'unlock'), lockTarget, contactAtKey ? contact : undefined);
     else if (contactAtKey) contact();
     const { stock } = this.metrics;
-    const deckActive = Boolean(board.stock.length || board.waste.length);
+    const deckActive = Boolean(this.options.deal.initial.stock.length || this.options.deal.initial.waste.length || board.stock.length || board.waste.length);
     this.stockCount.setVisible(deckActive);
     this.stockArt.setPosition(stock.x, stock.y); this.paintBack(this.stockArt);
     this.stockArt.setVisible(deckActive && Boolean(board.stock.length));

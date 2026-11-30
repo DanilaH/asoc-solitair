@@ -8,8 +8,15 @@ export function releaseBootLauncher(record){
  const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
  const installed=adb('shell','pm','list','packages','com.google.android.apps.nexuslauncher').split(/\r?\n/);
  if(!installed.includes('package:com.google.android.apps.nexuslauncher'))return;
+ const focus=adb('shell','dumpsys','window').split('\n').find(line=>line.includes('mCurrentFocus='))??'';
+ // A healthy launcher may own Taskbar while Android's first immersive help
+ // is attaching. Do not kill it speculatively: one CI image actually crashed
+ // system_server in ImmersiveModeConfirmation. Only release a focused ANR.
+ if(!focus.includes('com.google.android.apps.nexuslauncher')||!/(?:Not.?Responding|ApplicationError|\bANR\b)/i.test(focus)){
+  record('emulator-launcher-kept',{focusedWindow:focus.trim(),reason:'No focused launcher ANR; no system package mutation'});return;
+ }
  adb('shell','am','force-stop','com.google.android.apps.nexuslauncher');
- record('emulator-launcher-release',{packageId:'com.google.android.apps.nexuslauncher',reason:'External Pixel Launcher ANR observed on API35 CI; release its window before app input',applicationDataUntouched:true});
+ record('emulator-launcher-release',{packageId:'com.google.android.apps.nexuslauncher',focusedWindow:focus.trim(),reason:'Actual focused launcher ANR blocks app input',applicationDataUntouched:true});
 }
 
 /** R02's first immersive launch shows a real Android SystemUI help window.

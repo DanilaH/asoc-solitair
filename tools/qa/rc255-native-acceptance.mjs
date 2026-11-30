@@ -72,7 +72,32 @@ try{
  }else record('navigation-mode-BLOCKED',{name,reason:'Overlay absent from this emulator image'});
  const cutout=overlay.split('\n').map(l=>l.trim().split(' ').at(-1)).find(n=>n?.includes('display.cutout.emulation.tall'));
  if(cutout){adb('shell','cmd','overlay','enable',cutout);await pause(700);await reconnectConfiguration();await hiddenBars('cutout');adb('shell','cmd','overlay','disable',cutout);await pause(500);await reconnectConfiguration();}else record('cutout-overlay-BLOCKED',{reason:'Tall cutout overlay absent; actual device insets still recorded'});
- await page.evaluate(()=>{const input=document.createElement('input');input.id='ci-ime-probe';input.type='text';input.setAttribute('aria-label','CI-only real IME geometry probe');Object.assign(input.style,{position:'fixed',top:'100px',left:'30px',width:'200px',height:'48px',zIndex:'10000',fontSize:'16px'});document.body.append(input);});await nativeTap(page,'#ci-ime-probe');await pause(700);const ime=await capture('real-IME-QA-probe');assert.equal(ime.native.imeVisible,true);adb('shell','input','keyevent','4');await page.evaluate(()=>document.querySelector('#ci-ime-probe').remove());await pause(500);await hiddenBars('IME-return');
+ const hardwareIme=adb('shell','settings','get','secure','show_ime_with_hard_keyboard');
+ adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1');
+ try{
+  const keyboard=adb('shell','settings','get','secure','default_input_method');
+  assert(keyboard&&keyboard!=='null','An enabled emulator IME is required');
+  await page.evaluate(()=>{
+   const input=document.createElement('input');
+   input.id='ci-ime-probe';input.type='text';input.setAttribute('aria-label','CI-only real IME geometry probe');
+   Object.assign(input.style,{position:'fixed',top:'100px',left:'30px',width:'200px',height:'48px',zIndex:'10000',fontSize:'16px'});
+   document.body.append(input);
+  });
+  await nativeTap(page,'#ci-ime-probe');
+  await page.waitForFunction(()=>document.activeElement?.id==='ci-ime-probe');
+  for(let elapsed=0;elapsed<6000&&!((await insets()).imeVisible);elapsed+=200)await pause(200);
+  const ime=await capture('real-IME-QA-probe');
+  if(!ime.native.imeVisible)writeFileSync(out+'/input-method.txt',adb('shell','dumpsys','input_method'));
+  assert.equal(ime.native.imeVisible,true,'A focused test field must actually open the configured on-screen keyboard');
+  adb('shell','input','keyevent','4');
+  for(let elapsed=0;elapsed<6000&&(await insets()).imeVisible;elapsed+=200)await pause(200);
+  assert.equal((await insets()).imeVisible,false,'Back must close the on-screen keyboard');
+ }finally{
+  await page.evaluate(()=>document.querySelector('#ci-ime-probe')?.remove());
+  if(hardwareIme==='null')adb('shell','settings','delete','secure','show_ime_with_hard_keyboard');
+  else adb('shell','settings','put','secure','show_ime_with_hard_keyboard',hardwareIme);
+ }
+ await hiddenBars('IME-return');
  for(const item of fixtures.ordered??[]){
   await browser.close();browser=undefined;installNativeFixture(pkg,item.save,record);await connect();await game();
   for(const [kind,action,pressed,expected]of [['full',item.full,item.ids[0],item.afterFull],['front',item.front,item.ids.at(-1),item.afterFront]]){

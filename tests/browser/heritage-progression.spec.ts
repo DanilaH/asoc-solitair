@@ -9,7 +9,9 @@ import { read, move } from './wallet-fixture';
 test.skip(process.env.ASOC_R257_UI !== '1', 'Dedicated heritage RC with actual clean-start progression');
 
 test('clean profile completes the first thirteen levels with the versioned themes', async ({ page }) => {
-  test.setTimeout(360_000);
+  // This end-to-end check drives hundreds of real gestures. The runner can
+  // take longer than the six minutes used for the first hosted execution.
+  test.setTimeout(660_000);
   const out = '.recording/issue257/progression';
   mkdirSync(out, { recursive: true });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -48,6 +50,7 @@ test('clean profile completes the first thirteen levels with the versioned theme
     expect(won.attempt.payout?.filter(grant => grant.reason === 'win')).toHaveLength(1);
     results.push({ level, dealId: deal.id, actions: deal.winningPath.length, theme: theme?.category, payout: won.attempt.payout });
     writeFileSync(out + '/progress.json', JSON.stringify(results, null, 2));
+    console.log(`Heritage progression: L${level}, ${deal.winningPath.length} player actions`);
     if (theme) {
       await page.screenshot({ path: `${out}/L${level}-win.png` });
     }

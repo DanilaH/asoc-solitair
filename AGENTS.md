@@ -1,6 +1,14 @@
 # Project contract
 
-## Current scoped assignment · issue253 · 29 November 2026
+## Current scoped assignment · issue255 · 30 November 2026
+
+Implement the complete approved [R01–R08 contract](docs/qa/issue255/CONTRACT.md) on PR254 final f1ffac26501e9a848a7e3a20e19d9c574ba6f706. This owner decision deliberately supersedes visible PF01 n/N and ordinary ×N badges, the PF02 ordered-top-only input policy, the A25 trial choice and L81 startup, only as specified. Preserve all other PF01–PF10/audit fixes, PR252 special materials/effects/eight sounds, immutable Rules2/3/4 definitions, historical active/parked/Undo/claims, native advertising, M1 and all115/38/15/9 roadmap entries.
+
+R06 precedes R07: ordered front/top selects one if normative binding permits; a visible rear strip selects the entire maximal packet. Both may move between columns under unchanged normative predicates; multi-card ordered home drops are refused, never silently peeled. Every helper search/replay/commit uses the same available command set. Certify5733 historical playable definitions and34 saved states/114 prefix refs before admitting new versioned budgets. Only the approved15%/minimum12 formula is authorized; unchanged seeds/geometry, FTUE/Daily/unlimited and archived budgets remain.
+
+Use the actual AZUR1.3.3.8 S2 video, exact original SHA671b8403bdc25a248817cdda3990f4d08d42d2a0acaa8f0901daaec111271fe2, for the HUD comparison; no fabricated source frame or vendor-asset copying. Prepare one common six-panel/HUD review sheet before spreading R04 styling to all reachable panels. Approved three-family visual direction is binding; no new concept cycle. R02 immersive/insets must preserve actual SDK activity ownership and banner mapping. One signed demo RC com.danilah.asocsolitair.debug.rc, version/code>63, separate test identity, clean startL1 and explicit versioned L1/A15 issuance; never reset existing installed A or import its checkpoint. Full project23-job CI is preserved and extended. No live IDs/IAP, production signing, publication, main rewrite or next packet. Physical Android and unobserved organic no-fill/early SDK close remain honestly separate gates.
+
+## Historical scoped assignment · issue253 · 29 November 2026
 
 Owner's narrow follow-up: close only [PR254 audit residuals](https://github.com/DanilaH/asoc-solitair/pull/254#issuecomment-7260997851): player-policy filtering at every Shuffle search/independent replay/commit and Random Joker settlement, purchased fifth-slot reason, and actual SDK terminal/reward/recovery acceptance. See [correction evidence](docs/qa/issue253/INDEPENDENT_AUDIT_FOLLOWUP.md). No additional redesign/balance cycle. Actual dcd native tree/image exposes an anonymous Skip in demo SDK chrome; the recorder must identify that observed native control without touching the creative/CTA or weakening active-SDK protection. Current full SDK acceptance is still pending, not PASS.
 

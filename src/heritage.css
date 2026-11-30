@@ -1,0 +1,60 @@
+#app[data-screen="game"]:not([data-palette="ink"], [data-reward-theme]) {
+  background:
+    url('/art/heritage/table-sprig.svg') left -42px bottom 22% / 104px 215px no-repeat,
+    url('/art/heritage/table-sprig.svg') right -65px top 13% / 112px 231px no-repeat,
+    radial-gradient(ellipse at 40% 14%, #2c7b70, #226761 60%, #17545a);
+}
+
+#home > .brand-scene h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  letter-spacing: .025em;
+  white-space: nowrap;
+}
+
+#home > .brand-scene .heritage-wordmark {
+  display: block;
+  color: #fff0ce;
+  font-size: .76em;
+  line-height: 1.12;
+  text-shadow: 0 1px #705338, 0 2px 2px #163e36;
+}
+
+#home > .brand-scene h1 small {
+  margin: 3px 0 0;
+  color: #f3deac;
+  font-family: Nunito, Arial, sans-serif;
+  font-size: .52em;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+#home > .brand-scene h1 small::before,
+#home > .brand-scene h1 small::after {
+  content: '';
+  display: inline-block;
+  width: .42em;
+  height: .42em;
+  margin-inline: .65em;
+  vertical-align: .17em;
+  background: #cda65d;
+  transform: rotate(45deg);
+}
+
+[data-casual] :is(#result-title, #praise strong) {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+}
+#praise strong { color: #f7e3ad; }
+[data-casual] .result-star { color: #ad3e35; }
+[data-casual] #dock .helper-icon { border-color: #cda65d; }
+#app[data-casual][data-screen="home"] #menu .hamburger,
+#app[data-casual][data-screen="home"] #menu .hamburger::before,
+#app[data-casual][data-screen="home"] #menu .hamburger::after { background-color: #315b4a; }
+[data-casual] :is(.close, .sheet-back) { color: #346050; }
+
+@media (max-width: 340px) {
+  #home > .brand-scene .heritage-wordmark { font-size: .71em; }
+}

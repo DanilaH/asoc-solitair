@@ -1,5 +1,15 @@
 {
   "schema": "consumer-adoption-ledger-v1",
+  "heritage257": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/257",
+    "base": "bb9d3337a2ccfc331d827b4e023b118b37b35c4e",
+    "implementationBranch": "feat/257-russian-solitaire",
+    "evidence": "docs/qa/issue257/DELIVERY.md",
+    "policy": "heritage-v1",
+    "levels": [6, 7, 10, 13],
+    "authority": "OWN_PRESENTATION_AND_CONTENT_ADAPTATION",
+    "acceptance": "NATIVE_SDK_AND_OWNER_PENDING"
+  },
   "releaseCandidate233": {
     "issue": "https://github.com/DanilaH/asoc-solitair/issues/233",
     "base": "818e6d4d539ab5df6a8ed9490671b8f2acc9ca34",

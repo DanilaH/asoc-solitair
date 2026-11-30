@@ -48,7 +48,23 @@ try{
  const panel=await page.locator('#settings').evaluate(el=>{const box=el.getBoundingClientRect();return{box:box.toJSON(),tail:box.bottom-Math.max(...[...el.children].map(child=>child.getBoundingClientRect().bottom))};});
  record('actual-native-panel-fit',panel);assert(panel.tail<=8,'Pause panel must fit its contents without an empty stretched tail');
  await capture('settings');adb('shell','input','keyevent','4');await page.waitForSelector('#settings',{state:'hidden',timeout:5000});assert.equal(await page.locator('#settings').isVisible(),false);await hiddenBars('settings-Back-return');
- const wm=adb('shell','wm','size').match(/Physical size: (\d+)x(\d+)/);assert(wm);const width=Number(wm[1]),height=Number(wm[2]);adb('shell','input','swipe',String(width/2|0),'0',String(width/2|0),String(Math.round(height*.12)),'250');await pause(250);const reveal=await capture('transient-bars-reveal');assert(reveal.native.barsVisible||/mCurrentFocus=.*NotificationShade/.test(adb('shell','dumpsys','window')),'Actual transient system bars must be observed');adb('shell','input','keyevent','4');await hiddenBars('transient-return');if(await page.locator('#settings').isVisible())adb('shell','input','keyevent','4');
+ const wm=adb('shell','wm','size').match(/Physical size: (\d+)x(\d+)/);
+ assert(wm);
+ const width=Number(wm[1]),height=Number(wm[2]);
+ adb('shell','input','swipe',String(width/2|0),'0',String(width/2|0),String(Math.round(height*.12)),'250');
+ // Transient overlays are drawn by SystemUI without changing the app's stable
+ // WindowInsets visibility. Capture DisplayPolicy/InsetsPolicy as well as the pixels.
+ const displaying=adb('shell','dumpsys','window');
+ const reveal=await capture('transient-bars-reveal');
+ writeFileSync(out+'/transient-window.txt',displaying);
+ const transient=displaying.split('\n').filter(line=>/mShowingTransientTypes=/.test(line));
+ const transientVisible=transient.some(line=>/\b(statusBars|navigationBars)\b/.test(line) ||
+   /mShowingTransientTypes=(?:[1-9]\d*|0x0*[1-9a-f][0-9a-f]*)\b/i.test(line));
+ assert(reveal.native.barsVisible||transientVisible||/mCurrentFocus=.*NotificationShade/.test(displaying),
+   'Actual transient system bars must be observed in WindowInsets or SystemUI window state');
+ adb('shell','input','keyevent','4');
+ await hiddenBars('transient-return');
+ if(await page.locator('#settings').isVisible())adb('shell','input','keyevent','4');
  adb('shell','input','keyevent','3');await pause(500);adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');await pause(500);await hiddenBars('foreground-return');
  const overlay=adb('shell','cmd','overlay','list');writeFileSync(out+'/overlays.txt',overlay);
  for(const name of ['com.android.internal.systemui.navbar.threebutton','com.android.internal.systemui.navbar.gestural'])if(overlay.includes(name)){

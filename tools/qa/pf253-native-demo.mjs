@@ -66,11 +66,17 @@ try {
     }
   };
   const returned=async()=>{
-    for(let i=0;i<35;i++){
+    // The real demo provider also serves multi-page video creatives. Its
+    // close control may legitimately appear after the old 35-poll window.
+    // Wait on the real SDK/window, never manufacture a dismissal or click
+    // an anonymous creative because its close control is not available yet.
+    const started=Date.now(),deadline=started+150000;let nextControlQuery=started;
+    record('sdk-return-wait',{maxWallMs:150000,requires:'Actual idle native session and foreground MainActivity'});
+    while(Date.now()<deadline){
       if(mainFocused()){
         const state=await native('fullscreenState');if(state.session==='idle'&&state.foreground)return state;
       }
-      else if(i>0&&i%5===0){try{await closeObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}}
+      else if(Date.now()>=nextControlQuery){nextControlQuery=Date.now()+5000;try{await closeObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}}
       await new Promise(r=>setTimeout(r,1000));
     }
     deviceOnly('sdk-return-unconfirmed');throw Error('FAIL_RECORDING_CONTROLS: actual SDK return/terminal not confirmed; input remains protected');

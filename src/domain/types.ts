@@ -75,6 +75,10 @@ export interface Deal {
   legacyTutorialPath?: Command[];
   daily?: { dayId: string; contentVersion: number; poolId: string };
   hitapps?: HitappsDealRules;
+  /** Versioned own semantics; card IDs remain opaque so physical seed geometry is unchanged. */
+  orderedSequences?: Readonly<Record<string,{registryId:string;members:readonly {cardId:string;memberId:string;value:number}[]}>>;
+  issuance255?: {policy:'rc255-v1';sourceId:string;baseBudget:number|null;baselineBudget:number|null;
+    setId:string;C:number;cost:number;routeHash:string;inputHash:string;archiveInputHash:string;exception?:string};
 }
 export interface CampaignOutcome {
   outcome: 'Clean' | 'ExtraSteps' | 'Restart';
@@ -93,6 +97,7 @@ export interface CampaignIssuance {
   equality: 'unknown-cohort' | 'not-eligible';
   rotation?: { level: number; seed: number; used: string[] };
   admission?: { version: 'campaign-playtest246-v1'; profile: 'azur21-v1' | 'hybrid21-v1'; reserve: 15 | 25 };
+  releaseCandidate?: NonNullable<Deal['issuance255']>;
 }
 type UnlimitedClock = { timeline: string; elapsed: number; wall: number };
 export interface RecoveryClockReading { timeline: string; elapsed: number; native?: true }

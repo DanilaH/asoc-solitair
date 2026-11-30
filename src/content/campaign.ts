@@ -42,6 +42,8 @@ import { bindCampaignCore, recordCoreRotation, selectCampaignCore } from './camp
 import { playtestLatestCore, playtestCoreById } from './campaign-playtest';
 import { semanticExtendedCore } from './meta253-semantic';
 import { campaignPlaytest, playtestReserve } from '../config/campaign-playtest';
+import {releaseCandidate255} from '../config/release-candidate';
+import {release255Core} from './release255';
 
 export interface CampaignRecord {
   id: string; version: number; campaignLevel: number; title: string; topics: TopicSelection[];
@@ -176,7 +178,8 @@ for (const { deal } of campaignCore.byId.values()) {
   all.set(deal.id, deal);
 }
 const recentExtended = new Map<number, ReturnType<typeof bindCampaignCore>>();
-function coreFor(level: number, allowPlaytest = true, allowSemantic = true) {
+function coreFor(level: number, allowPlaytest = true, allowSemantic = true, allowRC = true):ReturnType<typeof bindCampaignCore> {
+  if(allowRC&&releaseCandidate255)return release255Core(level,coreFor(level,false,true,false));
   const trial = allowPlaytest && playtestLatestCore(level);
   if (trial) return trial;
   if (level < EXTENDED_CHAPTER.first) return campaignCore;
@@ -193,6 +196,12 @@ function coreFor(level: number, allowPlaytest = true, allowSemantic = true) {
   return bank;
 }
 function coreById(id: string) {
+  if(id.includes('-rc255-v1')){
+    const level=Number(/^campaign-ha4-(\d+)-/.exec(id)?.[1]);
+    if(Number.isSafeInteger(level)&&level>=6&&level<=200)
+      return release255Core(level,coreFor(level,false,true,false)).byId.get(id);
+    return;
+  }
   const trial = playtestCoreById(id);
   if (trial) return trial;
   const first = campaignCore.byId.get(id);
@@ -200,8 +209,11 @@ function coreById(id: string) {
   const level = Number(/^campaign-ha4-(\d+)-/.exec(id)?.[1]);
   if (!Number.isSafeInteger(level) || level < EXTENDED_CHAPTER.first ||
       level >= EXTENDED_CHAPTER.first + EXTENDED_CHAPTER.count) return;
-  return semanticExtendedCore(level)?.byId.get(id) ?? coreFor(level, false, false).byId.get(id);
+  return semanticExtendedCore(level)?.byId.get(id) ?? coreFor(level, false, false, false).byId.get(id);
 }
+
+/** Immutable ordinary source bank for bounded RC authoring and regression controls. */
+export const archivedCampaignCore = (level:number) => coreFor(level,false,true,false);
 
 export const hitappsR4Deals = () => hitappsR4Bank.values();
 export const campaignCoreDeals = () => Array.from(campaignCore.byId.values()).filter(entry => !entry.deal.id.endsWith('-m1')).values();
@@ -280,9 +292,11 @@ export function campaignIssuance(save: Save, target: Deal, selected: Deal, previ
   if (!releaseProfile || selected.campaignLevel === undefined) return;
   const core = coreById(selected.id);
   if (core) return { version: 1, profile: releaseProfile.id, policy: campaignCorePolicy, baseId: core.record.baseId,
-    dealId: selected.id, baseBudget: core.record.deal.initial.movesLeft,
+    dealId: selected.id, baseBudget: selected.issuance255?selected.issuance255.baseBudget:core.record.deal.initial.movesLeft,
     effectiveBudget: selected.initial.movesLeft, source: 'certified-seed',
-    seed: { value: core.record.seed, inputHash: core.record.sourceHash, boardHash: core.hash, routeHash: core.record.routeHash },
+    ...(selected.issuance255?{releaseCandidate:selected.issuance255}:{}),
+    seed: { value: core.record.seed, inputHash: selected.issuance255?.inputHash??core.record.sourceHash, boardHash: core.hash,
+      routeHash: selected.issuance255?.routeHash??core.record.routeHash },
     ...(campaignPlaytest && selected.id.includes('-pt246-') ? { admission: {
       version: 'campaign-playtest246-v1' as const, profile: campaignPlaytest, reserve: playtestReserve,
     } } : {}),

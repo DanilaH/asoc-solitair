@@ -14,6 +14,10 @@ const sdkMode = process.env.ASOC_AD_MODE ?? 'disabled';
 const apkVariant = process.env.ASOC_APK_VARIANT ?? 'web';
 const campaignPlaytest = process.env.VITE_ASOC_CAMPAIGN_PLAYTEST;
 const playtestReserve = Number(process.env.VITE_ASOC_PLAYTEST_RESERVE ?? 25);
+const issuancePolicy=process.env.VITE_ASOC_ISSUANCE;
+if(issuancePolicy&&(issuancePolicy!=='rc255-v1'||campaignPlaytest||sdkMode==='live'||apkVariant==='release'||
+    apkVariant==='debug'&&process.env.ASOC_RC!=='1'))throw Error('RC255 is limited to a matching L1 demo RC/web build');
+if(process.env.ASOC_RC==='1'&&issuancePolicy!=='rc255-v1')throw Error('Native RC requires the matching explicit issuance policy');
 if (campaignPlaytest && (!['azur21-v1','hybrid21-v1'].includes(campaignPlaytest) ||
     ![15,25].includes(playtestReserve) || sdkMode === 'live' || apkVariant === 'release' ||
     apkVariant === 'debug' && process.env.ASOC_CAMPAIGN_PLAYTEST !== campaignPlaytest))
@@ -63,7 +67,10 @@ const manifest = {
     rewardedOffers: sdkMode === 'test' || (sdkMode === 'live' && process.env.ASOC_REWARD_OFFERS_ADS_READY === '1'),
     impressionRevenue: sdkMode === 'live' && process.env.ASOC_OWNER_ADS_READY === '1',
   },
-  packageId: apkVariant === 'debug' ? appId + suffix + (campaignPlaytest === 'azur21-v1' ? '.azur' : campaignPlaytest === 'hybrid21-v1' ? '.hybrid' : '') : appId,
+  packageId: apkVariant === 'debug' ? appId + suffix + (issuancePolicy==='rc255-v1'?'.rc':campaignPlaytest === 'azur21-v1' ? '.azur' : campaignPlaytest === 'hybrid21-v1' ? '.hybrid' : '') : appId,
+  ...(issuancePolicy?{issuancePolicy:{version:issuancePolicy,start:1,checkpoint:false,campaign:200,daily:400,
+    azur:{first:81,last:101,reserve:15},budgetFormula:'min(Bcurrent,C+max(12,ceil(.15*C)))',
+    admissionSha256:createHash('sha256').update(await readFile(new URL('src/content/release255-admission.ts',root))).digest('hex')}}:{}),
   ...(campaignPlaytest ? { campaignPlaytest: { version: 'campaign-playtest246-v1', profile: campaignPlaytest,
     reserve: playtestReserve, first: 81, last: 101, checkpoint: 'new-install-only', authority: 'PRODUCT_ADAPTED' } } : {}),
   webPayload: {

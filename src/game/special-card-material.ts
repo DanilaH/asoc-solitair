@@ -80,7 +80,7 @@ export class SpecialCardMaterial {
     if (state.key) slots.push({ icon: 'key', text: state.key > 1 ? String(state.key) : undefined });
     if (state.scissors) slots.push({ icon: 'scissors-special' });
     if (state.gold) slots.push({ text: `✦${state.gold > 1 ? state.gold : ''}`, color: '#785018' });
-    if (state.order) slots.push({ text: state.order < 0 ? '1 → 2' : `№${state.order}`, color: '#285a54', kind: 'order' });
+    if (state.order) slots.push({ text: state.order < 0 ? 'По порядку ↑' : `№${state.order}`, color: '#285a54', kind: 'order' });
     if (state.puzzle) slots.push({ text: state.puzzle === 'top' ? 'Верх' : 'Низ', color: '#32675f' });
     if (this.bandMode && !slots.length && state.bound) slots.push({ icon: 'rope-special' });
     if (this.bandMode && !slots.length && state.booster) slots.push({ icon: state.booster === 'magnet' ? 'magnet-special' : 'hammer-special' });

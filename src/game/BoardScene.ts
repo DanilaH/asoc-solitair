@@ -15,8 +15,9 @@ import { cardMaterialState } from './special-card-state';
 import { SpecialCardMaterial } from './special-card-material';
 import { placeBottomCounter } from './text-ink';
 import { categoryWordTotal, categoryWordsPresent } from './card-progress';
+import {orderedNext} from './ordered-cues';
 
-interface CardView { material: SpecialCardMaterial; node: Phaser.GameObjects.Container; face: Phaser.GameObjects.Container; back: Phaser.GameObjects.Container; badge: Phaser.GameObjects.Text; content: Phaser.GameObjects.Container; caption?: Phaser.GameObjects.Text; categoryArt?: Phaser.GameObjects.Image; wordArt?: Phaser.GameObjects.Image; strip?: Phaser.GameObjects.Text | Phaser.GameObjects.Image; stripText?: string; bandHeight?: number; bandSide?: number; previewException?: {canonical:string;caption:string;reason:string}; backArt: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; puzzleArt?: { half: Phaser.GameObjects.Image; full: Phaser.GameObjects.Image } }
+interface CardView { material: SpecialCardMaterial; node: Phaser.GameObjects.Container; face: Phaser.GameObjects.Container; back: Phaser.GameObjects.Container; badge: Phaser.GameObjects.Text; progress: Phaser.GameObjects.Graphics; orderedNext: Phaser.GameObjects.Text; content: Phaser.GameObjects.Container; caption?: Phaser.GameObjects.Text; categoryArt?: Phaser.GameObjects.Image; wordArt?: Phaser.GameObjects.Image; strip?: Phaser.GameObjects.Text | Phaser.GameObjects.Image; stripText?: string; bandHeight?: number; bandSide?: number; previewException?: {canonical:string;caption:string;reason:string}; backArt: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; puzzleArt?: { half: Phaser.GameObjects.Image; full: Phaser.GameObjects.Image } }
 interface Options {
   deal: Deal; getSave(): Save; reducedMotion(): boolean; command(command: Command): void; sound(name: string): void; allows?(command: BoardCommand): boolean;
   praise(text: string): void; jokerMode?(active: boolean): void; inspect(id: string): void; ready(scene: BoardScene, newDeal: boolean, dealId: string): void;
@@ -286,12 +287,26 @@ export class BoardScene extends Phaser.Scene {
       strip = this.add.text(0, 0, card.text, { fontFamily: 'Nunito, Arial', fontSize: '26px', lineSpacing: -4, fontStyle: 'bold', color: releaseProfile ? '#39505d' : '#79909c' }).setOrigin(.5);
       strip.setScale(Math.min(1, (this.cardW - 14) / strip.width)); face.add(strip); strip.setVisible(false);
     }
-    const badge = this.label(0, this.cardH / 2 - 18, '', 26, '#694729').setOrigin(.5); content.add(badge);
+    const badge = this.label(0, this.cardH / 2 - 18, '', 26, '#694729').setOrigin(.5).setVisible(false); content.add(badge);
+    const progress = this.add.graphics().setName('category-progress'); content.add(progress);
+    const orderedNext = this.label(0,35,'',20,'#285a54',40).setOrigin(.5).setVisible(false).setName('ordered-next'); content.add(orderedNext);
     const b = this.add.image(0, 0, 'art-card-back-classic').setDisplaySize(this.cardW, this.cardH);
     this.paintBack(b);
     const shade = this.add.image(0, 0, shadeKey).setAlpha(0);
     back.add(b); node.add([shadow, face, back, shade]); this.world.add(node);
-    return { material, node, face, back, badge, content, caption, categoryArt, wordArt, strip, stripText: strip instanceof Phaser.GameObjects.Text ? strip.text : undefined, backArt: b, shadow, shade, puzzleArt };
+    return { material, node, face, back, badge, progress, orderedNext, content, caption, categoryArt, wordArt, strip, stripText: strip instanceof Phaser.GameObjects.Text ? strip.text : undefined, backArt: b, shadow, shade, puzzleArt };
+  }
+  private paintProgress(view: CardView, visible: boolean, category: string, ids: readonly string[]) {
+    const total = categoryWordTotal(this.options.deal, category), count = categoryWordsPresent(this.options.deal,
+      ids.filter(id=>this.options.deal.cards[id].category===category));
+    view.progress.clear().setVisible(visible).setData({ total, count, category, ids: [...ids] });
+    if (!visible) return;
+    const y = this.cardH / 2 - 20;
+    for (let i = 0; i < total; i++) {
+      const x = (i - (total - 1) / 2) * Math.min(11, (this.cardW - 28) / Math.max(1, total));
+      view.progress.fillStyle(i < count ? 0x218e95 : 0xe7ece4).fillCircle(x, y, 3.6)
+        .lineStyle(1, 0x7b9ca5).strokeCircle(x, y, 3.6);
+    }
   }
   private paintBack(b: Phaser.GameObjects.Image) {
     const diamonds = this.options.getSave().settings.cardBack === 'diamonds';
@@ -313,6 +328,9 @@ export class BoardScene extends Phaser.Scene {
       copy.puzzleArt.half.setVisible(source.puzzleArt.half.visible);
       copy.puzzleArt.full.setVisible(source.puzzleArt.full.visible);
     }
+    const category = source.progress.getData('category');
+    if (category) this.paintProgress(copy, source.progress.visible, category, source.progress.getData('ids'));
+    copy.orderedNext.setText(source.orderedNext.text).setPosition(source.orderedNext.x,source.orderedNext.y).setScale(source.orderedNext.scaleX,source.orderedNext.scaleY).setVisible(source.orderedNext.visible);
     copy.shade.setAlpha(source.shade.alpha);
     copy.strip?.setVisible(source.strip?.visible ?? false);
     if (copy.strip && source.strip) copy.strip.setPosition(source.strip.x, source.strip.y).setScale(source.strip.scaleX, source.strip.scaleY).setAngle(source.strip.angle);
@@ -345,8 +363,8 @@ export class BoardScene extends Phaser.Scene {
     if(view.wordArt){const size=state.bound?56:foundation&&specialHeader?(state.ice?60:68):state.ice?72:specialHeader?84:96;
       view.wordArt.setY(state.bound?-15:foundation&&specialHeader?-10:state.ice?-6:specialHeader?0:-4).setDisplaySize(size,size);}
     if(view.caption){
-      const maxHeight=state.bound?(state.ice?48:58):foundation?(state.ice?54:68):state.ice?70:specialHeader?80:view.categoryArt?68:104;
-      view.caption.setY(state.booster?49:state.bound?-14:foundation?-12:state.ice?-6:specialHeader?0:view.categoryArt?8:-10)
+      const maxHeight=view.orderedNext.visible&&!state.bound?54:state.bound?(state.ice?48:58):foundation?(state.ice?54:68):state.ice?70:specialHeader?80:view.categoryArt?68:104;
+      view.caption.setY(view.orderedNext.visible&&!state.bound?-18:state.booster?49:state.bound?-14:foundation?-12:state.ice?-6:specialHeader?0:view.categoryArt?8:-10)
         .setScale(Math.min(1,(this.cardW-12)/Math.max(1,view.caption.width),maxHeight/Math.max(1,view.caption.height)));
       if(view.categoryArt){const small=specialHeader||foundation;
         view.categoryArt.setPosition(specialHeader?-48:0,specialHeader?60:foundation?-61:-44).setDisplaySize(small?22:40,small?22:40);}
@@ -484,7 +502,7 @@ export class BoardScene extends Phaser.Scene {
     this.stockBadge.clear();
     const showRecycle = deckActive && !board.stock.length && board.waste.length > 0 && board.recyclesLeft !== 0;
     this.recycleIcon?.setPosition(stock.x, stock.y).setDisplaySize(this.cardW * .53, this.cardW * .53).setVisible(showRecycle);
-    if (board.stock.length) {
+    if (deckActive) {
       const x = stock.x, y = stock.y + thickness - this.cardH / 2 + 36;
       const font = Math.max(31, 18 / this.cssUnit);
       this.stockCount.setPosition(x, y).setFontSize(font).setText(String(board.stock.length));
@@ -492,8 +510,7 @@ export class BoardScene extends Phaser.Scene {
       const height = font * 1.08;
       this.stockBadge.fillStyle(0x1c284c).fillRoundedRect(x - width / 2, y - height / 2, width, height, height / 2);
       this.stockBadge.lineStyle(2, 0xffdfa3).strokeRoundedRect(x - width / 2, y - height / 2, width, height, height / 2);
-    } else this.stockCount.setPosition(stock.x, stock.y).setFontSize(releaseProfile&&board.recyclesLeft!==0?25:42)
-      .setText(board.waste.length ? board.recyclesLeft === 0 ? '×' : releaseProfile ? 'Повторить' : '↻' : '');
+    }
     const root = this.options.inputRoot?.();
     if (root) root.dataset.stockCount = deckActive ? String(board.stock.length) : '';
     this.foundationArt.clear();
@@ -507,12 +524,7 @@ export class BoardScene extends Phaser.Scene {
       this.foundationArt.lineStyle(1.5, 0xb98158).strokeRoundedRect(tabLeft, tabTop, this.cardW - 4, 31, 14);
       title.setText(categoryCaption(leader.text, this.options.deal)).setPosition(x, y - this.cardH / 2 - 17).setScale(1);
       title.setScale(Math.min(1, (this.cardW - 18) / Math.max(1, title.width)));
-      for (let dot = 0; dot < total; dot++) {
-        const px = x + (dot - (total - 1) / 2) * Math.min(11, (this.cardW - 30) / Math.max(1, total));
-        const front = ids.at(-1), icy = front && cardMaterialState(board, this.options.deal, front).ice;
-        const py = y + this.cardH / 2 - (icy ? 58 : 50);
-        this.foundationArt.fillStyle(dot < count ? 0x218e95 : 0xe7ece4).fillCircle(px, py, 3.6).lineStyle(1, 0x7b9ca5).strokeCircle(px, py, 3.6);
-      }
+
     });
     const foundationTops = board.foundations.filter(ids => ids.length).map(ids => ids.filter(id => !this.options.deal.cards[id].leader).at(-1) ?? ids.at(-1)!);
     const visible = new Set(this.metrics.poses.filter(p => !board.foundations.some(ids => ids.includes(p.id)) || foundationTops.includes(p.id)).map(p => p.id));
@@ -603,6 +615,13 @@ export class BoardScene extends Phaser.Scene {
       const materialState = cardMaterialState(board, this.options.deal, pose.id);
       view.material.update(materialState, this.cssUnit);
       const specialHeader = view.material.active;
+      const nextOrdered=orderedNext(board,this.options.deal,def.category);
+      view.orderedNext.setVisible(Boolean(nextOrdered&&(def.leader||foundation)));
+      if(nextOrdered){
+        const text=materialState.bound?`Нужна №${nextOrdered.rank}`:`Нужна №${nextOrdered.rank}${nextOrdered.value?'\n'+nextOrdered.value:''}`;
+        view.orderedNext.setText(text).setFontSize(Math.max(20,10/this.cssUnit)).setPosition(0,materialState.bound?50:35).setScale(1);
+        view.orderedNext.setScale(Math.min(1,(this.cardW-16)/Math.max(1,view.orderedNext.width),(materialState.bound?22:40)/Math.max(1,view.orderedNext.height)));
+      }
       this.fitCardBody(view,foundation,materialState);
 
       if (previousCollected.has(pose.id) && events.some(e => e.type === 'undo')) {
@@ -615,16 +634,11 @@ export class BoardScene extends Phaser.Scene {
         if (origin) view.node.setPosition(origin.x, origin.y).setScale(1).setAlpha(1).setAngle(0);
       }
       const group = board.tableau.findIndex(col => col.includes(pose.id));
-      const columnPacket = group >= 0 ? playerPacket(board, { kind: 'tableau', index: group }, this.options.deal,
-        packet(board, group, this.options.deal)).ids : undefined;
+      const columnPacket = group >= 0 ? packet(board, group, this.options.deal) : undefined;
       const groupIds = columnPacket ? columnPacket.includes(pose.id) ? columnPacket : [] : board.foundations.find(col => col.includes(pose.id)) ?? [];
       const total = categoryWordTotal(this.options.deal, def.category);
-      view.badge.setFontSize(Math.max(26,Math.min(32,10/this.cssUnit))).setScale(1);
-      view.badge.setText(def.leader || foundation ? `${categoryWordsPresent(this.options.deal, groupIds)} / ${total}` :
-        materialState.order || def.rank ? '' : groupIds.length > 1 ? `×${groupIds.length}` : '');
-      view.badge.setScale(Math.min(1, (this.cardW-(specialHeader&&view.categoryArt?50:16))/Math.max(1,view.badge.width)));
-      view.badge.setVisible(Boolean(view.badge.text));
-      placeBottomCounter(view.badge, this.cardH, this.cssUnit, materialState.ice ? 16 : 8);
+      view.badge.setText('').setVisible(false);
+      this.paintProgress(view, def.leader || foundation, def.category, groupIds);
       const column = group >= 0 ? tableauPresentation(board, this.options.deal, group) : [], nextId = column[column.indexOf(pose.id) + 1];
       const next = group >= 0 && nextId ? this.metrics.poses.find(p => p.id === nextId) : undefined;
       const support = this.metrics.joker;
@@ -845,12 +859,8 @@ export class BoardScene extends Phaser.Scene {
     if (previousId && !moved.includes(previousId)) {
       const old = this.copyCard(previousId); old.node.setPosition(0, 0).setScale(1).setAlpha(1).setAngle(0);
       old.face.setVisible(true); old.back.setVisible(false);
-      const total = event.cards!.length - 1, count = total - moved.length, dots = this.add.graphics();
-      for (let i = 0; i < total; i++) {
-        const x = (i - (total - 1) / 2) * Math.min(11, (this.cardW - 30) / Math.max(1, total));
-        dots.fillStyle(i < count ? 0x218e95 : 0xe7ece4).fillCircle(x, this.cardH / 2 - 22, 3.6).lineStyle(1, 0x7b9ca5).strokeCircle(x, this.cardH / 2 - 22, 3.6);
-      }
-      old.face.add(dots); node.add(old.node); arriving.push(old.node);
+      this.paintProgress(old, true, this.options.deal.cards[leaderId].category, event.cards!.filter(id => !moved.includes(id)));
+      node.add(old.node); arriving.push(old.node);
     }
     for (const id of moved) {
       const copy = this.copyCard(id); copy.node.setPosition(copy.node.x - target.x, copy.node.y - target.y);
@@ -871,9 +881,8 @@ export class BoardScene extends Phaser.Scene {
     this.fitCardBody(completed,true,material);
     completed.node.setPosition(0, 0).setScale(1).setAlpha(1).setAngle(0).setVisible(false);
     completed.face.setVisible(true); completed.back.setVisible(false); completed.strip?.setVisible(false);
-    completed.badge.setFontSize(Math.max(26,Math.min(32,10/this.cssUnit))).setText(`${count} / ${count}`);
-    completed.badge.setScale(Math.min(1,(this.cardW-(completed.material.active&&completed.categoryArt?50:16))/Math.max(1,completed.badge.width)));
-    placeBottomCounter(completed.badge, this.cardH, this.cssUnit,material.ice?16:8);
+    completed.badge.setText('').setVisible(false);
+    this.paintProgress(completed, true, this.options.deal.cards[leaderId].category, event.cards!);
     const halo = this.add.graphics()
       .fillStyle(0xfff1b9, .65).fillRoundedRect(-this.cardW / 2 + 9, -this.cardH / 2 + 5, this.cardW - 18, 6, 3)
       .fillStyle(0xffe3a5, .28).fillRoundedRect(-this.cardW / 2 + 5, -this.cardH / 2 + 10, 5, this.cardH * .43, 2.5).setAlpha(0);
@@ -1109,7 +1118,7 @@ export class BoardScene extends Phaser.Scene {
     const stock = Boolean(board.stock.length || board.waste.length) && !chosenTarget && inside(x, y, this.stockTarget);
     if (stock && performance.now() < this.stockBusyUntil) return;
     const whole = source ? sourceCards(board, source, this.options.deal) : [];
-    const root = chosenTarget ? this.selectedRoot : source ? playerPacket(board, source, this.options.deal, whole).root : undefined;
+    const root = chosenTarget ? this.selectedRoot : source ? playerPacket(board, source, this.options.deal, whole, card?.id).root : undefined;
     const ids = from ? sourceCards(board, from, this.options.deal, root) : card ? [card.id] : [];
     this.press = { ...origin, toggle: Boolean(source && this.selected && same(source, this.selected) && root === this.selectedRoot), from, root, stock, inspectId: card?.id,
       target: chosenTarget, poses: this.metrics.poses.filter(p => ids.includes(p.id)).map(p => ({ ...p, x: this.views.get(p.id)!.node.x, y: this.views.get(p.id)!.node.y })) };
@@ -1162,8 +1171,8 @@ export class BoardScene extends Phaser.Scene {
       view.node.setPosition(pose.x + dx, heldY[i] + dy).setScale(reduced ? 1 : 1 + .035 * progress).setAngle(tilt).setDepth(800 + i);
     });
     const front = press.poses.at(-1);
-    this.dragCount.setVisible(!press.from || press.poses.length > 1);
-    if (front) { const node = this.views.get(front.id)!.node; this.dragCount.setDepth(850).setText(press.from ? `×${press.poses.length}` : 'Просмотр').setFontSize(Math.max(17, 11 / this.cssUnit)).setPosition(node.x - this.cardW / 2 + 10, node.y - this.cardH / 2 + 8); }
+    this.dragCount.setVisible(!press.from);
+    if (front) { const node = this.views.get(front.id)!.node; this.dragCount.setDepth(850).setText(press.from ? '' : 'Просмотр').setFontSize(Math.max(17, 11 / this.cssUnit)).setPosition(node.x - this.cardW / 2 + 10, node.y - this.cardH / 2 + 8); }
     if (firstMove) { this.world.sort('depth'); this.drawSlots(); }
     const hover = this.currentDrop(x, y), valid = hover && press.from && this.canDrop(press.from, hover.location, press.root);
     this.options.peek?.(this.overReader(x, y, true) || this.overReader(x, y) && !valid ? press.inspectId! : null, !press.from);

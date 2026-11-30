@@ -1,7 +1,8 @@
 /** #246 actual M1/director trajectories. Shared real L1–80 prefix, late21 comparison; no human or live SDK claims. */
 import assert from 'node:assert/strict';
 import { playtestReserve } from '../../src/config/campaign-playtest';
-import { playtestCore } from '../../src/content/campaign-playtest';
+import { playtestCore,playtestLatestCore } from '../../src/content/campaign-playtest';
+import {releaseCandidate255} from '../../src/config/release-candidate';
 import { selectCampaignCore } from '../../src/content/campaign-core-stage1';
 import { playerActionAllowed } from '../../src/domain/player-actions';
 import { isDeepStrictEqual } from 'node:util';
@@ -46,23 +47,26 @@ import type { Board, BoardCommand, Command, Deal, Save } from '../../src/domain/
 assert(E4_M1 && releaseProfile?.id==='c8-release-v1');
 assert.equal(campaignDeals.length,200);
 function selectCampaignDeal(save:Save,base:Deal,previous?:Save['attempt']){
- const bank=playtestCore(base.campaignLevel??0);
+ if(releaseCandidate255)return selectLatestCampaignDeal(save,base,previous);
+ const bank=(process.env.R255_STUDY==='1'?playtestLatestCore:playtestCore)(base.campaignLevel??0);
  return bank?selectCampaignCore(bank,save,base,previous,previous?findDeal(previous.dealId):undefined):selectLatestCampaignDeal(save,base,previous);
 }
 const playerPolicy=process.env.PF253_PLAYER_POLICY==='1';
-const family=process.argv[2]??campaignPlaytest??'current', channel=process.argv[3]??'free';
-assert.equal(family,campaignPlaytest??'current');assert(['free','rv','rv-nofill'].includes(channel));
+const currentFamily=releaseCandidate255?'rc255-v1':campaignPlaytest??'current';
+const family=process.argv[2]??currentFamily, channel=process.argv[3]??'free';
+assert.equal(family,currentFamily);assert(['free','rv','rv-nofill'].includes(channel));
 const supply=process.argv[4]??'partial';
 const slope=Number(process.argv[5]??5);
 assert(['full','partial','no-optional'].includes(supply));assert([2,5].includes(slope));
 const voluntary=channel!=='free';
-const lastLevel=101;
+const lastLevel=process.env.R255_STUDY==='1'?200:101;
 const pace=process.argv[6]??'regular';assert(['regular','rare'].includes(pace));
 const entryMode=process.argv[7]??'played-prefix';assert(['played-prefix','test-checkpoint'].includes(entryMode));
 // Research-only injection into existing dispatch parameter, preserving M1 offer identity in this model.
 const victory={...M1_VICTORY,coinsPerRemainingMove:slope};
-const outDir=`.recording/issue253/economy/r${playtestReserve}-${playerPolicy?'player':'normative'}/${family}-${channel}-${supply}-s${slope}-${pace}-${entryMode}`;
-const prefixDir='.recording/issue253/economy-prefix';mkdirSync(prefixDir,{recursive:true});
+const outDir=process.env.R255_STUDY==='1'?`.recording/issue255/economy/${family}-${channel}-${supply}-s${slope}-${pace}-${entryMode}`:
+ `.recording/issue253/economy/r${playtestReserve}-${playerPolicy?'player':'normative'}/${family}-${channel}-${supply}-s${slope}-${pace}-${entryMode}`;
+const prefixDir=process.env.R255_STUDY==='1'?`.recording/issue255/economy-prefix-${family}`:'.recording/issue253/economy-prefix';mkdirSync(prefixDir,{recursive:true});
 const prefixFile=`${prefixDir}/${channel}-${supply}-v2.json`;
 mkdirSync(outDir,{recursive:true});
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();

@@ -662,3 +662,10 @@ html[data-reduced=true] .coin-debit{animation:none}
 #feedback-row:has(#dead-end:not([hidden])) { height:auto; min-height:48px }
 #feedback-row:has(#dead-end:not([hidden])) :is(#no-transfer,#lesson-note,#stock-recovery,#praise) { visibility:hidden }
 
+
+/* R02: one HTML surface to the physical edge; safe bounds belong to controls. */
+body.platform-native #app{padding:var(--native-safe-top,0px) calc(12px + var(--native-safe-right,0px)) var(--native-safe-bottom,0px) calc(12px + var(--native-safe-left,0px))}
+body.platform-native{background:#1c676b}
+body.platform-native:has(#app[data-screen=home]){background:#f2ead8}
+body.platform-native dialog{max-height:calc(100dvh - var(--native-safe-top,0px) - var(--native-safe-bottom,0px) - 24px)}
+body.platform-native [data-casual] #result{margin-bottom:max(12px,var(--native-safe-bottom,0px))}

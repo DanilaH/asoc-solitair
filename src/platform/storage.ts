@@ -181,6 +181,8 @@ export function decodeSave(raw: string, source: DealSource, migrateRights = true
     }
   }
   const issuance = save.attempt.issuance;
+  if(issuance&&(issuance.releaseCandidate!==undefined||deal.issuance255)&&
+      JSON.stringify(issuance.releaseCandidate)!==JSON.stringify(deal.issuance255))throw Error('Повреждён допуск релизного кандидата');
   if (issuance?.admission && (issuance.admission.version !== 'campaign-playtest246-v1' ||
       !['azur21-v1','hybrid21-v1'].includes(issuance.admission.profile) || ![15,25].includes(issuance.admission.reserve) ||
       !deal.id.includes(`-pt246-r${issuance.admission.reserve}-`))) throw Error('Повреждён допуск плейтеста');

@@ -1,5 +1,19 @@
 # Project contract
 
+## Owner execution limits · 30 November 2026
+
+These limits govern the work process, not product scope. Preserve every approved requirement, source system, financial/state assertion and required final acceptance check.
+
+- Before an expensive check, name the changed risk, the smallest relevant command/job and the evidence it should produce. Reuse applicable existing results. Do not repeat broad research, resource simulations or native acceptance for an unrelated documentation, presentation or test-harness change.
+- Batch related fixes and run focused local checks first. A missing local Android environment is not a reason to launch the whole pipeline after every small fix: use a targeted native diagnostic job or the relevant existing job. If no targeted route exists, first prepare a bounded one without removing any final regression jobs.
+- Keep at most one queued/running full candidate workflow per branch/PR. Before another full launch, inspect existing runs and cancel superseded runs belonging to this work. If cancellation is unavailable, report the queue blocker and batch further work; do not keep adding full runs. Do not cancel another project's or another contributor's work.
+- Run the full project regression on the stabilized candidate. Repeat it only after a material change that invalidates its evidence, with that reason recorded. For a transient infrastructure failure at the same source revision, rerun only the affected job. A reproducible product/test failure needs a diagnosed fix, not repeated retries hoping for green.
+- After two failed attempts at the same symptom, or 30 minutes of active investigation without new evidence, stop blind iteration. Record the product/test/provider/environment classification, observed evidence and the next discriminating check; change the diagnostic approach. Report a concrete external blocker when access/provider behavior is required, and continue independent authorized work. Do not start a new redesign, balance or research cycle to escape a blocker.
+- Pure instructions/documentation/report edits must not launch the full game/native/economy matrix. Use the repository-supported documentation-only route; it does not count as tested application evidence or satisfy required merge checks. Never use CI-skip markers to hide application, native, dependency, test or workflow changes that still require validation.
+- Status updates must distinguish implemented code, local checks, queued/running CI and observed native acceptance. State the remaining failed/blocked gate; do not describe an unverified SDK scenario as merely waiting for a build. Final APK identity must be linked to its actual tested product revision; never credit an older run as the new candidate.
+
+CI must group candidate runs by workflow and source repository/branch, not commit SHA, so a new candidate supersedes the previous one. A concurrency-key change does not retroactively cancel runs created under the old key. These limits do not introduce routine approval requests or permit incomplete acceptance to be reported as PASS.
+
 ## Current scoped assignment · issue255 · 30 November 2026
 
 Implement the complete approved [R01–R08 contract](docs/qa/issue255/CONTRACT.md) on PR254 final f1ffac26501e9a848a7e3a20e19d9c574ba6f706. This owner decision deliberately supersedes visible PF01 n/N and ordinary ×N badges, the PF02 ordered-top-only input policy, the A25 trial choice and L81 startup, only as specified. Preserve all other PF01–PF10/audit fixes, PR252 special materials/effects/eight sounds, immutable Rules2/3/4 definitions, historical active/parked/Undo/claims, native advertising, M1 and all115/38/15/9 roadmap entries.

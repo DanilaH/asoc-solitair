@@ -27,7 +27,7 @@ if (process.env.ASOC_MVP_DEMO === '1') {
 const KEY = 'asoc-solitaire.save.v1', REPORTS = 'mvp-core-analytics-reports';
 const DAY = '2026-11-24', NOW = Date.UTC(2026, 10, 24, 12);
 const level16 = findDeal('campaign-c8-wave-016-c8-core-r1-rights-r1')!;
-type Report = { event: string; params: Record<string, string | number | boolean> };
+type Report = { event: string; params: Record<string, string | number | boolean>; id?: string };
 type ClockReading = { fail: boolean; boot: number; elapsed: number };
 type NativeClockFixture = ClockReading & { sampledAt: number; reads: number };
 type NativeStorageFixture = { fail: boolean; writes: number; failures: number; breakTransition?: boolean; blockedRead?: boolean };
@@ -99,7 +99,7 @@ async function observeAnalytics(page: Page, initialClock?: ClockReading) {
           else listeners.delete(id);
           return id;
         },
-        async nativePromise(plugin: string, method: string, options: { key: string; value: string; event: string; params: Report['params'] }) {
+        async nativePromise(plugin: string, method: string, options: { key: string; value: string } & Report) {
           if (plugin === 'App') return { isActive: true };
           if (plugin === 'SolitaireAudio') return { focused: true };
           if (plugin === 'SolitaireStorage') {
@@ -135,8 +135,11 @@ async function observeAnalytics(page: Page, initialClock?: ClockReading) {
           }
           if (plugin === 'SolitaireAnalytics' && method === 'report') {
             const reports: Report[] = JSON.parse(sessionStorage.getItem(reportKey) ?? '[]');
-            reports.push({ event: options.event, params: options.params });
-            sessionStorage.setItem(reportKey, JSON.stringify(reports));
+            if (!options.id || !reports.some(report => report.id === options.id)) {
+              reports.push({ event: options.event, params: options.params, id: options.id });
+              sessionStorage.setItem(reportKey, JSON.stringify(reports));
+            }
+            return { accepted: true };
           }
           return {};
         },
@@ -194,6 +197,7 @@ test('Daily accepted actions reach native analytics with the saved day and emit 
   await move(page, deal, deal.winningPath.at(-2)!);
   await expect.poll(async () => (await reportsFor(page, 'daily_start', id)).length).toBe(1);
   const dailyStart = (await reportsFor(page, 'daily_start', id))[0];
+  expect(dailyStart.id).toBe(`daily-start:${id}`);
   expect(dailyStart.params).toMatchObject({ mode: 'daily', dayId: DAY, attemptId: id, dealId: deal.id });
   // This report is observable only after the production strict contract validator accepted it.
   expect(typeof dailyStart.params.dayId).toBe('string');
@@ -219,6 +223,7 @@ test('Daily accepted actions reach native analytics with the saved day and emit 
   await expect(page.locator('#result')).toBeVisible();
   await expect.poll(async () => (await reportsFor(page, 'daily_completion', id)).length).toBe(1);
   expect((await reportsFor(page, 'daily_completion', id))[0].params).toMatchObject({ mode: 'daily', dayId: DAY, dealId: deal.id });
+  await expect.poll(async () => (await read(page)).analyticsJournal?.pending.length).toBe(0);
   expect((await reportsFor(page, 'daily_start', id)).length).toBe(1);
   expect((await reportsFor(page, 'level_start', id)).length).toBe(1);
   const won = await read(page);

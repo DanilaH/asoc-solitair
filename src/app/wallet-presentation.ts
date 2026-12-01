@@ -73,10 +73,14 @@ export class WalletPresentation {
     if (onLanding) this.afterLanding = onLanding;
     const plan=createValueTransferPlan(amount,{minDurationMs:650,maxDurationMs:900,maxVisualTokens:Math.min(8,available.length),maxAudioEvents:4,flightBaseMs:480,maxFlightDurationMs:560,flightPerVisualTokenMs:5});
     const dialog=origin.closest('dialog'),r=dialog?.getBoundingClientRect();const side=r?Math.min(innerWidth-12,r.right+6):sx;
+    const walletInResult = Boolean(this.wallet.closest('#result-wallet-anchor'));
+    // The wallet in the result header sits below its title. Approach it from
+    // the side at the coin icon's height so the last segment clears the title.
+    const edgePath = r && [{x:sx,y:sy},{x:side,y:sy-8},{x:side,y:walletInResult ? ty : Math.min(ty+10,r.top-22)},{x:tx,y:ty}];
     let previous=0;const now=performance.now();
     for(let i=0;i<plan.visualTokenCount;i++){
       const credit=valueAfterVisualArrival(plan,i)-previous;previous+=credit;const node=available[i];node.style.display='block';node.style.opacity='0';
-      this.flights.push({node,start:now+valueTransferEmissionDelay(plan,i),duration:plan.flightDurationMs,credit,sounded:false,sound:shouldPlayValueTransferCue(plan,i),path:r?[{x:sx,y:sy},{x:side,y:sy-8},{x:side,y:Math.min(ty+10,r.top-22)},{x:tx,y:ty}]:[{x:sx+(i%3-1)*5,y:sy},{x:(sx+tx)/2,y:Math.min(sy,ty)+24},{x:tx,y:ty}]});
+      this.flights.push({node,start:now+valueTransferEmissionDelay(plan,i),duration:plan.flightDurationMs,credit,sounded:false,sound:shouldPlayValueTransferCue(plan,i),path:edgePath??[{x:sx+(i%3-1)*5,y:sy},{x:(sx+tx)/2,y:Math.min(sy,ty)+24},{x:tx,y:ty}]});
     }
     this.run();
   }

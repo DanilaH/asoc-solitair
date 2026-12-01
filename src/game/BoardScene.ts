@@ -1137,14 +1137,14 @@ export class BoardScene extends Phaser.Scene {
     if (!root || !this.metrics) return;
     const field = root.getBoundingClientRect(), zoom = this.scale.zoom;
     const obstacles = this.metrics.poses.map(pose => ({
-      x: (this.world.x + this.unit * pose.x) * zoom,
-      y: (this.world.y + this.unit * pose.y) * zoom,
+      x: field.left + (this.world.x + this.unit * pose.x) * zoom,
+      y: field.top + (this.world.y + this.unit * pose.y) * zoom,
       w: this.cardW * this.cssUnit / 2 + 3, h: this.cardH * this.cssUnit / 2 + 3,
     }));
     const stock = this.metrics.stock;
     if (this.options.deal.initial.stock.length || this.options.deal.initial.waste.length)
-      obstacles.push({ x: (this.world.x + this.unit * stock.x) * zoom,
-        y: (this.world.y + this.unit * (stock.y + stock.thickness / 2)) * zoom,
+      obstacles.push({ x: field.left + (this.world.x + this.unit * stock.x) * zoom,
+        y: field.top + (this.world.y + this.unit * (stock.y + stock.thickness / 2)) * zoom,
         w: this.cardW * this.cssUnit / 2 + 3, h: (this.cardH + stock.thickness) * this.cssUnit / 2 + 3 });
     const trySize = () => {
       const w = element.offsetWidth / 2, h = element.offsetHeight / 2;

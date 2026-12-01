@@ -168,12 +168,24 @@ const runtime = createRuntime(() => { scene?.cancel(); }, () => {
 
 let coinPresentation = 0;
 let wallet: WalletPresentation | undefined;
-function restoreWallet() { const button = $('#wallet-open'); button.removeAttribute('aria-disabled'); $('#wallet-anchor').append(button); $('#wallet-anchor').style.width = ''; }
+function restoreWallet() {
+  const button = $('#wallet-open');
+  button.removeAttribute('aria-disabled');
+  for (const property of ['position', 'left', 'top', 'z-index']) button.style.removeProperty(property);
+  $('#wallet-anchor').append(button);
+  $('#wallet-anchor').style.width = '';
+}
 function mountSheetWallet(selector: '#lives-wallet-anchor' | '#coins-wallet-anchor' | '#result-wallet-anchor') {
   const anchor = $('#wallet-anchor'), button = $('#wallet-open');
   anchor.style.width = `${anchor.getBoundingClientRect().width}px`;
   $(selector).append(button);
   button.setAttribute('aria-disabled', String(selector === '#coins-wallet-anchor'));
+}
+function pinLegacyResultWallet() {
+  const anchor = $('#wallet-anchor'), bounds = anchor.getBoundingClientRect(), button = $('#wallet-open');
+  anchor.style.width = `${bounds.width}px`;
+  $('#result').append(button);
+  Object.assign(button.style, { position: 'fixed', left: `${bounds.x}px`, top: `${bounds.y}px`, zIndex: '102' });
 }
 function cancelCoins(settle = true) {
   wallet?.cancel(settle);
@@ -210,12 +222,13 @@ function openDialog(selector: string, preserveCoins = false, back?: () => void) 
   if (done) $(done).textContent = back ? 'Назад' : screen === 'home' ? 'Готово' : 'К игре';
   returnToDialog = back;
   if (casual && selector === '#campaign-lives') mountSheetWallet('#lives-wallet-anchor');
-  if (selector === '#result') mountSheetWallet('#result-wallet-anchor');
+  if (casual && selector === '#result') mountSheetWallet('#result-wallet-anchor');
   if (casual && selector === '#coins-dialog') {
     mountSheetWallet('#coins-wallet-anchor');
     $('#coins-return').textContent = back ? 'Назад' : 'Готово';
   }
   dialog.showModal();
+  if (!casual && selector === '#result') pinLegacyResultWallet();
   runtime.activity.setBlocked('modal', true);
 }
 function openChildDialog(selector: string, parent: string, opener: HTMLElement) {
@@ -270,7 +283,7 @@ function showPraise(text: string, combo = false) {
   clearPraise(); if (!text) return;
   $('#praise').dataset.combo = String(combo);
   $('#praise strong').textContent = text; $('#praise').hidden = false; $('#feedback-row').dataset.praising = 'true';
-  scene?.positionFieldFeedback($('#praise'), $('#dock').getBoundingClientRect());
+  if (casual) scene?.positionFieldFeedback($('#praise'), $('#dock').getBoundingClientRect());
   const reduced = document.documentElement.dataset.reduced === 'true';
   praiseAnimation = $('#praise').animate(reduced ? [{ opacity: 1 }, { opacity: 0 }] : [
     { opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none', offset: .15 },
@@ -3257,7 +3270,10 @@ try {
   const homeSurfaceResize=new ResizeObserver(syncHomePresentation);
   const homeTray=document.querySelector('.casual-tray');if(homeTray)homeSurfaceResize.observe(homeTray);
   homeSurfaceResize.observe($('#app'));abort.signal.addEventListener('abort',()=>homeSurfaceResize.disconnect(),{once:true});
-  window.addEventListener('resize', () => { cancelCoins(); clearPraise(); $('#result').removeAttribute('data-chest-motion'); }, domOptions);
+  window.addEventListener('resize', () => {
+    cancelCoins(); clearPraise(); $('#result').removeAttribute('data-chest-motion');
+    if (!casual && $<HTMLDialogElement>('#result').open) pinLegacyResultWallet();
+  }, domOptions);
   document.addEventListener('visibilitychange', () => { if (document.hidden) $('#result').removeAttribute('data-chest-motion'); }, domOptions);
   $('.chest-sparks').addEventListener('animationend', () => $('#result').removeAttribute('data-chest-motion'), domOptions);
   $('#streak').addEventListener('animationend', event => {

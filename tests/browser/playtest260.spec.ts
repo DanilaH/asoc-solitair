@@ -106,6 +106,29 @@ test('a real committed combo pays once and only fresh victory opens the chest', 
   save.settings.reducedMotion=false;
   await open(page,save);
   expect((await read(page)).attempt.dealId).toBe(deal.id);
+  await page.evaluate(() => {
+    const result = document.querySelector<HTMLDialogElement>('#result')!;
+    const obstacles = [...result.querySelectorAll('#result-title,#next-level')];
+    const ledger = { seen: 0, overlaps: [] as string[] };
+    const tick = () => {
+      if (result.open) {
+        for (const coin of result.querySelectorAll('.flying-coin')) {
+          const style = getComputedStyle(coin);
+          if (style.display === 'none' || Number(style.opacity) < .1) continue;
+          ledger.seen++;
+          const c = coin.getBoundingClientRect();
+          for (const obstacle of obstacles) {
+            const r = obstacle.getBoundingClientRect();
+            if (r.width && r.height && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top)
+              ledger.overlaps.push(obstacle.id);
+          }
+        }
+        result.dataset.coinAudit = JSON.stringify(ledger);
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
   let stages=0, paid=0;
   for (const command of deal.winningPath) {
     const before=await read(page);
@@ -132,6 +155,13 @@ test('a real committed combo pays once and only fresh victory opens the chest', 
   expect(won.attempt.payout?.filter(grant=>grant.reason==='campaign_combo')).toHaveLength(1);
   expect(won.attempt.payout?.find(grant=>grant.reason==='campaign_combo')?.coins).toBeGreaterThanOrEqual(paid);
   await page.screenshot({path:out+'/fresh-chest.png'});
+  const next = page.locator('#next-level');
+  if ((await next.textContent())?.trim() === 'Забрать') await next.tap();
+  await expect.poll(() => page.locator('.flying-coin:visible').count()).toBeGreaterThan(0);
+  await expect(page.locator('.flying-coin:visible')).toHaveCount(0);
+  const audit = JSON.parse((await page.locator('#result').getAttribute('data-coin-audit'))!);
+  expect(audit.seen).toBeGreaterThan(0);
+  expect(audit.overlaps).toEqual([]);
 });
 
 test('real settings keep separate reachable appearance and privacy controls', async ({ browser }) => {

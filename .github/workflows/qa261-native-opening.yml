@@ -1,0 +1,72 @@
+name: Issue 261 signed opening
+on:
+  push:
+    branches: ['qa/261-native-opening']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: issue261-signed-opening-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actual-opening:
+    name: Honest early progression on the signed L1 APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46614926077
+          name: android-builds-rc255-v1
+          path: .recording/qa261-candidate
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Start a fresh target36 emulator and install the same APK
+        run: |
+          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/qa261-avd"
+          mkdir -p "$ANDROID_AVD_HOME" .recording/issue255/issue261-opening
+          echo no | avdmanager create avd --force --name qa261 --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd qa261 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue255/issue261-opening/emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          candidate=$(find .recording/qa261-candidate -name app-debug.apk -print -quit)
+          test -n "$candidate"
+          printf '%s  %s\n' a31d8079b4b14bbadab3956d7ea9dd8ea5643becb798bd43375c0390b242f8a7 "$candidate" | sha256sum --check
+          adb install "$candidate"
+          adb shell monkey -p "$ASOC_NATIVE_PACKAGE" -c android.intent.category.LAUNCHER 1
+          for i in $(seq 1 45); do
+            if adb shell dumpsys window | grep -F 'mCurrentFocus=' | grep -Fq "$ASOC_NATIVE_PACKAGE/"; then break; fi
+            sleep 1
+          done
+          adb shell dumpsys window | grep -F 'mCurrentFocus=' | grep -F "$ASOC_NATIVE_PACKAGE/"
+      - name: Install only the Android recording transport
+        run: |
+          npm install --prefix .recording/qa261-client --no-package-lock --ignore-scripts playwright@1.56.1
+          node .recording/qa261-client/node_modules/playwright/cli.js install android
+          ln -s "$PWD/.recording/qa261-client/node_modules" node_modules
+      - name: Actual first transition interstitial and win video
+        run: |
+          route=$(find .recording/qa261-candidate -name issue261-opening.js -print -quit)
+          test -n "$route"
+          ASOC_OPENING_ROUTE="$route" node tools/qa/issue261-native-opening.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa261-actual-early-opening
+          path: .recording/issue255/issue261-opening/

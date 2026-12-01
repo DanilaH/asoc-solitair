@@ -93,10 +93,16 @@ try {
   assert.equal(initial.platform?.completedCampaign.length ?? 0, 0);
   assert.equal(openingRoute(initial.attempt.dealId).level, 1);
   assert.equal((await native('SolitaireEngagement', 'prepareReview')).status, 'unsupported_channel');
-  await nativeTap(page, '#home-play');
+  if (await page.locator('#home-play').isVisible()) await nativeTap(page, '#home-play');
+  await page.locator('#play-screen').waitFor({ state: 'visible', timeout: 15000 });
+  await page.waitForSelector('#game-root[data-dealing="0"]');
+  record('clean-L1-board', { initialLevel: openingRoute(initial.attempt.dealId).level });
   await nativeTap(page, '#menu');
-  await page.locator('#pause-options summary').click({ trial: true });
-  await nativeTap(page, '#pause-options summary');
+  const options = page.locator('#pause-options');
+  if (!await options.evaluate(element => element.open)) {
+    await page.locator('#pause-options summary').click({ trial: true });
+    await nativeTap(page, '#pause-options summary');
+  }
   const reduce = page.locator('#reduced');
   await reduce.click({ trial: true });
   if (!await reduce.isChecked()) await nativeTap(page, reduce);

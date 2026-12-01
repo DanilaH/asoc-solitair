@@ -1,0 +1,203 @@
+name: Retry the failed web and cohesion jobs
+on:
+  push:
+    branches: ['qa/260-final-checks']
+permissions:
+  contents: read
+concurrency:
+  group: q260-retry-${{ github.repository }}-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Restore the accepted pinned dependency cache without writing private source back
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - name: Verify all referenced source systems are represented in the real consumer roadmap
+        run: node tools/qa/verify-porting-ledger.mjs
+      - name: Verify autonomous 115-feature 38-packet developer queue
+        run: node tools/qa/verify-delivery-queue.mjs
+      - run: node --test tests/infrastructure/*.test.mjs
+      - name: Report legacy published-passport choice evidence (non-blocking quality warning)
+        run: node tools/qa/audit-c8-decision-evidence.mjs
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run check
+      - name: Research Q1b full C8 decision continuations and witness-relative route cost
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'audit/c8-q1b-')
+        env:
+          VITE_CONTENT8_PREVIEW: '1'
+        run: |
+          npm run qa:campaign-decisions
+          node tools/qa/summarize-c8-route-cost.mjs
+      - name: Research Q1c finite-budget comparison and deeper unknown transfer probes
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'audit/c8-q1c-')
+        env:
+          VITE_CONTENT8_PREVIEW: '1'
+        run: |
+          npm run qa:campaign-decisions
+          node tools/qa/summarize-c8-route-cost.mjs
+          npm run qa:decision-cost
+          npm run qa:decision-deep
+      - run: npm run qa:hitapps-equality
+      - run: npm run qa:hitapps-r4
+      - run: npm run qa:rules
+      - run: npm run content:azur-preset
+      - run: npm run qa:content8
+      - run: npm run qa:content7
+      - run: npm run qa:opening
+      - run: npm run qa:prototypes:build
+      - run: npm run qa:prototypes:validate
+      - run: npx playwright install --with-deps chromium
+      - run: npm run qa:layout
+      - name: Check the compact result action before the full browser suite
+        run: npx playwright test tests/browser/ui-coherence.spec.ts --grep 'dialog actions stay reachable before scroll at 320x480'
+      - run: npm run test:browser
+      - run: npm run qa:content7
+        env:
+          C7_REQUIRE_UI: '1'
+      - name: Verify the archived PR227 profile through the campaign UI
+        env:
+          VITE_ASOC_PROFILE: c8-release-v1
+          ASOC_AD_MODE: disabled
+          VITE_ASOC_ARCHIVE_227: '1'
+        run: |
+          npm run build
+          npm run test:browser -- tests/browser/integrated-release.spec.ts tests/browser/mvp-cohesion-core.spec.ts tests/browser/mvp-cohesion-retention.spec.ts tests/browser/mvp-cohesion-shuffle.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: |
+            test-results/
+            .recording/layout-audit/
+            .recording/content7-ui/
+            .recording/content7-recordings/
+            .authoring/hitapps-r4/balance-report.json
+            .authoring/content8/campaign-decisions.json
+            .authoring/content8/campaign-decision-cost.json
+            .authoring/content8/campaign-unknown-transfer-deep.json
+          retention-days: 7
+  cohesion:
+    runs-on: ubuntu-24.04
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: disabled
+      ASOC_MVP_DEMO: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - name: Verify historical PR229 economy and save contracts
+        env:
+          VITE_ASOC_ARCHIVE_229: '1'
+        run: npm test -- --testTimeout=15000 --reporter=default --reporter=json --outputFile=.recording/mvp-unit-results.json
+      - name: Verify ordinary campaign, ad accounting, E4-M1 and the functional audit
+        run: npx vitest run tests/unit/campaign-meta.test.ts tests/unit/e4-m1.test.ts tests/unit/functional-audit-225.test.ts tests/unit/ca236.test.ts tests/unit/ca244.test.ts tests/unit/playtest246.test.ts --testTimeout=30000 --reporter=default --reporter=json --outputFile=.recording/e4-m1-unit-results.json
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Measure 200 ad-free first-clear witnesses and compare 1,000 repeatable economy trials
+        run: |
+          npx vite build --ssr tools/qa/audit-e4-m1.ts --outDir .recording/e4-m1-build
+          node .recording/e4-m1-build/audit-e4-m1.js
+          VITE_ASOC_ARCHIVE_230=1 npx vite build --ssr tools/qa/audit-e4-m1.ts --outDir .recording/e4-m1-build
+          node .recording/e4-m1-build/audit-e4-m1.js
+      - name: Independently verify the published Rules4 campaign and local date bank
+        run: |
+          npx vite build --ssr tools/qa/audit-campaign-meta.ts --outDir .recording/stage3-generator
+          node .recording/stage3-generator/audit-campaign-meta.js
+      - name: Compare core-audit helpers against independently witnessed deviations
+        run: |
+          npx vite build --ssr tools/qa/audit-ca236.ts --outDir .recording/ca236-build
+          node .recording/ca236-build/audit-ca236.js after
+      - name: Compare all 28 frozen Continue losses at the unchanged worker budget
+        run: |
+          npx vite build --ssr tools/qa/audit-ca244.ts --outDir .recording/ca244-build
+          node .recording/ca244-build/audit-ca244.js
+      - name: Audit all retained and issued Deal geometries in the C8 release profile
+        shell: bash
+        env:
+          ASOC_QA_C8_GEOMETRY: '1'
+        run: npx vitest run tests/unit/c8-ui-geometry.test.ts --disableConsoleIntercept | tee .recording/c8-grid.txt
+      - name: Verify new campaign issuance and retained saves through ordinary touch UI
+        env:
+          ASOC_CORE_RECORD: '1'
+          ASOC_E4_RECORD: '1'
+          ASOC_S3_RECORD: '1'
+          ASOC_CA236_RECORD: '1'
+          ASOC_CA244_RECORD: '1'
+        run: npx playwright test tests/browser/campaign-core-stage1.spec.ts tests/browser/hitapps-rules4.spec.ts tests/browser/functional-audit-225.spec.ts tests/browser/e4-m1.spec.ts tests/browser/campaign-meta.spec.ts tests/browser/ca236.spec.ts tests/browser/ca244.spec.ts --output=test-results/campaign-core-stage1
+      - name: Recover a fullscreen presentation with no terminal callback
+        run: npx vitest run tests/unit/platform.test.ts -t 'recovers presentation on confirmed foreground'
+      - name: Verify Card Table B across compact and tall ordinary screens
+        env:
+          ASOC_POLISH_RECORD: '1'
+        run: npx playwright test tests/browser/release-polish.spec.ts --project=compact --output=test-results/release-polish
+      - name: Build the archived PR227 policy for historical UI contracts
+        env:
+          VITE_ASOC_ARCHIVE_227: '1'
+        run: |
+          cp dist/release-manifest.json .recording/ordinary-release-manifest.json
+          npm run build
+      - name: Audit C8 release geometry and capture its UI
+        env:
+          ASOC_CASUAL_RECORD: '1'
+        run: npx playwright test tests/browser/c8-ui-205.spec.ts tests/browser/c8-ftue-210.spec.ts tests/browser/c8-ads-210.spec.ts tests/browser/c8-casual-210.spec.ts tests/browser/c8-surfaces-210.spec.ts --project=compact --output=test-results/c8-ui
+      - name: Record ordinary C8 tutorial first use on both phone sizes
+        env:
+          ASOC_FTUE_RECORD: '1'
+        run: npx playwright test tests/browser/c8-ftue-presets.spec.ts --output=test-results/c8-ftue-presets
+      - name: Verify saved rights and reward lifecycle through ordinary touch UI
+        run: npx playwright test tests/browser/integrated-release.spec.ts tests/browser/mvp-cohesion-core.spec.ts tests/browser/mvp-cohesion-retention.spec.ts tests/browser/mvp-cohesion-shuffle.spec.ts --output=test-results/mvp-cohesion
+      - name: Verify the offline fixture build separately
+        env:
+          VITE_HITAPPS_FIXTURES: '1'
+          VITE_ASOC_ARCHIVE_227: '1'
+        run: |
+          npm run build
+          npx playwright test tests/browser/hitapps-rules4.spec.ts tests/browser/mvp-cohesion-core.spec.ts --grep 'candidate picker|exact replay|fixed retry|ambiguous level-picker' --output=test-results/hitapps-fixtures
+          npx playwright test tests/browser/special-materials.spec.ts --project=compact --output=test-results/special-materials
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mvp-cohesion-evidence
+          if-no-files-found: error
+          path: |
+            test-results/mvp-cohesion/
+            test-results/c8-ui/
+            test-results/c8-ftue-presets/
+            test-results/campaign-core-stage1/
+            test-results/release-polish/
+            test-results/hitapps-fixtures/
+            test-results/special-materials/
+            .recording/c8-grid.txt
+            .recording/mvp-unit-results.json
+            .recording/e4-m1-unit-results.json
+            .recording/e4-m1/
+            .recording/stage3/
+            .recording/ca236/
+            .recording/ca244/
+            .recording/ordinary-release-manifest.json
+          retention-days: 7

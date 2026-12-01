@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { beyond80Deals } from '../../src/content/campaign-v8-beyond';
 import { campaignDeals, findDeal } from '../../src/content/campaign';
 import { content8Dealer, content8Late, content8Wave } from '../../src/content/campaign-v8-dealer';
+import { cardsFor } from '../../src/content/topics';
 import { applyBoard, assertBoard, boardKey, freshSave } from '../../src/domain/engine';
 import { BEYOND80_PREVIEW, CAMPAIGN_LENGTH, campaignId, unlockedLevel } from '../../src/domain/progression';
 import { cardArtwork } from '../../src/game/art';
@@ -52,7 +53,7 @@ it('checks two distinct complete paths plus portrait geometry on every new board
   }
 });
 
-it('uses 42 fresh topic titles with variable category sizes and a mixture of illustrated and word cards', () => {
+it('uses 42 fresh topic titles with variable category sizes and a single display mode per theme', () => {
   const normalized = (text: string) => text.toLocaleLowerCase('ru').replaceAll('ё', 'е');
   const old = new Set([...content8Dealer, ...content8Wave, ...content8Late]
     .flatMap(deal => Object.values(deal.cards).filter(card => card.leader).map(card => normalized(card.text))));
@@ -63,7 +64,16 @@ it('uses 42 fresh topic titles with variable category sizes and a mixture of ill
   const sizes = new Set(cards.filter(card => card.leader).map(leader => cards.filter(card => card.category === leader.id).length));
   expect(sizes.size).toBeGreaterThanOrEqual(3);
   const board = beyond80Deals[0];
-  const words = Object.values(board.cards).filter(card => card.category === 'ru81-2');
-  expect(words.some(card => cardArtwork(card, board)?.endsWith('candle.webp'))).toBe(true);
-  expect(words.some(card => !card.leader && !cardArtwork(card, board))).toBe(true);
+  const words = Object.values(board.cards).filter(card => card.category === 'ru81-2' && !card.leader);
+  expect(words.find(card => card.text === 'Свеча')?.image).toContain('candle');
+  expect(words.map(card => cardArtwork(card, board))).toEqual(words.map(() => undefined));
+
+  const clothing = { ...board, cards: cardsFor([{ id: 'clothes', count: 5, images: [2] }]) };
+  const members = Object.values(clothing.cards).filter(card => !card.leader);
+  const images = members.map(card => cardArtwork(card, clothing));
+  expect(images).toEqual([
+    'art/generated/subject-clothes_1.webp', 'art/generated/shirt.webp',
+    'art/generated/subject-clothes_3.webp', 'art/generated/subject-clothes_4.webp',
+    'art/generated/subject-clothes_5.webp',
+  ]);
 });

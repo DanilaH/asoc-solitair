@@ -27,18 +27,18 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: signed-android-\${{ github.repository }}-\${{ github.ref_name }}-\${{ inputs.scenario || 'branch' }}
+  group: signed-android-${{ github.repository }}-${{ github.ref_name }}-${{ inputs.scenario || 'branch' }}
   cancel-in-progress: true
 jobs:
   replay:
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
-      QA_SCENARIO: \${{ inputs.scenario }}
-      QA_BUILD_RUN: \${{ inputs.build_run }}
-      QA_APK_SHA256: \${{ inputs.apk_sha256 }}
-      QA_BASELINE_RUN: \${{ inputs.baseline_run }}
-      QA_BASELINE_SHA256: \${{ inputs.baseline_sha256 }}
+      QA_SCENARIO: ${{ inputs.scenario }}
+      QA_BUILD_RUN: ${{ inputs.build_run }}
+      QA_APK_SHA256: ${{ inputs.apk_sha256 }}
+      QA_BASELINE_RUN: ${{ inputs.baseline_run }}
+      QA_BASELINE_SHA256: ${{ inputs.baseline_sha256 }}
       ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
       QA_EVIDENCE: .recording/issue255
     steps:
@@ -55,15 +55,15 @@ jobs:
           node tools/qa/signed-android-retry.mjs inputs >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
-          github-token: \${{ secrets.GITHUB_TOKEN }}
-          run-id: \${{ steps.request.outputs.buildRun }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ steps.request.outputs.buildRun }}
           name: android-builds-rc255-v1
           path: .recording/replay-candidate
       - uses: actions/download-artifact@v4
         if: steps.request.outputs.scenario == 'upgrade'
         with:
-          github-token: \${{ secrets.GITHUB_TOKEN }}
-          run-id: \${{ steps.request.outputs.baselineRun }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ steps.request.outputs.baselineRun }}
           name: android-builds-rc255-v1
           path: .recording/replay-baseline
       - uses: android-actions/setup-android@v3
@@ -72,11 +72,11 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - name: Verify signed APK and scenario artifacts before booting
         env:
-          QA_SCENARIO: \${{ steps.request.outputs.scenario }}
-          QA_BUILD_RUN: \${{ steps.request.outputs.buildRun }}
-          QA_APK_SHA256: \${{ steps.request.outputs.apkSha }}
-          QA_BASELINE_RUN: \${{ steps.request.outputs.baselineRun }}
-          QA_BASELINE_SHA256: \${{ steps.request.outputs.baselineSha }}
+          QA_SCENARIO: ${{ steps.request.outputs.scenario }}
+          QA_BUILD_RUN: ${{ steps.request.outputs.buildRun }}
+          QA_APK_SHA256: ${{ steps.request.outputs.apkSha }}
+          QA_BASELINE_RUN: ${{ steps.request.outputs.baselineRun }}
+          QA_BASELINE_SHA256: ${{ steps.request.outputs.baselineSha }}
         run: |
           mkdir -p "$QA_EVIDENCE"
           node tools/qa/signed-android-retry.mjs verify .recording/replay-candidate .recording/replay-baseline > "$QA_EVIDENCE/replay.json"
@@ -101,7 +101,7 @@ jobs:
           adb shell input keyevent 82
       - name: Run the selected scenario on the verified APK
         env:
-          QA_SCENARIO: \${{ steps.request.outputs.scenario }}
+          QA_SCENARIO: ${{ steps.request.outputs.scenario }}
         run: |
           evidence="$QA_EVIDENCE/replay.json"
           export ASOC_QA_APK_COMMIT="$(jq -er '.candidate.commit' "$evidence")"
@@ -134,7 +134,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: signed-android-replay-\${{ steps.request.outputs.scenario || 'preflight' }}
+          name: signed-android-replay-${{ steps.request.outputs.scenario || 'preflight' }}
           path: .recording/issue255/
           include-hidden-files: true
           retention-days: 14

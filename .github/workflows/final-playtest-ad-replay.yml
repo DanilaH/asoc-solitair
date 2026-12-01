@@ -1,7 +1,7 @@
 name: Record the two remaining demo SDK returns
 on:
   push:
-    branches: ['qa/final-playtest-ad-replay']
+    branches: ['qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry']
 permissions:
   contents: read
 concurrency:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        format: [interstitial, rewarded]
+        format: ${{ fromJSON(github.ref_name == 'qa/final-playtest-interstitial-retry' && '["interstitial"]' || '["interstitial","rewarded"]') }}
     env:
       ASOC_FINAL_SEEDED_FULLSCREEN: ${{ matrix.format }}
       QA_SCENARIO: opening
@@ -70,6 +70,8 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
+          adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
+          test "$(adb shell settings --user 0 get secure immersive_mode_confirmations | tr -d '\r')" = confirmed
       - name: Run the selected scenario on the verified APK
         run: |
           evidence="$QA_EVIDENCE/replay.json"

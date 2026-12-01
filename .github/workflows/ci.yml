@@ -1,7 +1,7 @@
 name: Verify and build
 on:
   push:
-    branches-ignore: ['feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure']
+    branches-ignore: ['feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**']
     tags: ['**']
   pull_request:
 permissions:

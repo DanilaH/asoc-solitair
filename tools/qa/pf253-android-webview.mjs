@@ -48,7 +48,7 @@ export async function dismissImmersiveHelp(out,record){
 }
 
 /** Discover the actual device socket; keep failed transport diagnostics. */
-export async function androidWebView(pkg,record,{nativeControls=false,outDir='.recording/pf253-native'}={}){
+export async function androidWebView(pkg,record,{nativeControls=false,outDir='.recording/pf253-native',readyTimeout=60000}={}){
  const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
  let device,controls,controlsBootstrap=false;
  try{
@@ -59,7 +59,19 @@ export async function androidWebView(pkg,record,{nativeControls=false,outDir='.r
   // The official Android transport identifies itself as clank. Desktop CDP
   // sends Browser.setDownloadBehavior, which real WebView124 rejects.
   const view=await device.webView({pkg},{timeout:45000}),page=await view.page();
-  await page.waitForSelector('#app[data-ready=true]',{timeout:60000});
+  try {
+    await page.waitForSelector('#app[data-ready=true]',{timeout:readyTimeout});
+  } catch (error) {
+    mkdirSync(outDir,{recursive:true});
+    const shape=await Promise.race([page.evaluate(()=>({
+      url:location.href,documentState:document.readyState,screen:document.querySelector('#app')?.dataset.screen,
+      ready:document.querySelector('#app')?.dataset.ready,canvasCount:document.querySelectorAll('canvas').length,
+      fatal:document.querySelector('.fatal:not([hidden])')?.textContent?.slice(0,250),
+    })).catch(()=>undefined),new Promise(resolve=>setTimeout(()=>resolve(undefined),3000))]);
+    record('webview-startup-state',{shape,focus:adb('shell','dumpsys','window').split('\n').find(line=>line.includes('mCurrentFocus='))});
+    writeFileSync(outDir+'/startup-state-'+Date.now()+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:16*1024*1024,timeout:20000}));
+    throw error;
+  }
   await dismissImmersiveHelp(outDir,record);
   if(nativeControls){controlsBootstrap=true;controls=await createNativeControls(pkg,outDir,record);controlsBootstrap=false;}
   record('webview-transport',{pid:adb('shell','pidof',pkg),transport:'Playwright Android WebView',userAgent:await page.evaluate(()=>navigator.userAgent)});

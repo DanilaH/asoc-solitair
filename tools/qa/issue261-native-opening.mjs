@@ -5,12 +5,14 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { androidWebView, nativeTap, nativeTouch } from './pf253-android-webview.mjs';
 import { inspectInitialActions } from './critical-actions-check.mjs';
+import { enterOpening, savedOpeningMove } from './android-opening-checks.mjs';
 
 const { openingMove, openingRoute } = await import(pathToFileURL(resolve(process.env.ASOC_OPENING_ROUTE)));
 const out = '.recording/issue255/issue261-opening';
 const pkg = 'com.danilah.asocsolitair.debug.rc', rows = [];
 mkdirSync(out, { recursive: true });
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 }).trim();
+const rewardedOnly = process.env.ASOC_EARLY_REWARDED_ONLY === '1';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const record = (stage, detail = {}) => {
   rows.push({ stage, at: new Date().toISOString(), ...detail });
@@ -36,7 +38,7 @@ const saved = async () => JSON.parse((await native('SolitaireStorage', 'get', { 
 const banner = () => native('SolitaireAds', 'bannerDiagnostics');
 async function connect() {
   adb('shell', 'monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1');
-  browser = await androidWebView(pkg, record, { outDir: out, nativeControls: true });
+  browser = await androidWebView(pkg, record, { outDir: out, nativeControls: true, readyTimeout: 25000 });
   page = browser.contexts().flatMap(context => context.pages()).find(p => /^https?:\/\/localhost/.test(p.url()));
   assert(page);
   await page.waitForSelector('#app[data-ready=true]', { timeout: 60000 });
@@ -55,8 +57,9 @@ async function capture(label) {
   return diagnostics;
 }
 async function finishFullscreen(kind, offset, earn = false) {
-  let mostRecentControl = 0;
+  let mostRecentControl = 0, backSent = false;
   await until(() => phase(logs.slice(offset), kind, 'show'), 30000, kind + ' actual onAdShown absent');
+  const openedAt = Date.now();
   await until(async () => {
     const text = logs.slice(offset);
     const focus = adb('shell', 'dumpsys', 'window').split('\n').find(row => row.includes('mCurrentFocus='))?.trim();
@@ -79,24 +82,43 @@ async function finishFullscreen(kind, offset, earn = false) {
         break;
       }
     }
+    if (earn && !backSent && phase(text, kind, 'earned') && Date.now() - openedAt >= 90_000 &&
+        focus?.includes(pkg + '/com.yandex.mobile.ads.common.AdActivity')) {
+      backSent = true;
+      adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+      record('actual-system-back-after-earned', { kind });
+    }
     return false;
   }, 150000, kind + ' actual terminal callback or native foreground absent');
   if (earn) assert(phase(logs.slice(offset), kind, 'earned'), 'Actual rewarded callback absent');
 }
 try {
   const launchStarted = Date.now();
-  await connect();
+  try { await connect(); }
+  catch (error) {
+    if (!String(error).includes('waiting for locator')) throw error;
+    record('reattach-existing-profile', { reason: 'WebView ready timeout; one restart with all app data retained' });
+    adb('shell', 'am', 'force-stop', pkg);
+    await pause(1000);
+    await connect();
+  }
   const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
   assert.equal(manifest.sdkMode, 'test');
   assert.equal(manifest.issuancePolicy.start, 1);
   const initial = await saved();
   assert.equal(initial.platform?.completedCampaign.length ?? 0, 0);
+  assert.equal(initial.attempt.telemetry?.started ?? false, false);
+  assert.equal(initial.attempt.undo.length, 0);
   assert.equal(openingRoute(initial.attempt.dealId).level, 1);
   assert.equal((await native('SolitaireEngagement', 'prepareReview')).status, 'unsupported_channel');
-  await nativeTap(page, '#home-play');
+  await enterOpening(page, nativeTap);
+  record('clean-L1-board', { initialLevel: openingRoute(initial.attempt.dealId).level });
   await nativeTap(page, '#menu');
-  await page.locator('#pause-options summary').click({ trial: true });
-  await nativeTap(page, '#pause-options summary');
+  const options = page.locator('#pause-options');
+  if (!await options.evaluate(element => element.open)) {
+    await page.locator('#pause-options summary').click({ trial: true });
+    await nativeTap(page, '#pause-options summary');
+  }
   const reduce = page.locator('#reduced');
   await reduce.click({ trial: true });
   if (!await reduce.isChecked()) await nativeTap(page, reduce);
@@ -104,14 +126,14 @@ try {
   await nativeTap(page, '#settings-done');
   const initialStatus = await until(async () => {
     const s = await status();
-    return s.rewardedLoaded && s.interstitialLoaded ? s : false;
-  }, 90000, 'Initial actual SDK dual preload did not become ready');
+    return s.rewardedLoaded && (rewardedOnly || s.interstitialLoaded) ? s : false;
+  }, 90000, 'Initial actual SDK preload did not become ready');
   record('initial-preload-ready', { initialStatus, seconds: (Date.now() - launchStarted) / 1000 });
-  let shownInterstitial = false, earnedReward = false;
+  let shownInterstitial = false, earnedReward = false, shownCoffee = false;
   for (let level = 1; level <= 8; level++) {
     const initial = await saved(), route = openingRoute(initial.attempt.dealId);
     assert.equal(route.level, level);
-    if (level === 2) {
+    if (!rewardedOnly && level === 2) {
       const loaded = await until(async () => {
         const b = await banner();
         return b.loaded && b.visible ? b : false;
@@ -132,22 +154,35 @@ try {
       if (await lesson.isVisible()) await nativeTap(page, lesson);
       await page.waitForSelector('#game-root[data-dealing="0"]');
       const before = await saved(), bounds = await page.locator('#game-root').boundingBox();
-      const move = openingMove(before, bounds, i);
+      const move = openingMove(before, bounds, i), offset = logs.length;
       for (const point of move.points) await nativeTouch(page, point.x, point.y);
-      await until(async () => (await saved()).revision > before.revision, 6500, 'Accepted real input absent on L' + level);
-      assert.deepEqual((await saved()).attempt.board, move.board);
-      await pause(185);
+      await until(async () => savedOpeningMove(before, await saved(), move.board), 10000,
+        'Accepted board command absent on L' + level + ' action ' + (i + 1));
+      await pause(400);
+      if (phase(logs.slice(offset), 'interstitial', 'reserved')) {
+        await until(() => phase(logs.slice(offset), 'interstitial', 'show') ||
+          phase(logs.slice(offset), 'interstitial', 'reservation_released'), 7000, 'Coffee reservation did not settle');
+        if (phase(logs.slice(offset), 'interstitial', 'show')) {
+          await finishFullscreen('interstitial', offset);
+          shownCoffee = true;
+          record('natural-coffee', { level });
+        }
+      }
     }
     await page.waitForSelector('#result[open]');
     record('natural-win', { level, dealId: initial.attempt.dealId });
-    if (shownInterstitial && !earnedReward) {
+    if ((rewardedOnly || shownInterstitial) && !earnedReward) {
       const button = page.locator('#win-video-offers button:visible').first();
       if (await button.isVisible()) {
         await until(async () => (await status()).rewardedLoaded, 45000, 'Cached rewarded creative unavailable');
         const start = logs.length, before = await saved();
         await nativeTap(page, button);
         await finishFullscreen('rewarded', start, true);
-        await until(async () => (await saved()).profile.coins > before.profile.coins, 10000, 'Saved rewarded grant absent');
+        const settled = await until(async () => {
+          const state = await saved();
+          return state.profile.coins > before.profile.coins && (state.platform?.receipts.length ?? 0) === (before.platform?.receipts.length ?? 0) + 1 ? state : false;
+        }, 10000, 'Saved rewarded grant absent');
+        record('actual-early-grant', { level, coins: settled.profile.coins - before.profile.coins, receipts: 1 });
         await until(async () => (await status()).rewardedLoaded, 65000, 'Rewarded preload did not refill after the grant');
         assert(phase(logs.slice(start), 'rewarded', 'loaded'));
         earnedReward = true;
@@ -155,7 +190,10 @@ try {
         break;
       }
     }
-    if (level === 3) await pause(Math.max(0, 125000 - (Date.now() - launchStarted)));
+    if (!rewardedOnly && (level === 3 || level >= 5 && !shownInterstitial)) {
+      const lastShow = (await saved()).platform?.lastFullscreenAt ?? 0;
+      await pause(Math.max(0, 125000 - (Date.now() - Math.max(launchStarted, lastShow))));
+    }
     if (level === 8) break;
     const offset = logs.length;
     await nativeTap(page, '#next-level');
@@ -169,8 +207,11 @@ try {
     }, 35000, 'Actual continuation did not advance');
     if (shownInterstitial) await until(async () => (await status()).interstitialLoaded, 65000, 'Interstitial preload did not refill');
     await until(async () => (await saved()).attempt.id !== initial.attempt.id, 15000, 'Continuation after fullscreen absent');
+    const gates = await page.evaluate(() => JSON.parse(localStorage.getItem('solitaire.test.diagnostics.v1') ?? '[]')
+      .filter(row => row.stage === 'show_denied').slice(-4));
+    record('actual-next', { from: level, shownInterstitial, shownCoffee, gates });
   }
-  assert(shownInterstitial, 'No transition interstitial observed during ordinary L1–8');
+  if (!rewardedOnly) assert(shownInterstitial, 'No transition interstitial observed during ordinary L1–8');
   assert(earnedReward, 'No victory rewarded grant observed during ordinary L1–8');
   const beforeRestart = await saved();
   await browser.close(); browser = undefined;
@@ -179,6 +220,7 @@ try {
   const afterRestart = await saved();
   assert.equal(afterRestart.attempt.id, beforeRestart.attempt.id);
   assert.deepEqual(afterRestart.profile, beforeRestart.profile);
+  assert.deepEqual(afterRestart.platform?.receipts, beforeRestart.platform?.receipts);
   record('actual-opening-pass');
 } catch (error) {
   record('failure', { reason: String(error) });

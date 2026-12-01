@@ -1,0 +1,140 @@
+name: Retry signed Android scenario
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Android scenario to run
+        type: choice
+        required: true
+        options: [window, opening, rewarded, sdk, offline, upgrade]
+      build_run:
+        description: Run ID of the signed Android build
+        type: string
+        required: true
+      apk_sha256:
+        description: SHA-256 of the signed RC APK
+        type: string
+        required: true
+      baseline_run:
+        description: Previous signed RC build run ID (upgrade only)
+        type: string
+      baseline_sha256:
+        description: Previous signed RC APK SHA-256 (upgrade only)
+        type: string
+  push:
+    branches: ['qa/android-retry/**']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: signed-android-${ github.repository }-${ github.ref_name }-${ inputs.scenario || 'branch' }
+  cancel-in-progress: true
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      QA_SCENARIO: ${ inputs.scenario }
+      QA_BUILD_RUN: ${ inputs.build_run }
+      QA_APK_SHA256: ${ inputs.apk_sha256 }
+      QA_BASELINE_RUN: ${ inputs.baseline_run }
+      QA_BASELINE_SHA256: ${ inputs.baseline_sha256 }
+      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+      QA_EVIDENCE: .recording/issue255
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Preflight the recorder and accept one scenario
+        id: request
+        run: |
+          node --check tools/qa/issue261-native-opening.mjs
+          node --check tools/qa/pf253-android-webview.mjs
+          node --test tests/infrastructure/signed-android-retry.test.mjs tests/infrastructure/pf253-native-controls.test.mjs
+          node tools/qa/signed-android-retry.mjs inputs >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${ secrets.GITHUB_TOKEN }
+          run-id: ${ steps.request.outputs.buildRun }
+          name: android-builds-rc255-v1
+          path: .recording/replay-candidate
+      - uses: actions/download-artifact@v4
+        if: steps.request.outputs.scenario == 'upgrade'
+        with:
+          github-token: ${ secrets.GITHUB_TOKEN }
+          run-id: ${ steps.request.outputs.baselineRun }
+          name: android-builds-rc255-v1
+          path: .recording/replay-baseline
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;36.0.0
+          log-accepted-android-sdk-licenses: false
+      - name: Verify signed APK and scenario artifacts before booting
+        env:
+          QA_SCENARIO: ${ steps.request.outputs.scenario }
+          QA_BUILD_RUN: ${ steps.request.outputs.buildRun }
+          QA_APK_SHA256: ${ steps.request.outputs.apkSha }
+          QA_BASELINE_RUN: ${ steps.request.outputs.baselineRun }
+          QA_BASELINE_SHA256: ${ steps.request.outputs.baselineSha }
+        run: |
+          mkdir -p "$QA_EVIDENCE"
+          node tools/qa/signed-android-retry.mjs verify .recording/replay-candidate .recording/replay-baseline > "$QA_EVIDENCE/replay.json"
+          cat "$QA_EVIDENCE/replay.json"
+      - name: Start only the Android recorder and API36 emulator
+        run: |
+          npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
+          node .recording/replay-client/node_modules/playwright/cli.js install android
+          ln -s "$PWD/.recording/replay-client/node_modules" node_modules
+          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/signed-android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name replay --path "$ANDROID_AVD_HOME/replay.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd replay -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$QA_EVIDENCE/emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+      - name: Run the selected scenario on the verified APK
+        env:
+          QA_SCENARIO: ${ steps.request.outputs.scenario }
+        run: |
+          evidence="$QA_EVIDENCE/replay.json"
+          export ASOC_QA_APK_COMMIT="$(jq -er '.candidate.commit' "$evidence")"
+          export ASOC_NATIVE_FIXTURES="$QA_EVIDENCE/native-fixtures.json"
+          cp "$(jq -er '.fixturePath' "$evidence")" "$ASOC_NATIVE_FIXTURES"
+          if [ "$QA_SCENARIO" = upgrade ]; then
+            export ASOC_UPGRADE_CASE=heritage ASOC_VERIFY_PENDING_UPGRADE=1
+            export ASOC_UPGRADE_NEW_DIR=.recording/replay-candidate ASOC_NATIVE_OUT="$QA_EVIDENCE/heritage-upgrade"
+            export ASOC_UPGRADE_FROM_CODE="$(jq -er '.baseline.code' "$evidence")"
+            adb install "$(jq -er '.baseline.apk' "$evidence")"
+            node tools/qa/pf253-native-upgrade.mjs
+            exit
+          fi
+          adb install "$(jq -er '.candidate.apk' "$evidence")"
+          case "$QA_SCENARIO" in
+            window)
+              node tools/qa/rc255-native-acceptance.mjs ;;
+            opening|rewarded)
+              export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
+              if [ "$QA_SCENARIO" = rewarded ]; then export ASOC_EARLY_REWARDED_ONLY=1; fi
+              node tools/qa/issue261-native-opening.mjs ;;
+            sdk)
+              node tools/qa/reset-native-rc255-sdk.mjs
+              ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-sdk" node tools/qa/pf253-native-demo.mjs ;;
+            offline)
+              node tools/qa/reset-native-rc255-sdk.mjs
+              ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-no-earned" node tools/qa/pf253-native-no-reward.mjs ;;
+            *) exit 2 ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-android-replay-${ steps.request.outputs.scenario || 'preflight' }
+          path: .recording/issue255/
+          include-hidden-files: true
+          retention-days: 14

@@ -13,6 +13,9 @@ if (record) test.use({ video: 'on' });
 
 async function ready(page: Page) {
   await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+  const attempt = (await read(page)).attempt;
+  await expect(page.locator('#app')).toHaveAttribute('data-presented-deal', attempt.dealId);
+  await expect(page.locator('#play-screen')).toBeVisible();
   await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
   await page.waitForTimeout(400);
 }
@@ -30,6 +33,7 @@ async function touch(page: Page, deal: Deal, action: BoardCommand) {
   const y = below ? (source.y + below.y) / 2 - cardMetrics(deal).height / 2 : source.y;
   const target = grid.targets.find(target => target.location.kind === action.to.kind && target.location.index === action.to.index)!;
   await tap(source.x, y);
+  expect((await read(page)).attempt.id).toBe(save.attempt.id);
   await tap(target.x, target.y);
 }
 
@@ -57,6 +61,7 @@ async function dealOnScreen(page: Page, level: number) {
 
 test('cold start through L6, with real touch, short lessons and a new L6 layout', async ({ page }, info) => {
   test.setTimeout(420_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('#level-picker-open')).toBeHidden();

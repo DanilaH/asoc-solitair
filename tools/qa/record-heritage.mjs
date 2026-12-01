@@ -87,8 +87,14 @@ try {
         await root.waitFor();
         assert.equal((await page.locator('#level-number').innerText()).trim(), `Уровень ${level}`);
         const board = await root.boundingBox();
+        const layout = await page.evaluate(() => {
+          const rect = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+          const note = document.querySelector('#lesson-note');
+          return { dock: rect('#dock'), feedback: rect('#feedback-row'),
+            note: note && !note.hidden ? note.getBoundingClientRect().toJSON() : null };
+        });
         await page.screenshot({ path: join(folder, `Board-${key}.png`), scale: 'css' });
-        rows.push({ phase, key, board, banner, dpr, dealId: save.attempt.dealId });
+        rows.push({ phase, key, board, banner, dpr, dealId: save.attempt.dealId, layout });
         if (level === 85) {
           await page.locator('#wallet-open').tap();
           await page.locator('#coins-dialog[open]').waitFor();
@@ -130,7 +136,15 @@ try {
     }
   }
   for (const row of rows.filter(row => row.phase === 'after')) {
-    assert.deepEqual(row.board, rows.find(old => old.phase === 'before' && old.key === row.key).board, row.key + ': board bounds changed');
+    const prior = rows.find(old => old.phase === 'before' && old.key === row.key);
+    assert.equal(row.board.x, prior.board.x, row.key + ': board lateral position');
+    assert.equal(row.board.width, prior.board.width, row.key + ': board width');
+    if (row.layout.note) {
+      assert(row.layout.note.y + row.layout.note.height <= row.layout.dock.y - 5.5,
+        row.key + ': visible lesson must end above the dock');
+    } else {
+      assert.deepEqual(row.board, prior.board, row.key + ': board bounds without a lesson changed');
+    }
   }
   await writeFile(dataDir + '/geometry.json', JSON.stringify(rows, null, 2) + '\n');
   for (const { width, height, position, side } of variants) {
@@ -158,7 +172,7 @@ try {
   }
   const launcher = await readFile('docs/art/issue257/launcher.svg');
   await writeFile(dataDir + '/assets.json', JSON.stringify({ changes, launcherSha256: createHash('sha256').update(launcher).digest('hex') }, null, 2) + '\n');
-  console.log(`Heritage: ${rows.length} captures across four viewport/deck combinations, equal board positions and sizes.`);
+  console.log(`Heritage: ${rows.length} captures across four viewport/deck combinations with bounded teaching rows.`);
 } finally {
   await browser.close();
   before.close();

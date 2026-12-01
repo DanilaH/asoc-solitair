@@ -72,6 +72,23 @@ async function sameBanner(label, baseline, afterFullscreen = false) {
   if (!afterFullscreen) assert.equal(actual.hiddenTransitions, baseline.hiddenTransitions, label + ' native hide');
   return actual;
 }
+async function waitForResizedBanner(label, baseline) {
+  const first = await banner();
+  record(label + '-first-sample', { diagnostics: first });
+  const slot = await page.evaluate(() => {
+    const rect = document.querySelector('#banner-slot').getBoundingClientRect();
+    return { top: rect.top * devicePixelRatio, bottom: rect.bottom * devicePixelRatio };
+  });
+  await until(async () => {
+    const sample = await banner();
+    assert.equal(sample.hiddenTransitions, baseline.hiddenTransitions, label + ' app hide');
+    assert.equal(sample.requests, baseline.requests, label + ' reload');
+    assert.equal(sample.view, baseline.view, label + ' replaced view');
+    return sample.visible && sample.measuredHeight > 0 &&
+      sample.rect.y >= slot.top - 2 && sample.rect.y + sample.rect.height <= slot.bottom + 2;
+  }, 8000, label + ' remained outside the resized slot');
+  await sameBanner(label, baseline);
+}
 async function bannerSurfaces(baseline) {
   await nativeTap(page, '#helpers-open');
   await page.waitForSelector('#helpers[open]');
@@ -95,12 +112,12 @@ async function bannerSurfaces(baseline) {
   try {
     adb('shell', 'wm', 'size', `${width}x${height - 240}`);
     await page.waitForFunction(value => innerHeight < value, before);
-    await sameBanner('L2-resize-height', baseline);
+    await waitForResizedBanner('L2-resize-height', baseline);
   } finally {
     adb('shell', 'wm', 'size', 'reset');
     await page.waitForFunction(value => Math.abs(innerHeight - value) < 1, before);
   }
-  await sameBanner('L2-game-return', baseline);
+  await waitForResizedBanner('L2-game-return', baseline);
 }
 async function finishFullscreen(kind, offset, earn = false) {
   let mostRecentControl = 0, backSent = false;
@@ -128,11 +145,11 @@ async function finishFullscreen(kind, offset, earn = false) {
         break;
       }
     }
-    if (earn && !backSent && phase(text, kind, 'earned') && Date.now() - openedAt >= 90_000 &&
+    if (!backSent && phase(text, kind, earn ? 'earned' : 'impression') && Date.now() - openedAt >= 90_000 &&
         focus?.includes(pkg + '/com.yandex.mobile.ads.common.AdActivity')) {
       backSent = true;
       adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
-      record('actual-system-back-after-earned', { kind });
+      record('actual-system-back-in-ad-activity', { kind, earned: earn, focusedWindow: focus });
     }
     return false;
   }, 150000, kind + ' actual terminal callback or native foreground absent');

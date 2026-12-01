@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { enterOpening, savedOpeningMove } from '../../tools/qa/android-opening-checks.mjs';
+import { enterOpening, savedOpeningMove, solitairePage } from '../../tools/qa/android-opening-checks.mjs';
 import { retryInputs } from '../../tools/qa/signed-android-retry.mjs';
+
+test('reconnecting Android ignores an SDK page returned before the game', () => {
+  const page = (url, closed = false) => ({ url: () => url, isClosed: () => closed });
+  const sdk = page('https://yandex.ru/');
+  const deadGame = page('https://localhost/', true);
+  const game = page('https://localhost/');
+  assert.equal(solitairePage([sdk, deadGame, page('https://localhost.invalid/')]), undefined);
+  assert.equal(solitairePage([sdk, deadGame, game]), game);
+});
 
 for (const homeVisible of [false, true]) {
   test('clean opening reaches the board with Home ' + (homeVisible ? 'shown' : 'skipped'), async () => {

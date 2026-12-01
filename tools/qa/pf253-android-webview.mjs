@@ -2,6 +2,7 @@ import {_android} from 'playwright';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {nativeControls as createNativeControls} from './pf253-native-controls.mjs';
+import {solitairePage} from './android-opening-checks.mjs';
 
 /** The API35 Google image can leave its boot launcher ANR above our activity. */
 export function releaseBootLauncher(record){
@@ -58,9 +59,23 @@ export async function androidWebView(pkg,record,{nativeControls=false,outDir='.r
   if(!device)throw Error('No authenticated emulator');
   // The official Android transport identifies itself as clank. Desktop CDP
   // sends Browser.setDownloadBehavior, which real WebView124 rejects.
-  const view=await device.webView({pkg},{timeout:45000}),page=await view.page();
+  const view=await device.webView({pkg},{timeout:45000});
+  // Playwright returns the first target in this process. Ads may leave their
+  // own pages in the same context after a configuration change.
+  const attached=await view.page(),context=attached.context();
+  const expires=Date.now()+readyTimeout;
+  let page=solitairePage(context.pages());
+  while(!page&&Date.now()<expires){
+   await new Promise(resolve=>setTimeout(resolve,200));
+   page=solitairePage(context.pages());
+  }
+  if(!page){
+   const origins=context.pages().map(target=>new URL(target.url()||'about:blank').origin);
+   record('webview-target-missing',{origins});
+   throw Error('Solitaire localhost WebView target unavailable');
+  }
   try {
-    await page.waitForSelector('#app[data-ready=true]',{timeout:readyTimeout});
+    await page.waitForSelector('#app[data-ready=true]',{timeout:Math.max(1000,expires-Date.now())});
   } catch (error) {
     mkdirSync(outDir,{recursive:true});
     const shape=await Promise.race([page.evaluate(()=>({
@@ -75,7 +90,7 @@ export async function androidWebView(pkg,record,{nativeControls=false,outDir='.r
   await dismissImmersiveHelp(outDir,record);
   if(nativeControls){controlsBootstrap=true;controls=await createNativeControls(pkg,outDir,record);controlsBootstrap=false;}
   record('webview-transport',{pid:adb('shell','pidof',pkg),transport:'Playwright Android WebView',userAgent:await page.evaluate(()=>navigator.userAgent)});
-  return{contexts:()=>[page.context()],nativeInfo:selector=>controls.info(selector),close:async()=>{await controls?.close();await device.close();}};
+  return{contexts:()=>[context],nativeInfo:selector=>controls.info(selector),close:async()=>{await controls?.close();await device.close();}};
  }catch(error){
   record('webview-transport-failure',{reason:String(error)});await controls?.close();if(device)await Promise.race([device.close().catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
   throw Error((controlsBootstrap?'FAIL_RECORDING_CLIENT: native controls unavailable: ':'BLOCKED_DEVICE: real WebView recorder unavailable: ')+String(error));

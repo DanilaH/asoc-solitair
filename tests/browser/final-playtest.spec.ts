@@ -218,3 +218,19 @@ test('all active sheet backdrops extend behind the banner slot', async ({ page }
   expect(checked.length).toBeGreaterThanOrEqual(20);
   expect(checked.filter(sheet => sheet.bottom !== '0px')).toEqual([]);
 });
+
+
+test('wallet countdown spans both columns after claiming free coins', async ({ page }) => {
+  test.skip(old, 'Used on the fixed candidate');
+  await seed(page, cases!.home[10], false, 'ready');
+  await bannerBand(page, true);
+  await page.locator('#wallet-open').tap();
+  await page.locator('#shop-free-claim').tap();
+  const countdown = page.locator('#shop-claim-status');
+  await expect(countdown).toBeVisible();
+  await expect(page.locator('#shop-video-claim > :first-child.video-glyph')).toBeVisible();
+  const widths = await countdown.evaluate(row => ({ row: row.clientWidth, panel: row.parentElement!.clientWidth }));
+  expect(widths.row).toBeGreaterThan(widths.panel * .8);
+  await expect(page.locator('#coins-dialog')).toHaveCSS('opacity', '1');
+  await page.screenshot({ path: dir + '/wallet-video-and-countdown.png' });
+});

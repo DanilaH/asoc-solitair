@@ -8,6 +8,7 @@ import { recordAndroidTransition } from './android-transition-video.mjs';
 const pkg = 'com.danilah.asocsolitair.debug.rc';
 const baseline = process.env.ASOC_FINAL_BASELINE === '1';
 const resumeAtL100 = process.env.ASOC_FINAL_NATIVE_RESUME_L100 === '1';
+const walletOnly = process.env.ASOC_FINAL_NATIVE_WALLET === '1';
 const out = '.recording/final-playtest/android';
 const fixtures = JSON.parse(readFileSync(process.env.ASOC_FINAL_FIXTURES, 'utf8'));
 const events = [];
@@ -124,6 +125,18 @@ async function recordNext(label, { delay = false, background = false } = {}) {
   }, { baseline });
 }
 
+async function captureWallet(before) {
+  await captureDialog('#wallet-open', 'coins-dialog', before);
+  if (await page.locator('#shop-free-claim').isVisible()) await nativeTap(page, '#shop-free-claim');
+  await page.locator('#shop-video-claim').waitFor();
+  const widths = await page.locator('#shop-claim-status').evaluate(row => ({
+    row: row.clientWidth, panel: row.parentElement.clientWidth,
+  }));
+  if (walletOnly) assert(widths.row > widths.panel * .8, 'The free-coin countdown must span both columns');
+  await shot('coins-video', before);
+  await nativeTap(page, '#coins-return');
+}
+
 try {
   await connect();
   const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
@@ -132,6 +145,14 @@ try {
   assert.equal(manifest.sdkMode, 'test');
   assert.equal(manifest.fixtureNavigation, false);
   record('signed-payload', { manifest });
+  if (walletOnly) {
+    await connect(fixtures.home[10]);
+    await enterGame();
+    await captureWallet(await waitBanner());
+    record('pass');
+    await browser.close();
+    process.exit(0);
+  }
   if (!resumeAtL100) await shot('clean-launch-L1');
   const levels = baseline ? [5] : resumeAtL100 ? [100] : [2, 5, 6, 7, 10, 100];
   for (const level of levels) {
@@ -171,11 +192,7 @@ try {
     await captureDialog('#menu', 'settings', before);
     await captureDialog('#helpers-open', 'helpers', before, '#helper-return');
     if (await page.locator('#settings[open]').isVisible()) await nativeTap(page, '#settings-done');
-    await captureDialog('#wallet-open', 'coins-dialog', before);
-    if (await page.locator('#shop-free-claim').isVisible()) await nativeTap(page, '#shop-free-claim');
-    await page.locator('#shop-video-claim').waitFor();
-    await shot('coins-video', before);
-    await nativeTap(page, '#coins-return');
+    await captureWallet(before);
     const bonusClose = '#bonus-offer [data-close]';
     await captureDialog('#bonus-foundation', 'bonus-offer', before, bonusClose, 'bonus-theme-slot');
     await captureDialog('#bonus-tableau', 'bonus-offer', before, bonusClose, 'bonus-column');

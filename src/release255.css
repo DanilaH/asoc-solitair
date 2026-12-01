@@ -82,7 +82,7 @@ html[data-casual] dialog[data-panel-family]#coins-dialog .panel-coin-offer:last-
 .panel-coin-offer .panel-offer-art{width:56px;height:56px;object-fit:contain;grid-row:1}
 .panel-coin-offer .panel-offer-detail{grid-row:1;grid-column:2;min-width:0}
 .panel-coin-offer .panel-offer-label{margin:4px 0 0;font-size:14px;color:#5d7771}
-html[data-casual] dialog[data-panel-family]#coins-dialog .panel-coin-offer>[role=status]{grid-column:1/-1;margin:0;font-size:13px;line-height:1.35}
+html[data-casual] dialog[data-panel-family]#coins-dialog .panel-coin-offer>:is(#shop-claim-status,#shop-video-status){grid-column:1/-1;margin:0;font-size:13px;line-height:1.35}
 html[data-casual] dialog[data-panel-family]#coins-dialog .panel-coin-offer>button{grid-column:1/-1;width:100%;background:#14777c;color:#fffaf0;border:1px solid #12646a;box-shadow:0 2px 0 #0d595e}
 html[data-casual] dialog[data-panel-family]#coins-dialog .panel-coin-offer>button:disabled{background:#e6e1d3;color:#7a8378;border-color:#ded9ca;box-shadow:none}
 html[data-casual] dialog[data-panel-family]#helpers .panel-helper-intro{display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--panel-muted);font-size:14px}

@@ -1,7 +1,7 @@
 name: Final playtest affected checks and signed candidate
 on:
   push:
-    branches: ['qa/final-playtest-delivery']
+    branches: ['qa/final-playtest-delivery', 'qa/final-playtest-wallet']
 permissions:
   contents: read
 concurrency:
@@ -96,6 +96,7 @@ jobs:
           retention-days: 14
 
   actual-ad-transitions:
+    if: github.ref_name == 'qa/final-playtest-delivery'
     needs: signed-rc
     runs-on: ubuntu-24.04
     timeout-minutes: 24
@@ -166,11 +167,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {name: rc255, campaign: '', issuance: 'rc255-v1'}
-          - {name: ordinary, campaign: '', issuance: ''}
-          - {name: azur, campaign: 'azur21-v1', issuance: ''}
-          - {name: hybrid, campaign: 'hybrid21-v1', issuance: ''}
+        include: ${{ fromJSON(github.ref_name == 'qa/final-playtest-wallet' && '[{"name":"rc255","campaign":"","issuance":"rc255-v1"}]' || '[{"name":"rc255","campaign":"","issuance":"rc255-v1"},{"name":"ordinary","campaign":"","issuance":""},{"name":"azur","campaign":"azur21-v1","issuance":""},{"name":"hybrid","campaign":"hybrid21-v1","issuance":""}]') }}
     env:
       VITE_ASOC_PROFILE: c8-release-v1
       VITE_ASOC_CAMPAIGN_PLAYTEST: ${{ matrix.campaign }}
@@ -192,11 +189,17 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - name: Check the final RC layout, lettering, video actions and level handoff
-        if: matrix.name == 'rc255'
+        if: matrix.name == 'rc255' && github.ref_name == 'qa/final-playtest-delivery'
         run: |
           npx vite build --ssr tools/qa/final-playtest-fixtures.ts --outDir .recording/final-playtest-fixture-build
           node .recording/final-playtest-fixture-build/final-playtest-fixtures.js
           ASOC_FINAL_PLAYTEST=1 npx playwright test tests/browser/final-playtest.spec.ts --project=compact --output=.recording/final-playtest/browser-results
+      - name: Verify the wallet countdown and retained video glyph after collection
+        if: github.ref_name == 'qa/final-playtest-wallet'
+        run: |
+          npx vite build --ssr tools/qa/final-playtest-fixtures.ts --outDir .recording/final-playtest-fixture-build
+          node .recording/final-playtest-fixture-build/final-playtest-fixtures.js
+          ASOC_FINAL_PLAYTEST=1 npx playwright test tests/browser/final-playtest.spec.ts --grep 'wallet countdown' --project=compact --output=.recording/final-playtest/browser-results
       - name: Recheck the affected accessibility regression on each retained profile
         if: matrix.name != 'rc255'
         run: |
@@ -221,4 +224,5 @@ jobs:
       contents: read
     with:
       candidate: true
+      wallet_only: ${{ github.ref_name == 'qa/final-playtest-wallet' }}
     secrets: inherit

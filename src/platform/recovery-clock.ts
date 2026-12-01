@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { RecoveryClockReading } from '../domain/types';
+import { singleFlight, withinDeadline } from './optional-call';
 export type { RecoveryClockReading } from '../domain/types';
 
 interface ClockBridge {
@@ -11,17 +12,20 @@ export function createRecoveryClock() {
   const native = Capacitor.isNativePlatform() ? registerPlugin<ClockBridge>('SolitaireStorage') : undefined;
   const pageTimeline = `page-${crypto.randomUUID()}`;
   let anchor: { reading: RecoveryClockReading; sampledAt: number } | undefined;
+  const refreshNative = singleFlight(async () => {
+    if (!native) return true;
+    try {
+      const { boot, elapsed } = await native.readRecoveryClock();
+      if (Number.isSafeInteger(boot) && boot >= 0 && Number.isSafeInteger(elapsed) && elapsed >= 0) {
+        anchor = { reading: { timeline: `android-${boot}`, elapsed }, sampledAt: performance.now() };
+        return true;
+      }
+    } catch { /* Existing anchor still advances within this WebView. */ }
+    return false;
+  });
   const clock = {
     async refresh(): Promise<boolean> {
-      if (!native) return true;
-      try {
-        const { boot, elapsed } = await native.readRecoveryClock();
-        if (Number.isSafeInteger(boot) && boot >= 0 && Number.isSafeInteger(elapsed) && elapsed >= 0) {
-          anchor = { reading: { timeline: `android-${boot}`, elapsed }, sampledAt: performance.now() };
-          return true;
-        }
-      } catch { /* Existing anchor still advances within this WebView. */ }
-      return false;
+      return await withinDeadline(refreshNative(), 1200) === true;
     },
     read(): RecoveryClockReading {
       const now = performance.now();

@@ -1,3 +1,4 @@
+import { validAdDealId } from './ad-identity';
 import config from '../config/c8-release.json' with { type: 'json' };
 import { unlockedLevel } from './progression';
 import { LEGACY_OWNER_PREVIEW } from '../domain/types';
@@ -155,10 +156,10 @@ export function validCampaignAds(value: CampaignAdsState) {
     Array.isArray(value.revenue) && value.revenue.length <= 128 && value.revenue.every(parseAdRevenue) &&
     new Set(value.revenue.map(event => event.id)).size === value.revenue.length &&
     (value.coffeeDisplays === undefined || (Array.isArray(value.coffeeDisplays) && value.coffeeDisplays.length <= 128 &&
-      value.coffeeDisplays.every(row => row && token(row.attemptId) && token(row.dealId) &&
+      value.coffeeDisplays.every(row => row && token(row.attemptId) && validAdDealId(row.dealId) &&
         (row.mode === 'campaign' || row.mode === 'daily') && natural(row.count) && row.count > 0 &&
         (row.level === undefined || natural(row.level) && row.level > 0) && (row.difficulty === undefined || token(row.difficulty))) &&
       new Set(value.coffeeDisplays.map(row => row.attemptId + '/' + row.dealId)).size === value.coffeeDisplays.length)) &&
     (value.pendingCoffee === undefined || (value.pendingCoffee && token(value.pendingCoffee.attemptId) &&
-      token(value.pendingCoffee.dealId) && value.pendingCoffee.amount === 10)));
+      validAdDealId(value.pendingCoffee.dealId) && value.pendingCoffee.amount === 10)));
 }

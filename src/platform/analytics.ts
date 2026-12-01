@@ -4,7 +4,7 @@ import contract from './analytics-contract.json';
 
 export type AnalyticsEvent = keyof typeof contract;
 export interface AnalyticsBridge {
-  report(options: { event: string; params: AnalyticsParams }): Promise<void>;
+  report(options: { event: string; params: AnalyticsParams; id?: string }): Promise<void | { accepted: boolean; reason?: string }>;
 }
 export function validEvent(event: string, params: AnalyticsParams): boolean {
   if (!Object.hasOwn(contract, event)) return false;

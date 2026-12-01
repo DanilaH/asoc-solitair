@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { androidWebView, nativeTap, nativeTouch } from './pf253-android-webview.mjs';
+import { inspectInitialActions } from './critical-actions-check.mjs';
+
+const { openingMove, openingRoute } = await import(pathToFileURL(resolve(process.env.ASOC_OPENING_ROUTE)));
+const out = '.recording/issue255/issue261-opening';
+const pkg = 'com.danilah.asocsolitair.debug.rc', rows = [];
+mkdirSync(out, { recursive: true });
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 }).trim();
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const record = (stage, detail = {}) => {
+  rows.push({ stage, at: new Date().toISOString(), ...detail });
+  writeFileSync(out + '/events.json', JSON.stringify(rows, null, 2));
+};
+const log = spawn('adb', ['logcat', '-T', '1', '-v', 'epoch', 'SolitaireAds:D', 'SolitaireReview:I', '*:S']);
+let logs = '', browser, page;
+log.stdout.on('data', data => { logs += data; writeFileSync(out + '/logcat.txt', logs); });
+const phase = (text, kind, step) => new RegExp('\\b' + kind + '\\s+\\S+\\s+' + step + '(?:\\s|$)').test(text);
+async function until(check, ms, reason) {
+  const end = Date.now() + ms;
+  do {
+    const result = await check();
+    if (result) return result;
+    await pause(200);
+  } while (Date.now() < end);
+  throw Error(reason);
+}
+const native = (plugin, method, args = {}) => page.evaluate(({ plugin, method, args }) =>
+  window.Capacitor.nativePromise(plugin, method, args), { plugin, method, args });
+const status = () => native('SolitaireAds', 'status');
+const saved = async () => JSON.parse((await native('SolitaireStorage', 'get', { key: 'asoc-solitaire.save.v1' })).value);
+const banner = () => native('SolitaireAds', 'bannerDiagnostics');
+async function connect() {
+  adb('shell', 'monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1');
+  browser = await androidWebView(pkg, record, { outDir: out, nativeControls: true });
+  page = browser.contexts().flatMap(context => context.pages()).find(p => /^https?:\/\/localhost/.test(p.url()));
+  assert(page);
+  await page.waitForSelector('#app[data-ready=true]', { timeout: 60000 });
+}
+async function capture(label) {
+  const diagnostics = await banner();
+  const ui = await page.evaluate(() => ({
+    screen: document.querySelector('#app').dataset.screen,
+    dialog: document.querySelector('dialog[open]')?.id,
+    slot: document.querySelector('#banner-slot').getBoundingClientRect().toJSON(),
+    panel: document.querySelector('dialog[open]')?.getBoundingClientRect().toJSON(),
+  }));
+  if (diagnostics.visible && ui.panel) assert(ui.panel.bottom <= ui.slot.top + 0.5);
+  record(label, { diagnostics, ui });
+  writeFileSync(out + '/' + label + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 30000, maxBuffer: 16 * 1024 * 1024 }));
+  return diagnostics;
+}
+async function finishFullscreen(kind, offset, earn = false) {
+  let mostRecentControl = 0;
+  await until(() => phase(logs.slice(offset), kind, 'show'), 30000, kind + ' actual onAdShown absent');
+  await until(async () => {
+    const text = logs.slice(offset);
+    const focus = adb('shell', 'dumpsys', 'window').split('\n').find(row => row.includes('mCurrentFocus='))?.trim();
+    if (focus?.includes('MainActivity')) {
+      const state = await native('SolitaireAds', 'fullscreenState');
+      return state.foreground && state.session === 'idle' && phase(text, kind, 'dismiss');
+    }
+    if ((!earn || phase(text, kind, 'earned')) && Date.now() - mostRecentControl >= 5000) {
+      mostRecentControl = Date.now();
+      for (const selector of [
+        { text: /^(skip|close|пропустить|закрыть)$/i }, { desc: /^(skip|close|пропустить|закрыть)$/i },
+        { res: /.*(close(?:_button|_with_padding)?|skip|button_close)$/ }, { observedDemoChrome: true },
+      ]) {
+        let control;
+        try { control = await browser.nativeInfo({ pkg, enabled: true, clickable: true, ...selector }); } catch { continue; }
+        if (!control || control.focusedWindow !== focus) continue;
+        const b = control.bounds;
+        adb('shell', 'input', 'tap', String(Math.round(b.x + b.width / 2)), String(Math.round(b.y + b.height / 2)));
+        record('actual-ad-control', { kind, resource: control.res ?? '', text: control.text ?? '' });
+        break;
+      }
+    }
+    return false;
+  }, 150000, kind + ' actual terminal callback or native foreground absent');
+  if (earn) assert(phase(logs.slice(offset), kind, 'earned'), 'Actual rewarded callback absent');
+}
+try {
+  const launchStarted = Date.now();
+  await connect();
+  const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
+  assert.equal(manifest.sdkMode, 'test');
+  assert.equal(manifest.issuancePolicy.start, 1);
+  const initial = await saved();
+  assert.equal(initial.platform?.completedCampaign.length ?? 0, 0);
+  assert.equal(openingRoute(initial.attempt.dealId).level, 1);
+  assert.equal((await native('SolitaireEngagement', 'prepareReview')).status, 'unsupported_channel');
+  await nativeTap(page, '#home-play');
+  await nativeTap(page, '#menu');
+  await page.locator('#pause-options summary').click({ trial: true });
+  await nativeTap(page, '#pause-options summary');
+  const reduce = page.locator('#reduced');
+  await reduce.click({ trial: true });
+  if (!await reduce.isChecked()) await nativeTap(page, reduce);
+  await page.waitForFunction(() => document.documentElement.dataset.reduced === 'true');
+  await nativeTap(page, '#settings-done');
+  const initialStatus = await until(async () => {
+    const s = await status();
+    return s.rewardedLoaded && s.interstitialLoaded ? s : false;
+  }, 90000, 'Initial actual SDK dual preload did not become ready');
+  record('initial-preload-ready', { initialStatus, seconds: (Date.now() - launchStarted) / 1000 });
+  let shownInterstitial = false, earnedReward = false;
+  for (let level = 1; level <= 8; level++) {
+    const initial = await saved(), route = openingRoute(initial.attempt.dealId);
+    assert.equal(route.level, level);
+    if (level === 2) {
+      const loaded = await until(async () => {
+        const b = await banner();
+        return b.loaded && b.visible ? b : false;
+      }, 65000, 'L2 actual banner unavailable');
+      const inGame = await capture('L2-game');
+      assert.equal(inGame.view, loaded.view);
+      await nativeTap(page, '#menu');
+      const settings = await capture('L2-settings');
+      assert.equal(settings.view, loaded.view);
+      assert.equal(settings.requests, loaded.requests);
+      assert(settings.visible);
+      const [done] = await inspectInitialActions(page, ['#settings-done'], { interiorOnly: true });
+      assert(done.passed, JSON.stringify(done));
+      await nativeTouch(page, done.rect.x + done.rect.width / 2, done.rect.y + done.rect.height / 2);
+    }
+    for (let i = 0; i < route.actions; i++) {
+      const lesson = page.locator('#learn-rule[open] .primary[data-lesson-close]');
+      if (await lesson.isVisible()) await nativeTap(page, lesson);
+      await page.waitForSelector('#game-root[data-dealing="0"]');
+      const before = await saved(), bounds = await page.locator('#game-root').boundingBox();
+      const move = openingMove(before, bounds, i);
+      for (const point of move.points) await nativeTouch(page, point.x, point.y);
+      await until(async () => (await saved()).revision > before.revision, 6500, 'Accepted real input absent on L' + level);
+      assert.deepEqual((await saved()).attempt.board, move.board);
+      await pause(185);
+    }
+    await page.waitForSelector('#result[open]');
+    record('natural-win', { level, dealId: initial.attempt.dealId });
+    if (shownInterstitial && !earnedReward) {
+      const button = page.locator('#win-video-offers button:visible').first();
+      if (await button.isVisible()) {
+        await until(async () => (await status()).rewardedLoaded, 45000, 'Cached rewarded creative unavailable');
+        const start = logs.length, before = await saved();
+        await nativeTap(page, button);
+        await finishFullscreen('rewarded', start, true);
+        await until(async () => (await saved()).profile.coins > before.profile.coins, 10000, 'Saved rewarded grant absent');
+        await until(async () => (await status()).rewardedLoaded, 65000, 'Rewarded preload did not refill after the grant');
+        assert(phase(logs.slice(start), 'rewarded', 'loaded'));
+        earnedReward = true;
+        await capture('rewarded-return');
+        break;
+      }
+    }
+    if (level === 3) await pause(Math.max(0, 125000 - (Date.now() - launchStarted)));
+    if (level === 8) break;
+    const offset = logs.length;
+    await nativeTap(page, '#next-level');
+    await until(async () => {
+      if (phase(logs.slice(offset), 'interstitial', 'show')) {
+        await finishFullscreen('interstitial', offset);
+        shownInterstitial = true;
+        return true;
+      }
+      return (await saved()).attempt.id !== initial.attempt.id;
+    }, 35000, 'Actual continuation did not advance');
+    if (shownInterstitial) await until(async () => (await status()).interstitialLoaded, 65000, 'Interstitial preload did not refill');
+    await until(async () => (await saved()).attempt.id !== initial.attempt.id, 15000, 'Continuation after fullscreen absent');
+  }
+  assert(shownInterstitial, 'No transition interstitial observed during ordinary L1–8');
+  assert(earnedReward, 'No victory rewarded grant observed during ordinary L1–8');
+  const beforeRestart = await saved();
+  await browser.close(); browser = undefined;
+  adb('shell', 'am', 'force-stop', pkg);
+  await connect();
+  const afterRestart = await saved();
+  assert.equal(afterRestart.attempt.id, beforeRestart.attempt.id);
+  assert.deepEqual(afterRestart.profile, beforeRestart.profile);
+  record('actual-opening-pass');
+} catch (error) {
+  record('failure', { reason: String(error) });
+  process.exitCode = 1;
+} finally {
+  log.kill();
+  if (browser) await Promise.race([browser.close().catch(() => {}), pause(5000)]);
+  process.exit(process.exitCode ?? 0);
+}

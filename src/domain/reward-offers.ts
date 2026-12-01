@@ -1,3 +1,4 @@
+import { validAdDealId } from './ad-identity';
 import { E4_M1, M1, M1_ID } from '../config/economy';
 import { RELEASE_UNLOCK, unlockedLevel } from './progression';
 import { BALANCE } from './balance';
@@ -58,7 +59,7 @@ export function validRewardOffers(value: RewardOffers): boolean {
   return Boolean(value && value.version === 1 && [value.freeAfter, value.themeUntil, value.definitions].every(natural) &&
     (value.shop === undefined || (value.shop.version === 1 && natural(value.shop.freeDay) &&
       (value.shop.earnedDay === undefined || (natural(value.shop.earnedDay) && value.shop.earnedDay <= value.shop.freeDay)))) &&
-    Array.isArray(value.pending) && value.pending.every(offer => offer && token(offer.id) && token(offer.dealId) &&
+    Array.isArray(value.pending) && value.pending.every(offer => offer && token(offer.id) && validAdDealId(offer.dealId) &&
       isOfferPlacement(offer.kind) && (offer.attemptId === undefined || token(offer.attemptId)) && natural(offer.at) && natural(offer.amount) &&
       (offer.kind === 'shop-free-coins' ? (offer.key === 'shop' || shopDayKey(offer.key)) && (offer.economy === M1_ID ? offer.amount === M1.videoWallet && shopDayKey(offer.key) : offer.economy === undefined && offer.amount === LEGACY_SHOP_COINS) :
         offer.kind === 'rewarded-theme' ? offer.key === 'theme' && offer.amount === 0 : winKey(offer.key) && offer.amount > 0)) &&

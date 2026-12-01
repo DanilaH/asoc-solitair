@@ -1,5 +1,15 @@
 {
   "schema": "consumer-adoption-ledger-v1",
+  "infrastructure261": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/261",
+    "base": "b4ecac9292197c0044dcf518cf8ae2d78f9387d0",
+    "qaBase": "ac4fb96f6a57ca9f65a5a4a162795a06caad8099",
+    "kitRuntime": "a9325265e87583a4872cf6a158e1e881a0d7508e",
+    "kitGuide": "a994dc7910fd50f198f892e64a8203b764a921c1",
+    "donor": "DanilaH/seeds-bits@204145f",
+    "evidence": "docs/qa/issue261/DELIVERY.md",
+    "acceptance": "ANDROID_SDK_AND_EXTERNAL_ACCEPTANCE_PENDING"
+  },
   "heritage257": {
     "issue": "https://github.com/DanilaH/asoc-solitair/issues/257",
     "base": "bb9d3337a2ccfc331d827b4e023b118b37b35c4e",

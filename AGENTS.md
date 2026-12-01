@@ -14,6 +14,10 @@ These limits govern the work process, not product scope. Preserve every approved
 
 CI must group candidate runs by workflow and source repository/branch, not commit SHA, so a new candidate supersedes the previous one. A concurrency-key change does not retroactively cancel runs created under the old key. These limits do not introduce routine approval requests or permit incomplete acceptance to be reported as PASS.
 
+## Current scoped assignment · issue261 · 1 December 2026
+
+Implement [K00–K08](https://github.com/DanilaH/asoc-solitair/issues/261) on ac4fb96 with b4ecac9 as the previous signed RC. See [source reuse and acceptance](docs/qa/issue261/DELIVERY.md). Reuse the verified a9325265 runtime, Game-kit recipes and Seeds 204145f. The L2+ banner stays through internal screens and dialogs. Preserve test/live configuration gates, L3 transition and Coffee cadence, one SaveStore, native ad journals, original art/rules/balance and the full source registry. Targeted evidence first, then a single complete consumer CI. Deliver code >65 signed by the previous RC certificate with L1 fresh install and exact upgrade evidence. #260 and #233 remain separate, including all store activation.
+
 ## Current scoped assignment · issue257 · 30 November 2026
 
 The owner directed development to start and paused the acceptance monitor. Implement [H01–H06](https://github.com/DanilaH/asoc-solitair/issues/257) on a separate branch over exact PR256 candidate `bb9d3337a2ccfc331d827b4e023b118b37b35c4e`. The R255 window and actual SDK acceptance gates are still part of the release evidence. See [delivery](docs/qa/issue257/DELIVERY.md).

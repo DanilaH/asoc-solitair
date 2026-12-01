@@ -1,3 +1,5 @@
+import type { DailyReminderSettings, ReviewExperience } from './engagement';
+import type { AnalyticsJournal } from '../platform/committed-analytics';
 import type { WinStreak } from './events/win-streak';
 import { E4_M1, M1 } from '../config/economy';
 import type { ProductOffers } from './commerce/product-offers';
@@ -169,6 +171,9 @@ export interface Save {
   settings: { sfx: boolean; haptics: boolean; reducedMotion: boolean; palette?: 'green' | 'ink'; cardBack?: 'classic' | 'diamonds'; deckSide?: 'right' | 'left'; deckPosition?: 'top' | 'bottom'; contentLanguage?: 'ru' | 'en' };
   meta?: MetaState;
   parked?: { campaign?: Attempt; daily?: Attempt };
+  analyticsJournal?: AnalyticsJournal;
+  dailyReminder?: DailyReminderSettings;
+  reviewExperience?: ReviewExperience;
   unlockSchedule?: { version: 1; legacyDaily?: true; legacyTasks?: true };
   platform?: PlatformState;
   campaign?: { version: 1; tutorials: string[] };

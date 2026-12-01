@@ -45,3 +45,12 @@ Debug: `npm ci && npm run android:sync`, then `ASOC_AD_MODE=test native/android/
 Debug uses package `com.danilah.asocsolitair.debug` and label «Ассоциации · тест». It installs alongside the old `com.danilah.asocsolitair` debug APK, with separate progress. It is not an in-place update of that old APK. Canonical release package/signing remains unchanged and gated on the configured production identity.
 
 The prior implicit keystore cache path did not exist; CI now uses one explicitly generated/restored runner-temp keystore and passes it to Gradle. Deliver the default-branch artifact, verify its signature/package/version and matched web payload, and compare signer fingerprints on subsequent updates. Cache loss can still invalidate development update continuity; it must not be treated as managed production key storage.
+
+
+## №261 follow-up for #233
+
+- Record package, monotonically increasing version, production signer and signed payload digest for each supported store.
+- On the store-distributed, signer-authorized installation, confirm actual RuStore Review preparation and return to the game. A completed SDK flow cannot identify whether the user submitted a review.
+- Confirm optional reminder permission and cancellation, delivery within the Android inexact window and current Daily entry with a parked campaign. Use the app's opted-in setting and the saved Daily date.
+- Verify production ad configuration and real provider availability in an authorized build. Confirm AppMetrica acceptance and revenue micros/currency before using the dashboard for commercial decisions.
+- Confirm physical device behavior with the release candidate and compare actual store media with the installed screen.

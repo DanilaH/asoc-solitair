@@ -23,9 +23,14 @@ for(const line of execFileSync('git',['ls-tree','-r',base,'public'],{encoding:'u
  if(!approvedBrandAssets.has(path))assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha,'Accepted public bytes '+path);assets++;
 }
 const protectedPaths=['src/domain/engine.ts','src/domain/hitapps-board.ts','src/domain/hitapps-rules.ts','src/config/economy.ts',
- 'src/domain/azur-victory-reward.ts','src/config/c8-release.json','native/android/app/src/main/java/com/danilah/asocsolitair/SolitaireAdsPlugin.java'];
+ 'src/domain/azur-victory-reward.ts','src/config/c8-release.json'];
 for(const path of protectedPaths)assert.deepEqual(readFileSync(path),old(path),'Preserve normative rules/economy/SDK '+path);
 const pkg=JSON.parse(readFileSync('package.json','utf8')),priorPkg=JSON.parse(old('package.json'));
 assert.deepEqual(pkg.dependencies,priorPkg.dependencies,'No runtime pin or SDK dependency substitution');
-assert.equal(pkg.version,'0.22.1');
+assert.equal(pkg.version,'0.22.2');
+const nativeAds=readFileSync('native/android/app/src/main/java/com/danilah/asocsolitair/SolitaireAdsPlugin.java','utf8');
+assert.match(nativeAds,/private void prepareRewardedNow/);
+assert.match(nativeAds,/new RewardJournal\(getContext\(\), "solitaire-earned-v1.json"\)/);
+assert.match(nativeAds,/new RewardJournal\(getContext\(\), "solitaire-shown-v1.json"\)/);
+assert.match(nativeAds,/InterstitialReservation<InterstitialAd>/);
 console.log('R255_PRESERVATION_PASS '+JSON.stringify({base,publicAssets:assets,protectedPaths:protectedPaths.length,runtimePin:pkg.dependencies['@danilah/mini-games-kit'],roadmap:'115/38/15/9 retained without exclusions'}));

@@ -85,12 +85,21 @@ async function finishFullscreen(kind, offset, earn = false) {
 }
 try {
   const launchStarted = Date.now();
-  await connect();
+  try { await connect(); }
+  catch (error) {
+    if (!String(error).includes('waiting for locator')) throw error;
+    record('reattach-existing-profile', { reason: 'WebView ready timeout; one restart with all app data retained' });
+    adb('shell', 'am', 'force-stop', pkg);
+    await pause(1000);
+    await connect();
+  }
   const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
   assert.equal(manifest.sdkMode, 'test');
   assert.equal(manifest.issuancePolicy.start, 1);
   const initial = await saved();
   assert.equal(initial.platform?.completedCampaign.length ?? 0, 0);
+  assert.equal(initial.attempt.telemetry?.started ?? false, false);
+  assert.equal(initial.attempt.undo.length, 0);
   assert.equal(openingRoute(initial.attempt.dealId).level, 1);
   assert.equal((await native('SolitaireEngagement', 'prepareReview')).status, 'unsupported_channel');
   if (await page.locator('#home-play').isVisible()) await nativeTap(page, '#home-play');

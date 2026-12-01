@@ -85,12 +85,13 @@ html[data-casual] #result[data-panel-family] #win-video-claim:disabled {
 #app #praise[data-combo=true] strong::before { content:'✦ '; }
 #app #praise[data-combo=true] img { display:none; }
 #feedback-row:has(#message.error:not(:empty),#no-transfer:not([hidden])) #praise { visibility:hidden; }
-#app[data-casual][data-screen=game] #feedback-row:has(#lesson-note:not([hidden])) {
-  height:auto; min-height:0; display:grid; padding-bottom:6px;
+#app[data-casual][data-screen=game][data-field-note=actions] #feedback-row {
+  height:72px; min-height:72px;
 }
 #app[data-screen=game] #lesson-note {
-  position:relative; inset:auto; display:grid; grid-area:1/1; gap:6px; align-items:center;
-  min-height:32px; max-height:calc(30dvh - 4px); overflow:auto; padding:5px 8px;
+  position:absolute; inset:0 0 6px; display:grid; gap:6px; align-items:center;
+  min-height:0; overflow:auto; padding:4px 8px;
+  pointer-events:auto; touch-action:pan-y; overscroll-behavior:contain;
 }
 #app[data-casual][data-screen=game][data-field-note=actions] #lesson-note #lesson-copy {
   position:static; width:auto; height:auto; clip-path:none; white-space:normal; overflow:visible;

@@ -1,0 +1,272 @@
+name: Signed RC and affected native checks
+on:
+  push:
+    branches: ['qa/260-final-rc']
+permissions:
+  contents: read
+concurrency:
+  group: q260-final-rc-${{ github.repository }}-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  signed-rc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: test
+      ASOC_APK_VARIANT: debug
+      VITE_ASOC_ISSUANCE: rc255-v1
+      ASOC_RC: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Restore the accepted pinned dependency cache without writing private source back
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: node --test tests/infrastructure/signed-android-retry.test.mjs
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - name: Prepare canonical native acceptance saves outside the shipped payload
+        run: |
+          npx vite build --ssr tools/qa/release255-native-fixtures.ts --outDir .recording/r255-native-fixture-build
+          node .recording/r255-native-fixture-build/release255-native-fixtures.js
+          cp .recording/issue255/native-fixtures.json "$RUNNER_TEMP/r255-native-fixtures.json"
+          npx vite build --ssr tools/qa/issue261-opening.ts --outDir .recording/issue261-opening
+          cp .recording/issue261-opening/issue261-opening.js "$RUNNER_TEMP/issue261-opening.js"
+      - run: npm run android:sync
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+          key: asoc-solitair-preview-signing-v2
+      - name: Ensure the explicit preview signing key exists
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/asoc-debug-signing"
+          if [ ! -s "$RUNNER_TEMP/asoc-debug-signing/debug.keystore" ]; then
+            echo '::error::The existing preview signing identity is required; do not generate a replacement key.'
+            exit 1
+          fi
+      - name: Build signed preview APK
+        shell: bash
+        run: |
+          if ./gradlew --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee "$RUNNER_TEMP/asoc-gradle.log"; then
+            exit 0
+          fi
+          grep -q 'https://repo.maven.apache.org/maven2' "$RUNNER_TEMP/asoc-gradle.log"
+          ASOC_MAVEN_CENTRAL_MIRROR=1 ./gradlew --no-daemon --init-script ci-maven-mirror.gradle testDebugUnitTest assembleDebug
+          echo 'ASOC_MAVEN_CENTRAL_MIRROR=1' >> "$GITHUB_ENV"
+        working-directory: native/android
+        env:
+          ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+      - name: Verify the preview APK signature
+        run: |
+          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs native/android/app/build/outputs/apk/debug/app-debug.apk
+          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs native/android/app/build/outputs/apk/debug/app-debug.apk | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
+          $ANDROID_HOME/build-tools/36.0.0/aapt dump badging native/android/app/build/outputs/apk/debug/app-debug.apk | head -1
+      - run: |
+          python3 tools/qa/verify-release-apk.py native/android/app/build/outputs/apk/debug/app-debug.apk
+          python3 tools/qa/verify-android-identity.py native/android/app/build/outputs/apk/debug/app-debug.apk
+          cp dist/release-manifest.json "$RUNNER_TEMP/release-manifest-debug.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/release-manifest-debug.json
+            ${{ runner.temp }}/r255-native-fixtures.json
+            ${{ runner.temp }}/issue261-opening.js
+            dist/release-manifest.json
+            native/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+  actual-rc:
+    needs: signed-rc
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [opening, upgrade]
+    env:
+      QA_SCENARIO: ${{ matrix.scenario }}
+      QA_EVIDENCE: .recording/issue255
+      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          path: .recording/replay-candidate
+      - uses: actions/download-artifact@v4
+        if: matrix.scenario == 'upgrade'
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46614926077
+          name: android-builds-rc255-v1
+          path: .recording/replay-baseline
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;36.0.0
+          log-accepted-android-sdk-licenses: false
+      - name: Validate the exact signed APK before installing
+        run: |
+          mkdir -p "$QA_EVIDENCE"
+          candidate=$(find .recording/replay-candidate -name app-debug.apk -print -quit)
+          export QA_APK_SHA256="$(sha256sum "$candidate" | cut -d' ' -f1)" QA_BUILD_RUN="$GITHUB_RUN_ID"
+          if [ "$QA_SCENARIO" = upgrade ]; then
+            export QA_BASELINE_RUN=46614926077 QA_BASELINE_SHA256=a31d8079b4b14bbadab3956d7ea9dd8ea5643becb798bd43375c0390b242f8a7
+          fi
+          GITHUB_EVENT_NAME=verification node tools/qa/signed-android-retry.mjs verify .recording/replay-candidate .recording/replay-baseline > "$QA_EVIDENCE/replay.json"
+          jq -e --arg commit "$GITHUB_SHA" '.candidate.commit == $commit and .candidate.code == 69' "$QA_EVIDENCE/replay.json"
+      - name: Start only the Android recorder and API36 emulator
+        run: |
+          npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
+          node .recording/replay-client/node_modules/playwright/cli.js install android
+          ln -s "$PWD/.recording/replay-client/node_modules" node_modules
+          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/signed-android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name replay --path "$ANDROID_AVD_HOME/replay.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd replay -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$QA_EVIDENCE/emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+      - name: Run the selected scenario on the verified APK
+        run: |
+          evidence="$QA_EVIDENCE/replay.json"
+          export ASOC_QA_APK_COMMIT="$(jq -er '.candidate.commit' "$evidence")"
+          export ASOC_NATIVE_FIXTURES="$QA_EVIDENCE/native-fixtures.json"
+          cp "$(jq -er '.fixturePath' "$evidence")" "$ASOC_NATIVE_FIXTURES"
+          if [ "$QA_SCENARIO" = upgrade ]; then
+            export ASOC_UPGRADE_CASE=heritage ASOC_VERIFY_PENDING_UPGRADE=1
+            export ASOC_UPGRADE_NEW_DIR=.recording/replay-candidate ASOC_NATIVE_OUT="$QA_EVIDENCE/heritage-upgrade"
+            export ASOC_UPGRADE_FROM_CODE="$(jq -er '.baseline.code' "$evidence")"
+            adb install "$(jq -er '.baseline.apk' "$evidence")"
+            node tools/qa/pf253-native-upgrade.mjs
+            exit
+          fi
+          if [ "$QA_SCENARIO" = window ]; then
+            mapfile -t control < <(find .recording/replay-installed-a -name app-debug.apk)
+            test "${#control[@]}" -eq 1
+            adb install "${control[0]}"
+            node tools/qa/rc255-native-coexistence.mjs
+          fi
+          adb install "$(jq -er '.candidate.apk' "$evidence")"
+          case "$QA_SCENARIO" in
+            window)
+              node tools/qa/rc255-native-acceptance.mjs ;;
+            opening|rewarded)
+              export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
+              if [ "$QA_SCENARIO" = rewarded ]; then export ASOC_EARLY_REWARDED_ONLY=1; fi
+              node tools/qa/issue261-native-opening.mjs ;;
+            sdk)
+              node tools/qa/reset-native-rc255-sdk.mjs
+              ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-sdk" node tools/qa/pf253-native-demo.mjs ;;
+            offline)
+              node tools/qa/reset-native-rc255-sdk.mjs
+              ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-no-earned" node tools/qa/pf253-native-no-reward.mjs ;;
+            *) exit 2 ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: q260-code69-${{ matrix.scenario }}
+          path: .recording/issue255/
+          retention-days: 14
+
+  cohesion:
+    runs-on: ubuntu-24.04
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: disabled
+      ASOC_MVP_DEMO: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npx playwright install --with-deps chromium
+      - name: Build the archived PR227 policy for historical UI contracts
+        env:
+          VITE_ASOC_ARCHIVE_227: '1'
+        run: |
+          npm run build
+      - name: Recheck the two tutorial timings and optional slot geometry
+        run: npx playwright test tests/browser/c8-ftue-210.spec.ts tests/browser/c8-ui-205.spec.ts --grep 'first ordered lesson|stock lesson changes|raw purchase keeps bonus' --project=compact --workers=1 --output=test-results/q260-stable-lessons
+        env:
+          ASOC_CASUAL_RECORD: '1'
+        run: npx playwright test tests/browser/c8-ui-205.spec.ts tests/browser/c8-ftue-210.spec.ts tests/browser/c8-ads-210.spec.ts tests/browser/c8-casual-210.spec.ts tests/browser/c8-surfaces-210.spec.ts --project=compact --output=test-results/c8-ui
+      - name: Record ordinary C8 tutorial first use on both phone sizes
+        env:
+          ASOC_FTUE_RECORD: '1'
+        run: npx playwright test tests/browser/c8-ftue-presets.spec.ts --output=test-results/c8-ftue-presets
+      - name: Verify saved rights and reward lifecycle through ordinary touch UI
+        run: npx playwright test tests/browser/integrated-release.spec.ts tests/browser/mvp-cohesion-core.spec.ts tests/browser/mvp-cohesion-retention.spec.ts tests/browser/mvp-cohesion-shuffle.spec.ts --output=test-results/mvp-cohesion
+      - name: Verify the offline fixture build separately
+        env:
+          VITE_HITAPPS_FIXTURES: '1'
+          VITE_ASOC_ARCHIVE_227: '1'
+        run: |
+          npm run build
+          npx playwright test tests/browser/hitapps-rules4.spec.ts tests/browser/mvp-cohesion-core.spec.ts --grep 'candidate picker|exact replay|fixed retry|ambiguous level-picker' --output=test-results/hitapps-fixtures
+          npx playwright test tests/browser/special-materials.spec.ts --project=compact --output=test-results/special-materials
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mvp-cohesion-evidence
+          if-no-files-found: error
+          path: |
+            test-results/q260-stable-lessons/
+            test-results/mvp-cohesion/
+            test-results/c8-ui/
+            test-results/c8-ftue-presets/
+            test-results/campaign-core-stage1/
+            test-results/release-polish/
+            test-results/hitapps-fixtures/
+            test-results/special-materials/
+            .recording/c8-grid.txt
+            .recording/mvp-unit-results.json
+            .recording/e4-m1-unit-results.json
+            .recording/e4-m1/
+            .recording/stage3/
+            .recording/ca236/
+            .recording/ca244/
+            .recording/ordinary-release-manifest.json
+          retention-days: 7

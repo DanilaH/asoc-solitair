@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { androidWebView, nativeTap, nativeTouch } from './pf253-android-webview.mjs';
 import { inspectInitialActions } from './critical-actions-check.mjs';
 import { enterOpening, savedOpeningMove } from './android-opening-checks.mjs';
 import { recordAndroidTransition } from './android-transition-video.mjs';
+import { installNativeFixture } from './native-canonical-fixture.mjs';
 
 const { openingMove, openingRoute } = await import(pathToFileURL(resolve(process.env.ASOC_OPENING_ROUTE)));
 const out = '.recording/issue255/issue261-opening';
@@ -134,7 +135,50 @@ async function finishFullscreen(kind, offset, earn = false) {
   }, 150000, kind + ' actual terminal callback or native foreground absent');
   if (earn) assert(phase(logs.slice(offset), kind, 'earned'), 'Actual rewarded callback absent');
 }
-try {
+async function recordSeededFullscreen(kind) {
+  assert(['interstitial', 'rewarded'].includes(kind));
+  const fixtures = JSON.parse(readFileSync(process.env.ASOC_FINAL_FIXTURES, 'utf8'));
+  installNativeFixture(pkg, fixtures[kind], record);
+  const launchStarted = Date.now();
+  await connect();
+  const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
+  assert.equal(manifest.sdkMode, 'test');
+  assert.equal(manifest.androidVersionCode, 72);
+  if (await page.locator('#home-play').isVisible()) await nativeTap(page, '#home-play');
+  await page.locator('#result[open]').waitFor();
+  const rewarded = kind === 'rewarded';
+  const before = await saved();
+  const beforeBanner = await until(async () => {
+    const current = await banner();
+    return current.loaded && current.visible ? current : false;
+  }, 65000, 'The actual banner has not loaded');
+  if (!rewarded) {
+    // Let the normal startup spacing expire. The APK and native SDK own the policy.
+    await pause(Math.max(0, 125000 - (Date.now() - launchStarted)));
+  }
+  await until(async () => (await status())[rewarded ? 'rewardedLoaded' : 'interstitialLoaded'],
+    90000, kind + ' creative did not preload');
+  const action = rewarded ? '#win-video-claim' : '#next-level';
+  await page.locator('#result').evaluate(panel => Promise.allSettled(panel.getAnimations().map(animation => animation.finished)));
+  await sameBanner(kind + '-before', beforeBanner);
+  const offset = logs.length;
+  await recordAndroidTransition(page, action, out + '/' + kind + '-transition', async () => {
+    await nativeTap(page, action);
+    await finishFullscreen(kind, offset, rewarded);
+  });
+  const after = await saved();
+  assert.notEqual(after.attempt.id, before.attempt.id);
+  assert.equal(openingRoute(after.attempt.dealId).level, openingRoute(before.attempt.dealId).level + 1);
+  if (rewarded) {
+    assert(after.profile.coins > before.profile.coins);
+    assert.equal(after.platform.receipts.length, before.platform.receipts.length + 1);
+  }
+  await sameBanner(kind + '-after', beforeBanner, true);
+  record('actual-seeded-transition-pass', { kind, from: before.attempt.dealId, to: after.attempt.dealId,
+    video: kind + '-transition.mp4' });
+}
+
+async function recordCleanOpening() {
   const launchStarted = Date.now();
   try { await connect(); }
   catch (error) {
@@ -305,6 +349,12 @@ try {
   assert.deepEqual(afterRestart.profile, beforeRestart.profile);
   assert.deepEqual(afterRestart.platform?.receipts, beforeRestart.platform?.receipts);
   record('actual-opening-pass');
+}
+
+const seededFullscreen = process.env.ASOC_FINAL_SEEDED_FULLSCREEN;
+try {
+  if (seededFullscreen) await recordSeededFullscreen(seededFullscreen);
+  else await recordCleanOpening();
 } catch (error) {
   record('failure', { reason: String(error) });
   process.exitCode = 1;

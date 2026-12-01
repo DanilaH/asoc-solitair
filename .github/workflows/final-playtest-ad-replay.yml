@@ -1,0 +1,89 @@
+name: Record the two remaining demo SDK returns
+on:
+  push:
+    branches: ['qa/final-playtest-ad-replay']
+permissions:
+  contents: read
+concurrency:
+  group: final-playtest-ad-replay-${{ github.repository }}-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  actual-ad-transitions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [interstitial, rewarded]
+    env:
+      ASOC_FINAL_SEEDED_FULLSCREEN: ${{ matrix.format }}
+      QA_SCENARIO: opening
+      QA_EVIDENCE: .recording/issue255
+      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46722632041
+          name: android-builds-rc255-v1
+          path: .recording/replay-candidate
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46722632041
+          name: final-playtest-browser-rc255
+          path: .recording/replay-browser
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;36.0.0
+          log-accepted-android-sdk-licenses: false
+      - name: Validate the exact signed APK before installing
+        run: |
+          mkdir -p "$QA_EVIDENCE"
+          candidate=$(find .recording/replay-candidate -name app-debug.apk -print -quit)
+          test "$(sha256sum "$candidate" | cut -d' ' -f1)" = 782beb71f97fea12a2a276bb71a8974a41227a04558a87f834d8b68b9f587909
+          export QA_APK_SHA256=782beb71f97fea12a2a276bb71a8974a41227a04558a87f834d8b68b9f587909 QA_BUILD_RUN=46722632041
+          GITHUB_EVENT_NAME=verification node tools/qa/signed-android-retry.mjs verify .recording/replay-candidate > "$QA_EVIDENCE/replay.json"
+          jq -e --arg commit da74f4f4f204a316e9c05cd9d60538205024d1a1 '.candidate.commit == $commit and .candidate.code == 72' "$QA_EVIDENCE/replay.json"
+      - name: Start only the Android recorder and API36 emulator
+        run: |
+          npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
+          node .recording/replay-client/node_modules/playwright/cli.js install android
+          ln -s "$PWD/.recording/replay-client/node_modules" node_modules
+          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/signed-android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name replay --path "$ANDROID_AVD_HOME/replay.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd replay -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$QA_EVIDENCE/emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+      - name: Run the selected scenario on the verified APK
+        run: |
+          evidence="$QA_EVIDENCE/replay.json"
+          export ASOC_QA_APK_COMMIT="$(jq -er '.candidate.commit' "$evidence")"
+          export ASOC_NATIVE_FIXTURES="$QA_EVIDENCE/native-fixtures.json"
+          cp "$(jq -er '.fixturePath' "$evidence")" "$ASOC_NATIVE_FIXTURES"
+          adb install "$(jq -er '.candidate.apk' "$evidence")"
+          export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
+          export ASOC_FINAL_FIXTURES="$(find .recording/replay-browser -name fixtures.json -print -quit)"
+          test -n "$ASOC_FINAL_FIXTURES"
+          node tools/qa/issue261-native-opening.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-playtest-${{ matrix.format }}-return
+          path: .recording/issue255/
+          retention-days: 14

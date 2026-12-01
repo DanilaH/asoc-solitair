@@ -2,8 +2,7 @@ import { expect, test } from '@playwright/test';
 import { campaignDeals } from '../../src/content/campaign';
 import { AZUR_VICTORY_SAVE_KEY } from '../../src/domain/azur-victory-reward';
 import { dispatch } from '../../src/domain/engine';
-import { SAVE_KEY } from '../../src/platform/storage';
-import { fixture, move, read, seed } from './wallet-fixture';
+import { fixture, move, read, SAVE_KEY, seed } from './wallet-fixture';
 
 test.skip(process.env.VITE_AZUR_VICTORY_QA !== '1', 'Separate AZUR victory QA profile');
 

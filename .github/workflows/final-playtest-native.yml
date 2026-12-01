@@ -7,6 +7,15 @@ on:
       candidate:
         type: boolean
         required: true
+      candidate_run:
+        type: string
+        default: ''
+      candidate_commit:
+        type: string
+        default: ''
+      candidate_sha256:
+        type: string
+        default: ''
     secrets:
       MINI_GAMES_KIT_READ_TOKEN:
         required: false
@@ -49,8 +58,15 @@ jobs:
           name: android-builds-rc255-v1
           path: .recording/final-playtest/code71
       - uses: actions/download-artifact@v4
-        if: inputs.candidate
+        if: inputs.candidate && !inputs.candidate_run
         with:
+          name: android-builds-rc255-v1
+          path: .recording/final-playtest/code72
+      - uses: actions/download-artifact@v4
+        if: inputs.candidate_run
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.candidate_run }}
           name: android-builds-rc255-v1
           path: .recording/final-playtest/code72
       - uses: android-actions/setup-android@v3
@@ -60,6 +76,9 @@ jobs:
       - name: Verify the exact signed packages and the previous certificate
         env:
           ASOC_FINAL_CANDIDATE: ${{ inputs.candidate }}
+          ASOC_FINAL_BUILD_RUN: ${{ inputs.candidate_run || github.run_id }}
+          ASOC_FINAL_COMMIT: ${{ inputs.candidate_commit || github.event.pull_request.head.sha || github.sha }}
+          ASOC_FINAL_EXPECTED_SHA: ${{ inputs.candidate_sha256 }}
         run: |
           root=.recording/final-playtest
           export GITHUB_EVENT_NAME=verification QA_SCENARIO=window QA_BUILD_RUN=46678639864
@@ -68,11 +87,12 @@ jobs:
           jq -e '.candidate.code == 71 and .candidate.commit == "f0aa4f4e78f17814542e70f81e8301bf761246c0"' "$root/signed-baseline.json"
           if [ "$ASOC_FINAL_CANDIDATE" = true ]; then
             apk=$(find "$root/code72" -name app-debug.apk -print -quit)
-            export QA_SCENARIO=upgrade QA_BUILD_RUN="$GITHUB_RUN_ID" QA_BASELINE_RUN=46678639864
+            export QA_SCENARIO=upgrade QA_BUILD_RUN="$ASOC_FINAL_BUILD_RUN" QA_BASELINE_RUN=46678639864
             export QA_BASELINE_SHA256="$QA_APK_SHA256"
             export QA_APK_SHA256="$(sha256sum "$apk" | cut -d' ' -f1)"
+            test -z "$ASOC_FINAL_EXPECTED_SHA" || test "$QA_APK_SHA256" = "$ASOC_FINAL_EXPECTED_SHA"
             node tools/qa/signed-android-retry.mjs verify "$root/code72" "$root/code71" > "$root/signed-candidate.json"
-            jq -e --arg sha "${{ github.event.pull_request.head.sha || github.sha }}" '.candidate.code == 72 and .candidate.commit == $sha' "$root/signed-candidate.json"
+            jq -e --arg sha "$ASOC_FINAL_COMMIT" '.candidate.code == 72 and .candidate.commit == $sha' "$root/signed-candidate.json"
           fi
       - name: Start the target API Android emulator
         run: |
@@ -98,11 +118,13 @@ jobs:
       - name: Capture the fixed app on the signed candidate
         if: inputs.candidate
         id: final-native
+        env:
+          ASOC_FINAL_NATIVE_RESUME_L100: ${{ inputs.candidate_run && '1' || '0' }}
         run: |
           adb install "$(jq -er '.candidate.apk' .recording/final-playtest/signed-candidate.json)"
           node tools/qa/final-playtest-native.mjs
       - name: Verify code71 to code72 in-place upgrade
-        if: ${{ !cancelled() && inputs.candidate && steps.final-native.outcome != 'skipped' }}
+        if: ${{ !cancelled() && inputs.candidate && !inputs.candidate_run && steps.final-native.outcome != 'skipped' }}
         env:
           ASOC_UPGRADE_CASE: heritage
           ASOC_VERIFY_PENDING_UPGRADE: '1'

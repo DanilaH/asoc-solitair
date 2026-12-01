@@ -209,7 +209,7 @@ test('S3-A restores ordinary controls after a shown video loses dismissal', asyn
   await page.locator('#win-video-claim').tap();
   await expect.poll(() => showCount(page)).toBe(1);
   await page.clock.fastForward(4500);
-  await expect(page.locator('#result')).toBeHidden();
+  await expect(page.locator('#result')).toHaveAttribute('inert', '');
   expect((await read(page)).profile.coins).toBe(earned);
   await page.evaluate(() => {
     const mock = (window as unknown as Browser).stage2Ads;
@@ -217,6 +217,7 @@ test('S3-A restores ordinary controls after a shown video loses dismissal', asyn
   });
   await page.clock.fastForward(4500);
   await expect(page.locator('#result')).toBeVisible();
+  await expect(page.locator('#result')).not.toHaveAttribute('inert', '');
   if (record) await page.screenshot({ path: info.outputPath('s3-a-recovered.png'), scale: 'css' });
   await page.clock.fastForward(2500);
   await page.locator('#win-video-claim').tap();

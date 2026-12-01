@@ -100,8 +100,12 @@ test('cold start through L6, with real touch, short lessons and a new L6 layout'
     await play(page, deal, deal.winningPath);
     await expect(page.locator('#result')).toBeVisible();
     const next = page.locator('#result[open] #next-level');
+    const claimFirst = await page.locator('#result').getAttribute('data-reward-phase') === 'claim';
     await next.tap();
-    if (await next.isVisible() && await page.locator('#result').getAttribute('data-reward-phase') === 'claimed') await next.tap();
+    if (claimFirst) {
+      await expect(page.locator('#result')).toHaveAttribute('data-reward-phase', 'claimed');
+      await next.tap();
+    }
   }
 });
 

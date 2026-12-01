@@ -7,6 +7,7 @@ import { recordAndroidTransition } from './android-transition-video.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
 const baseline = process.env.ASOC_FINAL_BASELINE === '1';
+const resumeAtL100 = process.env.ASOC_FINAL_NATIVE_RESUME_L100 === '1';
 const out = '.recording/final-playtest/android';
 const fixtures = JSON.parse(readFileSync(process.env.ASOC_FINAL_FIXTURES, 'utf8'));
 const events = [];
@@ -26,7 +27,15 @@ async function connect(save) {
   browser = undefined;
   if (save) installNativeFixture(pkg, save, record);
   launch();
-  browser = await androidWebView(pkg, record, { outDir: out });
+  try {
+    browser = await androidWebView(pkg, record, { outDir: out });
+  } catch (error) {
+    if (!String(error).includes('while waiting for event "webview"')) throw error;
+    record('webview-relaunch', { reason: String(error), focus: adb('shell', 'dumpsys', 'window').split('\n').find(line => line.includes('mCurrentFocus=')) });
+    adb('shell', 'am', 'force-stop', pkg);
+    adb('shell', 'am', 'start', '-W', '-n', pkg + '/com.danilah.asocsolitair.MainActivity');
+    browser = await androidWebView(pkg, record, { outDir: out });
+  }
   [page] = browser.contexts().flatMap(context => context.pages()).filter(target => /^https?:\/\/localhost/.test(target.url()));
   assert(page);
   await page.evaluate(() => document.fonts.ready);
@@ -71,7 +80,9 @@ async function shot(label, before) {
 }
 async function captureDialog(trigger, id, before, close, label = id) {
   await nativeTap(page, trigger);
-  await page.locator('dialog#' + id + '[open]').waitFor();
+  const dialog = page.locator('dialog#' + id + '[open]');
+  await dialog.waitFor();
+  await dialog.evaluate(panel => Promise.allSettled(panel.getAnimations().map(animation => animation.finished)));
   await shot(label, before);
   if (close) await nativeTap(page, page.locator(close).first());
 }
@@ -120,9 +131,10 @@ try {
   assert.equal(manifest.issuancePolicy.start, 1);
   assert.equal(manifest.sdkMode, 'test');
   assert.equal(manifest.fixtureNavigation, false);
-  await shot('clean-launch-L1');
   record('signed-payload', { manifest });
-  for (const level of baseline ? [5] : [2, 5, 6, 7, 10, 100]) {
+  if (!resumeAtL100) await shot('clean-launch-L1');
+  const levels = baseline ? [5] : resumeAtL100 ? [100] : [2, 5, 6, 7, 10, 100];
+  for (const level of levels) {
     await connect(fixtures.home[level]);
     const diagnostics = await waitBanner();
     await shot('home-L' + level, diagnostics);
@@ -161,6 +173,7 @@ try {
     if (await page.locator('#settings[open]').isVisible()) await nativeTap(page, '#settings-done');
     await captureDialog('#wallet-open', 'coins-dialog', before);
     if (await page.locator('#shop-free-claim').isVisible()) await nativeTap(page, '#shop-free-claim');
+    await page.locator('#shop-video-claim').waitFor();
     await shot('coins-video', before);
     await nativeTap(page, '#coins-return');
     const bonusClose = '#bonus-offer [data-close]';

@@ -1,7 +1,7 @@
 name: Verify and build
 on:
   push:
-    branches-ignore: ['feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance']
+    branches-ignore: ['feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish']
     tags: ['**']
   pull_request:
 permissions:
@@ -881,11 +881,17 @@ jobs:
         run: |
           VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/verify-heritage.ts --outDir .recording/r257-verify-build
           node .recording/r257-verify-build/verify-heritage.js
+      - name: Verify early topic certificates and picture projection on retained definitions
+        run: |
+          VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/verify-playtest260.ts --outDir .recording/q260-verify-build
+          node .recording/q260-verify-build/verify-playtest260.js
       - name: Full/top selection, other gates, semantic registry, exact native/CSS projection
         run: npx vitest run tests/unit/release255-packets.test.ts tests/unit/release255-window.test.ts tests/unit/release255-rotation.test.ts tests/unit/pf253-helper-gates.test.ts tests/unit/pf253-slot-state.test.ts tests/unit/mvp-random-joker-rights.test.ts
       - run: npx playwright install --with-deps chromium
       - name: Build the explicit L1 web candidate without a checkpoint
         run: VITE_ASOC_ISSUANCE=rc255-v1 npm run build
+      - name: Check compact victory, wallet, touch focus, stock geometry and combo settlement
+        run: ASOC_Q260_UI=1 VITE_ASOC_ISSUANCE=rc255-v1 npx playwright test tests/browser/playtest260.spec.ts --project=phone --workers=1 --output=.recording/issue260/browser-results
       - name: Real ordered tap/drag against canonical archived states
         run: ASOC_R255_UI=1 VITE_ASOC_ISSUANCE=rc255-v1 npx playwright test tests/browser/release255-ordered.spec.ts --project=phone --workers=1 --output=.recording/issue255/ordered-results
       - name: Clean-start progression through levels 1–13 on the heritage RC
@@ -917,6 +923,7 @@ jobs:
           path: |
             .recording/issue255/
             .recording/issue257/
+            .recording/issue260/
             .recording/pf253/packet-owner-policy.json
             docs/qa/issue255/
             test-results/

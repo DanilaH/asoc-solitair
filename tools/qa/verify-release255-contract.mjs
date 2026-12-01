@@ -9,6 +9,7 @@ assert.deepEqual(ledger.features,prior.features,'All source systems/packets/comm
 const approvedBrandAssets=new Set([
  'public/art/generated/card-back-classic-012.webp',
  'public/art/generated/card-back-classic.webp',
+ 'public/art/generated/card-back-diamonds-012.webp', // Q02 matches the face alpha contour; the theme remains available.
  'public/art/ui/linked-cards.webp',
  'public/art/ui/daily-deal.webp',
  'public/art/ui/task.webp',
@@ -27,7 +28,7 @@ const protectedPaths=['src/domain/engine.ts','src/domain/hitapps-board.ts','src/
 for(const path of protectedPaths)assert.deepEqual(readFileSync(path),old(path),'Preserve normative rules/economy/SDK '+path);
 const pkg=JSON.parse(readFileSync('package.json','utf8')),priorPkg=JSON.parse(old('package.json'));
 assert.deepEqual(pkg.dependencies,priorPkg.dependencies,'No runtime pin or SDK dependency substitution');
-assert.equal(pkg.version,'0.22.2');
+assert.equal(pkg.version,'0.22.4');
 const nativeAds=readFileSync('native/android/app/src/main/java/com/danilah/asocsolitair/SolitaireAdsPlugin.java','utf8');
 assert.match(nativeAds,/private void prepareRewardedNow/);
 assert.match(nativeAds,/new RewardJournal\(getContext\(\), "solitaire-earned-v1.json"\)/);

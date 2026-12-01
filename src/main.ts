@@ -89,6 +89,7 @@ import './casual.css';
 import './release-polish.css';
 import './release255.css';
 import './heritage.css';
+import './playtest260.css';
 import {configureReleasePanels,syncCoinPanels} from './app/release-panels';
 import { finishStartup, showStartupFailure } from './app/startup';
 import { casualIcon, configureCasualDialogs, configureCasualHome, prizeIcon, prizeToken, progressTrack, taskProgressBaseline, videoGlyph, winStamps } from './app/casual-ui';
@@ -114,7 +115,7 @@ if (casual) {
   if (E4_M1) $('#app').dataset.economy = 'm1';
   for (const [selector, icon] of [['#restart', 'cycle'], ['#levels-open', 'link']] as const)
     $(selector).prepend(casualIcon(icon));
-  $('.result-star').replaceChildren(Object.assign(new Image(), { src: 'art/generated/panels255-v1/chest.webp', alt: '' }));
+  $<HTMLImageElement>('.result-star img').src = 'art/generated/panels255-v1/chest.webp';
   $('#result-earnings span').replaceChildren(casualIcon('coin'));
   for (const icon of ['hint', 'undo', 'joker'] as const) {
     $(`#${icon}-offer h3`).prepend(casualIcon(icon));
@@ -167,14 +168,13 @@ const runtime = createRuntime(() => { scene?.cancel(); }, () => {
 
 let coinPresentation = 0;
 let wallet: WalletPresentation | undefined;
-function restoreWallet() { const button = $('#wallet-open'); button.removeAttribute('aria-disabled'); button.style.position = ''; button.style.left = ''; button.style.top = ''; button.style.zIndex = ''; $('#wallet-anchor').append(button); $('#wallet-anchor').style.width = ''; }
-function mountSheetWallet(selector: '#lives-wallet-anchor' | '#coins-wallet-anchor') {
+function restoreWallet() { const button = $('#wallet-open'); button.removeAttribute('aria-disabled'); $('#wallet-anchor').append(button); $('#wallet-anchor').style.width = ''; }
+function mountSheetWallet(selector: '#lives-wallet-anchor' | '#coins-wallet-anchor' | '#result-wallet-anchor') {
   const anchor = $('#wallet-anchor'), button = $('#wallet-open');
   anchor.style.width = `${anchor.getBoundingClientRect().width}px`;
   $(selector).append(button);
   button.setAttribute('aria-disabled', String(selector === '#coins-wallet-anchor'));
 }
-function pinWallet() { const anchor = $('#wallet-anchor'), r = anchor.getBoundingClientRect(), button = $('#wallet-open'); anchor.style.width = `${r.width}px`; $('#result').append(button); Object.assign(button.style, { position: 'fixed', left: `${r.x}px`, top: `${r.y}px`, zIndex: '102' }); }
 function cancelCoins(settle = true) {
   wallet?.cancel(settle);
   coinPresentation++;
@@ -184,6 +184,7 @@ function cancelCoins(settle = true) {
 function clearDialogs(preserveCoins = false, withExit = false) {
   // Discard presentation before its top-layer owner closes.
   cancelCoins(!preserveCoins); wallet?.clearDebit(); clearActionFeedback(); restoreWallet();
+  $('#result').removeAttribute('data-chest-motion');
   document.body.append($('#coin-layer'));
   for (const dialog of dialogs) {
     if (!dialog.open) continue;
@@ -209,6 +210,7 @@ function openDialog(selector: string, preserveCoins = false, back?: () => void) 
   if (done) $(done).textContent = back ? 'Назад' : screen === 'home' ? 'Готово' : 'К игре';
   returnToDialog = back;
   if (casual && selector === '#campaign-lives') mountSheetWallet('#lives-wallet-anchor');
+  if (selector === '#result') mountSheetWallet('#result-wallet-anchor');
   if (casual && selector === '#coins-dialog') {
     mountSheetWallet('#coins-wallet-anchor');
     $('#coins-return').textContent = back ? 'Назад' : 'Готово';
@@ -257,11 +259,18 @@ function peekCard(id: string | null, previewOnly = false, board?: Save['attempt'
 }
 function clearPraise() {
   if (praiseAnimation) { praiseAnimation.onfinish = null; praiseAnimation.cancel(); praiseAnimation = undefined; }
-  $('#praise').hidden = true; $('#feedback-row').dataset.praising = 'false';
+  const praise = $('#praise');
+  praise.hidden = true;
+  praise.style.removeProperty('--praise-left'); praise.style.removeProperty('--praise-top');
+  delete praise.dataset.compact;
+  $('#feedback-row').dataset.praising = 'false';
 }
-function showPraise(text: string) {
+function showPraise(text: string, combo = false) {
+  if (!combo && text && $('#praise').dataset.combo === 'true' && !$('#praise').hidden) return;
   clearPraise(); if (!text) return;
+  $('#praise').dataset.combo = String(combo);
   $('#praise strong').textContent = text; $('#praise').hidden = false; $('#feedback-row').dataset.praising = 'true';
+  scene?.positionFieldFeedback($('#praise'), $('#dock').getBoundingClientRect());
   const reduced = document.documentElement.dataset.reduced === 'true';
   praiseAnimation = $('#praise').animate(reduced ? [{ opacity: 1 }, { opacity: 0 }] : [
     { opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none', offset: .15 },
@@ -1558,7 +1567,8 @@ try {
       if (filled && !cell.classList.contains('filled') && !reducedMotion()) cell.animate([{ transform: 'scale(.8)' }, { transform: 'translateY(-2px) scale(1.2)', offset: .55 }, { transform: 'translateY(-1px) scale(1)' }], { duration: 240 });
       cell.classList.toggle('filled', filled);
     });
-    $('#streak').setAttribute('aria-label', tier.count ? `${progress} из ${tier.count}` : 'Серия завершена');
+    $('#streak').setAttribute('aria-label', tier.count ? `${progress} из ${tier.count}, следующая награда ${tier.coins} монет` : 'Серия завершена');
+    $('#streak-label').hidden = !combo || !tier.count;
     $('#streak-reward').firstChild!.textContent = !tier.count || (save.attempt.daily && !dailyRewardEligible(save, localDay())) ? '— ' : `+${tier.coins} `;
     $('#card-language-controls').hidden = !LOCALE_PREVIEW;
     if (LOCALE_PREVIEW) {
@@ -1938,7 +1948,7 @@ try {
       `${nextDifficulty ? nextDifficulty + ' уровень' : 'Уровень'} ${next.campaignLevel} →`;
     setNextLevelText(nextLabel);
     $('#result-home').hidden = casual && won || daily || deal.campaignLevel === CAMPAIGN_LENGTH;
-    openDialog('#result', true); pinWallet();
+    openDialog('#result', true);
     const unlock = $('#result-unlock-track');
     unlock.hidden = true;
     if (casual && won && !daily) {
@@ -1956,8 +1966,7 @@ try {
       pendingRewardProgress = undefined;
       if (won && (cycleReward || !progress.hidden)) animateRewardProgress(pulseTarget);
     }
-    if (casual && won && freshResult && !reducedMotion()) animateActionFeedback($('.result-star'), 'victory-emblem',
-      [{ transform: 'translateY(12px) scale(.66)', opacity: .3 }, { transform: 'translateY(-5px) scale(1.09)', opacity: 1, offset: .64 }, { transform: 'none', opacity: 1 }], 410);
+    if (casual && won && freshResult && !reducedMotion() && !document.hidden) $('#result').setAttribute('data-chest-motion', '');
     if (won && (!casual || freshResult)) wallet?.reveal($('#result-total'), displayedEarned);
     if (freshFeelWin === save.attempt.id) {
       freshFeelWin = undefined;
@@ -2136,6 +2145,13 @@ try {
       };
       scene?.sync(result.events, cmd.type === 'restart', boardCommand, boardCommand && major ? { kind: major.type, before, play: present } : undefined);
       if (cmd.type !== 'transfer') present();
+      const comboBank = result.events.find(event => event.type === 'combo-bank')?.amount;
+      if (comboBank && !freshWin) {
+        showPraise(`Комбо! +${comboBank} к победе`, true);
+        if (!reducedMotion()) $('#streak').setAttribute('data-combo-flash', '');
+      } else if (ordinary && progressBefore && save.attempt.combo?.progress === 0 && !reducedMotion()) {
+        animateActionFeedback($('#streak'), 'combo-reset', [{ opacity: .45 }, { opacity: 1 }], 210);
+      }
       const trigger = releaseAdCadence.coffee;
       const category = result.events.some(event => event.type === 'complete');
       const pauseTrigger = boardCommand && !(boardCommand.type === 'transfer' && boardCommand.scissors) && (category && trigger.triggerCategory ? 'category' :
@@ -2638,7 +2654,11 @@ try {
       win.replaceChildren(videoGlyph(), prizeToken({ kind: 'Coins', quantity: quote.amount }));
       win.setAttribute('aria-label', 'Реклама: получить +' + quote.amount + ' монет');
     }
-    win.disabled = busy;
+    win.disabled = busy || ads.status.rewardedLoaded === false;
+    win.setAttribute('aria-busy', String(Boolean(ads.status.rewardedLoading)));
+    const availability = $('#win-video-availability');
+    availability.hidden = $('#win-video-offers').hidden || ads.status.rewardedLoaded !== false;
+    availability.textContent = ads.status.rewardedLoading ? 'Видео загружается' : 'Сейчас видео недоступно. Можно идти дальше.';
     const shopContext = integratedOffers && (casual ? unlockedLevel(save) >= COIN_WALLET_LEVEL :
       !save.attempt.daily && (deal.campaignLevel ?? 0) >= 16 && save.attempt.board.phase === 'playing');
     const shopAvailable = casual ? sdkAvailable && !save.attempt.daily : available;
@@ -3237,7 +3257,12 @@ try {
   const homeSurfaceResize=new ResizeObserver(syncHomePresentation);
   const homeTray=document.querySelector('.casual-tray');if(homeTray)homeSurfaceResize.observe(homeTray);
   homeSurfaceResize.observe($('#app'));abort.signal.addEventListener('abort',()=>homeSurfaceResize.disconnect(),{once:true});
-  window.addEventListener('resize', () => { cancelCoins(); if ($<HTMLDialogElement>('#result').open) pinWallet(); }, domOptions);
+  window.addEventListener('resize', () => { cancelCoins(); clearPraise(); $('#result').removeAttribute('data-chest-motion'); }, domOptions);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) $('#result').removeAttribute('data-chest-motion'); }, domOptions);
+  $('.chest-sparks').addEventListener('animationend', () => $('#result').removeAttribute('data-chest-motion'), domOptions);
+  $('#streak').addEventListener('animationend', event => {
+    if (event.animationName === 'combo-meter-complete') $('#streak').removeAttribute('data-combo-flash');
+  }, domOptions);
   document.querySelectorAll('.sheet-body').forEach(body => body.addEventListener('scroll', () => cancelCoins(), domOptions));
   let wasBackground = runtime.activity.getBlockReasons().some(reason => reason === 'visibility' || reason === 'native-background');
   const unblock = runtime.activity.onBlockReasonsChange(() => {
@@ -3300,6 +3325,7 @@ try {
   const wake = () => { if (save.attempt.daily && $('#app').dataset.practice !== String(training())) renderHud(); if (!runtime.activity.isBlocked()) renderer.loop.wake(); };
   root.addEventListener('pointerdown', () => { wake(); if (!runtime.activity.isBlocked()) showGuidance(true, true); }, domOptions); root.addEventListener('pointermove', wake, domOptions);
   document.addEventListener('pointerdown', event => {
+    if (event.isPrimary) document.documentElement.dataset.inputModality = 'pointer';
     if (pauseOpportunity?.stage !== 'request') cancelPause('pointer-down');
     activePointers.add(event.pointerId);
     wake();
@@ -3314,7 +3340,11 @@ try {
   window.addEventListener('focus', () => scheduleAdBreak(), domOptions);
   window.addEventListener('pointercancel', () => scene?.cancel(), domOptions);
   window.addEventListener('blur', () => { if (pauseOpportunity?.stage !== 'request') cancelPause('blur'); activePointers.clear(); scene?.cancel(); }, domOptions);
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { scene?.cancel(); setInspect(false); } }, domOptions);
+  document.addEventListener('keydown', event => {
+    if (['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(event.key))
+      document.documentElement.dataset.inputModality = 'keyboard';
+    if (event.key === 'Escape') { scene?.cancel(); setInspect(false); }
+  }, { ...domOptions, capture: true });
   dialogs.forEach(dialog => dialog.addEventListener('cancel', event => { event.preventDefault(); dismissDialog(dialog); }, domOptions));
   document.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(button => button.addEventListener('click', () => {
     const dialog = button.closest('dialog');

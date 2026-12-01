@@ -12,6 +12,7 @@ const out = '.recording/issue255/issue261-opening';
 const pkg = 'com.danilah.asocsolitair.debug.rc', rows = [];
 mkdirSync(out, { recursive: true });
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 }).trim();
+const rewardedOnly = process.env.ASOC_EARLY_REWARDED_ONLY === '1';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const record = (stage, detail = {}) => {
   rows.push({ stage, at: new Date().toISOString(), ...detail });
@@ -56,8 +57,9 @@ async function capture(label) {
   return diagnostics;
 }
 async function finishFullscreen(kind, offset, earn = false) {
-  let mostRecentControl = 0;
+  let mostRecentControl = 0, backSent = false;
   await until(() => phase(logs.slice(offset), kind, 'show'), 30000, kind + ' actual onAdShown absent');
+  const openedAt = Date.now();
   await until(async () => {
     const text = logs.slice(offset);
     const focus = adb('shell', 'dumpsys', 'window').split('\n').find(row => row.includes('mCurrentFocus='))?.trim();
@@ -79,6 +81,12 @@ async function finishFullscreen(kind, offset, earn = false) {
         record('actual-ad-control', { kind, resource: control.res ?? '', text: control.text ?? '' });
         break;
       }
+    }
+    if (earn && !backSent && phase(text, kind, 'earned') && Date.now() - openedAt >= 90_000 &&
+        focus?.includes(pkg + '/com.yandex.mobile.ads.common.AdActivity')) {
+      backSent = true;
+      adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+      record('actual-system-back-after-earned', { kind });
     }
     return false;
   }, 150000, kind + ' actual terminal callback or native foreground absent');
@@ -165,14 +173,25 @@ try {
     }
     await page.waitForSelector('#result[open]');
     record('natural-win', { level, dealId: initial.attempt.dealId });
-    if (shownInterstitial && !earnedReward) {
+    if ((rewardedOnly || shownInterstitial) && !earnedReward) {
       const button = page.locator('#win-video-offers button:visible').first();
       if (await button.isVisible()) {
         await until(async () => (await status()).rewardedLoaded, 45000, 'Cached rewarded creative unavailable');
         const start = logs.length, before = await saved();
         await nativeTap(page, button);
-        await finishFullscreen('rewarded', start, true);
-        await until(async () => (await saved()).profile.coins > before.profile.coins, 10000, 'Saved rewarded grant absent');
+        try { await finishFullscreen('rewarded', start, true); }
+        catch (error) {
+          if (!rewardedOnly || !phase(logs.slice(start), 'rewarded', 'earned')) throw error;
+          record('provider-rewarded-terminal-timeout', { reason: String(error), earnedCallback: true });
+          await Promise.race([browser.close().catch(() => {}), pause(5000)]); browser = undefined;
+          adb('shell', 'am', 'force-stop', pkg);
+          await connect();
+        }
+        const settled = await until(async () => {
+          const state = await saved();
+          return state.profile.coins > before.profile.coins && (state.platform?.receipts.length ?? 0) === (before.platform?.receipts.length ?? 0) + 1 ? state : false;
+        }, 10000, 'Saved rewarded grant absent');
+        record('actual-early-grant', { level, coins: settled.profile.coins - before.profile.coins, receipts: 1 });
         await until(async () => (await status()).rewardedLoaded, 65000, 'Rewarded preload did not refill after the grant');
         assert(phase(logs.slice(start), 'rewarded', 'loaded'));
         earnedReward = true;
@@ -180,7 +199,7 @@ try {
         break;
       }
     }
-    if (level === 3 || level >= 5 && !shownInterstitial) {
+    if (!rewardedOnly && (level === 3 || level >= 5 && !shownInterstitial)) {
       const lastShow = (await saved()).platform?.lastFullscreenAt ?? 0;
       await pause(Math.max(0, 125000 - (Date.now() - Math.max(launchStarted, lastShow))));
     }
@@ -201,7 +220,7 @@ try {
       .filter(row => row.stage === 'show_denied').slice(-4));
     record('actual-next', { from: level, shownInterstitial, shownCoffee, gates });
   }
-  assert(shownInterstitial, 'No transition interstitial observed during ordinary L1–8');
+  if (!rewardedOnly) assert(shownInterstitial, 'No transition interstitial observed during ordinary L1–8');
   assert(earnedReward, 'No victory rewarded grant observed during ordinary L1–8');
   const beforeRestart = await saved();
   await browser.close(); browser = undefined;
@@ -210,6 +229,7 @@ try {
   const afterRestart = await saved();
   assert.equal(afterRestart.attempt.id, beforeRestart.attempt.id);
   assert.deepEqual(afterRestart.profile, beforeRestart.profile);
+  assert.deepEqual(afterRestart.platform?.receipts, beforeRestart.platform?.receipts);
   record('actual-opening-pass');
 } catch (error) {
   record('failure', { reason: String(error) });

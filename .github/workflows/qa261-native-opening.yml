@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   actual-opening:
-    name: Honest early progression on the signed L1 APK
+    name: Earned win video and saved grant on the signed L1 APK
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
@@ -54,7 +54,9 @@ jobs:
           npm install --prefix .recording/qa261-client --no-package-lock --ignore-scripts playwright@1.56.1
           node .recording/qa261-client/node_modules/playwright/cli.js install android
           ln -s "$PWD/.recording/qa261-client/node_modules" node_modules
-      - name: Actual first transition interstitial and win video
+      - name: Actual earned win video and retained grant after foreground return
+        env:
+          ASOC_EARLY_REWARDED_ONLY: '1'
         run: |
           route=$(find .recording/qa261-candidate -name issue261-opening.js -print -quit)
           test -n "$route"

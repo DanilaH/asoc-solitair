@@ -43,7 +43,7 @@ const saved = async () => JSON.parse((await native('SolitaireStorage', 'get', { 
 const banner = () => native('SolitaireAds', 'bannerDiagnostics');
 async function connect() {
   adb('shell', 'monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1');
-  browser = await androidWebView(pkg, record, { outDir: out, nativeControls: true, readyTimeout: 25000 });
+  browser = await androidWebView(pkg, record, { outDir: out, nativeControls: !returnViaLauncher, readyTimeout: 25000 });
   page = browser.contexts().flatMap(context => context.pages()).find(p => /^https?:\/\/localhost/.test(p.url()));
   assert(page);
   await page.waitForSelector('#app[data-ready=true]', { timeout: 60000 });
@@ -112,7 +112,7 @@ async function finishFullscreen(kind, offset, earn = false) {
       return state.foreground && (state.session === 'idle' && phase(text, kind, 'dismiss') ||
         launcherReturned && phase(text, kind, 'foreground_recovered'));
     }
-    if (returnViaLauncher && !launcherReturned && earn && phase(text, kind, 'earned') &&
+    if (returnViaLauncher && !launcherReturned && (!earn || phase(text, kind, 'earned')) &&
         Date.now() - openedAt >= 25000 && focus?.includes(pkg + '/com.yandex.mobile.ads.common.AdActivity')) {
       launcherReturned = true;
       adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
@@ -120,9 +120,9 @@ async function finishFullscreen(kind, offset, earn = false) {
         4000, 'Android launcher did not gain focus');
       adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER',
         '-n', pkg + '/com.danilah.asocsolitair.MainActivity');
-      record('actual-launcher-return-after-earned', { kind });
+      record('actual-launcher-return', { kind, earned: earn });
     }
-    if ((!earn || phase(text, kind, 'earned')) && Date.now() - mostRecentControl >= 5000) {
+    if (!returnViaLauncher && (!earn || phase(text, kind, 'earned')) && Date.now() - mostRecentControl >= 5000) {
       mostRecentControl = Date.now();
       for (const selector of [
         { text: /^(skip|close|пропустить|закрыть)$/i }, { desc: /^(skip|close|пропустить|закрыть)$/i },

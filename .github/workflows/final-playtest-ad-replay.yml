@@ -1,7 +1,7 @@
 name: Record the two remaining demo SDK returns
 on:
   push:
-    branches: ['qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-rewarded-retry']
+    branches: ['qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-rewarded-retry', 'qa/final-playtest-interstitial-foreground']
 permissions:
   contents: read
 concurrency:
@@ -17,10 +17,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        format: ${{ fromJSON(github.ref_name == 'qa/final-playtest-interstitial-retry' && '["interstitial"]' || github.ref_name == 'qa/final-playtest-rewarded-retry' && '["rewarded"]' || '["interstitial","rewarded"]') }}
+        format: ${{ fromJSON(startsWith(github.ref_name, 'qa/final-playtest-interstitial-') && '["interstitial"]' || github.ref_name == 'qa/final-playtest-rewarded-retry' && '["rewarded"]' || '["interstitial","rewarded"]') }}
     env:
       ASOC_FINAL_SEEDED_FULLSCREEN: ${{ matrix.format }}
-      ASOC_FINAL_RETURN_VIA_LAUNCHER: ${{ github.ref_name == 'qa/final-playtest-rewarded-retry' && '1' || '0' }}
+      ASOC_FINAL_RETURN_VIA_LAUNCHER: ${{ (github.ref_name == 'qa/final-playtest-rewarded-retry' || github.ref_name == 'qa/final-playtest-interstitial-foreground') && '1' || '0' }}
       QA_SCENARIO: opening
       QA_EVIDENCE: .recording/issue255
       ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc

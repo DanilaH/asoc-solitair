@@ -1,0 +1,198 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { androidWebView, nativeTap } from './pf253-android-webview.mjs';
+import { adb, installNativeFixture } from './native-canonical-fixture.mjs';
+import { recordAndroidTransition } from './android-transition-video.mjs';
+
+const pkg = 'com.danilah.asocsolitair.debug.rc';
+const baseline = process.env.ASOC_FINAL_BASELINE === '1';
+const out = '.recording/final-playtest/android';
+const fixtures = JSON.parse(readFileSync(process.env.ASOC_FINAL_FIXTURES, 'utf8'));
+const events = [];
+mkdirSync(out, { recursive: true });
+function record(event, data = {}) {
+  events.push({ event, ...data });
+  writeFileSync(out + '/events.json', JSON.stringify(events, null, 2));
+}
+let browser, page;
+const native = (plugin, method) => page.evaluate(({ plugin, method }) =>
+  window.Capacitor.nativePromise(plugin, method, {}), { plugin, method });
+const banner = () => native('SolitaireAds', 'bannerDiagnostics');
+const launch = () => adb('shell', 'monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1');
+
+async function connect(save) {
+  if (browser) await browser.close();
+  browser = undefined;
+  if (save) installNativeFixture(pkg, save, record);
+  launch();
+  browser = await androidWebView(pkg, record, { outDir: out });
+  [page] = browser.contexts().flatMap(context => context.pages()).filter(target => /^https?:\/\/localhost/.test(target.url()));
+  assert(page);
+  await page.evaluate(() => document.fonts.ready);
+}
+async function waitBanner() {
+  const start = Date.now();
+  while (Date.now() - start < 45000) {
+    const diagnostics = await banner();
+    if (diagnostics.loaded && diagnostics.visible) return diagnostics;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  assert.fail('The actual test banner was not visible');
+}
+async function shot(label, before) {
+  const shape = await page.evaluate(() => {
+    const open = document.querySelector('dialog[open]');
+    const slot = document.querySelector('#banner-slot');
+    const home = document.querySelector('#home');
+    return { dialog: open?.id, backdropBottom: open && getComputedStyle(open, '::backdrop').bottom,
+      dialogBottom: open?.getBoundingClientRect().bottom, slot: slot.getBoundingClientRect().toJSON(),
+      viewport: [innerWidth, innerHeight, devicePixelRatio], homeOverflow: home.scrollHeight - home.clientHeight,
+      safeBottom: getComputedStyle(document.documentElement).getPropertyValue('--native-safe-bottom'),
+      actions: [...document.querySelectorAll('[data-video-action]:not([hidden])')].filter(button => button.getClientRects().length)
+        .map(button => ({ id: button.id, glyphs: button.querySelectorAll(':scope > .video-glyph').length,
+          first: button.firstElementChild?.classList.contains('video-glyph'), disabled: button.disabled })) };
+  });
+  const diagnostics = await banner();
+  writeFileSync(out + '/' + label + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'],
+    { timeout: 30000, maxBuffer: 16 * 1024 * 1024 }));
+  record(label, { shape, diagnostics });
+  if (before) {
+    assert(diagnostics.visible, label);
+    for (const key of ['view', 'requests', 'loads', 'hiddenTransitions', 'rect'])
+      assert.deepEqual(diagnostics[key], before[key], label + ' ' + key);
+  }
+  if (shape.dialog && diagnostics.visible) {
+    assert(shape.dialogBottom <= shape.slot.top + 1, label + ' dialog overlaps the native banner slot');
+    if (baseline) assert(Number.parseFloat(shape.backdropBottom) > 0, 'Expected clipped baseline backdrop');
+    else assert.equal(shape.backdropBottom, '0px', label + ' backdrop did not reach the window bottom');
+  }
+  if (!baseline) assert(shape.actions.every(action => action.glyphs === 1 && action.first), label + ' video glyph order');
+}
+async function captureDialog(trigger, id, before, close, label = id) {
+  await nativeTap(page, trigger);
+  await page.locator('dialog#' + id + '[open]').waitFor();
+  await shot(label, before);
+  if (close) await nativeTap(page, page.locator(close).first());
+}
+async function enterGame() {
+  if (await page.locator('#home-play').isVisible()) await nativeTap(page, '#home-play');
+}
+async function waitForSaveDelay() {
+  await page.evaluate(() => {
+    const original = window.Capacitor.nativePromise.bind(window.Capacitor);
+    const oldDeal = document.querySelector('#app').dataset.presentedDeal;
+    window.Capacitor.nativePromise = async (plugin, method, options) => {
+      if (plugin === 'SolitaireStorage' && method === 'set' && options.key === 'asoc-solitaire.save.v1'
+        && JSON.parse(options.value).attempt.dealId !== oldDeal) {
+        window.Capacitor.nativePromise = original;
+        await new Promise(resolve => {
+          window.__releaseFinalSave = resolve;
+          document.body.dataset.finalSaveWaiting = '';
+        });
+      }
+      return original(plugin, method, options);
+    };
+  });
+}
+async function recordNext(label, { delay = false, background = false } = {}) {
+  if (delay) await waitForSaveDelay();
+  await recordAndroidTransition(page, '#next-level', out + '/' + label, async () => {
+    await nativeTap(page, '#next-level');
+    if (!delay) return;
+    await page.waitForSelector('body[data-final-save-waiting]');
+    if (!baseline) assert(await page.locator('#result[inert]').isVisible());
+    if (background) {
+      adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+      assert(!adb('shell', 'dumpsys', 'window').split('\n').find(line => line.includes('mCurrentFocus=')).includes(pkg));
+      launch();
+      await page.waitForFunction(() => !document.hidden);
+    }
+    await new Promise(resolve => setTimeout(resolve, 350));
+    await page.evaluate(() => window.__releaseFinalSave());
+  }, { baseline });
+}
+
+try {
+  await connect();
+  const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
+  assert.equal(manifest.androidVersionCode, baseline ? 71 : 72);
+  assert.equal(manifest.issuancePolicy.start, 1);
+  assert.equal(manifest.sdkMode, 'test');
+  assert.equal(manifest.fixtureNavigation, false);
+  await shot('clean-launch-L1');
+  record('signed-payload', { manifest });
+  for (const level of baseline ? [5] : [2, 5, 6, 7, 10, 100]) {
+    await connect(fixtures.home[level]);
+    const diagnostics = await waitBanner();
+    await shot('home-L' + level, diagnostics);
+    if (!baseline) assert.equal(events.at(-1).shape.homeOverflow, 0);
+  }
+  await connect(fixtures.ordinary);
+  await enterGame();
+  await page.locator('#result[open]').waitFor();
+  const victoryBanner = await waitBanner();
+  await shot('victory', victoryBanner);
+  await recordNext(baseline ? 'code71-old-board-during-save' : 'delayed-save', { delay: true });
+  if (!baseline) {
+    await connect(fixtures.ordinary);
+    await enterGame();
+    await page.locator('#result[open]').waitFor();
+    await waitBanner();
+    await recordNext('ordinary');
+
+    await connect(fixtures.ordinary);
+    await enterGame();
+    await page.locator('#result[open]').waitFor();
+    await waitBanner();
+    await recordNext('background-resume', { delay: true, background: true });
+
+    await connect(fixtures.defeat);
+    await enterGame();
+    await page.locator('#result[open][data-won=false]').waitFor();
+    await shot('defeat', await waitBanner());
+
+    await connect(fixtures.home[10]);
+    await enterGame();
+    await page.locator('#game-root[data-dealing="0"]').waitFor();
+    const before = await waitBanner();
+    await captureDialog('#menu', 'settings', before);
+    await captureDialog('#helpers-open', 'helpers', before, '#helper-return');
+    if (await page.locator('#settings[open]').isVisible()) await nativeTap(page, '#settings-done');
+    await captureDialog('#wallet-open', 'coins-dialog', before);
+    if (await page.locator('#shop-free-claim').isVisible()) await nativeTap(page, '#shop-free-claim');
+    await shot('coins-video', before);
+    await nativeTap(page, '#coins-return');
+    const bonusClose = '#bonus-offer [data-close]';
+    await captureDialog('#bonus-foundation', 'bonus-offer', before, bonusClose, 'bonus-theme-slot');
+    await captureDialog('#bonus-tableau', 'bonus-offer', before, bonusClose, 'bonus-column');
+
+    await connect(fixtures.home[10]);
+    const homeBanner = await waitBanner();
+    for (const [trigger, id] of [
+      ['#campaign-lives-open', 'campaign-lives'], ['#calendar-open', 'calendar'],
+      ['#daily-bonus-open', 'daily-bonus-dialog'], ['#daily-tasks-open', 'daily-tasks-dialog'],
+      ['#appearance-open', 'appearance'], ['#win-cycle-open', 'cycle-info'],
+    ]) await captureDialog(trigger, id, homeBanner, 'dialog#' + id + ' [data-close]:visible');
+
+    adb('shell', 'svc', 'wifi', 'disable');
+    adb('shell', 'svc', 'data', 'disable');
+    try {
+      await connect(fixtures.ordinary);
+      await enterGame();
+      await page.locator('#result[open]').waitFor();
+      assert.equal(Boolean((await native('SolitaireAds', 'status')).interstitialLoaded), false, 'Offline SDK had an ad loaded');
+      await recordNext('no-available-ad');
+    } finally {
+      adb('shell', 'svc', 'wifi', 'enable');
+      adb('shell', 'svc', 'data', 'enable');
+    }
+  }
+  record('pass');
+} catch (error) {
+  record('failure', { message: String(error), stack: error.stack });
+  process.exitCode = 1;
+} finally {
+  if (browser) await Promise.race([browser.close().catch(() => {}), new Promise(resolve => setTimeout(resolve, 5000))]);
+  process.exit(process.exitCode ?? 0);
+}

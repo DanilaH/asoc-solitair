@@ -8,7 +8,7 @@
 #app[data-casual][data-screen=home] .wallet{height:42px;background:#104a56;font-size:16px;color:#fff7e5;border:1px solid #4a8289}
 #app[data-casual][data-screen=home] #home{display:flex;overflow:hidden;margin-inline:-12px;padding:0;gap:0}
 [data-casual] #home .home-actions,[data-casual] #home .home-scroll{display:none}
-[data-casual] #home .brand-scene{position:relative;isolation:isolate;min-height:94px;flex:1;display:grid;align-content:start;justify-content:stretch;justify-items:center;gap:0;padding:0;order:0}
+[data-casual] #home .brand-scene{position:relative;isolation:isolate;min-height:94px;flex:0 0 clamp(112px,19dvh,155px);display:grid;align-content:start;justify-content:stretch;justify-items:center;gap:0;padding:0;order:0}
 [data-casual] .brand-scene::before{content:'';position:absolute;inset:34% 6% -18%;background:radial-gradient(ellipse at center top,#5fb5a543,transparent 67%);border-radius:60% 60% 0 0;border-top:1px solid #8bc2bc55;z-index:-1}
 [data-casual] #home .brand-scene h1{position:relative;grid-row:1;text-align:center;font-size:clamp(21px,6vw,33px);color:#fff2d6;margin:0;line-height:1.05}
 [data-casual] #home .brand-scene h1 small{display:block;margin:0 0 3px;color:#f4eacf;font-size:11px;letter-spacing:.18em}
@@ -17,11 +17,13 @@
 [data-casual] #campaign-lives-open>span{border-radius:5px;background:#fff4dc;color:#603c2d;padding:0 3px}
 [data-casual] #campaign-lives-open small{font-size:11px;padding-inline:2px}
 #app[data-casual]:not([data-screen=home]) #campaign-lives-open{display:none}
-.casual-tray{order:1;position:relative;color:#254d58;background:linear-gradient(#fffaf0,#f1e4cc);border-radius:22px 22px 0 0;padding:6px 10px 9px;box-shadow:0 -2px 8px #072b3880;display:grid;gap:7px}
+.casual-tray{order:1;position:relative;color:#254d58;background:linear-gradient(#fffaf0,#f1e4cc);border-radius:22px 22px 0 0;padding:6px 10px 9px;box-shadow:0 -2px 8px #072b3880;display:grid;flex:1 0 auto;align-content:start;gap:7px}
 [data-casual] .casual-tray #home-play{width:100%;margin:0;min-height:52px;box-shadow:0 3px #ae5b46;font-size:20px;line-height:1.02;border-color:#ffd8b5;background:linear-gradient(#ffa989,#ef7d5f);color:#41261c;padding:6px 4px;font-weight:1000}
 [data-casual] .casual-tray #home-play small{display:block;margin-top:3px;color:#61382b;font-size:12px;font-weight:800}
-.casual-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:5px;align-items:stretch}
+.casual-shortcuts{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+.casual-shortcuts:not(:has(>button:not([hidden]))){display:none}
 [data-casual] .casual-shortcuts button{width:auto;min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:3px 2px;position:relative;border:1px solid #e1ccaa;border-radius:11px;background:#fff7e4;box-shadow:0 2px #dbc4a2;color:#244c57}
+[data-casual] .casual-shortcuts>button{flex:1 0 86px;max-width:100%}
 [data-casual] .casual-shortcuts button:active{box-shadow:none}
 [data-casual] .casual-short-label{font-size:11px;line-height:1.08;white-space:normal;overflow-wrap:normal}
 [data-casual] .casual-shortcuts button>:not(.casual-icon,.casual-short-label){display:none}
@@ -63,6 +65,8 @@
 [data-casual] #win-video-claim{width:100%;min-height:44px;display:flex;justify-content:center;align-items:center;gap:6px;margin:0}
 .video-glyph{position:relative;display:inline-block;width:21px;height:15px;border:2px solid currentColor;border-radius:4px;vertical-align:middle;flex:none}
 .video-glyph::after{content:'';position:absolute;top:2px;left:6px;border-block:4px solid transparent;border-left:6px solid currentColor}
+button[data-video-action]>.video-glyph{margin-inline-end:.35em}
+#win-video-claim[data-video-action]>.video-glyph{margin-inline-end:0}
 [data-casual] #result[data-won=true] .unlock-reward{margin:4px 0}
 [data-casual] #result[data-won=true] .result-star{position:relative;z-index:1}
 [data-casual] #result[data-won=true]:has(#win-video-offers:not([hidden])) .sheet-actions #next-level{margin-top:0}
@@ -160,7 +164,7 @@
 #app[data-casual] #home .casual-tray #home-play small{display:flex;align-items:center;justify-content:center;gap:6px;color:#60382b;flex-wrap:wrap}
 .difficulty-chip{display:inline-block;border-radius:8px;background:#6b412d;color:#fff2de;padding:2px 6px;font-size:11px;line-height:1.1}
 [data-casual] #home .casual-shortcuts :is(.activity-entry,.milestone-card,.calendar-link){min-height:48px}
-[data-casual] #home .casual-short-label{width:100%;overflow-wrap:anywhere}
+[data-casual] #home .casual-short-label{width:100%;overflow-wrap:normal;word-break:normal}
 [data-casual] #home #daily-play[data-daily-state=started]{border-color:#407293;background:#e8f1fa}
 [data-casual] #home #daily-play[data-daily-state=complete]{border-color:#509071;background:#e6f1e2}
 [data-casual] #home #daily-play:is([data-daily-state=started],[data-daily-state=complete])::after{content:'↻';position:absolute;top:2px;right:3px;color:#255a79;font-size:14px;font-weight:900}
@@ -208,10 +212,6 @@ html[data-casual] #app>.victory-particles{position:fixed;z-index:14;width:0;heig
   [data-casual] #daily-tasks-dialog .sheet-heading h2{font-size:25px}
 }
 
-[data-casual] #home .casual-shortcuts:has(#calendar-open:not([hidden])):has(#appearance-open:not([hidden])){
-  grid-template-columns:minmax(0,1fr) minmax(70px,1.2fr) repeat(3,minmax(0,1fr))
-}
-
 [data-casual] #appearance-preview .preview-back{left:auto;right:14px;top:10px;width:41px;height:49px;transform:rotate(6deg)}
 [data-casual] #appearance-preview[data-deck-side=left] .preview-back{left:14px;right:auto;transform:rotate(-6deg)}
 [data-casual] #appearance-preview[data-deck-position=bottom] .preview-back{top:auto;bottom:7px}
@@ -226,11 +226,12 @@ html[data-casual] #app>.victory-particles{position:fixed;z-index:14;width:0;heig
 [data-casual] #helpers .inventory-list dt b{grid-column:1/-1;font-weight:900;line-height:1.15}
 [data-casual] #helpers .inventory-list dd{margin-top:4px}
 [data-casual] #helpers .inventory-list dt span{font-size:14px}
-[data-casual] #home .casual-archive{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+[data-casual] #home .casual-archive{display:flex;flex-wrap:wrap;gap:5px}
 [data-casual] #home .casual-archive:not(:has(button:not([hidden]))){display:none}
 [data-casual] #home .casual-archive button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px;margin:0;padding:3px;font-size:12px;line-height:1.13;border-radius:9px}
 [data-casual] #home .casual-archive .casual-icon{width:21px;height:21px}
-[data-casual] #home .casual-archive #daily-resume-old{grid-column:1/-1}
+[data-casual] #home .casual-archive>button{flex:1 0 130px}
+[data-casual] #home .casual-archive #daily-resume-old{flex-basis:100%}
 
 [data-casual] #lesson-note p{font-size:clamp(15px,4vw,18px);line-height:1.18}
 [data-casual] #feedback-row:has(#message.error:not(:empty)) #lesson-note{visibility:hidden}
@@ -276,7 +277,6 @@ html[data-casual] #app>.victory-particles{position:fixed;z-index:14;width:0;heig
 [data-casual] #daily-tasks-previous-list { max-height:min(190px,28dvh);overflow-y:auto;overscroll-behavior:contain;padding:2px }
 [data-casual] :is(#restart,#levels-open) { background:linear-gradient(#fff3d8,#f0dfbf);border-color:#dec094;color:#534336 }
 [data-casual] :is(#restart,#levels-open) .casual-icon { width:20px;height:20px;margin-inline-end:6px }
-[data-casual] .board-bonus-face .video-glyph { width:17px;height:11px }
 #app[data-casual] .wallet,#app[data-casual][data-screen=home] .wallet { background:#104a56;color:#fff7e5 }
 #app[data-casual] .wallet::before { display:none }
 [data-casual] .wallet-plus { position:static;width:auto;height:16px;line-height:16px;order:1 }
@@ -290,9 +290,7 @@ html[data-casual] #app>.victory-particles{position:fixed;z-index:14;width:0;heig
 [data-casual] #campaign-lives-status { width:min(252px,100%) }
 [data-casual] #daily-tasks-week-reset time { margin-inline-start:.6ch;font-variant-numeric:tabular-nums;font-weight:850 }
 @media(max-height:520px) {
-  [data-casual] #home .brand-scene { min-height:75px }
-  [data-casual] .casual-tray { flex:0 1 auto;min-height:0;overflow-y:auto }
-  [data-casual] .casual-tray #win-cycle-open { min-height:39px }
+  [data-casual] .casual-tray #win-cycle-open { min-height:44px }
 }
 @media(max-width:350px) { [data-casual] #campaign-lives .sheet-heading .casual-dialog-title img { display:none } }
 

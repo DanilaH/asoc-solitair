@@ -1,7 +1,7 @@
 name: Verify and build
 on:
   push:
-    branches-ignore: ['feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup']
+    branches-ignore: ['feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup', 'qa/final-playtest-baseline']
     tags: ['**']
   pull_request:
 permissions:
@@ -10,6 +10,15 @@ concurrency:
   group: verify-${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
+  final-playtest-native:
+    needs: android
+    uses: ./.github/workflows/final-playtest-native.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      candidate: true
+    secrets: inherit
   pf253-native-demo:
     needs: android
     runs-on: ubuntu-24.04
@@ -862,6 +871,17 @@ jobs:
           MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
           ASOC_KIT_OFFLINE_CACHE: '1'
       - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Build the explicit L1 web candidate without a checkpoint
+        run: VITE_ASOC_ISSUANCE=rc255-v1 npm run build
+      - name: Check the final layout, lettering, video actions and rendered level handoff
+        env:
+          VITE_ASOC_ISSUANCE: rc255-v1
+          ASOC_FINAL_PLAYTEST: '1'
+        run: |
+          npx vite build --ssr tools/qa/final-playtest-fixtures.ts --outDir .recording/final-playtest-fixture-build
+          node .recording/final-playtest-fixture-build/final-playtest-fixtures.js
+          npx playwright test tests/browser/final-playtest.spec.ts --project=compact --workers=1 --output=.recording/final-playtest/browser-results
       - name: Preserve accepted art/audio, normative engine, SDK, economy and complete source registry
         run: |
           git fetch --no-tags --depth=1 origin f1ffac26501e9a848a7e3a20e19d9c574ba6f706
@@ -887,9 +907,6 @@ jobs:
           node .recording/q260-verify-build/verify-playtest260.js
       - name: Full/top selection, other gates, semantic registry, exact native/CSS projection
         run: npx vitest run tests/unit/release255-packets.test.ts tests/unit/release255-window.test.ts tests/unit/release255-rotation.test.ts tests/unit/pf253-helper-gates.test.ts tests/unit/pf253-slot-state.test.ts tests/unit/mvp-random-joker-rights.test.ts
-      - run: npx playwright install --with-deps chromium
-      - name: Build the explicit L1 web candidate without a checkpoint
-        run: VITE_ASOC_ISSUANCE=rc255-v1 npm run build
       - name: Check compact victory, wallet, touch focus, stock geometry and combo settlement
         run: ASOC_Q260_UI=1 VITE_ASOC_ISSUANCE=rc255-v1 npx playwright test tests/browser/playtest260.spec.ts --project=phone --workers=1 --output=.recording/issue260/browser-results
       - name: Real ordered tap/drag against canonical archived states
@@ -921,6 +938,7 @@ jobs:
         with:
           name: release255-comparison-and-regression
           path: |
+            .recording/final-playtest/
             .recording/issue255/
             .recording/issue257/
             .recording/issue260/
@@ -1002,7 +1020,7 @@ jobs:
           adb shell pm clear com.danilah.asocsolitair.debug.rc
           asoc_opening_route=$(find .recording/r255-apk -name issue261-opening.js -print -quit)
           test -n "$asoc_opening_route"
-          ASOC_OPENING_ROUTE="$asoc_opening_route" node tools/qa/issue261-native-opening.mjs
+          ASOC_FINAL_RECORD_ADS=1 ASOC_OPENING_ROUTE="$asoc_opening_route" node tools/qa/issue261-native-opening.mjs
       - name: Load the canonical advertising scenario independently of the window assertion
         id: r257-sdk-fixture
         if: ${{ !cancelled() && steps.r257-device.outcome == 'success' }}

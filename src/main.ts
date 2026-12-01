@@ -92,7 +92,7 @@ import './heritage.css';
 import './playtest260.css';
 import {configureReleasePanels,syncCoinPanels} from './app/release-panels';
 import { finishStartup, showStartupFailure } from './app/startup';
-import { casualIcon, configureCasualDialogs, configureCasualHome, prizeIcon, prizeToken, progressTrack, taskProgressBaseline, videoGlyph, winStamps } from './app/casual-ui';
+import { casualIcon, configureCasualDialogs, configureCasualHome, markVideoAction, prizeIcon, prizeToken, progressTrack, taskProgressBaseline, winStamps } from './app/casual-ui';
 
 startup.mark('entry');
 installNativeWindow();
@@ -123,8 +123,9 @@ if (casual) {
   for (const icon of ['hint', 'undo', 'joker'] as const) {
     $(`#${icon}-offer h3`).prepend(casualIcon(icon));
   }
-  for (const selector of ['#video-hint', '#video-undo', '#bonus-video', '#theme-video-claim']) $(selector).prepend(videoGlyph());
 }
+for (const selector of ['#video-hint', '#video-undo', '#bonus-video', '#theme-video-claim', '#coffee-watch', '#campaign-life-video'])
+  markVideoAction($(selector));
 const freeSeasonalTrack = releaseProfile?.capabilities.freeSeasonalTrack === 'active';
 let deal = campaignDeals[0];
 let screen: 'home' | 'game' = 'home';
@@ -200,6 +201,9 @@ function clearDialogs(preserveCoins = false, withExit = false) {
   // Discard presentation before its top-layer owner closes.
   cancelCoins(!preserveCoins); wallet?.clearDebit(); clearActionFeedback(); restoreWallet();
   $('#result').removeAttribute('data-chest-motion');
+  const result = $('#result');
+  result.removeAttribute('data-board-handoff');
+  result.inert = false;
   document.body.append($('#coin-layer'));
   for (const dialog of dialogs) {
     if (!dialog.open) continue;
@@ -245,6 +249,7 @@ function openChildDialog(selector: string, parent: string, opener: HTMLElement) 
   });
 }
 function dismissDialog(dialog: HTMLDialogElement) {
+  if (dialog.inert) return;
   if (dialog.id === 'learn-rule') dismissRule?.();
   else if (dialog.id === 'difficulty-entry') dismissDifficulty?.();
   else if (returnToDialog) returnToDialog();
@@ -335,8 +340,6 @@ function positionBonusSlots(save: Save) {
     button.hidden = !offer;
     if (offer) {
       const face = button.querySelector('.board-bonus-face')!;
-      if (casual && !campaignCoreDealId(deal.id) && !face.querySelector('.video-glyph')) face.prepend(videoGlyph());
-      if (campaignCoreDealId(deal.id)) face.querySelector('.video-glyph')?.remove();
       const width = offer.width * frame.unit;
       const touchWidth = Math.min(Math.max(44, width), width + GRID_GAP * frame.unit);
       const faceLeft = frame.offsetX + (offer.x - offer.width / 2) * frame.unit;
@@ -953,8 +956,22 @@ try {
   }
   let transitionPresentation: { resumeId?: string } | undefined;
   let sceneGeneration = 0;
+  const resultSheet = $<HTMLDialogElement>('#result');
+  const holdingResult = () => resultSheet.hasAttribute('data-board-handoff');
   const setInput = () => scene?.setEnabled(screen === 'game' && ready && $('#app').dataset.presentedDeal === save.attempt.dealId &&
-    !saving && !runtime.activity.isBlocked() && !store.needsRecovery);
+    !holdingResult() && !saving && !runtime.activity.isBlocked() && !store.needsRecovery);
+  function holdResult() {
+    resultSheet.setAttribute('data-board-handoff', '');
+    resultSheet.inert = true;
+    setInput();
+    // The sheet stays painted, but its modal activity must not veto the already requested ad.
+    runtime.activity.setBlocked('modal', false);
+  }
+  function showHeldResultAgain() {
+    resultSheet.removeAttribute('data-board-handoff');
+    resultSheet.inert = false;
+    runtime.activity.setBlocked('modal', resultSheet.open);
+  }
   function updateBanner() {
     const free=adFree(save,Date.now(),'banner');
     const eligible = ads.status.banner && !free &&
@@ -983,12 +1000,14 @@ try {
         (value.dailyReminder?.enabled && (value.dailyReminder.time !== save.dailyReminder?.time ||
           dailyModeAvailable(value) !== dailyModeAvailable(save) ||
           value.meta?.dailyDates.at(-1) !== save.meta?.dailyDates.at(-1))))) scheduleReminderSync();
+    const recoverResultTransition = transitionPresentation && resultSheet.open && save.attempt.board.phase === 'won';
     save = value; deal = findDeal(value.attempt.dealId)!;
     committed.notify();
     syncExperience(); updateReminderSettings();
     if (scene && (changedDeal || (changedAttempt && transitionPresentation))) {
       const animate = transitionPresentation?.resumeId !== value.attempt.id;
       transitionPresentation = undefined;
+      if (recoverResultTransition && !holdingResult()) holdResult();
       presentLevelStart(animate);
     }
     wallet?.sync(value.profile.coins, presentingCommand);
@@ -1169,7 +1188,7 @@ try {
         trackAdFunnel(adEvent, receipt);
       }
       // Ack failure must not freeze spending/restart or replay the already durable grant.
-      if (runtime.activity.getBlockReasons().every(r => r === 'modal')) { scene?.sync(); if (save.attempt.board.phase === 'playing' && $<HTMLDialogElement>('#result').open) closeDialogs(); }
+      if (!holdingResult() && runtime.activity.getBlockReasons().every(r => r === 'modal')) { scene?.sync(); if (save.attempt.board.phase === 'playing' && resultSheet.open) closeDialogs(); }
       if (E4_M1 && result === 'applied' && placement.startsWith('win-')) finishVideoWin();
       return result;
     },
@@ -1635,6 +1654,7 @@ try {
     continueButton.disabled = !canContinue || continueBusy;
     continueButton.className = canBuyContinue || retryVideo || store.needsRecovery ? 'secondary' : 'primary';
     continueButton.textContent = credits > 0 ? '+10 ходов · использовать запас' : retryVideo ? 'Повторить запрос видео' : '+10 ходов · видео';
+    markVideoAction(continueButton, credits === 0);
     $('#result').dataset.continueStatus = proofStatus ?? '';
     if (casual) coinButton.className = canBuyContinue ? 'primary' : 'secondary';
     const continueNote = $('#result-continue-note');
@@ -1966,7 +1986,7 @@ try {
       `${nextDifficulty ? nextDifficulty + ' уровень' : 'Уровень'} ${next.campaignLevel} →`;
     setNextLevelText(nextLabel);
     $('#result-home').hidden = casual && won || daily || deal.campaignLevel === CAMPAIGN_LENGTH;
-    openDialog('#result', true);
+    if (!holdingResult()) openDialog('#result', true);
     const unlock = $('#result-unlock-track');
     unlock.hidden = true;
     if (casual && won && !daily) {
@@ -2666,13 +2686,14 @@ try {
     if (E4_M1 && quote && kind) {
       const total = (save.attempt.payout ?? []).reduce((sum, grant) => sum + grant.coins, 0) + quote.amount;
       const factor = kind === 'win-fivefold' ? 5 : 3;
-      win.replaceChildren(videoGlyph(), document.createTextNode(`Видео · ${total} монет`),
+      win.replaceChildren(document.createTextNode(`Видео · ${total} монет`),
         Object.assign(document.createElement('small'), { textContent: `×${factor} к базовой награде` }));
       win.setAttribute('aria-label', `Видео · всего ${total} монет, ×${factor} к базовой награде`);
     } else if (casual && quote && kind) {
-      win.replaceChildren(videoGlyph(), prizeToken({ kind: 'Coins', quantity: quote.amount }));
+      win.replaceChildren(prizeToken({ kind: 'Coins', quantity: quote.amount }));
       win.setAttribute('aria-label', 'Реклама: получить +' + quote.amount + ' монет');
     }
+    markVideoAction(win, Boolean(quote));
     win.disabled = busy || ads.status.rewardedLoaded === false;
     win.setAttribute('aria-busy', String(Boolean(ads.status.rewardedLoading)));
     const availability = $('#win-video-availability');
@@ -2700,6 +2721,7 @@ try {
       integratedOffers ? !shopContext : !available || !videoQuote;
     video.disabled = busy || !shopAvailable || !videoQuote;
     video.textContent = shop?.earnedDay === day ? 'Монеты за видео получены' : casual?'Смотреть видео':`${SHOP_VIDEO_COINS} монет за видео`;
+    markVideoAction(video, shop?.earnedDay !== day);
     if(casual)syncCoinPanels(Boolean(shopContext),SHOP_FREE_COINS,SHOP_VIDEO_COINS);
     const videoStatus = $('#shop-video-status');
     videoStatus.hidden = !shopContext;
@@ -2728,8 +2750,11 @@ try {
     const { selector, attempt, back } = rewardOfferReturn;
     rewardOfferReturn = undefined;
     if (save.attempt.id !== attempt || screen !== 'game' && selector !== '#coins-dialog') return false;
-    if (selector === '#result') outcome();
-    else openDialog(selector, false, back);
+    if (selector === '#result') {
+      outcome();
+      const willAdvance = videoWin?.until && save.rewardOffers?.settledWins.includes(videoWin.key);
+      if (holdingResult() && !willAdvance) showHeldResultAgain();
+    } else openDialog(selector, false, back);
     return true;
   }
   let videoWin: { id: string; attempt: string; key: string; until?: number } | undefined;
@@ -2783,7 +2808,8 @@ try {
         videoWin = { id: offer.id, attempt, key: offer.key };
         $('#win-video-status').hidden = true;
       }
-      closeDialogs();
+      if (E4_M1 && selector === '#result') holdResult();
+      else closeDialogs();
       if (fromWallet && screen === 'home') runtime.activity.setBlocked('screen', false);
       const result = await ads.show({ kind: 'rewarded', placement: kind, attempt: offer.id, dealId: offer.dealId, mode: 'campaign' });
       if (!alive) return;
@@ -2800,7 +2826,10 @@ try {
         }
       }
       if (!result.shown) message('Сейчас видео недоступно. Попробуйте позже.', true);
-    } catch { message('Не удалось сохранить предложение. Попробуйте ещё раз.', true); }
+    } catch {
+      if (selector === '#result' && holdingResult()) rewardOfferReturn = { attempt, selector, back };
+      message('Не удалось сохранить предложение. Попробуйте ещё раз.', true);
+    }
     finally {
       if (fromWallet && screen === 'home') runtime.activity.setBlocked('screen', true);
       serviceBusy = false;
@@ -3092,7 +3121,7 @@ try {
     sceneGeneration++;
     outcomeViewed = false; ready = false; $('#app').dataset.ready = 'false';
     runtime.activity.setBlocked('level-transition', true);
-    closeDialogs();
+    if (!holdingResult()) closeDialogs();
     screen = 'game'; $('#home').hidden = true; $('#play-screen').hidden = false; runtime.activity.setBlocked('screen', false);
     setInput(); scene?.setDeal(deal, animate);
   }
@@ -3122,7 +3151,13 @@ try {
       openDialog('#difficulty-entry'); return;
     }
     const sourceAttempt = save.attempt.id, sourceScreen = screen;
-    closeDialogs(); serviceBusy = true; renderHome();
+    const fromResult = resultSheet.open && save.attempt.board.phase === 'won';
+    serviceBusy = true;
+    if (fromResult) {
+      $('#result-continue-error').hidden = true;
+      holdResult();
+    } else closeDialogs();
+    renderHome();
     if (!exact && !skipAd) await showTransitionAd(level);
     let consumed = false;
     const enter = async () => {
@@ -3131,6 +3166,7 @@ try {
       removeForeground?.(); removeForeground = undefined;
       if (!alive || save.attempt.id !== sourceAttempt || screen !== sourceScreen) {
         serviceBusy = false;
+        if (alive && fromResult && holdingResult()) showHeldResultAgain();
         return;
       }
       runtime.activity.setBlocked('level-transition', true);
@@ -3163,6 +3199,14 @@ try {
       finally {
         if (!store.needsRecovery) transitionPresentation = undefined;
         serviceBusy = false; if (ready) runtime.activity.setBlocked('level-transition', false); renderHud(); renderHome();
+      }
+      if (fromResult && !started) {
+        showHeldResultAgain();
+        if (failed) {
+          const error = $('#result-continue-error');
+          error.textContent = store.needsRecovery ? 'Проверьте, сохранился ли следующий уровень.' : 'Не удалось сохранить переход. Попробуйте ещё раз.';
+          error.hidden = false;
+        }
       }
       if (blockedLives) { blockedLifeLevel = level; retryLifeRestart = false; openLives(); return; }
       if (redeal && !started) {
@@ -3222,6 +3266,7 @@ try {
       active.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
         if (generation !== sceneGeneration || renderedDealId !== save.attempt.dealId) return;
         $('#app').dataset.presentedDeal = renderedDealId;
+        if (holdingResult()) clearDialogs();
         startup.mark('renderer');
         requestAnimationFrame(() => { void openReminderEntry(); });
         requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -3315,7 +3360,8 @@ try {
     if (runtime.activity.getBlockReasons().some(reason => reason !== 'shuffle')) cancelShuffle?.();
     setInput(); updateBanner(); renderDeadEnd();
     if (E4_M1) finishVideoWin();
-    if (screen === 'game' && runtime.activity.getBlockReasons().every(r => r === 'modal') && ready) {
+    if (holdingResult() && !blocked && restoreOfferDialog()) return;
+    if (!holdingResult() && screen === 'game' && runtime.activity.getBlockReasons().every(r => r === 'modal') && ready) {
       scene?.sync();
       if (save.attempt.board.phase === 'playing' && $<HTMLDialogElement>('#result').open) closeDialogs();
       if (!blocked) {
@@ -3981,7 +4027,8 @@ try {
       $('#campaign-lives-title').textContent = 'Жизни';
       $('#campaign-life-coin').replaceChildren(document.createTextNode('+1 жизнь · '), casualIcon('coin'), document.createTextNode(String(LIVES_RULES.coinPrice)));
       $('#campaign-life-coin').setAttribute('aria-label', '+1 жизнь за ' + LIVES_RULES.coinPrice + ' монет');
-      $('#campaign-life-video').replaceChildren(videoGlyph(), document.createTextNode(' +1 жизнь'));
+      $('#campaign-life-video').textContent = '+1 жизнь';
+      markVideoAction($('#campaign-life-video'));
       $('#campaign-life-video').setAttribute('aria-label', 'Реклама: +1 жизнь');
     }
 

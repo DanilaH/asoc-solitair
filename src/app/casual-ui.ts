@@ -29,10 +29,17 @@ export function prizeToken(prize: { kind: string; quantity: number }): HTMLEleme
   return span;
 }
 
-export function videoGlyph(): HTMLElement {
+function videoGlyph(): HTMLElement {
   const span = document.createElement('span');
   span.className = 'video-glyph'; span.setAttribute('aria-hidden', 'true');
   return span;
+}
+
+export function markVideoAction(button: HTMLElement, opensVideo = true) {
+  const glyph = button.querySelector(':scope > .video-glyph');
+  if (opensVideo && !glyph) button.prepend(videoGlyph());
+  if (!opensVideo) glyph?.remove();
+  button.toggleAttribute('data-video-action', opensVideo);
 }
 
 export function progressTrack(current: number, target: number): HTMLElement {
@@ -94,7 +101,7 @@ export function configureCasualHome(allowLevelPicker: boolean) {
   archive.setAttribute('aria-label', 'Сохранённые занятия');
   for (const id of ['picture-home', 'campaign-liveops-open', 'daily-resume-old']) archive.append(button(id));
   button('win-cycle-open').append(casualIcon('gift'));
-  tray.append(button('win-cycle-open'), button('home-play'), button('home-unlock-track'), shortcuts, archive,
+  tray.append(button('home-play'), button('win-cycle-open'), button('home-unlock-track'), shortcuts, archive,
     button('campaign-monthly-confirmation'), button('campaign-monthly-bonus'));
   if (allowLevelPicker) tray.append(button('level-picker-open'));
   button('wallet-anchor').after(button('campaign-lives-open'));

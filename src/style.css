@@ -45,6 +45,7 @@ header{height:58px;flex-shrink:0;display:flex;align-items:center;gap:9px;padding
 @media(max-width:360px){header{gap:7px}.streak-row{gap:5px}.streak{gap:2px}.streak i{width:13px}}
 
 #play-screen{display:flex;flex:1;flex-direction:column;min-height:0}
+body:has(#result[data-board-handoff]) :is(#game-surface,#play-screen){visibility:hidden}
 .level{min-height:25px;flex-shrink:0;display:flex;align-items:center;gap:8px;color:#acd1cf;font-size:12px;letter-spacing:.6px;text-align:center}
 .level h1{display:none}
 #level-number{font-weight:800}
@@ -670,16 +671,13 @@ body.platform-native:has(#app[data-screen=home]){background:#f2ead8}
 body.platform-native dialog{max-height:calc(100dvh - var(--native-safe-top,0px) - var(--native-safe-bottom,0px) - 24px)}
 body.platform-native [data-casual] #result{margin-bottom:max(12px,var(--native-safe-bottom,0px))}
 
-/* The native banner owns the bottom of the WebView, including when a dialog is open. */
+/* Keep the dialog above the native banner. Its backdrop still covers the WebView. */
 html[data-banner-slot] {
   --dialog-bottom-available: calc(var(--banner-slot-height,60px) + var(--native-safe-bottom,0px));
 }
 html[data-banner-slot] body.platform-native dialog {
   inset-block-end: var(--dialog-bottom-available);
   max-height: calc(100dvh - var(--native-safe-top,0px) - var(--dialog-bottom-available) - 24px);
-}
-html[data-banner-slot] body.platform-native dialog::backdrop {
-  inset-block-end: var(--dialog-bottom-available);
 }
 html[data-banner-slot] body.platform-native [data-casual] #result {
   margin-bottom: 12px;

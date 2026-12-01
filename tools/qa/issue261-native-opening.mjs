@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { androidWebView, nativeTap, nativeTouch } from './pf253-android-webview.mjs';
 import { inspectInitialActions } from './critical-actions-check.mjs';
 import { enterOpening, savedOpeningMove } from './android-opening-checks.mjs';
+import { recordAndroidTransition } from './android-transition-video.mjs';
 
 const { openingMove, openingRoute } = await import(pathToFileURL(resolve(process.env.ASOC_OPENING_ROUTE)));
 const out = '.recording/issue255/issue261-opening';
@@ -14,6 +15,7 @@ mkdirSync(out, { recursive: true });
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 }).trim();
 const rewardedOnly = process.env.ASOC_EARLY_REWARDED_ONLY === '1';
 const auditSurfaces = process.env.ASOC_AUDIT_BANNER === '1';
+const recordTransitions = process.env.ASOC_FINAL_RECORD_ADS === '1';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const record = (stage, detail = {}) => {
   rows.push({ stage, at: new Date().toISOString(), ...detail });
@@ -161,8 +163,8 @@ try {
   }
   const reduce = page.locator('#reduced');
   await reduce.click({ trial: true });
-  if (!await reduce.isChecked()) await nativeTap(page, reduce);
-  await page.waitForFunction(() => document.documentElement.dataset.reduced === 'true');
+  if (await reduce.isChecked() === recordTransitions) await nativeTap(page, reduce);
+  await page.waitForFunction(expected => document.documentElement.dataset.reduced === String(expected), !recordTransitions);
   await nativeTap(page, '#settings-done');
   const initialStatus = await until(async () => {
     const s = await status();
@@ -228,19 +230,26 @@ try {
         await until(async () => (await status()).rewardedLoaded, 45000, 'Cached rewarded creative unavailable');
         const start = logs.length, before = await saved();
         let expectedGrant;
-        if (auditSurfaces) {
-          const label = await button.getAttribute('aria-label');
-          const factor = Number(label?.match(/×([35])/u)?.[1]);
-          assert([3,5].includes(factor), 'Loaded CTA needs an explicit multiplier');
-          expectedGrant = before.attempt.victory.tierBase * (factor - 1);
-          assert(label.includes(`всего ${before.attempt.payout.reduce((sum, grant) => sum + grant.coins, expectedGrant)} монет`));
-          const actions = await inspectInitialActions(page, ['#win-video-claim','#next-level'], { interiorOnly: true });
-          assert(actions.every(action => action.passed), JSON.stringify(actions));
-          await sameBanner('ready-video-L' + level, persistentBanner);
-          const {rect} = actions[0];
-          await nativeTouch(page, rect.x + rect.width / 2, rect.y + rect.height / 2);
-        } else await nativeTap(page, button);
-        await finishFullscreen('rewarded', start, true);
+        async function watchReward() {
+          if (auditSurfaces) {
+            const label = await button.getAttribute('aria-label');
+            const factor = Number(label?.match(/×([35])/u)?.[1]);
+            assert([3,5].includes(factor), 'Loaded CTA needs an explicit multiplier');
+            expectedGrant = before.attempt.victory.tierBase * (factor - 1);
+            assert(label.includes(`всего ${before.attempt.payout.reduce((sum, grant) => sum + grant.coins, expectedGrant)} монет`));
+            const actions = await inspectInitialActions(page, ['#win-video-claim','#next-level'], { interiorOnly: true });
+            assert(actions.every(action => action.passed), JSON.stringify(actions));
+            await sameBanner('ready-video-L' + level, persistentBanner);
+            const {rect} = actions[0];
+            await nativeTouch(page, rect.x + rect.width / 2, rect.y + rect.height / 2);
+          } else await nativeTap(page, button);
+          await finishFullscreen('rewarded', start, true);
+        }
+        if (recordTransitions) {
+          await button.waitFor({ state: 'visible' });
+          await capture('rewarded-video-button');
+          await recordAndroidTransition(page, '#win-video-claim', out + '/rewarded-transition', watchReward);
+        } else await watchReward();
         const settled = await until(async () => {
           const state = await saved();
           return state.profile.coins > before.profile.coins && (state.platform?.receipts.length ?? 0) === (before.platform?.receipts.length ?? 0) + 1 ? state : false;
@@ -261,16 +270,22 @@ try {
     }
     if (level === 8) break;
     const offset = logs.length;
-    await nativeTap(page, '#next-level');
-    await until(async () => {
-      if (phase(logs.slice(offset), 'interstitial', 'show')) {
-        await finishFullscreen('interstitial', offset);
-        if (persistentBanner) persistentBanner = await sameBanner('banner-after-transition', persistentBanner, true);
-        shownInterstitial = true;
-        return true;
-      }
-      return (await saved()).attempt.id !== initial.attempt.id;
-    }, 35000, 'Actual continuation did not advance');
+    async function advance() {
+      await nativeTap(page, '#next-level');
+      await until(async () => {
+        if (phase(logs.slice(offset), 'interstitial', 'show')) {
+          await finishFullscreen('interstitial', offset);
+          if (persistentBanner) persistentBanner = await sameBanner('banner-after-transition', persistentBanner, true);
+          shownInterstitial = true;
+          return true;
+        }
+        return (await saved()).attempt.id !== initial.attempt.id;
+      }, 35000, 'Actual continuation did not advance');
+    }
+    if (recordTransitions && !shownInterstitial && level >= 4) {
+      await recordAndroidTransition(page, '#next-level', out + '/next-L' + level, advance);
+      if (shownInterstitial) record('recorded-transition-interstitial', { level, video: 'next-L' + level + '.mp4' });
+    } else await advance();
     if (shownInterstitial) await until(async () => (await status()).interstitialLoaded, 65000, 'Interstitial preload did not refill');
     await until(async () => (await saved()).attempt.id !== initial.attempt.id, 15000, 'Continuation after fullscreen absent');
     if (persistentBanner && level === 2) await sameBanner('L3-after-next', persistentBanner);

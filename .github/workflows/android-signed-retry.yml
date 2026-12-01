@@ -135,7 +135,8 @@ jobs:
             opening|rewarded)
               export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
               if [ "$QA_SCENARIO" = rewarded ]; then export ASOC_EARLY_REWARDED_ONLY=1; fi
-              node tools/qa/issue261-native-opening.mjs ;;
+              if [ "$QA_SCENARIO" = opening ]; then export ASOC_AUDIT_BANNER=1; fi
+            node tools/qa/issue261-native-opening.mjs ;;
             sdk)
               node tools/qa/reset-native-rc255-sdk.mjs
               ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-sdk" node tools/qa/pf253-native-demo.mjs ;;

@@ -74,11 +74,17 @@ async function sameBanner(label, baseline, afterFullscreen = false) {
 }
 async function bannerSurfaces(baseline) {
   await nativeTap(page, '#helpers-open');
+  await page.waitForSelector('#helpers[open]');
   await sameBanner('L2-helpers', baseline);
   await nativeTap(page, '#helper-return');
+  await page.waitForSelector('#settings[open]');
+  await nativeTap(page, '#settings-done');
+  await page.waitForSelector('#settings', { state: 'hidden' });
   await nativeTap(page, '#wallet-open');
+  await page.waitForSelector('#coins-dialog[open]');
   await sameBanner('L2-wallet', baseline);
   await nativeTap(page, '#coins-return');
+  await page.waitForSelector('#coins-dialog', { state: 'hidden' });
   await nativeTap(page, '#menu');
   await nativeTap(page, '#levels-open');
   await page.waitForSelector('#home:not([hidden])');

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {installNativeFixture} from './native-canonical-fixture.mjs';
 const upgradeCase=process.env.ASOC_UPGRADE_CASE??'azur';
 const oldVersion=Number(process.env.ASOC_UPGRADE_FROM_CODE??62);
+const pendingUpgrade=process.env.ASOC_VERIFY_PENDING_UPGRADE==='1';
 const out=process.env.ASOC_NATIVE_OUT??'.recording/pf253-upgrade',pkg=process.env.ASOC_NATIVE_PACKAGE??'com.danilah.asocsolitair.debug.azur';mkdirSync(out,{recursive:true});
 const captureOptions={maxBuffer:32*1024*1024};
 const adb=(...args)=>execFileSync('adb',args,{...captureOptions,encoding:'utf8'}).trim();
@@ -42,19 +43,38 @@ try{
   assert.equal(before.attempt.board.stock.length,cold.attempt.board.stock.length-1,'Old A accepts a real draw before upgrade');assert.equal(before.attempt.undo.length,1);
   await capture('before-update');writeFileSync(out+'/before-save.json',JSON.stringify(before));
   await browser.close();browser=undefined;
+  let receipt;
+  if(pendingUpgrade){
+    adb('shell','am','force-stop',pkg);
+    receipt={schema:1,id:'upgrade65-pending-receipt',placement:'hint',attempt:before.attempt.id,dealId:before.attempt.dealId,mode:'campaign'};
+    execFileSync('adb',['shell',`run-as ${pkg} sh -c 'cat > no_backup/solitaire-earned-v1.json'`],{
+      input:JSON.stringify(receipt),timeout:30000,
+    });
+    event('pre-upgrade-durable-pending-receipt',{id:receipt.id,exactAttempt:receipt.attempt,mode:receipt.mode});
+  }
   const apk=files(process.env.ASOC_UPGRADE_NEW_DIR??'.recording/pf253-apk').find(p=>p.endsWith('/app-debug.apk'));assert(apk);
   event('install-update',{apkSHA256:createHash('sha256').update(readFileSync(apk)).digest('hex'),result:adb('install','-r',apk)});
-  await connect();const after=await saved();await capture('after-update');
+  await connect();let after=await saved();
+  if(receipt){
+    for(let i=0;i<40&&!after.platform?.receipts.includes(receipt.id);i++){
+      await page.waitForTimeout(250);after=await saved();
+    }
+    assert.equal(after.platform?.receipts.filter(id=>id===receipt.id).length,1);
+    assert.equal(after.dailyReminder?.enabled??false,false);
+  }
+  await capture('after-update');
   assert.equal(after.attempt.id,before.attempt.id);assert.equal(after.attempt.dealId,before.attempt.dealId);
   for(const key of ['board','undo','issuance','stockRestores','stockRestoreUndo'])assert.deepEqual(after.attempt[key],before.attempt[key],key+' survives native APK upgrade');
-  assert.deepEqual(after.profile,before.profile);assert.deepEqual(after.parked,before.parked);assert.deepEqual(after.settings,before.settings);
+  assert.deepEqual(after.profile,receipt?{...before.profile,hints:before.profile.hints+2}:before.profile);assert.deepEqual(after.parked,before.parked);assert.deepEqual(after.settings,before.settings);
   const version=adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1];assert(Number(version)>oldVersion);
   if(upgradeCase==='heritage'){
-    for(const key of ['receipts','completedCampaign','continuedAttempts'])assert.deepEqual(after.platform?.[key],before.platform?.[key],key+' survives native APK upgrade');
+    for(const key of ['completedCampaign','continuedAttempts'])assert.deepEqual(after.platform?.[key],before.platform?.[key],key+' survives native APK upgrade');
+    if(!receipt)assert.deepEqual(after.platform?.receipts,before.platform?.receipts);
+    else assert.deepEqual(after.platform?.receipts.filter(id=>id!==receipt.id),before.platform?.receipts??[]);
     const manifest=await page.evaluate(()=>fetch('/release-manifest.json').then(r=>r.json()));
     assert.equal(manifest.issuancePolicy.earlyTopics.version,'heritage-v1');
   }
-  event('upgrade-PASS',{versionCode:Number(version),sameAttempt:true,sameDeal:true,sameBoard:true,sameUndo:true,sameProfile:true,sameParked:true,sameSettings:true});
+  event('upgrade-PASS',{versionCode:Number(version),sameAttempt:true,sameDeal:true,sameBoard:true,sameUndo:true,sameProfile:true,sameParked:true,sameSettings:true,earnedPendingGrant:receipt?2:0});
   if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');await nativeTap(page,'#undo');
   let undone=after;for(let i=0;i<30;i++){undone=await saved();if(!undone.attempt.undo.length)break;await page.waitForTimeout(200);}
   assert.deepEqual(undone.attempt.board,cold.attempt.board);await capture('undo-after-update');event('retained-Undo-PASS',{undo:undone.attempt.undo.length,stock:undone.attempt.board.stock.length});

@@ -8,8 +8,8 @@ import { preloadRecordedSounds, recordedCues } from './recorded-sounds';
 import { createHaptics, type HapticCue } from './haptics';
 export { decodeSave } from './storage';
 interface AudioBridge {
-  configure(options: { enabled: boolean }): Promise<{ focused: boolean }>;
-  addListener(name: 'audioFocus', cb: (event: { focused: boolean }) => void): Promise<PluginListenerHandle>;
+  configure(options: { enabled: boolean; generation: number }): Promise<{ focused: boolean }>;
+  addListener(name: 'audioFocus', cb: (event: { focused: boolean; generation: number }) => void): Promise<PluginListenerHandle>;
 }
 
 export function createRuntime(onCancel: () => void, onBack: () => void) {
@@ -24,7 +24,7 @@ export function createRuntime(onCancel: () => void, onBack: () => void) {
   const nativeAudio = Capacitor.isNativePlatform() ? registerPlugin<AudioBridge>('SolitaireAudio') : undefined;
   let audioFocused = !nativeAudio;
   let disposed = false;
-  let mute = false;
+  let mute = false, audioGeneration = 0;
   const handles: { remove: () => Promise<void> }[] = [];
   const recordings = preloadRecordedSounds();
   const buffers = new Map<string, AudioBuffer>();
@@ -37,8 +37,9 @@ export function createRuntime(onCancel: () => void, onBack: () => void) {
     audio.setEligibility({ gameplay: audioFocused && !mute && reasons.length === 0, ui: audioFocused && !mute && reasons.every(r => r === 'modal' || r === 'screen') });
     haptics.setBlocked(reasons.some(reason => reason !== 'modal' && reason !== 'screen'));
     if (reasons.length) onCancel();
-    void nativeAudio?.configure({ enabled: !mute && !reasons.some(reason => reason !== 'modal' && reason !== 'screen') }).then(({ focused }) => {
-      if (disposed) return;
+    const generation = ++audioGeneration;
+    void nativeAudio?.configure({ generation, enabled: !mute && reasons.every(reason => reason === 'modal' || reason === 'screen') }).then(({ focused }) => {
+      if (disposed || generation !== audioGeneration) return;
       audioFocused = focused;
       const current = activity.getBlockReasons();
       audio.setEligibility({ gameplay: focused && !mute && current.length === 0, ui: focused && !mute && current.every(r => r === 'modal' || r === 'screen') });
@@ -50,12 +51,17 @@ export function createRuntime(onCancel: () => void, onBack: () => void) {
     const retain = (pending: ReturnType<typeof App.addListener>) => {
       void pending.then(handle => { if (disposed) void handle.remove(); else handles.push(handle); }).catch(console.warn);
     };
-    retain(App.addListener('appStateChange', ({ isActive }) => { stateEvents++; if (!disposed) activity.setBlocked('native-background', !isActive); }));
+    retain(App.addListener('appStateChange', ({ isActive }) => {
+      stateEvents++;
+      if (disposed) return;
+      activity.setBlocked('native-background', !isActive);
+      if (isActive) haptics.refresh();
+    }));
     retain(App.addListener('backButton', () => { if (!disposed) onBack(); }));
     void App.getState().then(({ isActive }) => { if (!disposed && stateEvents === 0) activity.setBlocked('native-background', !isActive); }).catch(console.warn);
   }
-  if (nativeAudio) void nativeAudio.addListener('audioFocus', ({ focused }) => {
-    if (disposed) return;
+  if (nativeAudio) void nativeAudio.addListener('audioFocus', ({ focused, generation }) => {
+    if (disposed || generation !== audioGeneration) return;
     audioFocused = focused;
     const reasons = activity.getBlockReasons();
     audio.setEligibility({ gameplay: focused && !mute && reasons.length === 0, ui: focused && !mute && reasons.every(r => r === 'modal' || r === 'screen') });
@@ -86,6 +92,6 @@ export function createRuntime(onCancel: () => void, onBack: () => void) {
         return buffer;
       } });
     },
-    destroy() { recordings.dispose(); disposed = true; visibility(); removeBlocker(); handles.forEach(h => { void h.remove().catch(console.warn); }); audio.dispose(); haptics.destroy(); void nativeAudio?.configure({ enabled: false }).catch(() => undefined); activity.setGameplayDesired(false); },
+    destroy() { recordings.dispose(); disposed = true; visibility(); removeBlocker(); handles.forEach(h => { void h.remove().catch(console.warn); }); audio.dispose(); haptics.destroy(); void nativeAudio?.configure({ enabled: false, generation: ++audioGeneration }).catch(() => undefined); activity.setGameplayDesired(false); },
   };
 }

@@ -8,7 +8,6 @@ export class NativeBanner {
   private alive = true;
   private visible = false;
   private eligible = false;
-  private blocked = false;
   private oversized = false;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private appliedGeometry: string | undefined;
@@ -18,7 +17,6 @@ export class NativeBanner {
   constructor(private bridge: AdsBridge, private slot: HTMLElement) {
     this.observer = new ResizeObserver(() => this.schedule()); this.observer.observe(slot);
     window.addEventListener('resize', this.resize);
-    window.addEventListener('blur', this.focusChanged);
     window.addEventListener('focus', this.focusChanged);
     window.visualViewport?.addEventListener('resize', this.resize);
   }
@@ -28,14 +26,12 @@ export class NativeBanner {
   }
   private resize = () => {
     this.oversized = false;
-    this.hide();
     this.syncVisibility();
   };
-  private focusChanged = () => this.syncVisibility();
-  setEligible(eligible: boolean, blocked: boolean) {
+  private focusChanged = () => this.schedule();
+  setEligible(eligible: boolean) {
     if (eligible !== this.eligible) this.oversized = false;
     this.eligible = eligible;
-    this.blocked = blocked;
     this.syncVisibility();
   }
   retryAfterLoadError(delay = 61_000) {
@@ -48,8 +44,9 @@ export class NativeBanner {
   private syncVisibility() {
     const reserve = this.eligible && !this.oversized;
     this.slot.hidden = !reserve;
-    const visible = reserve && !this.blocked && document.hasFocus();
-    this.slot.dataset.bannerReason=!this.eligible?'eligibility':this.oversized?'oversized':this.blocked?'activity':!document.hasFocus()?'focus':'visible';
+    document.documentElement.toggleAttribute('data-banner-slot', reserve);
+    const visible = reserve;
+    this.slot.dataset.bannerReason = !this.eligible ? 'eligibility' : this.oversized ? 'oversized' : 'reserved';
     if (!visible && this.visible) this.hide();
     this.visible = visible;
     if (visible) this.schedule();
@@ -72,16 +69,22 @@ export class NativeBanner {
       if (geometry === this.appliedGeometry) return;
       const measurement = await this.bridge.measureBanner({ viewportWidth: viewport.width, slotX: rect.x, slotWidth: rect.width });
       if (!this.alive || !this.visible || generation !== this.generation) return;
-      if (!measurement) { this.hide(); this.retryAfterLoadError(); return; }
+      const current = this.slot.getBoundingClientRect();
+      const root = document.documentElement.getBoundingClientRect();
+      if (geometry !== [root.width, root.height, current.x, current.y, current.width, current.height].join(':')) {
+        this.dirty = true;
+        return;
+      }
+      if (!measurement) { this.retryAfterLoadError(1000); return; }
       const placement = resolveNativeBannerPlacement({ ...measurement, slot: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, viewport });
       if (placement.kind === 'reserve') {
-        this.hide();
         if (placement.heightCss > viewport.height * .16) {
           this.oversized = true;
           this.syncVisibility();
           return;
         }
-        this.slot.style.height = `${placement.heightCss}px`; this.dirty = true; return;
+        document.documentElement.style.setProperty('--banner-slot-height', `${placement.heightCss}px`);
+        this.dirty = true; return;
       }
       if (placement.kind !== 'place') { this.hide(); return; }
       const result = await this.bridge.placeBanner({ placement, generation });
@@ -101,8 +104,9 @@ export class NativeBanner {
   destroy() {
     this.alive = false; clearTimeout(this.retry); cancelAnimationFrame(this.frame); this.observer.disconnect();
     window.removeEventListener('resize', this.resize);
-    window.removeEventListener('blur', this.focusChanged);
     window.removeEventListener('focus', this.focusChanged); window.visualViewport?.removeEventListener('resize', this.resize);
+    document.documentElement.removeAttribute('data-banner-slot');
+    document.documentElement.style.removeProperty('--banner-slot-height');
     this.hide();
   }
 }

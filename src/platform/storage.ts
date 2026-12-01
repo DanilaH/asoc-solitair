@@ -1,3 +1,5 @@
+import { validReminderTime } from '../domain/engagement';
+import { readAnalyticsJournal } from './committed-analytics';
 import { validWinStreak } from '../domain/events/win-streak';
 import { E4_M1, M1 } from '../config/economy';
 import { validRestoreUndo } from '../domain/history';
@@ -302,6 +304,14 @@ export function decodeSave(raw: string, source: DealSource, migrateRights = true
     const legacyDaily = dailyModeAvailable(save), legacyTasks = dailyTasksAvailable(save);
     save.unlockSchedule = { version: 1, ...(legacyDaily ? { legacyDaily: true } : {}), ...(legacyTasks ? { legacyTasks: true } : {}) };
   }
+  if (save.dailyReminder && (!validReminderTime(save.dailyReminder.time) || typeof save.dailyReminder.enabled !== 'boolean' ||
+    typeof save.dailyReminder.invited !== 'boolean')) delete save.dailyReminder;
+  const experience = save.reviewExperience;
+  if (experience && (![experience.activeMs, experience.sessions, experience.attempts].every(natural) || experience.attempts > 2 ||
+    [experience.lastAttempt, experience.lastPrepareFailure].some(at => at !== undefined && !natural(at)) ||
+    experience.reservation && (!natural(experience.reservation.at) || typeof experience.reservation.token !== 'string' ||
+      !/^[a-zA-Z0-9_-]{1,100}$/.test(experience.reservation.token)))) delete save.reviewExperience;
+  if (save.analyticsJournal !== undefined) save.analyticsJournal = readAnalyticsJournal(save.analyticsJournal);
   if (migrateRights) {
     migrateRandomJokerRights(save);
     migrateTaskSignalHistory(save);

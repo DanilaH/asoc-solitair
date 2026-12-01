@@ -1,7 +1,7 @@
 name: Verify and build
 on:
   push:
-    branches-ignore: ['feat/257-russian-solitaire', 'qa/257-failed-checks']
+    branches-ignore: ['feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure']
     tags: ['**']
   pull_request:
 permissions:
@@ -771,6 +771,8 @@ jobs:
           npx vite build --ssr tools/qa/release255-native-fixtures.ts --outDir .recording/r255-native-fixture-build
           node .recording/r255-native-fixture-build/release255-native-fixtures.js
           cp .recording/issue255/native-fixtures.json "$RUNNER_TEMP/r255-native-fixtures.json"
+          npx vite build --ssr tools/qa/issue261-opening.ts --outDir .recording/issue261-opening
+          cp .recording/issue261-opening/issue261-opening.js "$RUNNER_TEMP/issue261-opening.js"
       - run: npm run android:sync
       - uses: actions/cache@v4
         with:
@@ -796,6 +798,9 @@ jobs:
         working-directory: native/android
         env:
           ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+      - name: Record packaged image dimensions, alpha and font license
+        if: matrix.profile == 'rc255-v1'
+        run: node tools/qa/issue261-asset-audit.mjs
       - name: Verify the preview APK signature
         run: |
           $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs native/android/app/build/outputs/apk/debug/app-debug.apk
@@ -824,8 +829,10 @@ jobs:
           name: android-builds-${{ matrix.profile }}
           path: |
             .recording/release-readiness.json
+            .recording/issue261/asset-audit.json
             ${{ runner.temp }}/release-manifest-debug.json
             ${{ runner.temp }}/r255-native-fixtures.json
+            ${{ runner.temp }}/issue261-opening.js
             dist/release-manifest.json
             native/android/app/build/outputs/apk/**/*.apk
             native/android/app/build/outputs/mapping/release/
@@ -919,7 +926,7 @@ jobs:
   release255-native-acceptance:
     needs: android
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 42
     permissions:
       contents: read
       actions: read
@@ -941,7 +948,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 46428115892
+          run-id: 46463287382
           name: android-builds-rc255-v1
           path: .recording/r257-old-apk
       - uses: android-actions/setup-android@v3
@@ -982,6 +989,13 @@ jobs:
           ln -s "$PWD/.recording/r255-client/node_modules" node_modules
       - name: Actual fresh L1, ordered input, immersive/Insets/navigation/IME and Home frame/CPU evidence
         run: node tools/qa/rc255-native-acceptance.mjs
+      - name: Actual clean L1–8 advertising without injected tutorial or wallet state
+        if: ${{ !cancelled() && steps.r257-device.outcome == 'success' }}
+        run: |
+          adb shell pm clear com.danilah.asocsolitair.debug.rc
+          asoc_opening_route=$(find .recording/r255-apk -name issue261-opening.js -print -quit)
+          test -n "$asoc_opening_route"
+          ASOC_OPENING_ROUTE="$asoc_opening_route" node tools/qa/issue261-native-opening.mjs
       - name: Load the canonical advertising scenario independently of the window assertion
         id: r257-sdk-fixture
         if: ${{ !cancelled() && steps.r257-device.outcome == 'success' }}
@@ -1002,11 +1016,12 @@ jobs:
           ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
           ASOC_NATIVE_OUT: .recording/issue255/actual-no-earned
         run: node tools/qa/pf253-native-no-reward.mjs
-      - name: Upgrade the exact signed R255 package with retained L6, parked Daily, Undo and claims
+      - name: Upgrade the exact signed code65 package with retained L6, parked Daily, Undo and claims
         if: ${{ !cancelled() && steps.r257-device.outcome == 'success' }}
         env:
           ASOC_UPGRADE_CASE: heritage
-          ASOC_UPGRADE_FROM_CODE: '64'
+          ASOC_UPGRADE_FROM_CODE: '65'
+          ASOC_VERIFY_PENDING_UPGRADE: '1'
           ASOC_UPGRADE_NEW_DIR: .recording/r255-apk
           ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
           ASOC_NATIVE_OUT: .recording/issue255/heritage-upgrade

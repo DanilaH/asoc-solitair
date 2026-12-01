@@ -1,14 +1,15 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { DurableReceiptQueue, type ReceiptCommitResult, type GameplayActivityCoordinator } from '@danilah/mini-games-kit/platform';
 import type { NativeBannerPlacement, NativeBannerPlacementInput } from '@danilah/mini-games-kit/layout';
+import { singleFlight, withinDeadline } from './optional-call';
 import { parseFullscreenShown, parseReceipt, type EarnedReceipt, type FullscreenShown, type AdPlacement } from '../domain/services';
 
-export interface AdRequest { kind: 'rewarded' | 'interstitial'; placement: AdPlacement; attempt: string; dealId: string; mode: 'campaign' | 'daily'; reservationToken?: string; reservationGeneration?: number }
+export interface AdRequest { kind: 'rewarded' | 'interstitial'; placement: AdPlacement; attempt: string; dealId: string; mode: 'campaign' | 'daily'; opportunity?: string; reservationToken?: string; reservationGeneration?: number }
 export type InterstitialReservationResult = { ready: false; reason: string } |
   { ready: true; token: string; generation: number; expiresInMs: number };
-export interface AdOutcome { shown: boolean; terminalNoReward?: true; pendingTerminal?: true; outcome: 'dismissed' | 'unavailable' | 'error' | 'cancelled' }
-export interface AdStatus { rewarded: boolean; interstitial: boolean; banner: boolean; mode: string; ready?: boolean; interstitialLoaded?: boolean; campaignApproved?: boolean; livesApproved?: boolean; offersApproved?: boolean }
-export interface AdEvent { kind: 'rewarded' | 'interstitial' | 'banner'; phase: string; placement?: string; reason?: string; reservationToken?: string }
+export interface AdOutcome { shown: boolean; reason?: string; terminalNoReward?: true; pendingTerminal?: true; outcome: 'dismissed' | 'unavailable' | 'error' | 'cancelled' }
+export interface AdStatus { rewarded: boolean; interstitial: boolean; banner: boolean; mode: string; build?: string; ready?: boolean; interstitialLoaded?: boolean; rewardedLoaded?: boolean; rewardedLoading?: boolean; interstitialLoading?: boolean; campaignApproved?: boolean; livesApproved?: boolean; offersApproved?: boolean }
+export interface AdEvent { kind: 'rewarded' | 'interstitial' | 'banner'; phase: string; placement?: string; reason?: string; reservationToken?: string; opportunity?: string; elapsedMs?: number }
 interface PendingLife { id: string; dealId: string }
 export interface AdsBridge {
   status(): Promise<AdStatus>;
@@ -26,6 +27,7 @@ export interface AdsBridge {
   cancelPending(): Promise<void>;
   measureBanner(options: { viewportWidth: number; slotX: number; slotWidth: number }): Promise<Omit<NativeBannerPlacementInput, 'slot' | 'viewport'> | null>;
   placeBanner(options: { placement: NativeBannerPlacement; generation: number }): Promise<void | { applied: boolean; reason?: string }>;
+  bannerDiagnostics?(): Promise<unknown>;
   hideBanner(options: { generation: number }): Promise<void>;
   dispose(): Promise<void>;
   addListener(name: 'adEvent', callback: (event: AdEvent) => void): Promise<PluginListenerHandle>;
@@ -35,14 +37,7 @@ const unavailable: AdOutcome = { shown: false, outcome: 'unavailable', terminalN
 const SHOWN_CHECK_MS = 1500;
 const TERMINAL_CHECK_MS = 1600;
 
-async function withinShownCheck<T>(work: Promise<T>): Promise<T | undefined> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([work, new Promise<undefined>(resolve => {
-      timer = setTimeout(() => resolve(undefined), SHOWN_CHECK_MS);
-    })]);
-  } finally { clearTimeout(timer); }
-}
+const withinShownCheck = <T>(work: Promise<T>) => withinDeadline(work, SHOWN_CHECK_MS);
 /** No web mocks; injected bridges exist solely as ordinary unit-test constructor dependencies. */
 export function createAds(options: {
   activity: Pick<GameplayActivityCoordinator, 'setBlocked' | 'isBlocked'>;
@@ -57,15 +52,20 @@ export function createAds(options: {
   onEvent(event: AdEvent): void;
 }, bridge?: AdsBridge) {
   const native = bridge ?? (Capacitor.isNativePlatform() ? registerPlugin<AdsBridge>('SolitaireAds') : undefined);
-  let alive = true, showing = false, nativeNeedsTerminal = false;
-  let retryDelay = 1000;
-  let interstitialEpoch = 0, readinessRevision = 0;
+  let alive = true, showing = false, nativeNeedsTerminal = false, showBridgePending = false;
+  const readShown = singleFlight(() => native!.pendingShown());
+  const readFullscreen = singleFlight(() => native!.fullscreenState!());
+  const readOfferIdle = singleFlight(() => native!.rewardOfferIdle!());
+  const readStatus = singleFlight(() => native!.status());
+  let retryDelay = 1000, shownChanged = false;
+  let interstitialEpoch = 0, readinessRevision = 0, rewardedRevision = 0;
   let status = disabledStatus;
   let listener: PluginListenerHandle | undefined;
   let recoveryFlight: Promise<void> | undefined, shownFlight: Promise<boolean> | undefined, prepareFlight: Promise<void> | undefined, statusFlight: Promise<void> | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let reservationRevision = 0;
   let reservationFlight: Promise<InterstitialReservationResult> | undefined;
+  let nativeReservationPending = false;
   let reservation: { token: string; generation: number; expiresAt: number; request: AdRequest;
     invalidated: Promise<void>; invalidate(): void; expiry: ReturnType<typeof setTimeout> } | undefined;
   const sameRequest = (a: AdRequest, b: AdRequest) => a.kind === b.kind && a.placement === b.placement &&
@@ -97,7 +97,7 @@ export function createAds(options: {
   }
   function recoverEarned(): Promise<void> {
     if (!alive || !native) return Promise.resolve();
-    if (recoveryFlight) return recoveryFlight;
+    if (recoveryFlight) return withinShownCheck(recoveryFlight).then(() => undefined);
     recoveryFlight = (async () => {
       try {
         const life = options.pendingLife?.();
@@ -117,31 +117,35 @@ export function createAds(options: {
       } catch { /* Retry in the background, retaining the exact native receipt. */ }
       finally { recoveryFlight = undefined; }
     })();
-    return recoveryFlight;
+    return withinShownCheck(recoveryFlight).then(() => undefined);
   }
   function recoverShown(): Promise<boolean> {
     if (!alive || !native) return Promise.resolve(false);
     if (shownFlight) return shownFlight;
     shownFlight = (async () => {
-      const record = await withinShownCheck(native.pendingShown());
-      if (!alive || !record) return false;
-      if (record.shown !== null) await shownQueue.deliver(parseFullscreenShown(record.shown));
-      return true;
+      do {
+        shownChanged = false;
+        const record = await withinShownCheck(readShown());
+        if (!alive || !record) return false;
+        if (record.shown !== null) await shownQueue.deliver(parseFullscreenShown(record.shown));
+      } while (alive && shownChanged);
+      return alive;
     })().catch(() => false).finally(() => { shownFlight = undefined; });
     return shownFlight;
   }
   async function recover(): Promise<void> {
-    await Promise.all([recoverEarned(), recoverShown()]);
+    await withinShownCheck(Promise.all([recoverEarned(), recoverShown()]));
   }
   async function nativeCanShow() {
     if (!nativeNeedsTerminal) return true;
     if (!native?.fullscreenState) return false;
-    const state = await withinShownCheck(native.fullscreenState()).catch(() => undefined);
+    const state = await withinShownCheck(readFullscreen()).catch(() => undefined);
     if (state?.foreground && state.session === 'idle') nativeNeedsTerminal = false;
     return !nativeNeedsTerminal;
   }
   async function showUntilForeground(request: AdRequest): Promise<AdOutcome> {
-    const result = native!.show(request);
+    showBridgePending = true;
+    const result = Promise.resolve().then(() => native!.show(request)).finally(() => { showBridgePending = false; });
     if (!native?.fullscreenState) return result;
     let done = false, timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -149,7 +153,7 @@ export function createAds(options: {
         const check = async () => {
           if (done) return;
           if (!alive) { resolve({ shown: false, outcome: 'cancelled' }); return; }
-          const state = await withinShownCheck(native.fullscreenState!()).catch(() => undefined);
+          const state = await withinShownCheck(readFullscreen()).catch(() => undefined);
           if (done) return;
           if (state?.foreground && (state.session === 'idle' || state.session === 'awaiting-terminal')) {
             // An observation of the activity cannot serve as a reward or a
@@ -169,24 +173,26 @@ export function createAds(options: {
     // snapshot cannot establish that a persisted authorization is terminal.
     try {
       await withinShownCheck(recover());
-      const status = await withinShownCheck(native.rewardOfferIdle());
+      const status = await withinShownCheck(readOfferIdle());
       if (alive && !showing && status?.idle && options.pendingOffer?.() === offer) await options.retireOffer?.(offer);
     } catch { /* Preserve the quote for the next foreground/recovery attempt. */ }
     return options.pendingOffer?.() === undefined;
   }
   function refresh(): Promise<void> {
     if (!alive || !native) return Promise.resolve();
-    if (statusFlight) return statusFlight;
-    const revision = readinessRevision;
-    statusFlight = native.status().then(value => {
+    if (statusFlight) return withinShownCheck(statusFlight).then(() => undefined);
+    const revision = readinessRevision, rewardRevision = rewardedRevision;
+    statusFlight = readStatus().then(value => {
       if (!alive) return;
-      if (revision === readinessRevision) {
-        if (value.interstitialLoaded && !status.interstitialLoaded) interstitialEpoch++;
-        status = value;
-      } else status = { ...value, interstitialLoaded: status.interstitialLoaded };
+      if (revision === readinessRevision && value.interstitialLoaded && !status.interstitialLoaded) interstitialEpoch++;
+      status = { ...value,
+        interstitialLoaded: revision === readinessRevision ? value.interstitialLoaded : status.interstitialLoaded,
+        rewardedLoaded: rewardRevision === rewardedRevision ? value.rewardedLoaded : status.rewardedLoaded,
+        rewardedLoading: rewardRevision === rewardedRevision ? value.rewardedLoading : status.rewardedLoading,
+      };
       options.onStatus({ ...status });
     }).catch(() => undefined).finally(() => { statusFlight = undefined; });
-    return statusFlight;
+    return withinShownCheck(statusFlight).then(() => undefined);
   }
   if (native) {
     void native.addListener('adEvent', event => {
@@ -196,11 +202,16 @@ export function createAds(options: {
         if (event.phase === 'loaded') interstitialEpoch++;
         status = { ...status, interstitialLoaded: event.phase === 'loaded' };
       }
+      if (event.kind === 'rewarded' && ['request', 'loaded', 'load_error', 'presenting', 'show_error'].includes(event.phase)) {
+        rewardedRevision++;
+        status = { ...status, rewardedLoaded: event.phase === 'loaded', rewardedLoading: event.phase === 'request' };
+        options.onStatus({ ...status });
+      }
       if (event.phase === 'reservation_invalidated' && event.reservationToken === reservation?.token) cancelReservation();
       if (event.phase === 'initialized') void refresh();
       options.onEvent(event);
       if (['earned', 'receipt_pending', 'dismiss'].includes(event.phase)) void recoverEarned();
-      if (event.phase === 'show') void recoverShown();
+      if (event.phase === 'show') { shownChanged = true; void recoverShown(); }
     }).then(handle => { if (!alive) void handle.remove().catch(() => undefined); else { listener = handle; void refresh(); } }).catch(() => undefined);
     void refresh(); void recover(); schedule();
   }
@@ -212,19 +223,20 @@ export function createAds(options: {
     reservationReady,
     cancelReservation,
     reserveInterstitial(request: AdRequest): Promise<InterstitialReservationResult> {
-      if (!alive || !native?.reserveInterstitial || !status.interstitial || showing || reservation || reservationFlight || options.activity.isBlocked())
+      if (!alive || !native?.reserveInterstitial || !status.interstitial || showing || reservation || reservationFlight || nativeReservationPending || options.activity.isBlocked())
         return Promise.resolve({ ready: false, reason: 'unavailable' });
       const revision = ++reservationRevision, started = performance.now();
       reservationFlight = (async (): Promise<InterstitialReservationResult> => {
         if (!await nativeCanShow() || !await withinShownCheck(recoverShown()) || !alive || revision !== reservationRevision || options.activity.isBlocked())
           return { ready: false, reason: 'context' };
-        const pending = native.reserveInterstitial!({ ...request }).then(value => {
+        nativeReservationPending = true;
+        const pending = Promise.resolve().then(() => native.reserveInterstitial!({ ...request })).then(value => {
           if (value.ready && (!alive || revision !== reservationRevision)) {
             void native.releaseInterstitialReservation?.({ token: value.token }).catch(() => undefined);
             return { ready: false as const, reason: 'cancelled' };
           }
           return value;
-        });
+        }).finally(() => { nativeReservationPending = false; });
         const value = await withinShownCheck(pending);
         if (!value) { if (revision === reservationRevision) reservationRevision++; return { ready: false, reason: 'timeout' }; }
         if (!value.ready) return value;
@@ -255,26 +267,38 @@ export function createAds(options: {
     },
     refresh, recover,
     async canAuthorizeOffer() {
-      if (!alive || !native || !status.rewarded || showing) return false;
-      return await nativeCanShow() && Boolean(await withinShownCheck(recoverShown())) && await reconcileOffer();
+      if (!alive || !native || !status.rewarded || status.rewardedLoaded === false || showing) return false;
+      return await nativeCanShow() && !showBridgePending && Boolean(await withinShownCheck(recoverShown())) && await reconcileOffer();
     },
     prepareInterstitial(): Promise<void> {
-      if (!alive || !native || showing || reservation || reservationFlight || !status.interstitial) return Promise.resolve();
+      if (!alive || !native || showing || reservation || reservationFlight || !status.interstitial && !status.rewarded) return Promise.resolve();
       if (prepareFlight) return prepareFlight;
       prepareFlight = native.prepareInterstitial().catch(() => undefined).finally(() => { prepareFlight = undefined; });
       return prepareFlight;
     },
     async show(request: AdRequest): Promise<AdOutcome> {
-      if (!alive || !native || showing || options.activity.isBlocked()) return unavailable;
-      if (request.reservationToken && !reservationReady(request) || reservation && !reservationReady(request)) return unavailable;
-      options.onEvent({ kind: request.kind, phase: 'show_request', placement: request.placement });
-      if (!status[request.kind]) { options.onEvent({ kind: request.kind, phase: 'unavailable', placement: request.placement }); return unavailable; }
+      const opportunity = request.opportunity ?? crypto.randomUUID();
+      request = { ...request, opportunity };
+      const report = (phase: string, reason?: string) => options.onEvent({ kind: request.kind, phase, placement: request.placement, reason, opportunity });
+      const decline = (reason: string): AdOutcome => { report('show_denied', reason); return { ...unavailable, reason }; };
+      report('opportunity');
+      if (!alive || !native || !status[request.kind]) return decline('sdk_unavailable');
+      if (showing || showBridgePending) return decline('fullscreen_busy');
+      if (options.activity.isBlocked()) return decline('activity');
+      if ((request.reservationToken || reservation) && !reservationReady(request)) return decline('reservation_stale');
+      if (request.kind === 'rewarded' && status.rewardedLoaded === false) {
+        void native.prepareInterstitial().catch(() => undefined);
+        return decline(status.rewardedLoading ? 'loading' : 'not_loaded');
+      }
+      report('show_request');
       showing = true;
       let ownsActivity = false, enteredNative = false;
       try {
         // Resolve any persisted display before re-evaluating product cooldown.
         // The game stays available throughout the journal preflight.
-        if (!await nativeCanShow() || !await withinShownCheck(recoverShown()) || !alive || options.activity.isBlocked()) return unavailable;
+        if (!await nativeCanShow()) return decline('awaiting_terminal');
+        if (!await withinShownCheck(recoverShown())) return decline('journal');
+        if (!alive || options.activity.isBlocked()) return decline('activity');
         ownsActivity = true;
         options.activity.setBlocked('ad', true);
         const held = request.reservationToken ? reservation : undefined;
@@ -283,17 +307,17 @@ export function createAds(options: {
           // Native cancellation is definitive while we have not entered show.
           // A late read-only/durable eligibility completion cannot resurrect it.
           const authorized = await Promise.race([eligibility.then(() => true), held.invalidated.then(() => false)]);
-          if (!authorized) return unavailable;
+          if (!authorized) return decline('reservation_stale');
         } else await eligibility;
-        if (!alive) return unavailable;
+        if (!alive) return decline('disposed');
         if (request.reservationToken) {
-          if (!reservationReady(request)) return unavailable;
+          if (!reservationReady(request)) return decline('reservation_stale');
           clearTimeout(reservation!.expiry); reservation = undefined; reservationRevision++;
         }
         enteredNative = true;
         const result = await showUntilForeground({ ...request });
         if (result.pendingTerminal) nativeNeedsTerminal = true;
-        if (!result.shown) options.onEvent({ kind: request.kind, phase: result.outcome, placement: request.placement });
+        if (!result.shown) report(result.outcome, result.reason);
         if (result.shown) {
           // The earlier read may have started before the SDK callback.
           await withinShownCheck((async () => {
@@ -302,7 +326,7 @@ export function createAds(options: {
           })());
         }
         return result;
-      } catch { return { shown: false, outcome: 'error', ...(!enteredNative && { terminalNoReward: true as const }) }; }
+      } catch { report('show_error', enteredNative ? 'bridge_error' : 'preflight'); return { shown: false, outcome: 'error', ...(!enteredNative && { terminalNoReward: true as const }) }; }
       finally {
         if (!enteredNative && request.reservationToken) cancelReservation();
         showing = false;

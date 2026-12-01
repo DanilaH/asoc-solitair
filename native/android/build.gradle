@@ -23,6 +23,10 @@ apply from: "variables.gradle"
 
 allprojects {
     repositories {
+        maven {
+            url 'https://nexus-external.rustore.ru/repository/maven-rustore-exposed'
+            content { includeGroupByRegex 'ru[.]rustore[.].*' }
+        }
         google()
         if (System.getenv('ASOC_MAVEN_CENTRAL_MIRROR') == '1') {
             maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }

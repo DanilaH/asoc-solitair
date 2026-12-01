@@ -18,7 +18,7 @@ const screenshot=stage=>writeFileSync(out+'/'+stage+'.png',execFileSync('adb',['
 try{
  adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');
  browser=await androidWebView(pkg,record,{outDir:out});
- const page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()));
+ let page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()));
  assert(page,'Actual installed localhost WebView missing');
  const native=(method,args={})=>page.evaluate(async({method,args})=>window.Capacitor.nativePromise('SolitaireAds',method,args),{method,args});
  const saved=()=>page.evaluate(async()=>{const {value}=await window.Capacitor.nativePromise('SolitaireStorage','get',{key:'asoc-solitaire.save.v1'});return JSON.parse(value);});
@@ -32,7 +32,17 @@ try{
  writeFileSync(out+'/offline-connectivity.txt',adb('shell','dumpsys','connectivity'));
  await pause(3000);
  const offlineStart=logs.length;
- await native('discardInterstitial');await native('prepareInterstitial');
+ // A creative preloaded online is valid and might display offline. Restart
+ // through the installed launcher, preserving the exact saved profile.
+ await browser.close();browser=undefined;
+ adb('shell','am','force-stop',pkg);
+ adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');
+ browser=await androidWebView(pkg,record,{outDir:out});
+ page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()));
+ assert(page);
+ await page.waitForSelector('#app[data-ready=true]',{timeout:60000});
+ if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');
+ await nativeTap(page,'#menu');await nativeTap(page,'#helpers-open');
  const before=await saved();writeFileSync(out+'/before.json',JSON.stringify(before,null,2));
  const pendingBefore=await native('pending');
  video=spawn('adb',['shell','screenrecord','--time-limit','180','/sdcard/pf253-no-reward.mp4']);
@@ -45,7 +55,7 @@ try{
   if(phase(logs.slice(start),'rewarded','show'))throw Error('OBSERVED_CACHED_CREATIVE: offline SDK displayed a real ad; this is not a no-reward proof');
   if(/mCurrentFocus=.*MainActivity/.test(adb('shell','dumpsys','window'))){
    const state=await native('fullscreenState');
-   if(state.session==='idle'&&phase(logs.slice(start),'rewarded','load_error')){idle=true;break;}
+   if(state.session==='idle'&&phase(logs.slice(offlineStart),'rewarded','load_error')){idle=true;break;}
   }
  }
  assert(idle,'Actual rewarded SDK load_error and terminal idle not observed within25s');
@@ -81,6 +91,7 @@ try{
  await pause(65000);
  assert(phase(logs.slice(restoredStart),'interstitial','request')&&phase(logs.slice(restoredStart),'interstitial','loaded'),'No autonomous actual SDK request/load after restoring transport');
  assert((await native('status')).interstitialLoaded,'Actual SDK creative not ready after recovery');
+ assert((await native('status')).rewardedLoaded,'Actual rewarded creative not ready after recovery');
  await capture('automatic-network-recovery');
  record('result',{status:'PASS_ACTUAL_SDK_NO_EARNED_LOAD_REFUSAL_AND_AUTOMATIC_RECOVERY',earlyDismissWithoutEarned:'NOT_TESTED_BY_THIS_TRANSPORT_REFUSAL; separate actual demo attempts retain their observed boundary',physicalDevice:'NOT_TESTED',organicProviderNoFill:'NOT_OBSERVED'});
 }catch(error){record('failure',{reason:String(error)});try{screenshot('failure');}catch{}process.exitCode=1;}

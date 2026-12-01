@@ -2,6 +2,7 @@ package com.danilah.asocsolitair;
 
 import com.getcapacitor.BridgeActivity;
 import android.content.res.Configuration;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import androidx.core.graphics.Insets;
@@ -11,6 +12,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 public class MainActivity extends BridgeActivity {
+    static volatile boolean appForeground;
     @Override public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SolitaireAdsPlugin.class);
         registerPlugin(SolitaireAnalyticsPlugin.class);
@@ -18,6 +20,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SolitaireStoragePlugin.class);
         registerPlugin(SolitaireAudioPlugin.class);
         registerPlugin(SolitaireWindowPlugin.class);
+        registerPlugin(SolitaireEngagementPlugin.class);
         super.onCreate(savedInstanceState);
         applyGameTextZoom();
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -34,8 +37,19 @@ public class MainActivity extends BridgeActivity {
 
     @Override public void onResume() {
         super.onResume();
+        appForeground = true;
         applyGameTextZoom();
         immersive();
+    }
+
+    @Override public void onPause() {
+        appForeground = false;
+        super.onPause();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        setIntent(intent);
+        super.onNewIntent(intent);
     }
 
     @Override public void onConfigurationChanged(Configuration configuration) {

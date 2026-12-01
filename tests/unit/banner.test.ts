@@ -13,11 +13,15 @@ function harness(fractional = false) {
   });
   vi.stubGlobal('innerWidth', 360); vi.stubGlobal('innerHeight', 800);
   const width = fractional ? 360.25 : 360, height = fractional ? 800.25 : 800;
-  vi.stubGlobal('document', { hasFocus: () => focused, documentElement: { getBoundingClientRect: () => ({ width, height }) } });
+  let slotHeight = '60px';
+  vi.stubGlobal('document', { hasFocus: () => focused, documentElement: {
+    getBoundingClientRect: () => ({ width, height }), toggleAttribute() {}, removeAttribute() {},
+    style: { setProperty(_: string, value: string) { slotHeight = value; }, removeProperty() {} },
+  } });
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { frame = cb; return 1; });
   vi.stubGlobal('cancelAnimationFrame', () => { frame = undefined; });
-  const slot = { dataset:{}, hidden: true, style: { height: '60px' }, getBoundingClientRect: () => ({ x: fractional ? 12.25 : 0, y: fractional ? 740.25 : 700, width: fractional ? width - 24.5 : width, height: parseInt(slot.style.height) }) } as unknown as HTMLElement;
+  const slot = { dataset:{}, hidden: true, style: { get height() { return slotHeight; } }, getBoundingClientRect: () => ({ x: fractional ? 12.25 : 0, y: fractional ? 740.25 : 700, width: fractional ? width - 24.5 : width, height: parseInt(slot.style.height) }) } as unknown as HTMLElement;
   const geometry = { webView: { x: 0, y: 0, width: 360, height: 800 }, root: { width: 360, height: 800 }, adHeight: fractional ? 58 : 90 };
   const bridge = { measureBanner: vi.fn(async () => geometry), placeBanner: vi.fn(async () => undefined), hideBanner: vi.fn(async () => undefined) } as unknown as AdsBridge;
   const banner = new NativeBanner(bridge, slot);
@@ -26,24 +30,24 @@ function harness(fractional = false) {
     async frame() { const cb = frame; frame = undefined; cb?.(0); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } };
 }
 it('reserves SDK-required height before attaching a banner and keeps the reservation through a modal', async () => {
-  const h = harness(); h.banner.setEligible(true, false); await h.frame();
+  const h = harness(); h.banner.setEligible(true); await h.frame();
   expect(h.slot.style.height).toBe('90px'); expect(h.bridge.placeBanner).not.toHaveBeenCalled();
   await h.frame(); expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
-  h.banner.setEligible(true, true); expect(h.slot.hidden).toBe(false); expect(h.bridge.hideBanner).toHaveBeenCalled();
+  h.banner.setEligible(true); expect(h.slot.hidden).toBe(false); expect(h.bridge.hideBanner).not.toHaveBeenCalled();
   h.banner.destroy();
 });
 it('does not let a late measurement redisplay a hidden banner and bounds unresolved measurements', async () => {
   const h = harness(); let resolve!: (value: typeof h.geometry) => void;
   h.bridge.measureBanner = vi.fn(() => new Promise<typeof h.geometry>(r => { resolve = r; }));
-  h.banner.setEligible(true, false); await h.frame();
+  h.banner.setEligible(true); await h.frame();
   for (let i = 0; i < 30; i++) { h.banner.schedule(); await h.frame(); }
   expect(h.bridge.measureBanner).toHaveBeenCalledTimes(1);
-  h.banner.setEligible(true, true); resolve(h.geometry); await Promise.resolve(); await Promise.resolve();
-  expect(h.bridge.placeBanner).not.toHaveBeenCalled(); expect(h.slot.hidden).toBe(false); h.banner.destroy();
+  h.banner.setEligible(false); resolve(h.geometry); await Promise.resolve(); await Promise.resolve();
+  expect(h.bridge.placeBanner).not.toHaveBeenCalled(); expect(h.slot.hidden).toBe(true); h.banner.destroy();
 });
 it('uses one fractional WebView viewport and sends the padded slot edges for native measurement', async () => {
   const h = harness(true);
-  h.banner.setEligible(true, false); await h.frame(); await h.frame();
+  h.banner.setEligible(true); await h.frame(); await h.frame();
   expect(h.bridge.measureBanner).toHaveBeenCalledWith({ viewportWidth: 360.25, slotX: 12.25, slotWidth: 335.75 });
   expect(h.bridge.placeBanner).toHaveBeenCalledWith(expect.objectContaining({
     placement: expect.objectContaining({ kind: 'place', rect: expect.objectContaining({ x: 13, width: 334 }) }),
@@ -51,32 +55,32 @@ it('uses one fractional WebView viewport and sends the padded slot edges for nat
   h.banner.destroy();
 });
 
-it('retains one placement for stable Home/Game geometry until focus is lost', async () => {
+it('retains one placement despite DOM focus changes', async () => {
   const h = harness(true);
-  h.banner.setEligible(true, false);
+  h.banner.setEligible(true);
   await h.frame();
-  for (let i = 0; i < 6; i++) { h.banner.setEligible(true, false); await h.frame(); }
+  for (let i = 0; i < 6; i++) { h.banner.setEligible(true); await h.frame(); }
   expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
   expect(h.bridge.measureBanner).toHaveBeenCalledTimes(1);
   expect(h.bridge.hideBanner).not.toHaveBeenCalled();
   h.focus(false);
   expect(h.slot.hidden).toBe(false);
-  expect(h.bridge.hideBanner).toHaveBeenCalledTimes(1);
+  expect(h.bridge.hideBanner).not.toHaveBeenCalled();
   h.focus(true);
   await h.frame();
-  expect(h.bridge.placeBanner).toHaveBeenCalledTimes(2);
+  expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
   h.banner.destroy();
 });
 
 it('does not cache a native-refused placement when focus changes inside the bridge flight', async () => {
   const h = harness(true);
   h.bridge.placeBanner = vi.fn(async () => ({ applied: false, reason: 'native_state' }));
-  h.banner.setEligible(true, false); await h.frame();
+  h.banner.setEligible(true); await h.frame();
   expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
   h.bridge.placeBanner = vi.fn(async () => ({ applied: true }));
-  h.banner.setEligible(true, false); await h.frame();
+  h.banner.setEligible(true); await h.frame();
   expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
-  h.banner.setEligible(true, false); await h.frame();
+  h.banner.setEligible(true); await h.frame();
   expect(h.bridge.placeBanner).toHaveBeenCalledTimes(1);
   h.banner.destroy();
 });

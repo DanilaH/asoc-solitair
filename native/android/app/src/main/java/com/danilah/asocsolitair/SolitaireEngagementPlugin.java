@@ -1,0 +1,185 @@
+package com.danilah.asocsolitair;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import java.util.UUID;
+import ru.rustore.sdk.review.RuStoreReviewManager;
+import ru.rustore.sdk.review.RuStoreReviewManagerFactory;
+import ru.rustore.sdk.review.model.ReviewInfo;
+
+@CapacitorPlugin(name = "SolitaireEngagement", permissions = {
+    @Permission(alias = "notifications", strings = {Manifest.permission.POST_NOTIFICATIONS})
+})
+public class SolitaireEngagementPlugin extends Plugin {
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    static volatile boolean externalWindow;
+    private boolean foreground = true, notificationRequest, preparing, launching, leftWindow;
+    private int generation;
+    private long preparedAt, launchAt, focusedAt;
+    private String token = "", lastStatus = "idle";
+    private PluginCall pending;
+    private RuStoreReviewManager manager;
+    private ReviewInfo prepared;
+
+    private SharedPreferences reviewPrefs() {
+        return getContext().getSharedPreferences("solitaire_review_v1", Context.MODE_PRIVATE);
+    }
+    private boolean focused() {
+        return foreground && !getActivity().isFinishing() && !getActivity().isDestroyed() && getActivity().hasWindowFocus();
+    }
+    private boolean storeInstall() {
+        if (BuildConfig.DEBUG) return false;
+        try {
+            String installer = Build.VERSION.SDK_INT >= 30 ?
+                getContext().getPackageManager().getInstallSourceInfo(getContext().getPackageName()).getInstallingPackageName() :
+                getContext().getPackageManager().getInstallerPackageName(getContext().getPackageName());
+            return "ru.vk.store".equals(installer);
+        } catch (Exception error) { return false; }
+    }
+    private JSObject snapshot(String status, String requested) {
+        return new JSObject().put("status", status).put("token", token).put("active", launching)
+            .put("launched", !requested.isEmpty() && requested.equals(reviewPrefs().getString("started", "")))
+            .put("foreground", focused());
+    }
+    private void finishReview(String status) {
+        PluginCall call = pending;
+        pending = null;
+        lastStatus = status;
+        preparing = launching = false;
+        externalWindow = notificationRequest;
+        ++generation;
+        if (call != null) call.resolve(snapshot(status, token));
+    }
+    private static String failure(Throwable error) {
+        String type = error.getClass().getSimpleName();
+        android.util.Log.i("SolitaireReview", type);
+        return switch (type) {
+            case "RuStoreUserUnauthorizedException" -> "unauthorized";
+            case "RuStoreNotInstalledException" -> "not_installed";
+            case "RuStoreOutdatedException" -> "outdated";
+            case "RuStoreInvalidReviewInfo" -> "invalid_info";
+            case "RuStoreRequestLimitReached" -> "rate_limited";
+            case "RuStoreReviewExists" -> "review_exists";
+            default -> "sdk_error";
+        };
+    }
+    @PluginMethod public void prepareReview(PluginCall call) { handler.post(() -> {
+        if (!storeInstall()) { call.resolve(snapshot("unsupported_channel", "")); return; }
+        if (preparing || externalWindow || !focused() || SolitaireAdsPlugin.fullscreenActive) {
+            call.resolve(snapshot("busy", "")); return;
+        }
+        prepared = null; token = UUID.randomUUID().toString(); preparing = true; pending = call;
+        int request = ++generation;
+        handler.postDelayed(() -> {
+            if (generation == request && preparing) finishReview("prepare_timeout");
+        }, 10000);
+        try {
+            manager = RuStoreReviewManagerFactory.INSTANCE.create(getContext());
+            manager.requestReviewFlow().addOnSuccessListener(info -> handler.post(() -> {
+                if (request != generation || !preparing) return;
+                if (!focused()) { finishReview("background"); return; }
+                prepared = info;
+                preparedAt = SystemClock.elapsedRealtime();
+                finishReview("ready");
+            })).addOnFailureListener(error -> handler.post(() -> {
+                if (request == generation && preparing) finishReview(failure(error));
+            }));
+        } catch (RuntimeException error) { finishReview(failure(error)); }
+    }); }
+    @PluginMethod public void launchReview(PluginCall call) { handler.post(() -> {
+        String requested = call.getString("token", "");
+        if (!storeInstall() || prepared == null || !token.equals(requested) || externalWindow || !focused() ||
+                SolitaireAdsPlugin.fullscreenActive || SystemClock.elapsedRealtime() - preparedAt >= 15000) {
+            call.resolve(snapshot("no_launch", requested)); return;
+        }
+        if (!reviewPrefs().edit().putString("started", token).commit()) {
+            call.resolve(snapshot("launch_reservation_error", "")); return;
+        }
+        ReviewInfo info = prepared;
+        prepared = null; pending = call; launching = true; externalWindow = true; leftWindow = false;
+        launchAt = SystemClock.elapsedRealtime(); focusedAt = 0;
+        int request = ++generation;
+        try {
+            manager.launchReviewFlow(info).addOnSuccessListener(result -> handler.post(() -> {
+                if (request == generation) finishReview("flow_finished");
+            })).addOnFailureListener(error -> handler.post(() -> {
+                if (request != generation) return;
+                String reason = failure(error);
+                if (!leftWindow && (reason.equals("invalid_info") || reason.equals("unauthorized") || reason.equals("not_installed") || reason.equals("rate_limited")))
+                    reviewPrefs().edit().remove("started").commit();
+                finishReview(reason);
+            }));
+            handler.postDelayed(() -> recoverLaunch(request), 500);
+        } catch (RuntimeException error) {
+            reviewPrefs().edit().remove("started").commit();
+            finishReview(failure(error));
+        }
+    }); }
+    private void recoverLaunch(int request) {
+        if (request != generation || !launching) return;
+        long now = SystemClock.elapsedRealtime();
+        if (!focused()) { leftWindow = true; focusedAt = 0; }
+        else {
+            if (focusedAt == 0) focusedAt = now;
+            if (now - focusedAt >= 1500 && (leftWindow || now - launchAt >= 15000)) {
+                finishReview(leftWindow ? "recovered_foreground" : "launch_timeout_focused");
+                return;
+            }
+        }
+        handler.postDelayed(() -> recoverLaunch(request), 500);
+    }
+    @PluginMethod public void reviewState(PluginCall call) { handler.post(() -> {
+        String requested = call.getString("token", "");
+        if (prepared != null && SystemClock.elapsedRealtime() - preparedAt >= 15000) { prepared = null; lastStatus = "prepare_expired"; }
+        call.resolve(snapshot(requested.equals(token) ? lastStatus : "recovered_after_restart", requested));
+    }); }
+    @PluginMethod public void notificationPermission(PluginCall call) {
+        SolitaireStoragePlugin.reconcileReminder(getContext());
+        handler.post(() -> call.resolve(new JSObject().put("granted", SolitaireDailyReminder.allowed(getContext()))
+            .put("foreground", focused()).put("active", notificationRequest)));
+    }
+    @PluginMethod public void requestNotificationPermission(PluginCall call) { handler.post(() -> {
+        if (externalWindow || !focused() || SolitaireAdsPlugin.fullscreenActive) {
+            call.resolve(new JSObject().put("granted", false)); return;
+        }
+        if (Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED) {
+            notificationPermission(call); return;
+        }
+        externalWindow = notificationRequest = true;
+        try { requestPermissionForAlias("notifications", call, "notificationResult"); }
+        catch (RuntimeException ignored) { notificationResult(call); }
+    }); }
+    @PermissionCallback private void notificationResult(PluginCall call) {
+        notificationRequest = false;
+        externalWindow = launching;
+        notificationPermission(call);
+    }
+    @PluginMethod public void takeDailyEntry(PluginCall call) { handler.post(() -> {
+        MainActivity host = (MainActivity)getActivity();
+        call.resolve(new JSObject().put("entry", SolitaireDailyReminder.takeEntry(getContext(), host.getIntent())));
+    }); }
+    @Override protected void handleOnPause() {
+        foreground = false;
+        if (preparing) finishReview("background");
+        if (launching) { leftWindow = true; focusedAt = 0; }
+    }
+    @Override protected void handleOnResume() { foreground = true; SolitaireStoragePlugin.reconcileReminder(getContext()); }
+    @Override protected void handleOnDestroy() {
+        foreground = false; notificationRequest = false; prepared = null;
+        finishReview("destroyed");
+        handler.removeCallbacksAndMessages(null);
+    }
+}

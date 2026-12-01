@@ -1,3 +1,4 @@
+import { validAdDealId } from './ad-identity';
 import { settleLifeVideo } from './campaign-lives';
 import { isCampaignInterstitial, recordAdBreakShown, recordCoffeeDisplay, settleCoffee, type CampaignInterstitialPlacement } from './campaign-advertising';
 import { campaignRewards } from './meta';
@@ -10,7 +11,7 @@ import { bonusKindFor, bonusPlacements, openBonusSlot, type BonusPlacement } fro
 import { requiresContinueProof, verifiesContinue, type ContinueProof } from './continuation';
 
 export type RewardPlacement = 'hint' | 'undo' | 'continue' | 'ads-break' | 'coffee-break' | 'life-refill' | BonusPlacement | OfferPlacement;
-export interface EarnedReceipt { schema: 1; id: string; attempt: string; dealId: string; mode: 'campaign' | 'daily'; placement: RewardPlacement }
+export interface EarnedReceipt { schema: 1; id: string; attempt: string; dealId: string; mode: 'campaign' | 'daily'; placement: RewardPlacement; opportunity?: string }
 export type AdPlacement = RewardPlacement | CampaignInterstitialPlacement;
 export interface FullscreenShown extends Omit<EarnedReceipt, 'placement'> {
   placement: AdPlacement;
@@ -29,11 +30,12 @@ function parseAdIdentity(value: unknown, interstitial: boolean): Omit<EarnedRece
   const placement = String(r.placement), campaignAd = interstitial && isCampaignInterstitial(placement);
   if (r.schema !== 1 || typeof r.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(r.id) ||
     typeof r.attempt !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(r.attempt) ||
-    typeof r.dealId !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(r.dealId) ||
+    !validAdDealId(r.dealId) ||
     (!['hint', 'undo', 'continue', 'ads-break', 'coffee-break', 'life-refill', ...Object.values(bonusPlacements)].includes(String(r.placement)) && !isOfferPlacement(placement) && !campaignAd) ||
     !['campaign', 'daily'].includes(String(r.mode)) ||
     ((campaignAd || r.placement === 'ads-break' && !interstitial || r.placement === 'coffee-break' || r.placement === 'life-refill' || bonusKindFor(String(r.placement)) || isOfferPlacement(String(r.placement))) && r.mode !== 'campaign')) throw Error('Invalid receipt');
-  return { schema: 1, id: r.id, attempt: r.attempt, dealId: r.dealId, placement: r.placement as AdPlacement, mode: r.mode as EarnedReceipt['mode'] };
+  return { schema: 1, id: r.id, attempt: r.attempt, dealId: r.dealId, placement: r.placement as AdPlacement, mode: r.mode as EarnedReceipt['mode'],
+    ...(typeof r.opportunity === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(r.opportunity) ? { opportunity: r.opportunity } : {}) };
 }
 export function parseFullscreenShown(value: unknown): FullscreenShown {
   const { kind, shownAt } = (value ?? {}) as Partial<FullscreenShown>;

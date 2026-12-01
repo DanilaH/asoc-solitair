@@ -1,3 +1,4 @@
+import { inspectInitialActions } from '../../tools/qa/critical-actions-check.mjs';
 import { expect, test, type Page } from '@playwright/test';
 import { dailyForDay } from '../../src/content/daily';
 import type { Save } from '../../src/domain/types';
@@ -107,7 +108,10 @@ test('one banner slot survives Home to game and closing a modal cannot authorize
   await expect(page.locator('#settings-done')).toBeVisible();
   await page.clock.fastForward(181_000);
   expect(await actions('show')).toHaveLength(0);
-  expect((await actions('hideBanner')).length).toBeGreaterThan(0);
+  expect(await actions('hideBanner')).toHaveLength(0);
+  expect(await actions('placeBanner')).toHaveLength(1);
+  const dialog = await page.locator('#settings').boundingBox();
+  expect(dialog!.y + dialog!.height).toBeLessThanOrEqual(box!.y);
   await page.locator('#settings-done').tap();
   await page.clock.fastForward(300_000);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -193,13 +197,49 @@ test('L2 teaching and the next L3 lesson suppress forced advertising even after 
   await expect.poll(async () => (await calls('placeBanner')).length).toBe(1);
   await page.locator('#home-play').tap();
   await expect(page.locator('#lesson-copy')).toHaveText('Положите тему в верхний слот.');
-  expect((await calls('hideBanner')).length).toBeGreaterThan(0);
+  expect(await calls('hideBanner')).toHaveLength(0);
+  expect(await calls('placeBanner')).toHaveLength(1);
   await page.clock.fastForward(121_000);
   for (const action of deal.winningPath) await move(page, deal, action);
   expect(await calls('show')).toHaveLength(0);
   await expect(page.locator('#next-level')).toBeVisible();
   if (await page.locator('#next-level').textContent() === 'Забрать') await page.locator('#next-level').tap();
   await page.locator('#next-level').tap();
-  await expect.poll(async () => (await read(page)).attempt.dealId).toBe('campaign-c8-dealer-003');
+  await expect.poll(async () => findDeal((await read(page)).attempt.dealId)?.campaignLevel).toBe(3);
   expect(await calls('show')).toHaveLength(0);
+  expect(await calls('hideBanner')).toHaveLength(0);
+});
+
+test('checks initial actions and banner boundaries at short and normal viewport sizes', async ({ page }, info) => {
+  const deal = findDeal('campaign-c8-dealer-002')!;
+  const save = freshSave(deal, 'banner-critical-ui');
+  save.contentVersion = 8;
+  save.settings.reducedMotion = true;
+  save.platform = { receipts: [], continuedAttempts: [], continueCredits: 0, lastFullscreenAt: 0,
+    winsSinceInterstitial: 0, completedCampaign: [campaignId(1)] };
+  const actions = await installBridge(page, save);
+  const measurements = [];
+  for (const [width, height] of [[320,480], [360,640], [393,851]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
+    const [play] = await inspectInitialActions(page, ['#home-play'], { interiorOnly: true });
+    expect(play, JSON.stringify(play)).toMatchObject({ passed: true });
+    await page.touchscreen.tap(play.rect!.x + play.rect!.width / 2, play.rect!.y + play.rect!.height / 2);
+    await expect(page.locator('#play-screen')).toBeVisible();
+    await page.locator('#menu').tap();
+    await expect(page.locator('#settings[open]')).toBeVisible();
+    const banner = (await page.locator('#banner-slot').boundingBox())!;
+    const settings = (await page.locator('#settings').boundingBox())!;
+    expect(settings.y + settings.height).toBeLessThanOrEqual(banner.y);
+    const [done] = await inspectInitialActions(page, ['#settings-done'], { interiorOnly: true });
+    measurements.push({width, height, banner, settings, done});
+    expect(done, JSON.stringify(done)).toMatchObject({ passed: true });
+    await info.attach(`settings-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
+    await page.touchscreen.tap(done.rect!.x + done.rect!.width / 2, done.rect!.y + done.rect!.height / 2);
+    await expect(page.locator('#settings[open]')).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+  }
+  expect(await actions('show')).toHaveLength(0);
+  await info.attach('critical actions', { body: JSON.stringify(measurements, null, 2), contentType: 'application/json' });
 });

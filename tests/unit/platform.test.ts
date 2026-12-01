@@ -202,7 +202,7 @@ describe('durable native fullscreen cadence', () => {
     try {
       await ads.refresh(); await ads.recover();
       const showing = ads.show(interstitial);
-      await vi.waitFor(() => expect(b.api.show).toHaveBeenCalledWith(interstitial));
+      await vi.waitFor(() => expect(b.api.show).toHaveBeenCalledWith(expect.objectContaining(interstitial)));
       pending = displayed;
       b.emit({ kind: 'interstitial', phase: 'show' });
       await ads.recover();
@@ -394,30 +394,41 @@ describe('optional native services', () => {
     const ads = createAds({ activity: new GameplayActivityCoordinator(() => undefined, () => undefined), commit: vi.fn(), commitShown: ignoreShown, beforeShow: async () => undefined, onStatus, onEvent: () => undefined }, b.api);
     ads.destroy(); listener.resolve({ remove }); await Promise.resolve(); await Promise.resolve(); expect(remove).toHaveBeenCalledTimes(1); expect(onStatus).not.toHaveBeenCalled();
   });
-  it('cancels haptic generations on ad/background and independently saved mute', () => {
-    const pulse = vi.fn(async (_options: { cue: string; issuedAt: number; generation: number }) => undefined), cancel = vi.fn(async () => undefined);
-    const haptics = createHaptics({ pulse, cancel }); haptics.setBlocked(false); haptics.pulse('transfer');
-    const firstGeneration = pulse.mock.calls[0][0].generation;
-    haptics.setBlocked(true); haptics.pulse('win'); expect(pulse).toHaveBeenCalledTimes(1);
-    haptics.setBlocked(false); haptics.pulse('complete'); expect(pulse.mock.calls[1][0].generation).toBeGreaterThan(firstGeneration);
-    haptics.setEnabled(false); haptics.pulse('button'); expect(pulse).toHaveBeenCalledTimes(2); haptics.destroy(); expect(cancel).toHaveBeenCalled();
+  it('orders haptic configuration across pause, resume and disabled feedback', async () => {
+    const pulse = vi.fn(async (_options: { cue: string; issuedAt: number; generation: number }) => undefined);
+    const native = deferred<void>();
+    const configure = vi.fn<import('../../src/platform/haptics').FeedbackBridge['configure']>().mockReturnValueOnce(native.promise).mockResolvedValue(undefined);
+    const haptics = createHaptics({ pulse, configure });
+    haptics.setBlocked(false);
+    haptics.pulse('transfer');
+    haptics.setBlocked(true);
+    native.resolve();
+    await Promise.resolve();
+    expect(pulse).not.toHaveBeenCalled();
+    haptics.setBlocked(false);
+    haptics.pulse('complete');
+    await vi.waitFor(() => expect(pulse).toHaveBeenCalledTimes(1));
+    expect(pulse.mock.calls[0][0].generation).toBeGreaterThan(configure.mock.calls[0][0].generation);
+    haptics.setEnabled(false);
+    haptics.pulse('button');
+    await Promise.resolve();
+    expect(pulse).toHaveBeenCalledTimes(1);
+    haptics.destroy();
+    expect(configure).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }));
   });
-  it('limits coin-landing haptics separately from draw and rejected placement', () => {
+  it('preserves win feedback against coin-landing and resumes normal pulses afterward', async () => {
     vi.useFakeTimers();
     try {
       const pulse = vi.fn(async (_options: { cue: string; issuedAt: number; generation: number }) => undefined);
-      const haptics = createHaptics({ pulse, cancel: vi.fn(async () => undefined) });
+      const haptics = createHaptics({ pulse, configure: vi.fn(async () => undefined) });
       haptics.setBlocked(false);
+      haptics.pulse('win');
+      haptics.pulse('coin-land');
+      await vi.advanceTimersByTimeAsync(350);
       haptics.pulse('coin-land');
       haptics.pulse('coin-land');
-      haptics.pulse('draw');
-      haptics.pulse('invalid-heavy');
-      vi.advanceTimersByTime(350);
-      haptics.pulse('coin-land');
-      haptics.setEnabled(false);
-      vi.advanceTimersByTime(350);
-      haptics.pulse('coin-land');
-      expect(pulse.mock.calls.map(([value]) => value.cue)).toEqual(['coin-land', 'draw', 'invalid-heavy', 'coin-land']);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(pulse.mock.calls.map(([value]) => value.cue)).toEqual(['win', 'coin-land']);
       haptics.destroy();
     } finally { vi.useRealTimers(); }
   });

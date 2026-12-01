@@ -85,7 +85,7 @@ footer button[aria-pressed=true] .helper-icon{outline:3px solid #f7d69e}
 @keyframes helper-attention{50%{transform:translateY(-3px);box-shadow:0 0 0 5px #f7d69e66}
 }
 .bottom-note{height:8px;flex-shrink:0}
-#banner-slot{height:60px;flex-shrink:0;width:min(100%,496px);align-self:center;background:transparent}
+#banner-slot{height:var(--banner-slot-height,60px);flex-shrink:0;width:min(100%,496px);align-self:center;background:transparent}
 #save-retry{margin:0;flex-shrink:0}
 
 /* Keep the emblem/title and event shortcuts in separate compact groups. */
@@ -669,3 +669,27 @@ body.platform-native{background:#1c676b}
 body.platform-native:has(#app[data-screen=home]){background:#f2ead8}
 body.platform-native dialog{max-height:calc(100dvh - var(--native-safe-top,0px) - var(--native-safe-bottom,0px) - 24px)}
 body.platform-native [data-casual] #result{margin-bottom:max(12px,var(--native-safe-bottom,0px))}
+
+/* The native banner owns the bottom of the WebView, including when a dialog is open. */
+html[data-banner-slot] {
+  --dialog-bottom-available: calc(var(--banner-slot-height,60px) + var(--native-safe-bottom,0px));
+}
+html[data-banner-slot] body.platform-native dialog {
+  inset-block-end: var(--dialog-bottom-available);
+  max-height: calc(100dvh - var(--native-safe-top,0px) - var(--dialog-bottom-available) - 24px);
+}
+html[data-banner-slot] body.platform-native dialog::backdrop {
+  inset-block-end: var(--dialog-bottom-available);
+}
+html[data-banner-slot] body.platform-native [data-casual] #result {
+  margin-bottom: 12px;
+}
+
+#daily-reminder-settings input[type=time] {
+  min-width: 7em;
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+}
+#daily-reminder-settings .setting { flex-wrap: wrap; gap: .4em; }
+#daily-reminder-permission:empty, #ad-diagnostics-status:empty { display: none; }

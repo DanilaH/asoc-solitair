@@ -66,6 +66,13 @@ jobs:
           run-id: ${{ steps.request.outputs.baselineRun }}
           name: android-builds-rc255-v1
           path: .recording/replay-baseline
+      - uses: actions/download-artifact@v4
+        if: steps.request.outputs.scenario == 'window'
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ steps.request.outputs.buildRun }}
+          name: android-builds-azur21-v1
+          path: .recording/replay-installed-a
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools build-tools;36.0.0
@@ -114,6 +121,12 @@ jobs:
             adb install "$(jq -er '.baseline.apk' "$evidence")"
             node tools/qa/pf253-native-upgrade.mjs
             exit
+          fi
+          if [ "$QA_SCENARIO" = window ]; then
+            mapfile -t control < <(find .recording/replay-installed-a -name app-debug.apk)
+            test "${#control[@]}" -eq 1
+            adb install "${control[0]}"
+            node tools/qa/rc255-native-coexistence.mjs
           fi
           adb install "$(jq -er '.candidate.apk' "$evidence")"
           case "$QA_SCENARIO" in

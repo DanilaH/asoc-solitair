@@ -316,11 +316,14 @@ it('FA-01 accepted commands keep the Joker invariant across representative speci
 it('FA-02 a stalled native read defers fullscreen without locking play and permits recovery', async () => {
   vi.useFakeTimers();
   let available = false, requests = 0;
+  let completeRead!: (record: { shown: null }) => void;
+  const stalledRead = new Promise<{ shown: null }>(resolve => { completeRead = resolve; });
+  const pendingShown = vi.fn(() => available ? Promise.resolve({ shown: null }) : stalledRead);
   const blocked: boolean[] = [];
   const bridge = {
     status: async () => ({ banner: false, interstitial: true, rewarded: false, mode: 'test' }),
     addListener: async () => ({ remove: async () => {} }), pending: async () => ({ receipts: [] }),
-    pendingShown: () => available ? Promise.resolve({ shown: null }) : new Promise(() => {}),
+    pendingShown,
     show: async () => { requests++; return { shown: false, outcome: 'unavailable' }; },
     dispose: async () => {},
   } as unknown as AdsBridge;
@@ -338,8 +341,11 @@ it('FA-02 a stalled native read defers fullscreen without locking play and permi
     expect(await result).toMatchObject({ shown: false });
     expect(requests).toBe(0);
     expect(blocked).toEqual([]);
-    available = true;
     await vi.advanceTimersByTimeAsync(1600);
+    expect(pendingShown).toHaveBeenCalledTimes(1);
+    available = true;
+    completeRead({ shown: null });
+    await vi.advanceTimersByTimeAsync(0);
     await ads.recover();
     await ads.show(request);
     expect(requests).toBe(1);

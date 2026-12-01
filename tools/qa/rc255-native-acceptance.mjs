@@ -14,7 +14,21 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const screenshot=stage=>writeFileSync(out+'/'+stage+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:32*1024*1024,timeout:30000}));
 let browser,page;
 async function connect(){adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');browser=await androidWebView(pkg,record,{outDir:out});page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()));assert(page);await page.waitForSelector('#app[data-ready=true]',{timeout:60000});}
-async function reconnectConfiguration(){await browser?.close().catch(()=>{});browser=undefined;await connect();await game();}
+async function reconnectConfiguration(before){
+ try {
+  // The Activity often handles the new configuration without replacing its
+  // WebView. Keep the live session while SystemUI swaps navigation overlays.
+  await page.waitForSelector('#app[data-ready=true]',{timeout:5000});
+  await page.waitForFunction(()=>window.Capacitor?.isNativePlatform(),undefined,{timeout:5000});
+  assert.equal((await saved()).attempt.id,before.attempt.id);
+  record('configuration-WebView-retained',{attemptId:before.attempt.id});
+ } catch(error) {
+  record('configuration-WebView-reattach',{reason:String(error)});
+  await browser?.close().catch(()=>{});browser=undefined;await connect();
+  assert.equal((await saved()).attempt.id,before.attempt.id);
+ }
+ await game();
+}
 const saved=()=>page.evaluate(async()=>JSON.parse((await window.Capacitor.nativePromise('SolitaireStorage','get',{key:'asoc-solitaire.save.v1'})).value));
 const insets=()=>page.evaluate(()=>window.Capacitor.nativePromise('SolitaireWindow','insets',{}));
 async function capture(stage){const native=await insets(),css=await page.evaluate(()=>({viewport:[innerWidth,innerHeight],scale:devicePixelRatio,screen:document.querySelector('#app').dataset.screen,immersive:document.documentElement.dataset.immersive,ime:document.documentElement.dataset.ime,safe:Object.fromEntries(['top','right','bottom','left'].map(edge=>[edge,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--native-safe-'+edge))||0])),background:getComputedStyle(document.querySelector('#app')).background,homeCreamStart:getComputedStyle(document.querySelector('#app')).getPropertyValue('--home-cream-start'),banner:document.querySelector('#banner-slot').getBoundingClientRect().toJSON()}));record(stage,{native,css,window:adb('shell','dumpsys','window').split('\n').filter(l=>/mCurrentFocus|mFocusedApp/.test(l))});screenshot(stage);return {native,css};}
@@ -69,10 +83,10 @@ try{
  adb('shell','input','keyevent','3');await pause(500);adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');await pause(500);await hiddenBars('foreground-return');
  const overlay=adb('shell','cmd','overlay','list');writeFileSync(out+'/overlays.txt',overlay);
  for(const name of ['com.android.internal.systemui.navbar.threebutton','com.android.internal.systemui.navbar.gestural'])if(overlay.includes(name)){
-  adb('shell','cmd','overlay','enable-exclusive','--category',name);await pause(800);await reconnectConfiguration();await hiddenBars(name.endsWith('gestural')?'gesture-navigation':'three-button-navigation');
+  const before=await saved();adb('shell','cmd','overlay','enable-exclusive','--category',name);await pause(800);await reconnectConfiguration(before);await hiddenBars(name.endsWith('gestural')?'gesture-navigation':'three-button-navigation');
  }else record('navigation-mode-BLOCKED',{name,reason:'Overlay absent from this emulator image'});
  const cutout=overlay.split('\n').map(l=>l.trim().split(' ').at(-1)).find(n=>n?.includes('display.cutout.emulation.tall'));
- if(cutout){adb('shell','cmd','overlay','enable',cutout);await pause(700);await reconnectConfiguration();await hiddenBars('cutout');adb('shell','cmd','overlay','disable',cutout);await pause(500);await reconnectConfiguration();}else record('cutout-overlay-BLOCKED',{reason:'Tall cutout overlay absent; actual device insets still recorded'});
+ if(cutout){const before=await saved();adb('shell','cmd','overlay','enable',cutout);await pause(700);await reconnectConfiguration(before);await hiddenBars('cutout');adb('shell','cmd','overlay','disable',cutout);await pause(500);await reconnectConfiguration(before);}else record('cutout-overlay-BLOCKED',{reason:'Tall cutout overlay absent; actual device insets still recorded'});
  const hardwareIme=adb('shell','settings','get','secure','show_ime_with_hard_keyboard');
  adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1');
  try{

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -122,7 +123,7 @@ try {
     return s.rewardedLoaded && s.interstitialLoaded ? s : false;
   }, 90000, 'Initial actual SDK dual preload did not become ready');
   record('initial-preload-ready', { initialStatus, seconds: (Date.now() - launchStarted) / 1000 });
-  let shownInterstitial = false, earnedReward = false;
+  let shownInterstitial = false, earnedReward = false, shownCoffee = false;
   for (let level = 1; level <= 8; level++) {
     const initial = await saved(), route = openingRoute(initial.attempt.dealId);
     assert.equal(route.level, level);
@@ -147,11 +148,20 @@ try {
       if (await lesson.isVisible()) await nativeTap(page, lesson);
       await page.waitForSelector('#game-root[data-dealing="0"]');
       const before = await saved(), bounds = await page.locator('#game-root').boundingBox();
-      const move = openingMove(before, bounds, i);
+      const move = openingMove(before, bounds, i), offset = logs.length;
       for (const point of move.points) await nativeTouch(page, point.x, point.y);
-      await until(async () => (await saved()).revision > before.revision, 6500, 'Accepted real input absent on L' + level);
-      assert.deepEqual((await saved()).attempt.board, move.board);
-      await pause(185);
+      await until(async () => isDeepStrictEqual((await saved()).attempt.board, move.board), 10000,
+        'Accepted board command absent on L' + level + ' action ' + (i + 1));
+      await pause(400);
+      if (phase(logs.slice(offset), 'interstitial', 'reserved')) {
+        await until(() => phase(logs.slice(offset), 'interstitial', 'show') ||
+          phase(logs.slice(offset), 'interstitial', 'reservation_released'), 7000, 'Coffee reservation did not settle');
+        if (phase(logs.slice(offset), 'interstitial', 'show')) {
+          await finishFullscreen('interstitial', offset);
+          shownCoffee = true;
+          record('natural-coffee', { level });
+        }
+      }
     }
     await page.waitForSelector('#result[open]');
     record('natural-win', { level, dealId: initial.attempt.dealId });
@@ -170,7 +180,10 @@ try {
         break;
       }
     }
-    if (level === 3) await pause(Math.max(0, 125000 - (Date.now() - launchStarted)));
+    if (level === 3 || level >= 5 && !shownInterstitial) {
+      const lastShow = (await saved()).platform?.lastFullscreenAt ?? 0;
+      await pause(Math.max(0, 125000 - (Date.now() - Math.max(launchStarted, lastShow))));
+    }
     if (level === 8) break;
     const offset = logs.length;
     await nativeTap(page, '#next-level');
@@ -184,6 +197,9 @@ try {
     }, 35000, 'Actual continuation did not advance');
     if (shownInterstitial) await until(async () => (await status()).interstitialLoaded, 65000, 'Interstitial preload did not refill');
     await until(async () => (await saved()).attempt.id !== initial.attempt.id, 15000, 'Continuation after fullscreen absent');
+    const gates = await page.evaluate(() => JSON.parse(localStorage.getItem('solitaire.test.diagnostics.v1') ?? '[]')
+      .filter(row => row.stage === 'show_denied').slice(-4));
+    record('actual-next', { from: level, shownInterstitial, shownCoffee, gates });
   }
   assert(shownInterstitial, 'No transition interstitial observed during ordinary L1–8');
   assert(earnedReward, 'No victory rewarded grant observed during ordinary L1–8');

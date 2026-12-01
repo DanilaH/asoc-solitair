@@ -1,0 +1,148 @@
+name: R257 targeted acceptance
+on:
+  push:
+    branches: ['qa/257-failed-checks']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: qa257-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  ASOC_QA_APK_COMMIT: b4ecac9292197c0044dcf518cf8ae2d78f9387d0
+  ASOC_QA_SOURCE_RUN: '46463287382'
+  ASOC_QA_RC_SHA256: 39713cf87b28911cf867f39531d1d1970354eaa7f3bf1a52ee59e834b94d4771
+  ASOC_QA_A_SHA256: 6926cb35c24fe303e3f21c61a51f5209d5b8b0e6da6d3b15b0b62cc616ab8943
+jobs:
+  progression:
+    name: Clean-start L1–13
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ASOC_R257_UI: '1'
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_ISSUANCE: rc255-v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          ASOC_KIT_OFFLINE_CACHE: '1'
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ env.ASOC_QA_SOURCE_RUN }}
+          name: android-builds-rc255-v1
+          path: .recording/qa257-rc-apk
+      - name: Serve the same web payload as the signed RC
+        run: |
+          apk=$(find .recording/qa257-rc-apk -name app-debug.apk -print -quit)
+          test -n "$apk"
+          printf '%s  %s\n' "$ASOC_QA_RC_SHA256" "$apk" | sha256sum --check
+          unzip -oq "$apk" 'assets/public/*' -d "$RUNNER_TEMP/qa257-web"
+          mv "$RUNNER_TEMP/qa257-web/assets/public" dist
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/browser/heritage-progression.spec.ts --project=phone --workers=1 --output=.recording/issue257/progression-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa257-clean-start
+          path: .recording/issue257/
+
+  android:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { check: 'RC window, keyboard and input', api: 36, evidence: 'window' }
+          - { check: 'Control A demo SDK return', api: 35, evidence: 'sdk' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        if: matrix.evidence == 'window'
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ env.ASOC_QA_SOURCE_RUN }}
+          name: android-builds-rc255-v1
+          path: .recording/qa257-rc-apk
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ env.ASOC_QA_SOURCE_RUN }}
+          name: android-builds-azur21-v1
+          path: .recording/qa257-a-apk
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Boot the same Android image as the original check
+        env:
+          ANDROID_QA_API: ${{ matrix.api }}
+        run: |
+          image="system-images;android-$ANDROID_QA_API;google_apis;x86_64"
+          sdkmanager 'emulator' "$image"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/qa257-avd"
+          mkdir -p "$ANDROID_AVD_HOME" .recording/issue255 .recording/qa257-android
+          echo no | avdmanager create avd --force --name qa257 --path "$ANDROID_AVD_HOME/qa257.avd" --device pixel_7 --package "$image"
+          test -s "$ANDROID_AVD_HOME/qa257.ini"
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd qa257 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/qa257-android/emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+      - name: Install the signed A control and verify identity
+        run: |
+          apk=$(find .recording/qa257-a-apk -name app-debug.apk -print -quit)
+          test -n "$apk"
+          printf '%s  %s\n' "$ASOC_QA_A_SHA256" "$apk" | sha256sum --check
+          adb install "$apk"
+      - name: Install the signed RC over the same coexistence setup
+        if: matrix.evidence == 'window'
+        run: |
+          apk=$(find .recording/qa257-rc-apk -name app-debug.apk -print -quit)
+          fixtures=$(find .recording/qa257-rc-apk -name r255-native-fixtures.json -print -quit)
+          test -n "$apk"
+          test -n "$fixtures"
+          printf '%s  %s\n' "$ASOC_QA_RC_SHA256" "$apk" | sha256sum --check
+          sha256sum "$apk" > .recording/issue255/installed-apk.sha256
+          cp "$fixtures" .recording/issue255/native-fixtures.json
+          node tools/qa/rc255-native-coexistence.mjs
+          adb install "$apk"
+      - name: Install the pinned Playwright Android recorder
+        run: |
+          npm install --prefix .recording/qa257-android/client --no-package-lock --ignore-scripts @playwright/test@1.56.1
+          node .recording/qa257-android/client/node_modules/playwright/cli.js install android
+          ln -s "$PWD/.recording/qa257-android/client/node_modules" node_modules
+      - name: Recheck actual full-screen mode, IME and ordered gestures
+        if: matrix.evidence == 'window'
+        run: node tools/qa/rc255-native-acceptance.mjs
+      - name: Recheck real Yandex demo SDK on the A control
+        if: matrix.evidence == 'sdk'
+        env:
+          ASOC_NATIVE_OUT: .recording/qa257-android/sdk
+        run: node tools/qa/pf253-native-demo.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa257-android-${{ matrix.evidence }}
+          path: |
+            .recording/issue255/
+            .recording/qa257-android/emulator.log
+            .recording/qa257-android/sdk/

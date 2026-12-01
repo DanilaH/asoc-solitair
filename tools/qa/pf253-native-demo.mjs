@@ -4,6 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const out=process.env.ASOC_NATIVE_OUT??'.recording/pf253-native'; mkdirSync(out,{recursive:true});
 const pkg=process.env.ASOC_NATIVE_PACKAGE??'com.danilah.asocsolitair.debug.azur';
+const productCommit=process.env.ASOC_QA_APK_COMMIT;
 // Existing product contract, src/domain/balance.ts; do not change the grant
 // to fit this recorder. One earned hint receipt grants two charges.
 const earnedHintCharges=2;
@@ -41,6 +42,11 @@ try {
   writeFileSync(out+'/device-before-cdp.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));
   browser=await androidWebView(pkg,record,{nativeControls:true,outDir:out});
   const page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()))??browser.contexts()[0].pages()[0];
+  if(productCommit){
+    const manifest=await page.evaluate(()=>fetch('/release-manifest.json').then(r=>r.json()));
+    if(manifest.commit!==productCommit||manifest.packageId!==pkg||manifest.sdkMode!=='test')throw Error('Unexpected signed control APK identity');
+    record('installed-product',{commit:manifest.commit,packageId:manifest.packageId,versionCode:manifest.androidVersionCode,sdkMode:manifest.sdkMode});
+  }
   page.on('console',message=>{if(/^coffee\s/.test(message.text()))record('coffee-js',{message:message.text()});});
   await page.waitForSelector('#app[data-ready=true]',{timeout:60000});
   const native=(method,args={})=>page.evaluate(async({method,args})=>{
@@ -132,8 +138,20 @@ try {
     await nativeTouch(page,rect.x+rect.width*.87,rect.y+rect.height*.12);
     await page.waitForTimeout(8000);deviceOnly('interstitial-creative');
   }
-  if(callback(logs.slice(actionLogStart),'interstitial','show')||!mainFocused())adb('shell','input','keyevent','KEYCODE_BACK');await page.waitForTimeout(3000);
-  await returned();await capture('accepted-action-after-cadence');
+  // Let the Coffee creative finish or expose an actual SDK close control.
+  // The bounded return check already has one late Back for an unresponsive ad.
+  await returned();
+  for(let i=0;i<20&&!callback(logs.slice(actionLogStart),'interstitial','dismiss');i++)await page.waitForTimeout(250);
+  if(!callback(logs.slice(actionLogStart),'interstitial','dismiss'))throw Error('INCOMPLETE_ACTUAL_SDK_ACCEPTANCE: missing interstitial dismiss callback');
+  for(let i=0;i<20;i++){
+    const b=await native('bannerDiagnostics');
+    if(b.loaded&&b.visible)break;
+    await page.waitForTimeout(500);
+  }
+  const restoredBanner=await native('bannerDiagnostics');
+  record('restored-banner-after-coffee',{banner:restoredBanner});
+  if(!restoredBanner.loaded||!restoredBanner.visible)throw Error('FAIL_ACTUAL_SDK_PRODUCT_RESULT: banner not restored after Coffee');
+  await capture('accepted-action-after-cadence');
   const afterAction=await saved();record('accepted-action-proof',{beforeStock:beforeAction.attempt.board.stock.length,afterStock:afterAction.attempt.board.stock.length,beforeMoves:beforeAction.attempt.board.movesLeft,afterMoves:afterAction.attempt.board.movesLeft});
   if(afterAction.attempt.board.stock.length!==beforeAction.attempt.board.stock.length-1)throw Error('FAIL_RECORDING_INPUT: actual stock action was not accepted');
   await stopRecording();
@@ -193,6 +211,7 @@ try {
   if(result.bannerStatus!=='OBSERVED_REAL_VIEW'||result.coffeeStatus!=='OBSERVED_REAL_COFFEE_CALLBACK'||result.rewardedStatus!=='OBSERVED_EARNED')throw Error('INCOMPLETE_ACTUAL_SDK_ACCEPTANCE: real banner/Coffee/earned observation required: '+JSON.stringify(result));
 } catch(error){
   try{writeFileSync(out+'/failure-device.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));writeFileSync(out+'/failure-windows.txt',adb('shell','dumpsys','window','windows'));}catch{}
+  try{writeFileSync(out+'/failure-media.txt',adb('shell','dumpsys','media.metrics'));}catch{}
   record('blocked',{status:String(error).includes('BLOCKED_DEVICE')?'BLOCKED_DEVICE':'FAIL',reason:String(error),command:error.spawnargs?.slice(0,5),code:error.code});process.exitCode=1;
 }
 finally {

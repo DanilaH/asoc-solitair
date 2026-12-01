@@ -5,6 +5,7 @@ import {execFileSync,spawn} from 'node:child_process';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+const productCommit=process.env.ASOC_QA_APK_COMMIT??execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const pkg='com.danilah.asocsolitair.debug.rc',out='.recording/issue255/native';mkdirSync(out,{recursive:true});
 const fixtures=JSON.parse(readFileSync(process.env.ASOC_NATIVE_FIXTURES??'.recording/issue255/native-fixtures.json','utf8'));
 assert.equal(fixtures.ordered?.length,4,'Four canonical ordered fixture sizes required');
@@ -37,7 +38,7 @@ async function boardEquals(expected){for(let n=0;n<60;n++){const value=await sav
 function cpu(){const pid=adb('shell','pidof',pkg).split(' ')[0],raw=adb('shell',`run-as ${pkg} cat /proc/${pid}/stat`),fields=raw.slice(raw.lastIndexOf(')')+2).split(' ');return {pid,ticks:Number(fields[11])+Number(fields[12]),raw};}
 async function motionSample(label){const videoPath='/sdcard/r255-home-'+label+'.mp4',video=spawn('adb',['shell','screenrecord','--time-limit','12',videoPath]);try{adb('shell','dumpsys','gfxinfo',pkg,'reset');let first;try{first=cpu();}catch(error){record('cpu-probe-unavailable',{reason:String(error)});}const start=performance.now(),frames=await page.evaluate(()=>new Promise(resolve=>{const times=[];let previous=performance.now(),start=previous;function frame(now){times.push(now-previous);previous=now;if(now-start<8000)requestAnimationFrame(frame);else{const sorted=times.slice(1).sort((a,b)=>a-b);resolve({frames:sorted.length,mean:sorted.reduce((a,b)=>a+b,0)/sorted.length,p95:sorted[Math.floor(sorted.length*.95)],max:sorted.at(-1),emblem:getComputedStyle(document.querySelector('.linked-emblem')).transform,playing:document.querySelector('#app').dataset.homeMotion});}}requestAnimationFrame(frame);}));let last,clock;try{last=cpu();clock=Number(adb('shell','getconf','CLK_TCK'));}catch{}const elapsed=(performance.now()-start)/1000;writeFileSync(out+'/gfx-'+label+'.txt',adb('shell','dumpsys','gfxinfo',pkg,'framestats'));record('android-home-motion-'+label,{instrumentedRaf:true,frames,elapsed,cpuTicks:first&&last?last.ticks-first.ticks:null,clockTicksPerSecond:clock||null,cpuOneCorePercent:first&&last&&clock?(last.ticks-first.ticks)/clock/elapsed*100:null});}finally{video.kill('SIGINT');await pause(700);adb('pull',videoPath,out+'/home-'+label+'.mp4');}}
 try{
- await connect();const manifest=await page.evaluate(()=>fetch('/release-manifest.json').then(r=>r.json()));assert.equal(manifest.packageId,pkg);assert.equal(manifest.sdkMode,'test');assert.equal(manifest.fixtureNavigation,false);assert.equal(manifest.archivedCampaign,false);assert(manifest.androidVersionCode>63);assert.equal(manifest.issuancePolicy.version,'rc255-v1');assert.equal(manifest.issuancePolicy.start,1);assert.equal(manifest.issuancePolicy.checkpoint,false);assert.equal(manifest.campaignPlaytest,undefined);assert.equal(manifest.commit,execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim());
+ await connect();const manifest=await page.evaluate(()=>fetch('/release-manifest.json').then(r=>r.json()));assert.equal(manifest.packageId,pkg);assert.equal(manifest.sdkMode,'test');assert.equal(manifest.fixtureNavigation,false);assert.equal(manifest.archivedCampaign,false);assert(manifest.androidVersionCode>63);assert.equal(manifest.issuancePolicy.version,'rc255-v1');assert.equal(manifest.issuancePolicy.start,1);assert.equal(manifest.issuancePolicy.checkpoint,false);assert.equal(manifest.campaignPlaytest,undefined);assert.equal(manifest.commit,productCommit,'Installed signed product revision');
  const cold=await saved();assert.equal(cold.profile.coins,100);assert.equal(cold.platform?.completedCampaign.length??0,0);record('fresh-L1',{manifest:{commit:manifest.commit,version:manifest.gameVersion,code:manifest.androidVersionCode,policy:manifest.issuancePolicy},dealId:cold.attempt.dealId,coins:cold.profile.coins,completed:0});
  await home();await hiddenBars('fresh-L1-home');await motionSample('enabled');
  await setReduced(true);await motionSample('reduced');assert.equal(await page.locator('html').getAttribute('data-reduced'),'true');await setReduced(false);
@@ -84,7 +85,7 @@ try{
    document.body.append(input);
   });
   await nativeTap(page,'#ci-ime-probe');
-  await page.waitForFunction(()=>document.activeElement?.id==='ci-ime-probe');
+  await page.waitForFunction(()=>document.activeElement?.id==='ci-ime-probe',undefined,{timeout:5000});
   for(let elapsed=0;elapsed<6000&&!((await insets()).imeVisible);elapsed+=200)await pause(200);
   const ime=await capture('real-IME-QA-probe');
   if(!ime.native.imeVisible)writeFileSync(out+'/input-method.txt',adb('shell','dumpsys','input_method'));

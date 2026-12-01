@@ -36,7 +36,10 @@ it('keeps input available while a real preflight is pending and consumes the exa
   const owned = { ...request, reservationToken: ready.token, reservationGeneration: ready.generation };
   expect(h.ads.reservationReady(owned)).toBe(true);
   expect(await h.ads.show(owned)).toMatchObject({ shown: true });
-  expect(h.native.show).toHaveBeenCalledExactlyOnceWith(owned);
+  expect(h.native.show).toHaveBeenCalledExactlyOnceWith({
+   ...owned,
+   opportunity: expect.stringMatching(/^[0-9a-f-]{36}$/),
+ });
   expect(await h.ads.show(owned)).toMatchObject({ shown: false });
   expect(h.native.show).toHaveBeenCalledTimes(1); expect(h.activity.isBlocked()).toBe(false);
 });

@@ -1,0 +1,41 @@
+name: Issue 261 targeted acceptance
+on:
+  push:
+    branches: ['qa/261-focused-acceptance']
+permissions:
+  contents: read
+concurrency:
+  group: issue261-targeted-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bridge-contract:
+    name: Ad lease identity and unresolved read recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ['', c8-release-v1]
+    env:
+      VITE_ASOC_PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          ASOC_KIT_OFFLINE_CACHE: '1'
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+      - name: Verify the same product bytes as the signed candidate
+        run: |
+          git fetch --no-tags --depth=1 origin bb39e90c6cc51db299d735d390e46aa64382a7f8
+          git diff --exit-code bb39e90c6cc51db299d735d390e46aa64382a7f8 HEAD -- src native public index.html package.json package-lock.json
+      - name: Verify the two previously failing assertions
+        run: |
+          npx vitest run tests/unit/functional-audit-225.test.ts tests/unit/interstitial-reservation.test.ts \
+            -t 'FA-02 a stalled native read|keeps input available while a real preflight'

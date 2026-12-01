@@ -850,6 +850,7 @@ try {
   const reviewSession = crypto.randomUUID();
   let reminderInvite: string | undefined;
   let reminderGranted: boolean | undefined;
+  let reminderSync: ReturnType<typeof setTimeout> | undefined;
   const syncExperience = () => {
     const active = ready && screen === 'game' && !runtime.activity.isBlocked() && save.attempt.board.phase === 'playing' && save.attempt.telemetry?.started;
     if (active) reviewActiveSince ??= performance.now();
@@ -877,12 +878,19 @@ try {
     $<HTMLInputElement>('#daily-reminder-on').checked = settings.enabled;
     const time = $<HTMLInputElement>('#daily-reminder-time');
     if (document.activeElement !== time) time.value = settings.time;
-    $('#daily-reminder-permission').textContent = settings.enabled && reminderGranted === false
-      ? 'Уведомления выключены в настройках Android.' : '';
+    $('#daily-reminder-permission').textContent = !settings.enabled ? '' : reminderGranted === false
+      ? 'Уведомления выключены в настройках Android.'
+      : !dailyModeAvailable(save) ? 'Напоминания начнутся, когда откроется ежедневный уровень.' : '';
   }
   async function updateReminderPermission() {
     reminderGranted = await engagement.syncNotificationPermission();
     if (alive) updateReminderSettings();
+  }
+  function scheduleReminderSync() {
+    clearTimeout(reminderSync);
+    reminderSync = setTimeout(() => {
+      if (alive) void updateReminderPermission();
+    }, 300);
   }
   async function optInReminder(enabled: boolean) {
     try {
@@ -943,6 +951,11 @@ try {
     }
     if ((value.analyticsJournal?.dropped ?? 0) > (save.analyticsJournal?.dropped ?? 0))
       diagnostics.record({ reason: 'analytics_queue_overflow', count: value.analyticsJournal?.dropped });
+    if (engagement.available &&
+        (value.dailyReminder?.enabled !== save.dailyReminder?.enabled ||
+        (value.dailyReminder?.enabled && (value.dailyReminder.time !== save.dailyReminder?.time ||
+          dailyModeAvailable(value) !== dailyModeAvailable(save) ||
+          value.meta?.dailyDates.at(-1) !== save.meta?.dailyDates.at(-1))))) scheduleReminderSync();
     save = value; deal = findDeal(value.attempt.dealId)!;
     committed.notify();
     syncExperience(); updateReminderSettings();
@@ -4371,7 +4384,7 @@ try {
   offerFact({ trigger: OfferTrigger.SessionStarted, key: 'session' });
   const cleanup = () => {
     if (!alive) return; clearPraise(); clearActionFeedback(); alive = false; clearTimeout(workerDeadline); clearTimeout(outcomeTimer); clearTimeout(messageTimer);
-    cancelPause('dispose'); clearTimeout(overlayExit);
+    cancelPause('dispose'); clearTimeout(overlayExit); clearTimeout(reminderSync);
     telemetry.track('session_end'); cancelAnimationFrame(deadEndPaint); clearInterval(checkpoint); clearInterval(dayRefresh); clearInterval(countdownTick); clearInterval(recoveryHudTick); clearTimeout(guideTimer); clearTimeout(adBreakTimer); clearTimeout(recoveryClock); removeForeground?.(); banner?.destroy(); ads.destroy(); telemetry.destroy(); committed.destroy(); engagement.destroy(); removeExperience();
     finishRewardClaim();
     abort.abort(); removeTouch(); removeBonusTouch(); wallet?.dispose();

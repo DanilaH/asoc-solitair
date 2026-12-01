@@ -172,6 +172,7 @@ public class SolitaireEngagementPlugin extends Plugin {
         call.resolve(new JSObject().put("entry", SolitaireDailyReminder.takeEntry(getContext(), host.getIntent())));
     }); }
     @Override protected void handleOnPause() {
+        SolitaireStoragePlugin.reconcileReminder(getContext());
         foreground = false;
         if (preparing) finishReview("background");
         if (launching) { leftWindow = true; focusedAt = 0; }

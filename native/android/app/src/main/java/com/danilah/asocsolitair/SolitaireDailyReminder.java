@@ -62,9 +62,32 @@ public final class SolitaireDailyReminder extends BroadcastReceiver {
             JSONObject meta = save.getJSONObject("meta");
             if (meta.optInt("version") != 1) return null;
             JSONArray completed = meta.getJSONArray("dailyDates");
+            if (!dailyAvailable(save, completed)) return null;
             for (int i = 0; i < completed.length(); i++) if (today.equals(completed.optString(i))) return new Reminder(time, true);
             return new Reminder(time, false);
         } catch (Exception ignored) { return null; }
+    }
+    // The receiver can run without the WebView. Use the committed progression
+    // and the same legacy unlock rules as dailyModeAvailable in progression.ts.
+    private static boolean dailyAvailable(JSONObject save, JSONArray dailyDates) {
+        JSONObject active = save.optJSONObject("attempt");
+        JSONObject parked = save.optJSONObject("parked");
+        if (dailyDates.length() > 0 || active != null && active.optJSONObject("daily") != null ||
+            parked != null && parked.optJSONObject("daily") != null) return true;
+        JSONObject schedule = save.optJSONObject("unlockSchedule");
+        int required = schedule == null || schedule.optBoolean("legacyDaily") ? 2 : 5;
+        JSONObject platform = save.optJSONObject("platform");
+        JSONArray completed = platform == null ? null : platform.optJSONArray("completedCampaign");
+        if (completed == null) return false;
+        for (int level = 1; level <= required; level++) {
+            String expected = String.format(Locale.ROOT, "campaign-%03d", level);
+            boolean found = false;
+            for (int i = 0; i < completed.length(); i++) {
+                if (expected.equals(completed.optString(i))) { found = true; break; }
+            }
+            if (!found) return false;
+        }
+        return true;
     }
     private static Intent alarm(Context c) { return new Intent(c, SolitaireDailyReminder.class).setAction(ACTION); }
     private static void cancelDisplayed(Context c) {

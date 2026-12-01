@@ -112,7 +112,10 @@ if (casual) {
   if (sequentialCampaign) $('#level-picker-open').hidden = true;
   configureCasualDialogs();
   configureReleasePanels();
-  if (E4_M1) $('#app').dataset.economy = 'm1';
+  if (E4_M1) {
+    $('#app').dataset.economy = 'm1';
+    $('#next-level').before($('#win-video-panel'));
+  }
   for (const [selector, icon] of [['#restart', 'cycle'], ['#levels-open', 'link']] as const)
     $(selector).prepend(casualIcon(icon));
   $<HTMLImageElement>('.result-star img').src = 'art/generated/panels255-v1/chest.webp';
@@ -283,7 +286,9 @@ function showPraise(text: string, combo = false) {
   clearPraise(); if (!text) return;
   $('#praise').dataset.combo = String(combo);
   $('#praise strong').textContent = text; $('#praise').hidden = false; $('#feedback-row').dataset.praising = 'true';
-  if (casual) scene?.positionFieldFeedback($('#praise'), $('#dock').getBoundingClientRect());
+  if (casual && !scene?.positionFieldFeedback($('#praise'), $('#dock').getBoundingClientRect(),
+      $('#feedback-row').getBoundingClientRect(), [...document.querySelectorAll('.board-bonus:not([hidden])')]
+        .map(button => button.getBoundingClientRect()))) { clearPraise(); return; }
   const reduced = document.documentElement.dataset.reduced === 'true';
   praiseAnimation = $('#praise').animate(reduced ? [{ opacity: 1 }, { opacity: 0 }] : [
     { opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none', offset: .15 },
@@ -1995,7 +2000,8 @@ try {
       const attemptId = save.attempt.id, presentation = coinPresentation;
       // Wait for the actual panel entrance, not a wall-clock guess: a transformed
       // dialog temporarily changes the fixed layer's coordinate system.
-      void Promise.allSettled($('#result').getAnimations().map(a => a.finished)).then(() => {
+      const entrance = [...$('#result').getAnimations(), ...$('.chest-lid').getAnimations()];
+      void Promise.allSettled(entrance.map(a => a.finished)).then(() => {
         if (alive && presentation === coinPresentation && save.attempt.id === attemptId && $<HTMLDialogElement>('#result').open && !runtime.activity.getBlockReasons().some(r => r !== 'modal')) coinBurst($('#result-total'));
       });
     }

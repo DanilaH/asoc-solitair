@@ -13,6 +13,7 @@ const pkg = 'com.danilah.asocsolitair.debug.rc', rows = [];
 mkdirSync(out, { recursive: true });
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 }).trim();
 const rewardedOnly = process.env.ASOC_EARLY_REWARDED_ONLY === '1';
+const auditSurfaces = process.env.ASOC_AUDIT_BANNER === '1';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const record = (stage, detail = {}) => {
   rows.push({ stage, at: new Date().toISOString(), ...detail });
@@ -62,6 +63,38 @@ async function capture(label) {
   record(label, { diagnostics, ui });
   writeFileSync(out + '/' + label + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 30000, maxBuffer: 16 * 1024 * 1024 }));
   return diagnostics;
+}
+async function sameBanner(label, baseline, afterFullscreen = false) {
+  if (afterFullscreen) await until(async () => (await banner()).visible, 8000, 'Banner not restored after fullscreen');
+  const actual = await capture(label);
+  assert.equal(actual.visible, true, label);
+  for (const key of ['view', 'requests', 'loads']) assert.equal(actual[key], baseline[key], label + ' ' + key);
+  if (!afterFullscreen) assert.equal(actual.hiddenTransitions, baseline.hiddenTransitions, label + ' native hide');
+  return actual;
+}
+async function bannerSurfaces(baseline) {
+  await nativeTap(page, '#helpers-open');
+  await sameBanner('L2-helpers', baseline);
+  await nativeTap(page, '#helper-return');
+  await nativeTap(page, '#wallet-open');
+  await sameBanner('L2-wallet', baseline);
+  await nativeTap(page, '#coins-return');
+  await nativeTap(page, '#menu');
+  await nativeTap(page, '#levels-open');
+  await page.waitForSelector('#home:not([hidden])');
+  await sameBanner('L2-home', baseline);
+  await nativeTap(page, '#home-play');
+  const [width, height] = adb('shell', 'wm', 'size').split('\n').at(-1).match(/(\d+)x(\d+)/).slice(1).map(Number);
+  const before = await page.evaluate(() => innerHeight);
+  try {
+    adb('shell', 'wm', 'size', `${width}x${height - 240}`);
+    await page.waitForFunction(value => innerHeight < value, before);
+    await sameBanner('L2-resize-height', baseline);
+  } finally {
+    adb('shell', 'wm', 'size', 'reset');
+    await page.waitForFunction(value => Math.abs(innerHeight - value) < 1, before);
+  }
+  await sameBanner('L2-game-return', baseline);
 }
 async function finishFullscreen(kind, offset, earn = false) {
   let mostRecentControl = 0, backSent = false;
@@ -136,7 +169,7 @@ try {
     return s.rewardedLoaded && (rewardedOnly || s.interstitialLoaded) ? s : false;
   }, 90000, 'Initial actual SDK preload did not become ready');
   record('initial-preload-ready', { initialStatus, seconds: (Date.now() - launchStarted) / 1000 });
-  let shownInterstitial = false, earnedReward = false, shownCoffee = false;
+  let shownInterstitial = false, earnedReward = false, shownCoffee = false, persistentBanner, lessonCaptured = false;
   for (let level = 1; level <= 8; level++) {
     const initial = await saved(), route = openingRoute(initial.attempt.dealId);
     assert.equal(route.level, level);
@@ -155,9 +188,18 @@ try {
       const [done] = await inspectInitialActions(page, ['#settings-done'], { interiorOnly: true });
       assert(done.passed, JSON.stringify(done));
       await nativeTouch(page, done.rect.x + done.rect.width / 2, done.rect.y + done.rect.height / 2);
+      if (auditSurfaces) {
+        await nativeTap(page, '#menu');
+        await bannerSurfaces(loaded);
+        persistentBanner = loaded;
+      }
     }
     for (let i = 0; i < route.actions; i++) {
       const lesson = page.locator('#learn-rule[open] .primary[data-lesson-close]');
+      if (persistentBanner && !lessonCaptured && (await lesson.isVisible() || await page.locator('#lesson-note').isVisible())) {
+        await sameBanner('banner-lesson-L' + level, persistentBanner);
+        lessonCaptured = true;
+      }
       if (await lesson.isVisible()) await nativeTap(page, lesson);
       await page.waitForSelector('#game-root[data-dealing="0"]');
       const before = await saved(), bounds = await page.locator('#game-root').boundingBox();
@@ -171,29 +213,45 @@ try {
           phase(logs.slice(offset), 'interstitial', 'reservation_released'), 7000, 'Coffee reservation did not settle');
         if (phase(logs.slice(offset), 'interstitial', 'show')) {
           await finishFullscreen('interstitial', offset);
+          if (persistentBanner) persistentBanner = await sameBanner('banner-after-coffee', persistentBanner, true);
           shownCoffee = true;
           record('natural-coffee', { level });
         }
       }
     }
     await page.waitForSelector('#result[open]');
+    if (persistentBanner && level === 2) await sameBanner('L2-result', persistentBanner);
     record('natural-win', { level, dealId: initial.attempt.dealId });
     if ((rewardedOnly || shownInterstitial) && !earnedReward) {
       const button = page.locator('#win-video-offers button:visible').first();
       if (await button.isVisible()) {
         await until(async () => (await status()).rewardedLoaded, 45000, 'Cached rewarded creative unavailable');
         const start = logs.length, before = await saved();
-        await nativeTap(page, button);
+        let expectedGrant;
+        if (auditSurfaces) {
+          const label = await button.getAttribute('aria-label');
+          const factor = Number(label?.match(/×([35])/u)?.[1]);
+          assert([3,5].includes(factor), 'Loaded CTA needs an explicit multiplier');
+          expectedGrant = before.attempt.victory.tierBase * (factor - 1);
+          assert(label.includes(`всего ${before.attempt.payout.reduce((sum, grant) => sum + grant.coins, expectedGrant)} монет`));
+          const actions = await inspectInitialActions(page, ['#win-video-claim','#next-level'], { interiorOnly: true });
+          assert(actions.every(action => action.passed), JSON.stringify(actions));
+          await sameBanner('ready-video-L' + level, persistentBanner);
+          const {rect} = actions[0];
+          await nativeTouch(page, rect.x + rect.width / 2, rect.y + rect.height / 2);
+        } else await nativeTap(page, button);
         await finishFullscreen('rewarded', start, true);
         const settled = await until(async () => {
           const state = await saved();
           return state.profile.coins > before.profile.coins && (state.platform?.receipts.length ?? 0) === (before.platform?.receipts.length ?? 0) + 1 ? state : false;
         }, 10000, 'Saved rewarded grant absent');
+        if (expectedGrant !== undefined) assert.equal(settled.profile.coins - before.profile.coins, expectedGrant);
         record('actual-early-grant', { level, coins: settled.profile.coins - before.profile.coins, receipts: 1 });
         await until(async () => (await status()).rewardedLoaded, 65000, 'Rewarded preload did not refill after the grant');
         assert(phase(logs.slice(start), 'rewarded', 'loaded'));
         earnedReward = true;
-        await capture('rewarded-return');
+        if (persistentBanner) await sameBanner('rewarded-return', persistentBanner, true);
+        else await capture('rewarded-return');
         break;
       }
     }
@@ -207,6 +265,7 @@ try {
     await until(async () => {
       if (phase(logs.slice(offset), 'interstitial', 'show')) {
         await finishFullscreen('interstitial', offset);
+        if (persistentBanner) persistentBanner = await sameBanner('banner-after-transition', persistentBanner, true);
         shownInterstitial = true;
         return true;
       }
@@ -214,12 +273,14 @@ try {
     }, 35000, 'Actual continuation did not advance');
     if (shownInterstitial) await until(async () => (await status()).interstitialLoaded, 65000, 'Interstitial preload did not refill');
     await until(async () => (await saved()).attempt.id !== initial.attempt.id, 15000, 'Continuation after fullscreen absent');
+    if (persistentBanner && level === 2) await sameBanner('L3-after-next', persistentBanner);
     const gates = await page.evaluate(() => JSON.parse(localStorage.getItem('solitaire.test.diagnostics.v1') ?? '[]')
       .filter(row => row.stage === 'show_denied').slice(-4));
     record('actual-next', { from: level, shownInterstitial, shownCoffee, gates });
   }
   if (!rewardedOnly) assert(shownInterstitial, 'No transition interstitial observed during ordinary L1–8');
   assert(earnedReward, 'No victory rewarded grant observed during ordinary L1–8');
+  if (auditSurfaces) assert(lessonCaptured, 'No tutorial overlay or inline lesson was observed with the banner');
   const beforeRestart = await saved();
   await browser.close(); browser = undefined;
   adb('shell', 'am', 'force-stop', pkg);

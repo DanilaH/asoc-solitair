@@ -26,15 +26,16 @@ export function createEngagement(store: SaveStore, activity: GameplayActivityCoo
   const readReview = singleFlight(() => native!.reviewState({ token: reviewToken }));
   async function settleReview(token: string, result: ReviewResult) {
     if (!active) return;
-    report(result.status);
-    await store.mutate(save => {
+    const settled = await store.mutate(save => {
       const state = save.reviewExperience;
-      if (state?.reservation?.token !== token) return;
+      if (state?.reservation?.token !== token) return false;
       if (result.launched) { state.attempts++; state.lastAttempt = state.reservation.at; }
       else state.lastPrepareFailure = Date.now();
       delete state.reservation;
+      return true;
     });
-    reviewToken = undefined;
+    if (reviewToken === token) reviewToken = undefined;
+    if (settled) report(result.status);
   }
   function pollReview(token: string) {
     clearTimeout(retryTimer);

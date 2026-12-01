@@ -32,7 +32,7 @@ public class SolitaireAdsPlugin extends Plugin {
     private int bannerRequestedHeight;
     private long bannerGeneration, bannerRetryAt;
     private boolean bannerLoaded, bannerWanted;
-    private int bannerRequests, bannerLoads;
+    private int bannerRequests, bannerLoads, bannerHiddenTransitions;
     private String bannerHiddenReason = "not_requested";
     private InterstitialAdLoader interLoader;
     private RewardedAdLoader rewardLoader;
@@ -630,12 +630,18 @@ public class SolitaireAdsPlugin extends Plugin {
     }
     private void suspendBanner(String reason) {
         bannerHiddenReason = reason;
-        if (banner != null) banner.setVisibility(View.INVISIBLE);
+        setBannerVisibility(false);
+    }
+    private void setBannerVisibility(boolean visible) {
+        if (banner == null) return;
+        if (!visible && banner.getVisibility() == View.VISIBLE && bannerLoaded && BuildConfig.AD_MODE.equals("test"))
+            bannerHiddenTransitions++;
+        banner.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
     }
     private void restoreBanner() {
         if (banner == null) return;
         boolean visible = bannerWanted && bannerLoaded && !destroyed && !background && session == null && getActivity().hasWindowFocus();
-        banner.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+        setBannerVisibility(visible);
         if (visible) bannerHiddenReason = "";
     }
     private void hide() { bannerWanted=false; suspendBanner("web_hidden"); }
@@ -648,6 +654,7 @@ public class SolitaireAdsPlugin extends Plugin {
         result.put("rect",rect(visible.left,visible.top,visible.width(),visible.height()));
         result.put("view",banner == null ? 0 : System.identityHashCode(banner)); result.put("requests",bannerRequests);
         result.put("loads",bannerLoads); result.put("generation",bannerGeneration); result.put("reason",bannerHiddenReason);
+        result.put("hiddenTransitions",bannerHiddenTransitions);
         result.put("requestedHeight",bannerRequestedHeight);result.put("measuredHeight",banner==null?0:banner.getMeasuredHeight());
         result.put("foreground",!background); result.put("focused",getActivity().hasWindowFocus());
         result.put("sdkMode",BuildConfig.AD_MODE); result.put("packageId",getContext().getPackageName());

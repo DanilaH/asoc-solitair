@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { applyBoard } from '../../src/domain/engine';
-import { boardFrame, layout } from '../../src/game/layout';
+import { boardFrame, CARD_H, CARD_W, layout } from '../../src/game/layout';
 import { move, read } from './wallet-fixture';
 import type { Deal, Save } from '../../src/domain/types';
 
@@ -99,15 +99,22 @@ test('compact victory keeps the wallet in the sheet and preserves keyboard focus
   writeFileSync(out+'/victory.json',JSON.stringify(rows,null,2));
 });
 
-test('a real committed combo pays once and only fresh victory opens the chest', async ({ page }) => {
+for (const [width,height,banner] of [[360,640,0],[320,480,90]]) test(`real combo and fresh chest at ${width}×${height}`, async ({ page }) => {
   test.setTimeout(120000);
   mkdirSync(out,{recursive:true});
   const { save, deal }=fixture(5);
   save.settings.reducedMotion=false;
-  await open(page,save);
+  await page.setViewportSize({width,height});
+  await open(page,save,banner);
   expect((await read(page)).attempt.dealId).toBe(deal.id);
   await page.evaluate(() => {
     const result = document.querySelector<HTMLDialogElement>('#result')!;
+    const streak = document.querySelector<HTMLElement>('#streak')!;
+    const flashObserver = new MutationObserver(records => {
+      const flashes = records.filter(record => record.oldValue === null).length;
+      streak.dataset.observedFlashes = String(Number(streak.dataset.observedFlashes ?? 0) + flashes);
+    });
+    flashObserver.observe(streak, {attributes:true, attributeOldValue:true, attributeFilter:['data-combo-flash']});
     const obstacles = [...result.querySelectorAll('#result-title,#next-level')];
     const ledger = { seen: 0, overlaps: [] as string[] };
     const tick = () => {
@@ -130,10 +137,21 @@ test('a real committed combo pays once and only fresh victory opens the chest', 
     requestAnimationFrame(tick);
   });
   let stages=0, paid=0;
-  for (const command of deal.winningPath) {
+  for (const [index, command] of deal.winningPath.entries()) {
     const before=await read(page);
     const expected=applyBoard(before.attempt.board,command,deal);
     if (typeof expected==='string') throw Error(expected);
+    const root=page.locator('#game-root'), bounds=(await root.boundingBox())!;
+    if (expected.board.phase === 'won') await page.evaluate(() => {
+      const dialog = document.querySelector('#result')!;
+      const emblem = dialog.querySelector('.result-star')!;
+      const observer = new MutationObserver(() => {
+        if (!dialog.hasAttribute('data-chest-motion')) return;
+        for (const animation of emblem.getAnimations({subtree:true})) animation.pause();
+        observer.disconnect();
+      });
+      observer.observe(dialog, {attributes:true, attributeFilter:['data-chest-motion']});
+    });
     await move(page,deal,command);
     await expect.poll(async()=>(await read(page)).attempt.board).toEqual(expected.board);
     const after=await read(page);
@@ -141,20 +159,59 @@ test('a real committed combo pays once and only fresh victory opens the chest', 
       stages++;
       paid=after.attempt.combo?.pending??0;
       expect(after.profile.coins).toBe(before.profile.coins);
-      if (stages===1 && await page.locator('#praise[data-combo=true]').isVisible()) {
-        const praise=(await page.locator('#praise').boundingBox())!, dock=(await page.locator('#dock').boundingBox())!;
-        expect(dock.y-praise.y-praise.height).toBeGreaterThanOrEqual(5.5);
-        await page.screenshot({path:out+'/combo.png'});
+      if (after.attempt.board.phase === 'won') continue;
+      const callout = page.locator('#praise[data-combo=true]');
+      await expect(callout).toBeVisible();
+      await expect(page.locator('#streak')).toHaveAttribute('data-observed-flashes', String(stages));
+      expect(await root.boundingBox()).toEqual(bounds);
+      const frame=boardFrame(bounds.width,bounds.height,after.settings.deckPosition,deal);
+      const positions=layout(after.attempt.board,deal,frame,after.settings.deckSide,after.settings.deckPosition);
+      const obstacles=[...positions.poses,...positions.targets].map(p => ({
+        x: bounds.x+frame.offsetX+(p.x-CARD_W/2)*frame.unit,
+        y: bounds.y+(p.y-CARD_H/2)*frame.unit,
+        width:CARD_W*frame.unit, height:CARD_H*frame.unit,
+      }));
+      for (const selector of ['#bonus-foundation','#bonus-tableau','#stock-count']) {
+        const box = await page.locator(selector).boundingBox(); if (box) obstacles.push(box);
       }
+      const frames = await callout.evaluate(node => {
+        const motion=node.getAnimations()[0];
+        motion.pause();
+        return [0,135,450,820].map(time => {
+          motion.currentTime=time;
+          return node.getBoundingClientRect().toJSON();
+        });
+      });
+      const dock=(await page.locator('#dock').boundingBox())!;
+      for (const praise of frames) {
+        expect(dock.y-praise.bottom).toBeGreaterThanOrEqual(5.5);
+        expect(obstacles.some(o=>praise.left<o.x+o.width-.5&&praise.right>o.x+.5&&praise.top<o.y+o.height-.5&&praise.bottom>o.y+.5)).toBe(false);
+      }
+      await callout.evaluate(node => { const motion=node.getAnimations()[0]; motion.currentTime=450; });
+      await page.screenshot({path:`${out}/combo-${width}-${index}.png`});
+      await callout.evaluate(node => node.getAnimations()[0]?.play());
     }
     await page.waitForTimeout(260);
   }
-  expect(stages).toBeGreaterThan(0);
+  expect(stages).toBeGreaterThan(1);
   await expect(page.locator('#result')).toBeVisible();
+  const result = page.locator('#result');
+  await expect(result).toHaveAttribute('data-chest-motion', '');
+  for (const [name, time] of [['closed',0],['half',260],['open',570]] as const) {
+    await result.locator('.result-star').evaluate((node, at) => {
+      const animations=node.getAnimations({subtree:true});
+      if (!animations.some(animation => (animation as CSSAnimation).animationName === 'chest-lid')) throw Error('Lid animation absent');
+      for (const animation of animations) animation.currentTime=at;
+    }, time);
+    await expect(page.locator('.flying-coin:visible')).toHaveCount(0);
+    await expect(page.locator('#next-level')).toBeEnabled();
+    await page.screenshot({path:`${out}/chest-${width}-${name}.png`});
+  }
+  await result.locator('.result-star').evaluate(node => node.getAnimations({subtree:true}).forEach(animation => animation.play()));
   const won=await read(page);
   expect(won.attempt.payout?.filter(grant=>grant.reason==='campaign_combo')).toHaveLength(1);
   expect(won.attempt.payout?.find(grant=>grant.reason==='campaign_combo')?.coins).toBeGreaterThanOrEqual(paid);
-  await page.screenshot({path:out+'/fresh-chest.png'});
+  await page.screenshot({path:`${out}/fresh-chest-${width}.png`});
   const next = page.locator('#next-level');
   if ((await next.textContent())?.trim() === 'Забрать') await next.tap();
   await expect.poll(() => page.locator('.flying-coin:visible').count()).toBeGreaterThan(0);

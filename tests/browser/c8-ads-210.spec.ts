@@ -6,13 +6,14 @@ import { findDeal } from '../../src/content/campaign';
 import { freshSave } from '../../src/domain/engine';
 import { campaignId } from '../../src/domain/progression';
 import { move, read } from './wallet-fixture';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 test.skip(process.env.VITE_ASOC_PROFILE !== 'c8-release-v1', 'Requires the ordinary C8 release profile');
 
-async function installBridge(page: Page, save: Save, filled = false) {
+async function installBridge(page: Page, save: Save, filled = false, clip?: { ready: boolean; loading: boolean }) {
   const at = Date.UTC(2026, 10, 25, 12);
   await page.clock.install({ time: new Date(at) });
-  await page.addInitScript(({ value, filled }) => {
+  await page.addInitScript(({ value, filled, clip }) => {
     let sequence = 0, shown: object | null = null;
     let generation=0,loaded=true,onAd:((event:object)=>void)|undefined;
     let lease:{token:string;generation:number;expires:number;request:Record<string,string>}|undefined;
@@ -48,7 +49,8 @@ async function installBridge(page: Page, save: Save, filled = false) {
           }
           if (plugin==='SolitaireAds') {
             record.push({ method, options });
-            if(method==='status')return {ready:true,mode:'test',banner:true,interstitial:true,interstitialLoaded:loaded,rewarded:true};
+            if(method==='status')return {ready:true,mode:'test',banner:true,interstitial:true,interstitialLoaded:loaded,rewarded:true,
+              rewardedLoaded:clip?.ready,rewardedLoading:clip?.loading};
             if(method==='prepareInterstitial'&&!lease){loaded=true;generation++;onAd?.({kind:'interstitial',phase:'loaded'});return {};}
             if(method==='discardInterstitial'){loaded=false;lease=undefined;return {};}
             if(method==='reserveInterstitial'){
@@ -80,11 +82,39 @@ async function installBridge(page: Page, save: Save, filled = false) {
         },
       },
     });
-  }, { value: save, filled });
+  }, { value: save, filled, clip });
   const actions = (method:string) => page.evaluate(method => (window as unknown as { p0AdsTrace: { method:string; options:Record<string,string> }[] }).p0AdsTrace.filter(call => call.method === method), method);
   await page.goto('/');
   await expect(page.locator('#app')).toHaveAttribute('data-ready','true');
   return actions;
+}
+
+for (const [phase, factor] of [['ready',3], ['ready',5], ['loading',5], ['unavailable',3]] as const) {
+  test(`compact victory video ${phase} ×${factor} and free Next`, async ({ page }) => {
+    test.skip(process.env.ASOC_Q260_UI !== '1', 'Uses the exact RC audit fixture');
+    await page.setViewportSize({ width: 320, height: 480 });
+    const { victory: save } = JSON.parse(readFileSync('.recording/issue260/browser-fixtures.json', 'utf8')) as { victory: Save };
+    const milestone = save.attempt.victory!;
+    save.rewardOffers!.multiplier!.selected[`win-${milestone.balanceVersion}-6`] = factor === 3 ? 'win-triple' : 'win-fivefold';
+    await installBridge(page, save, false, { ready: phase === 'ready', loading: phase === 'loading' });
+    await page.addStyleTag({ content: ':root{--panel-banner-space:90px!important} #banner-slot{display:block!important;height:90px!important;min-height:90px!important}' });
+    await page.locator('#home-play').tap();
+    const result = page.locator('#result'), clip = page.locator('#win-video-claim');
+    const expected = save.attempt.payout!.reduce((sum, item) => sum + item.coins, milestone.tierBase * (factor - 1));
+    await expect(clip).toHaveAccessibleName(`Видео · всего ${expected} монет, ×${factor} к базовой награде`);
+    await expect(result).toHaveCSS('opacity', '1');
+    if (phase === 'ready') await expect(clip).toBeEnabled(); else {
+      await expect(clip).toBeDisabled();
+      await expect(page.locator('#win-video-availability')).toContainText(phase === 'loading' ? 'Видео загружается' : 'Видео недоступно'.toLowerCase());
+    }
+    const selectors = phase === 'ready' ? ['#win-video-claim','#next-level'] : ['#next-level'];
+    const actions = await inspectInitialActions(page, selectors, { minimumCssSize: 44, interiorOnly: true });
+    expect(actions.map(action=>action.passed), JSON.stringify(actions)).toEqual(selectors.map(() => true));
+    const panel=(await result.boundingBox())!, banner=(await page.locator('#banner-slot').boundingBox())!;
+    expect(panel.y + panel.height).toBeLessThanOrEqual(banner.y + .5);
+    mkdirSync('.recording/issue260/browser', { recursive: true });
+    await page.screenshot({path:`.recording/issue260/browser/video-${phase}-x${factor}.png`});
+  });
 }
 
 /** Observe the JS-to-native boundary. A no-fill response never counts as a display. */

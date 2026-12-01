@@ -6,6 +6,8 @@ import { campaignDeals } from '../../src/content/campaign';
 import { createCommittedAnalytics, readAnalyticsJournal, stageMilestone } from '../../src/platform/committed-analytics';
 import { SaveStore } from '../../src/platform/storage';
 import { eligibleReview, reminderSettings, reviewExperience, validReminderTime } from '../../src/domain/engagement';
+import { createEngagement } from '../../src/platform/engagement';
+import { GameplayActivityCoordinator } from '@danilah/mini-games-kit/platform';
 
 it('retains the exact long immutable ad identity while bounding offer and receipt tokens separately', () => {
   for (const penalty of ['p10', 'm5']) {
@@ -69,3 +71,52 @@ it('uses one opted-in daily time and requires qualified play and a fresh review 
   expect(eligibleReview({ ...state, lastAttempt: now - 29 * 86_400_000 }, now)).toBe(false);
   expect(eligibleReview({ ...state, reservation: { token: 'review', at: now } }, now)).toBe(false);
 });
+
+it.each(['prepare_error', 'prepare_rejected', 'already_reviewed', 'rate_limited', 'lost_callback'])(
+  'reconciles Review %s without duplicate attempts or rewards', async mode => {
+    vi.useFakeTimers();
+    const deal = campaignDeals[0];
+    const seed = freshSave(deal, 'review-test');
+    seed.reviewExperience = { ...reviewExperience(), sessions: 2, activeMs: 600_000 };
+    let raw = JSON.stringify(seed), foreground = false;
+    const store = new SaveStore({
+      async getItem() { return raw; }, async setItem(_, value) { raw = value; }, async removeItem() {},
+    }, deal, () => seed);
+    const activity = new GameplayActivityCoordinator(() => {}, () => {}), report = vi.fn();
+    const token = 'review-backed', launched = mode === 'lost_callback';
+    const launchReview = vi.fn(async () => {
+      if (launched) return new Promise<never>(() => {});
+      return { status: mode === 'already_reviewed' ? 'review_exists' : 'rate_limited', foreground: true, launched: false };
+    });
+    const bridge = createEngagement(store, activity, report, {
+      async prepareReview() {
+        if (mode === 'prepare_rejected') throw Error('native transport failed');
+        return mode === 'prepare_error' ? { status: 'not_installed' } : { status: 'ready', token };
+      },
+      launchReview,
+      async reviewState() { return { status: 'recovered_foreground', foreground, active: !foreground, launched }; },
+      async notificationPermission() { return { granted: false }; },
+      async requestNotificationPermission() { return { granted: false }; },
+      async takeDailyEntry() { return { entry: false }; },
+    });
+    try {
+      await store.open();
+      await bridge.afterWin(() => true);
+      if (launched) {
+        expect(activity.getBlockReasons()).toContain('review');
+        await vi.advanceTimersByTimeAsync(3600);
+        expect(store.state.reviewExperience?.reservation?.token).toBe(token);
+        expect(activity.getBlockReasons()).toContain('review');
+        foreground = true;
+      }
+      await vi.advanceTimersByTimeAsync(5000);
+      const preparingFailed = mode.startsWith('prepare_');
+      expect(launchReview).toHaveBeenCalledTimes(preparingFailed ? 0 : 1);
+      expect(store.state.reviewExperience?.attempts).toBe(launched ? 1 : 0);
+      expect(store.state.reviewExperience?.reservation).toBeUndefined();
+      expect(activity.getBlockReasons()).not.toContain('review');
+      expect(store.state.profile).toEqual(seed.profile);
+      expect(report).toHaveBeenCalledTimes(1);
+    } finally { bridge.destroy(); vi.useRealTimers(); }
+  },
+);

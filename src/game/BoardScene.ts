@@ -1132,27 +1132,27 @@ export class BoardScene extends Phaser.Scene {
     const hit = (p: { x: number; y: number }) => inside((p.x * this.unit + this.world.x) * this.scale.zoom, (p.y * this.unit + this.world.y) * this.scale.zoom, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, width: rect.width, height: rect.height });
     return hit({ x, y }) || Boolean(!fingerOnly && node && hit(node));
   }
-  positionFieldFeedback(element: HTMLElement, dock: DOMRect) {
+  positionFieldFeedback(element: HTMLElement, dock: DOMRect, reserve: DOMRect, actions: readonly DOMRect[]) {
     const root = this.options.inputRoot?.();
-    if (!root || !this.metrics) return;
+    if (!root || !this.metrics) return false;
     const field = root.getBoundingClientRect(), zoom = this.scale.zoom;
-    const obstacles = this.metrics.poses.map(pose => ({
-      x: field.left + (this.world.x + this.unit * pose.x) * zoom,
-      y: field.top + (this.world.y + this.unit * pose.y) * zoom,
+    const obstacles = [...this.metrics.poses, ...this.metrics.targets].map(pose => ({
+      x: (this.world.x + this.unit * pose.x) * zoom,
+      y: (this.world.y + this.unit * pose.y) * zoom,
       w: this.cardW * this.cssUnit / 2 + 3, h: this.cardH * this.cssUnit / 2 + 3,
     }));
+    obstacles.push(...actions.map(rect => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2,
+      w: rect.width / 2 + 3, h: rect.height / 2 + 3 })));
     const stock = this.metrics.stock;
     if (this.options.deal.initial.stock.length || this.options.deal.initial.waste.length)
-      obstacles.push({ x: field.left + (this.world.x + this.unit * stock.x) * zoom,
-        y: field.top + (this.world.y + this.unit * (stock.y + stock.thickness / 2)) * zoom,
+      obstacles.push({ x: (this.world.x + this.unit * stock.x) * zoom,
+        y: (this.world.y + this.unit * (stock.y + stock.thickness / 2)) * zoom,
         w: this.cardW * this.cssUnit / 2 + 3, h: (this.cardH + stock.thickness) * this.cssUnit / 2 + 3 });
-    const trySize = () => {
+    function placeIn(rect: DOMRect, top: number, bottom: number) {
       const w = element.offsetWidth / 2, h = element.offsetHeight / 2;
-      const center = (field.left + field.right) / 2;
-      const lanes = [center, field.left + w + 4, field.right - w - 4];
-      const bottom = Math.min(field.bottom, dock.top - 6);
-      for (let y = bottom - h; y >= field.top + h + 22; y -= 5) {
-        const x = lanes.find(x => x >= field.left + w && x <= field.right - w &&
+      const lanes = [(rect.left + rect.right) / 2, rect.left + w + 4, rect.right - w - 4];
+      for (let y = bottom - h; y >= top + h; y -= 5) {
+        const x = lanes.find(x => x >= rect.left + w && x <= rect.right - w &&
           obstacles.every(card => Math.abs(x - card.x) >= w + card.w || Math.abs(y - card.y) >= h + card.h));
         if (x === undefined) continue;
         element.style.setProperty('--praise-left', `${x - w}px`);
@@ -1160,11 +1160,12 @@ export class BoardScene extends Phaser.Scene {
         return true;
       }
       return false;
-    };
-    if (!trySize()) {
-      element.dataset.compact = 'true';
-      trySize();
     }
+    const fit = () => placeIn(field, field.top + 22, Math.min(field.bottom, dock.top - 6)) ||
+      placeIn(reserve, Math.max(field.bottom, reserve.top), Math.min(reserve.bottom, dock.top - 6));
+    if (fit()) return true;
+    element.dataset.compact = 'true';
+    return fit();
   }
   private move(pointer: BoardPointer) {
     const press = this.press;

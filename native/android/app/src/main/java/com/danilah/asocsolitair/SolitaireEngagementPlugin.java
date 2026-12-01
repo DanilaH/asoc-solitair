@@ -16,8 +16,16 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.util.UUID;
+import ru.rustore.sdk.core.exception.RuStoreApplicationBannedException;
+import ru.rustore.sdk.core.exception.RuStoreNotInstalledException;
+import ru.rustore.sdk.core.exception.RuStoreOutdatedException;
+import ru.rustore.sdk.core.exception.RuStoreUserBannedException;
+import ru.rustore.sdk.core.exception.RuStoreUserUnauthorizedException;
 import ru.rustore.sdk.review.RuStoreReviewManager;
 import ru.rustore.sdk.review.RuStoreReviewManagerFactory;
+import ru.rustore.sdk.review.errors.RuStoreInvalidReviewInfo;
+import ru.rustore.sdk.review.errors.RuStoreRequestLimitReached;
+import ru.rustore.sdk.review.errors.RuStoreReviewExists;
 import ru.rustore.sdk.review.model.ReviewInfo;
 
 @CapacitorPlugin(name = "SolitaireEngagement", permissions = {
@@ -63,18 +71,22 @@ public class SolitaireEngagementPlugin extends Plugin {
         ++generation;
         if (call != null) call.resolve(snapshot(status, token));
     }
+    static String reviewError(Throwable error) {
+        // Class identity is stable when R8 renames SDK exceptions.
+        if (error instanceof RuStoreUserUnauthorizedException) return "unauthorized";
+        if (error instanceof RuStoreNotInstalledException) return "not_installed";
+        if (error instanceof RuStoreOutdatedException) return "outdated";
+        if (error instanceof RuStoreInvalidReviewInfo) return "invalid_info";
+        if (error instanceof RuStoreRequestLimitReached) return "rate_limited";
+        if (error instanceof RuStoreReviewExists) return "review_exists";
+        if (error instanceof RuStoreUserBannedException) return "user_banned";
+        if (error instanceof RuStoreApplicationBannedException) return "app_banned";
+        return "sdk_error";
+    }
     private static String failure(Throwable error) {
-        String type = error.getClass().getSimpleName();
-        android.util.Log.i("SolitaireReview", type);
-        return switch (type) {
-            case "RuStoreUserUnauthorizedException" -> "unauthorized";
-            case "RuStoreNotInstalledException" -> "not_installed";
-            case "RuStoreOutdatedException" -> "outdated";
-            case "RuStoreInvalidReviewInfo" -> "invalid_info";
-            case "RuStoreRequestLimitReached" -> "rate_limited";
-            case "RuStoreReviewExists" -> "review_exists";
-            default -> "sdk_error";
-        };
+        String reason = reviewError(error);
+        android.util.Log.i("SolitaireReview", reason);
+        return reason;
     }
     @PluginMethod public void prepareReview(PluginCall call) { handler.post(() -> {
         if (!storeInstall()) { call.resolve(snapshot("unsupported_channel", "")); return; }
@@ -118,7 +130,7 @@ public class SolitaireEngagementPlugin extends Plugin {
             })).addOnFailureListener(error -> handler.post(() -> {
                 if (request != generation) return;
                 String reason = failure(error);
-                if (!leftWindow && (reason.equals("invalid_info") || reason.equals("unauthorized") || reason.equals("not_installed") || reason.equals("rate_limited")))
+                if (!leftWindow && focused() && !reason.equals("sdk_error"))
                     reviewPrefs().edit().remove("started").commit();
                 finishReview(reason);
             }));

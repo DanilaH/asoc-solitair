@@ -15,6 +15,10 @@ These limits govern the work process, not product scope. Preserve every approved
 
 CI must group candidate runs by workflow and source repository/branch, not commit SHA, so a new candidate supersedes the previous one. A concurrency-key change does not retroactively cancel runs created under the old key. These limits do not introduce routine approval requests or permit incomplete acceptance to be reported as PASS.
 
+## Current scoped assignment · issue260 · 1 December 2026
+
+Implement [Q01–Q09 and Q11–Q16](https://github.com/DanilaH/asoc-solitair/issues/260) over the accepted #261 RC. See [evidence and release scope](docs/qa/issue260/DELIVERY.md). Keep the #261 ad, lifecycle and engagement contracts. New early RC issues can use the independently replayed topics260-v1 definitions. Preserve archived identities, the four heritage themes, fixed lessons, budgets and rules. Deliver one same-cert L1 RC above code67. Run focused checks, then one full candidate workflow via the PR. Production IDs and publishing remain #233.
+
 ## Current scoped assignment · issue261 · 1 December 2026
 
 Implement [K00–K08](https://github.com/DanilaH/asoc-solitair/issues/261) on ac4fb96 with b4ecac9 as the previous signed RC. See [source reuse and acceptance](docs/qa/issue261/DELIVERY.md). Reuse the verified a9325265 runtime, Game-kit recipes and Seeds 204145f. The L2+ banner stays through internal screens and dialogs. Preserve test/live configuration gates, L3 transition and Coffee cadence, one SaveStore, native ad journals, original art/rules/balance and the full source registry. Targeted evidence first, then a single complete consumer CI. Deliver code >65 signed by the previous RC certificate with L1 fresh install and exact upgrade evidence. #260 and #233 remain separate, including all store activation.

@@ -1,5 +1,4 @@
 /** Presentation-only resources. Published deal URLs, IDs and save data stay intact. */
-import { campaignCoreDealId } from '../config/hitapps-r4';
 import { picturePair } from '../domain/puzzle-pairs';
 import type { Card, Deal } from '../domain/types';
 import subjectsByText from './subject-art.json' with { type: 'json' };
@@ -20,24 +19,40 @@ export function illustrationUrl(original: string): string {
   return subjects.has(subject) ? artUrl(subject) : original;
 }
 const categoryArt = new WeakMap<Deal, Map<string, string>>();
+const subjectArt: Readonly<Record<string, string>> = subjectsByText;
+const textThemes = new Set(['books', 'building', 'drinks', 'weather']);
+export function subjectIllustration(card: Card | undefined) {
+  const subject = card && Object.hasOwn(subjectArt, card.text) && subjectArt[card.text];
+  return subject ? artUrl(subject) : undefined;
+}
+
+function splitArtwork(card: Card, deal: Deal) {
+  const pair = picturePair(deal, card.id);
+  if (pair) return pair.illustration;
+  const assembly = deal.hitapps?.assemblies.find(entry => entry.halves.includes(card.id));
+  const image = assembly && deal.cards[assembly.card]?.image;
+  return image ? illustrationUrl(image) : undefined;
+}
+
 /** Frozen memberships retain their original image metadata; the view is homogeneous. */
 export function cardArtwork(card: Card, deal: Deal): string | undefined {
-  const splitIllustration = picturePair(deal, card.id)?.illustration;
+  const splitIllustration = splitArtwork(card, deal);
   if (splitIllustration) return splitIllustration;
-  const assembly = deal.hitapps?.assemblies.find(pair => pair.halves.includes(card.id));
-  const assembledImage = assembly && deal.cards[assembly.card]?.image;
-  if (assembledImage) return illustrationUrl(assembledImage);
-  if (campaignCoreDealId(deal.id) && (deal.campaignLevel ?? 0) <= 15)
-    return card.image && illustrationUrl(card.image);
-  if (deal.tags?.includes('content8-beyond80')) return !card.leader && card.image ? illustrationUrl(card.image) : undefined;
   let art = categoryArt.get(deal);
   if (!art) {
     art = new Map();
-    const wordsOnly = new Set(['books', 'building', 'drinks', 'weather']);
-    for (const category of new Set(Object.values(deal.cards).map(c => c.category))) {
-      const members = Object.values(deal.cards).filter(c => c.category === category && !c.leader);
-      if (wordsOnly.has(category) || !members.some(c => c.image) || !members.every(c => (subjectsByText as Record<string, string>)[c.text])) continue;
-      for (const member of members) art.set(member.id, artUrl((subjectsByText as Record<string, string>)[member.text]));
+    const themes = new Map<string, Card[]>();
+    for (const member of Object.values(deal.cards)) {
+      if (member.leader || textThemes.has(member.category) || splitArtwork(member, deal)) continue;
+      const group = themes.get(member.category) ?? [];
+      group.push(member);
+      themes.set(member.category, group);
+    }
+    for (const members of themes.values()) {
+      const pictures = members.map(subjectIllustration);
+      if (!members.some(member => member.image) || !pictures.every((image): image is string => Boolean(image)) ||
+          new Set(pictures).size !== pictures.length) continue;
+      for (const [index, member] of members.entries()) art.set(member.id, pictures[index]);
     }
     categoryArt.set(deal, art);
   }

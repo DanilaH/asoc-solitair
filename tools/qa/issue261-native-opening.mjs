@@ -50,6 +50,13 @@ async function capture(label) {
     dialog: document.querySelector('dialog[open]')?.id,
     slot: document.querySelector('#banner-slot').getBoundingClientRect().toJSON(),
     panel: document.querySelector('dialog[open]')?.getBoundingClientRect().toJSON(),
+    renderer: {
+      dpr: devicePixelRatio,
+      canvas: [...document.querySelectorAll('#game-surface canvas')].map(c => ({
+        backing: [c.width,c.height], css: [c.clientWidth,c.clientHeight],
+      })),
+      stock: document.querySelector('#stock-count:not([hidden])')?.getBoundingClientRect().toJSON(),
+    },
   }));
   if (diagnostics.visible && ui.panel) assert(ui.panel.bottom <= ui.slot.top + 0.5);
   record(label, { diagnostics, ui });

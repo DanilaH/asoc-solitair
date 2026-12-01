@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { archivedCampaignCore, campaignDeals, campaignIssuance, findDeal, selectCampaignDeal } from '../../src/content/campaign';
 import { heritageDeal, heritageSourceId, heritageThemes, isHeritageDealId } from '../../src/content/heritage';
+import { earlyTopicsSourceId } from '../../src/content/early-topics260';
 import { release255Core } from '../../src/content/release255';
 import { freshSave, dispatch } from '../../src/domain/engine';
 import { independentStep } from './playtest246-policy';
@@ -68,7 +69,6 @@ for (const [label, theme] of Object.entries(heritageThemes)) {
       assert(!otherLabels.has(normalize(next.text)), `${deal.id}: label collision for ${next.text}`);
       assert.equal(cardReader(next, deal).title, next.text);
       assert.equal(cardReader(next, deal).description, next.explanation);
-      assert.equal(Boolean(cardArtwork(next, deal)), Boolean(cardArtwork(old, source)));
       const art = cardArtwork(next, deal);
       if (art) {
         visibleImages.add(art);
@@ -103,7 +103,7 @@ for (const [label, theme] of Object.entries(heritageThemes)) {
   save.platform = { receipts: [], continueCredits: 0, continuedAttempts: [], winsSinceInterstitial: 0, lastFullscreenAt: 0,
     completedCampaign: Array.from({ length: level - 1 }, (_, index) => campaignId(index + 1)) };
   let selected = selectCampaignDeal(save, base);
-  const before = findDeal(heritageSourceId(selected.id))!;
+  const before = findDeal(heritageSourceId(earlyTopicsSourceId(selected.id)))!;
   screenshots.push({ level, before: screenshotSave(before), after: screenshotSave(selected) });
   const layouts = new Set<string>();
   let previous: Attempt | undefined;

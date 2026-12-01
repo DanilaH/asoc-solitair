@@ -3,7 +3,7 @@ import type { Card, Deal } from '../domain/types';
 export const HERITAGE_POLICY = 'heritage-v1';
 const suffix = /-heritage-v1(?=-m1$|$)/;
 export const heritageSourceId = (id: string) => id.replace(suffix, '');
-export const isHeritageDealId = (id: string) => suffix.test(id);
+export const isHeritageDealId = (id: string) => /-heritage-v1(?=(?:-topics260-v1)?(?:-m1)?$)/.test(id);
 
 type Subject = readonly [text: string, explanation: string, image?: string];
 type Theme = {

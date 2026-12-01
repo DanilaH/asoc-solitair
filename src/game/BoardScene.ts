@@ -57,9 +57,7 @@ export class BoardScene extends Phaser.Scene {
   private stockArt!: Phaser.GameObjects.Image;
   private stockLayers: Phaser.GameObjects.Image[] = [];
   private stockBusyUntil = 0;
-  private stockCount!: Phaser.GameObjects.Text;
   private recycleIcon?: Phaser.GameObjects.Image;
-  private stockBadge!: Phaser.GameObjects.Graphics;
   private collections = new Map<number, CollectionView>();
   private praiseIndex = 0;
   private views = new Map<string, CardView>();
@@ -169,9 +167,7 @@ export class BoardScene extends Phaser.Scene {
     this.world.add(this.dragCount);
     this.slots = this.add.graphics(); this.stockArt = this.add.image(0, 0, 'art-card-back-classic').setDisplaySize(this.cardW, this.cardH); this.focus = this.add.graphics().setDepth(450);
     this.stockLayers = Array.from({ length: 5 }, () => this.add.image(0, 0, 'art-card-back-classic').setDisplaySize(this.cardW, this.cardH).setTint(0xe4e1e7));
-    this.stockCount = this.add.text(0, 0, '', { fontFamily: 'Nunito, Arial', fontSize: '24px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(.5).setDepth(38);
-    this.stockBadge = this.add.graphics().setDepth(37);
-    this.world.add([this.slots, ...this.stockLayers, this.stockArt, this.focus, this.stockBadge, this.stockCount]);
+    this.world.add([this.slots, ...this.stockLayers, this.stockArt, this.focus]);
     if (releaseProfile) {
       this.recycleIcon = this.add.image(0, 0, 'recycle-icon').setDepth(38).setVisible(false);
       this.world.add(this.recycleIcon);
@@ -491,7 +487,6 @@ export class BoardScene extends Phaser.Scene {
     else if (contactAtKey) contact();
     const { stock } = this.metrics;
     const deckActive = Boolean(this.options.deal.initial.stock.length || this.options.deal.initial.waste.length || board.stock.length || board.waste.length);
-    this.stockCount.setVisible(deckActive);
     this.stockArt.setPosition(stock.x, stock.y); this.paintBack(this.stockArt);
     this.stockArt.setVisible(deckActive && Boolean(board.stock.length));
     const thickness = stock.thickness;
@@ -500,17 +495,17 @@ export class BoardScene extends Phaser.Scene {
       layer.setDepth(2 + i).setVisible(board.stock.length > i + 1).setPosition(stock.x, stock.y + thickness * (this.stockLayers.length - i) / this.stockLayers.length);
     });
     this.stockArt.setDepth(8);
-    this.stockBadge.clear();
     const showRecycle = deckActive && !board.stock.length && board.waste.length > 0 && board.recyclesLeft !== 0;
     this.recycleIcon?.setPosition(stock.x, stock.y).setDisplaySize(this.cardW * .53, this.cardW * .53).setVisible(showRecycle);
-    if (deckActive) {
-      const x = stock.x, y = stock.y + thickness - this.cardH / 2 + 36;
-      const font = Math.max(31, 18 / this.cssUnit);
-      this.stockCount.setPosition(x, y).setFontSize(font).setText(String(board.stock.length));
-      const width = Math.max(font * 1.47, this.stockCount.width + font * .58);
-      const height = font * 1.08;
-      this.stockBadge.fillStyle(0x1c284c).fillRoundedRect(x - width / 2, y - height / 2, width, height, height / 2);
-      this.stockBadge.lineStyle(2, 0xffdfa3).strokeRoundedRect(x - width / 2, y - height / 2, width, height, height / 2);
+    const badge = document.getElementById('stock-count');
+    if (badge) {
+      badge.hidden = !deckActive;
+      if (deckActive) {
+        const y = stock.y + thickness - this.cardH / 2 + 36;
+        badge.textContent = String(board.stock.length);
+        badge.style.left = `${(this.world.x + this.unit * stock.x) * this.scale.zoom}px`;
+        badge.style.top = `${(this.world.y + this.unit * y) * this.scale.zoom}px`;
+      }
     }
     const root = this.options.inputRoot?.();
     if (root) root.dataset.stockCount = deckActive ? String(board.stock.length) : '';
@@ -1136,6 +1131,40 @@ export class BoardScene extends Phaser.Scene {
     const front = this.press.poses.at(-1), node = front && this.views.get(front.id)!.node;
     const hit = (p: { x: number; y: number }) => inside((p.x * this.unit + this.world.x) * this.scale.zoom, (p.y * this.unit + this.world.y) * this.scale.zoom, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, width: rect.width, height: rect.height });
     return hit({ x, y }) || Boolean(!fingerOnly && node && hit(node));
+  }
+  positionFieldFeedback(element: HTMLElement, dock: DOMRect) {
+    const root = this.options.inputRoot?.();
+    if (!root || !this.metrics) return;
+    const field = root.getBoundingClientRect(), zoom = this.scale.zoom;
+    const obstacles = this.metrics.poses.map(pose => ({
+      x: (this.world.x + this.unit * pose.x) * zoom,
+      y: (this.world.y + this.unit * pose.y) * zoom,
+      w: this.cardW * this.cssUnit / 2 + 3, h: this.cardH * this.cssUnit / 2 + 3,
+    }));
+    const stock = this.metrics.stock;
+    if (this.options.deal.initial.stock.length || this.options.deal.initial.waste.length)
+      obstacles.push({ x: (this.world.x + this.unit * stock.x) * zoom,
+        y: (this.world.y + this.unit * (stock.y + stock.thickness / 2)) * zoom,
+        w: this.cardW * this.cssUnit / 2 + 3, h: (this.cardH + stock.thickness) * this.cssUnit / 2 + 3 });
+    const trySize = () => {
+      const w = element.offsetWidth / 2, h = element.offsetHeight / 2;
+      const center = (field.left + field.right) / 2;
+      const lanes = [center, field.left + w + 4, field.right - w - 4];
+      const bottom = Math.min(field.bottom, dock.top - 6);
+      for (let y = bottom - h; y >= field.top + h + 22; y -= 5) {
+        const x = lanes.find(x => x >= field.left + w && x <= field.right - w &&
+          obstacles.every(card => Math.abs(x - card.x) >= w + card.w || Math.abs(y - card.y) >= h + card.h));
+        if (x === undefined) continue;
+        element.style.setProperty('--praise-left', `${x - w}px`);
+        element.style.setProperty('--praise-top', `${y - h}px`);
+        return true;
+      }
+      return false;
+    };
+    if (!trySize()) {
+      element.dataset.compact = 'true';
+      trySize();
+    }
   }
   private move(pointer: BoardPointer) {
     const press = this.press;

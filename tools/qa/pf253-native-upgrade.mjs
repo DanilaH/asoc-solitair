@@ -1,4 +1,4 @@
-import {androidWebView,nativeTap,nativeTouch} from './pf253-android-webview.mjs';
+import {androidWebView,nativeTap,nativeTouch,releaseBootLauncher} from './pf253-android-webview.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,writeFileSync,readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -16,6 +16,7 @@ const event=(name,details)=>{report.events.push({name,time:new Date().toISOStrin
 const files=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(f=>f.isDirectory()?files(join(dir,f.name)):[join(dir,f.name)]);
 let browser,page;
 async function connect(){
+  releaseBootLauncher(event);
   adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');
   let pid='';for(let i=0;i<30&&!pid;i++){try{pid=adb('shell','pidof',pkg);}catch{}if(!pid)await new Promise(r=>setTimeout(r,1000));}
   if(!pid)throw Error('BLOCKED_DEVICE: app process unavailable');

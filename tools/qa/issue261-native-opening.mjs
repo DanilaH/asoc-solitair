@@ -17,6 +17,7 @@ const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 
 const rewardedOnly = process.env.ASOC_EARLY_REWARDED_ONLY === '1';
 const auditSurfaces = process.env.ASOC_AUDIT_BANNER === '1';
 const recordTransitions = process.env.ASOC_FINAL_RECORD_ADS === '1';
+const returnViaLauncher = process.env.ASOC_FINAL_RETURN_VIA_LAUNCHER === '1';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const record = (stage, detail = {}) => {
   rows.push({ stage, at: new Date().toISOString(), ...detail });
@@ -100,7 +101,7 @@ async function bannerSurfaces(baseline) {
   await sameBanner('L2-game-return', baseline);
 }
 async function finishFullscreen(kind, offset, earn = false) {
-  let mostRecentControl = 0, backSent = false;
+  let mostRecentControl = 0, backSent = false, launcherReturned = false;
   await until(() => phase(logs.slice(offset), kind, 'show'), 30000, kind + ' actual onAdShown absent');
   const openedAt = Date.now();
   await until(async () => {
@@ -108,7 +109,18 @@ async function finishFullscreen(kind, offset, earn = false) {
     const focus = adb('shell', 'dumpsys', 'window').split('\n').find(row => row.includes('mCurrentFocus='))?.trim();
     if (focus?.includes('MainActivity')) {
       const state = await native('SolitaireAds', 'fullscreenState');
-      return state.foreground && state.session === 'idle' && phase(text, kind, 'dismiss');
+      return state.foreground && (state.session === 'idle' && phase(text, kind, 'dismiss') ||
+        launcherReturned && phase(text, kind, 'foreground_recovered'));
+    }
+    if (returnViaLauncher && !launcherReturned && earn && phase(text, kind, 'earned') &&
+        Date.now() - openedAt >= 25000 && focus?.includes(pkg + '/com.yandex.mobile.ads.common.AdActivity')) {
+      launcherReturned = true;
+      adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+      await until(() => !adb('shell', 'dumpsys', 'window').split('\n').find(row => row.includes('mCurrentFocus='))?.includes(pkg),
+        4000, 'Android launcher did not gain focus');
+      adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER',
+        '-n', pkg + '/com.danilah.asocsolitair.MainActivity');
+      record('actual-launcher-return-after-earned', { kind });
     }
     if ((!earn || phase(text, kind, 'earned')) && Date.now() - mostRecentControl >= 5000) {
       mostRecentControl = Date.now();

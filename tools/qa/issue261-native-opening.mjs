@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { androidWebView, nativeTap, nativeTouch } from './pf253-android-webview.mjs';
 import { inspectInitialActions } from './critical-actions-check.mjs';
+import { installNativeFixture } from './native-canonical-fixture.mjs';
 import { enterOpening, savedOpeningMove } from './android-opening-checks.mjs';
 
 const { openingMove, openingRoute } = await import(pathToFileURL(resolve(process.env.ASOC_OPENING_ROUTE)));
@@ -132,7 +133,43 @@ async function finishFullscreen(kind, offset, earn = false) {
   }, 150000, kind + ' actual terminal callback or native foreground absent');
   if (earn) assert(phase(logs.slice(offset), kind, 'earned'), 'Actual rewarded callback absent');
 }
+async function exactFivefold(fixture) {
+  const { victory } = JSON.parse(readFileSync(fixture, 'utf8'));
+  victory.rewardOffers.multiplier.selected['win-' + victory.attempt.victory.balanceVersion + '-6'] = 'win-fivefold';
+  installNativeFixture(pkg, victory, record);
+  await connect();
+  const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
+  assert.equal(manifest.commit, process.env.ASOC_QA_APK_COMMIT);
+  assert.equal((await saved()).attempt.id, victory.attempt.id);
+  assert.equal((await saved()).attempt.board.phase, 'won');
+  await nativeTap(page, '#home-play');
+  await page.waitForSelector('#result[open]');
+  const loaded = await until(async () => {
+    const creative = await banner();
+    return creative.visible && (await status()).rewardedLoaded && creative;
+  }, 90000, 'SDK did not preload actual banner and rewarded');
+  const claim = page.locator('#win-video-claim');
+  const before = await saved(), expected = before.attempt.victory.tierBase * 4;
+  const total = before.attempt.payout.reduce((sum, grant) => sum + grant.coins, expected);
+  assert.equal(await claim.getAttribute('aria-label'), `Видео · всего ${total} монет, ×5 к базовой награде`);
+  await until(() => claim.isEnabled(), 3000, 'Actual rewarded is not enabled');
+  const actions = await inspectInitialActions(page, ['#win-video-claim','#next-level'], { minimumCssSize: 44, interiorOnly: true });
+  assert(actions.every(action => action.passed), JSON.stringify(actions));
+  await sameBanner('ready-video-L6-fivefold', loaded);
+  const offset = logs.length, { rect } = actions[0];
+  await nativeTouch(page, rect.x + rect.width / 2, rect.y + rect.height / 2);
+  await finishFullscreen('rewarded', offset, true);
+  const settled = await until(async () => {
+    const save = await saved();
+    return (save.platform?.receipts.length ?? 0) === (before.platform?.receipts.length ?? 0) + 1 && save;
+  }, 10000, 'The actual fivefold receipt did not settle');
+  assert.equal(settled.profile.coins - before.profile.coins, expected);
+  await sameBanner('rewarded-fivefold-return', loaded, true);
+  record('actual-fivefold-pass', { coins: expected, displayed: total, receipts: 1, rawTouch: true });
+}
 try {
+  if (process.env.ASOC_AUDIT_CTA_FIXTURE) await exactFivefold(process.env.ASOC_AUDIT_CTA_FIXTURE);
+  else {
   const launchStarted = Date.now();
   try { await connect(); }
   catch (error) {
@@ -290,6 +327,7 @@ try {
   assert.deepEqual(afterRestart.profile, beforeRestart.profile);
   assert.deepEqual(afterRestart.platform?.receipts, beforeRestart.platform?.receipts);
   record('actual-opening-pass');
+  }
 } catch (error) {
   record('failure', { reason: String(error) });
   process.exitCode = 1;

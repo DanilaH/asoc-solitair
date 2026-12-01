@@ -73,7 +73,8 @@ async function bannerBand(page: Page, enabled: boolean) {
     document.body.classList.add('platform-native');
     document.documentElement.toggleAttribute('data-banner-slot',on);
   }, enabled);
-  if (enabled) await page.addStyleTag({content: ':root{--native-safe-bottom:20px} #banner-slot{display:block!important;height:60px!important}'});
+  await page.addStyleTag({ content: `:root{--native-safe-top:24px;--native-safe-bottom:32px}
+    ${enabled ? '#banner-slot{display:block!important;height:60px!important}' : ''}` });
 }
 
 const viewportSizes = [[320,480],[320,568],[360,640],[393,851],[412,932],[430,1016]];

@@ -58,6 +58,18 @@ html[data-casual] {
   [data-casual] #home>.brand-scene{flex-basis:55px;min-height:55px}
   [data-casual] #home>.brand-scene .linked-emblem{width:54px;height:49px}
   [data-casual] #home #home-play{min-height:48px;padding-block:3px}
+  [data-casual] #home>.casual-tray:has(>#win-cycle-open:not([hidden])){
+    grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+  }
+  [data-casual] #home>.casual-tray>*{grid-column:1/-1}
+  [data-casual] #home>.casual-tray:has(>#win-cycle-open:not([hidden]))>#home-play{grid-column:1}
+  [data-casual] #home>.casual-tray>#win-cycle-open{
+    grid-column:2;display:grid;grid-template-columns:1fr auto;align-content:center;
+    justify-items:center;gap:2px 3px;padding:2px 3px;
+  }
+  [data-casual] #home #win-cycle-open .cycle-status{grid-row:1;grid-column:1/-1;white-space:normal}
+  [data-casual] #home #win-cycle-open>.cycle-pips{grid-row:2;grid-column:1}
+  [data-casual] #home #win-cycle-open>.casual-icon{grid-row:2;grid-column:2;width:20px;height:20px}
 }
 [data-casual] #inspect .inspect-icon{font-size:clamp(18px,5vw,23px);font-weight:850}
 [data-casual] #calendar-month{text-transform:capitalize;overflow-wrap:normal}

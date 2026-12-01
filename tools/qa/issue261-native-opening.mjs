@@ -282,7 +282,7 @@ try {
         return (await saved()).attempt.id !== initial.attempt.id;
       }, 35000, 'Actual continuation did not advance');
     }
-    if (recordTransitions && !shownInterstitial && level >= 4) {
+    if (recordTransitions && !shownInterstitial && level >= 2) {
       await recordAndroidTransition(page, '#next-level', out + '/next-L' + level, advance);
       if (shownInterstitial) record('recorded-transition-interstitial', { level, video: 'next-L' + level + '.mp4' });
     } else await advance();

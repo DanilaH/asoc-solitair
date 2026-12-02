@@ -5,7 +5,7 @@ import { adb, installNativeFixture } from './native-canonical-fixture.mjs';
 import { androidWebView, nativeTap } from './pf253-android-webview.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
-const out = '.recording/issue261-reminder';
+const out = process.env.QA_EVIDENCE ?? '.recording/issue261-reminder';
 const stateFile = 'shared_prefs/solitaire_daily_notification_v1.xml';
 const permission = 'android.permission.POST_NOTIFICATIONS';
 const canonical = JSON.parse(readFileSync(process.env.ASOC_NATIVE_FIXTURES, 'utf8'));
@@ -60,7 +60,9 @@ async function tapSystemText(text) {
 try {
   let page = await connect();
   await prompt(page).waitFor({ state: 'visible' });
-  assert.equal((await saved(page)).attempt.dealId, canonical.freshL1.baseId);
+  const opening = await saved(page);
+  assert.equal(opening.attempt.issuance?.baseId ?? opening.attempt.dealId, canonical.freshL1.baseId);
+  assert.equal(opening.platform?.completedCampaign.length ?? 0, canonical.freshL1.completed);
   assert.equal(await page.locator('#daily-reminder-settings, #daily-reminder-time, #daily-reminder-on, #daily-reminder-invite').count(), 0);
   assert.equal(hasPermission(), false);
   screenshot('entry-reminder-consent');

@@ -6,7 +6,7 @@ on:
         description: Android scenario to run
         type: choice
         required: true
-        options: [window, opening, rewarded, sdk, offline, upgrade]
+        options: [window, opening, rewarded, sdk, offline, upgrade, reminder]
       build_run:
         description: Run ID of the signed Android build
         type: string
@@ -51,6 +51,7 @@ jobs:
         run: |
           node --check tools/qa/issue261-native-opening.mjs
           node --check tools/qa/pf253-android-webview.mjs
+          node --check tools/qa/issue261-native-reminder.mjs
           node --test tests/infrastructure/signed-android-retry.test.mjs tests/infrastructure/pf253-native-controls.test.mjs
           node tools/qa/signed-android-retry.mjs inputs >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
@@ -142,6 +143,8 @@ jobs:
             offline)
               node tools/qa/reset-native-rc255-sdk.mjs
               ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-no-earned" node tools/qa/pf253-native-no-reward.mjs ;;
+            reminder)
+              node tools/qa/issue261-native-reminder.mjs ;;
             *) exit 2 ;;
           esac
       - uses: actions/upload-artifact@v4

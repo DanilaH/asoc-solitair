@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const scenarios = ['window', 'opening', 'rewarded', 'sdk', 'offline', 'upgrade'];
+const scenarios = ['window', 'opening', 'rewarded', 'sdk', 'offline', 'upgrade', 'reminder'];
 const sha256 = /^[a-f0-9]{64}$/;
 const runId = /^[1-9][0-9]*$/;
 export const packageId = 'com.danilah.asocsolitair.debug.rc';
@@ -82,7 +82,7 @@ async function verifyArtifacts({ scenario, buildRun, apkSha, baselineRun, baseli
   }
   if (scenario === 'window') assert.equal(fixtures.ordered?.length, 4);
   if (scenario === 'sdk' || scenario === 'offline') assert.equal(fixtures.sdk?.packageId, packageId);
-  if (scenario === 'upgrade') assert.equal(fixtures.heritage?.packageId, packageId);
+  if (scenario === 'upgrade' || scenario === 'reminder') assert.equal(fixtures.heritage?.packageId, packageId);
 
   return { scenario, candidate, baseline, route, fixturePath };
 }

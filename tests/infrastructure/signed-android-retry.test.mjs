@@ -67,3 +67,8 @@ test('an upgrade replay is pinned to two distinct signed APKs', () => {
   assert.throws(() => retry(upgradeRef + '/123/' + baseline), /different build runs/);
   assert.throws(() => retry(upgradeRef.replace('/upgrade/', '/offline/') + '/122/' + baseline), /Only upgrade/);
 });
+
+test('reminder replay accepts exactly the existing signed L1 candidate', () => {
+  const inputs = retryInputs({ GITHUB_EVENT_NAME: 'push', GITHUB_REF_NAME: 'qa/android-retry/reminder/123/' + signedApk });
+  assert.deepEqual(inputs, { scenario: 'reminder', buildRun: '123', apkSha: signedApk, baselineRun: '', baselineSha: '' });
+});

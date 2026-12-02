@@ -9,7 +9,7 @@
 | schema, sessionId | Версия 2 и идентификатор процесса, созданный при старте. |
 | mode, attemptId, dealId | campaign или daily, локальная попытка и каноническая раздача. |
 | level, dayId | Числовой номер кампании из Deal. Для Daily передаётся дата, поле level отсутствует. |
-| rulesVersion, contentVersion, balanceVersion, issuancePolicy | Реальные версии доски, выдачи и экономики. Поле issuancePolicy добавляется, если политика известна. |
+| rulesVersion, contentVersion, balanceVersion, issuancePolicy | Реальные версии доски, выдачи и экономики. Поле issuancePolicy добавляется, если политика известна. Для поздней квитанции поля неизвестной попытки опускаются. |
 | movesLeft, activeMs, difficulty | Остаток ходов, активное игровое время в миллисекундах без фона и окон, normal / hard / superhard. Значение movesLeft -1 означает отсутствие лимита. |
 | channel, build, eventId | Android добавляет qa / rc / live, versionName+versionCode и стабильный ID сохранённого события. |
 
@@ -63,7 +63,7 @@
 - **FTUE и прохождение.** По `sessionId` и `attemptId` соединяйте session_start, level_presented, level_start, tutorial_step и результат. Home и фон оставляют право вернуться. Для fail → continue → win используйте все три перехода по попытке. Не выводите причину ухода из одного отсутствующего события.
 - **Экономика.** Суммируйте `resource_changed.delta` по resource/source/method. Стабильный eventId исключает повтор строки при анализе выгрузки. transactionId группирует составную операцию. Подсчёт по `reward_granted` ведите отдельно. pending в combo_stage отражает ещё не выплаченные монеты.
 - **Сложность.** Стройте срезы по canonical level или Daily и variant из deal_issued, issuancePolicy, difficulty, effectiveBudget и initialBudget. Сравнивайте долю побед, Continue, перезапуски и применение помощников. partial отмечает неполные счётчики старых попыток.
-- **Реклама.** Группируйте показ предложения, тап, запрос, show, impression, dismiss, earned и grant по opportunity. Для выплаты объединяйте receiptId с transactionId в resource_changed. Preload и показ баннера учитывайте отдельно. Доход берите только из нативного ad_impression_revenue в live.
+- **Реклама.** Группируйте показ предложения, тап, запрос, show, impression, dismiss, earned и grant по opportunity. Для выплаты объединяйте receiptId с transactionId в resource_changed. Preload и показ баннера учитывайте отдельно. display_committed подтверждает обработку нативной квитанции показа после восстановления. receipt_reconciled с причиной no_effect означает, что квитанция обработана без выплаты. Доход берите только из нативного ad_impression_revenue в live.
 - **Удержание.** D1/D7/D30 берите из когорт AppMetrica. meta_event помогает анализировать открытие панелей и полученные награды. Запуск RuStore Review означает попытку, а не оценку.
 
 ## Доставка и конфиденциальность

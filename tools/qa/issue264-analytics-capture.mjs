@@ -4,12 +4,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const dir = process.argv[2] ?? '.recording/issue255/issue261-opening';
 const delivery = JSON.parse(readFileSync(dir + '/analytics-delivery.json', 'utf8'));
 const rows = readFileSync(dir + '/analytics-logcat.txt', 'utf8').split('\n').flatMap(line => {
-  const record = line.match(/SolitaireAnalytics\s*:\s*(\{.*\})$/)?.[1];
+  const record = line.match(/SolitaireAnalytics(?:\(\s*\d+\))?\s*:\s*(\{.*\})$/)?.[1];
   return record ? [JSON.parse(record)] : [];
 });
 assert(rows.length > 0, 'No native schema-2 captures');
 assert(rows.every(row => row.params.schema === 2 && row.params.channel === 'rc' &&
-  row.params.build.endsWith('+74') && row.event !== 'ad_impression_revenue'));
+  row.params.build.endsWith('+75') && row.event !== 'ad_impression_revenue'));
 const active = ['session_start', 'deal_issued', 'level_presented', 'level_start', 'tutorial_step',
   'level_win', 'feature_unlocked', 'resource_changed', 'ad_offer', 'ad_funnel'];
 for (const event of active) assert(rows.some(row => row.event === event), 'Missing product event ' + event);

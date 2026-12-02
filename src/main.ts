@@ -2,7 +2,7 @@ import { createEngagement } from './platform/engagement';
 import { REMINDER_TIME, reminderSettings, reviewExperience } from './domain/engagement';
 import { createCommittedAnalytics, type CommittedEvent } from './platform/committed-analytics';
 import type { ProductEvent } from './platform/analytics';
-import { analyticsContext, attemptCounts, attemptSummary, balances, issuanceDetails, metaTransitions, resourceChanges, stageProduct,
+import { analyticsContext, attemptCounts, attemptSummary, balances, hasCommittedReward, issuanceDetails, metaTransitions, resourceChanges, stageProduct,
   type ResourceMethod, type Split } from './platform/product-analytics';
 import { createReleaseDiagnostics, startup, startupResources } from './platform/release-diagnostics';
 import { withinDeadline } from './platform/optional-call';
@@ -1000,6 +1000,27 @@ try {
       lesson: Boolean(currentLesson()), modal: Boolean(document.querySelector('dialog[open]')),
     });
   }
+  function receiptContext(state: Save, receipt: Pick<AdRequest, 'attempt' | 'dealId' | 'mode' | 'placement'>) {
+    const source = findDeal(receipt.dealId);
+    const attemptId = isOfferPlacement(receipt.placement) ? offerShowContext(state, receipt)?.attemptId :
+      receipt.placement === 'life-refill' ? (state.campaignLives?.pending?.id === receipt.attempt ?
+        state.campaignLives.pending.attemptId : undefined) : receipt.attempt;
+    const attempt = [state.attempt, ...Object.values(state.parked ?? {})].find(row =>
+      row?.id === attemptId && row?.dealId === receipt.dealId && (row.daily ? 'daily' : 'campaign') === receipt.mode);
+    if (attempt) return productContext(state, attempt, source);
+    // A retired attempt can still receive an earned native receipt. Keep its
+    // known provenance and omit elapsed time, budget and balance version.
+    return {
+      schema: 2, mode: receipt.mode, dealId: receipt.dealId, sessionId: analyticsSession,
+      rulesVersion: source ? boardRules(source.initial) : state.rulesVersion,
+      contentVersion: source?.daily?.contentVersion ?? source?.version ?? state.contentVersion,
+      difficulty: source?.difficultyTier ?? 'normal',
+      ...(attemptId && { attemptId }),
+      ...(receipt.mode === 'campaign' && source?.campaignLevel !== undefined && { level: source.campaignLevel }),
+      ...(receipt.mode === 'daily' && source?.daily && { dayId: source.daily.dayId }),
+      ...(source?.issuance255 && { issuancePolicy: source.issuance255.policy }),
+    };
+  }
   const adContexts = new Map<string, ProductParams>();
   const preloads = new Map<AdEvent['kind'], string>();
   function trackAdFunnel(event: AdEvent, identity?: Pick<AdRequest, 'attempt' | 'dealId' | 'mode'>, targetLevel?: number) {
@@ -1331,19 +1352,21 @@ try {
     commitShown: shown => store.mutate(next => {
       const shownDeal = findDeal(shown.dealId);
       if (!shownDeal) throw Error('Unknown fullscreen deal');
-      return applyFullscreenShown(next, shown, shownDeal?.campaignLevel, casual ? shownDeal : undefined);
+      const applied = applyFullscreenShown(next, shown, shownDeal.campaignLevel, casual ? shownDeal : undefined);
+      if (applied === 'applied') stageProduct(next, 'ad_funnel', receiptContext(store.state, shown), {
+        format: shown.kind, phase: 'display_committed', placement: shown.placement,
+        reason: 'native_journal', opportunity: shown.opportunity ?? 'unknown', sdkMode: ads.status.mode,
+        receiptId: shown.id,
+      }, 'ad-display:' + shown.id);
+      return applied;
     }),
     async commit(receipt) {
       if (!findDeal(receipt.dealId)) throw Error('Unknown earned receipt deal');
       const placement = receipt.placement;
-      let openedBonus = false, earnedContinue = false, grantedOfferCoins = 0, creditedBonus = false;
+      let openedBonus = false, grantedOfferCoins = 0, creditedBonus = false, granted = false;
       const result = await store.mutate(next => {
         const before = store.state;
-        const attemptId = before.rewardOffers?.pending.find(offer => offer.id === receipt.attempt)?.attemptId ??
-          (placement === 'life-refill' ? before.campaignLives?.pending?.attemptId : receipt.attempt);
-        const targetAttempt = [before.attempt, ...Object.values(before.parked ?? {})].find(item => item?.id === attemptId) ?? before.attempt;
-        const context = productContext(before, targetAttempt, findDeal(receipt.dealId));
-        const hadContinue = next.platform?.continuedAttempts.includes(receipt.attempt);
+        const context = receiptContext(before, receipt);
         const slotKind = bonusKindFor(placement), beforeSlots = slotKind ? bonusSlotCreditCount(next, slotKind) : 0;
         const beforeCoins = next.profile.coins, hadExtra = next.attempt.continued;
         const applied = applyReceipt(next, receipt, {
@@ -1355,29 +1378,41 @@ try {
         if (applied === 'applied' && grantedOfferCoins > 0)
           logTaskAction(next, 'EarnCoins', 'wallet', grantedOfferCoins, `rewarded:${receipt.id}`);
         if (placement === 'continue' && !hadExtra && next.attempt.continued) logTaskAction(next, 'BuyExtraMoves', 'continue');
-        earnedContinue = placement === 'continue' && !hadContinue && Boolean(next.platform?.continuedAttempts.includes(receipt.attempt));
-        const amount = placement === 'continue' ? Number(earnedContinue) * BALANCE.continueMoves : placement === 'hint' || placement === 'undo'
-          ? BALANCE.rewardedCharges[placement] : isOfferPlacement(placement) || placement === 'coffee-break' ? grantedOfferCoins :
-          placement === 'life-refill' ? Number(applied === 'applied') : Number(openedBonus || creditedBonus);
         if (applied === 'applied') {
-          if (amount) stageProduct(next, 'reward_granted', context, { reason: 'rewarded_' + placement, amount }, 'ad:' + receipt.id);
-          resourceChanges(balances(before), balances(next), receipt.id, placement, 'rewarded').forEach((row, index) =>
-            stageProduct(next, 'resource_changed', context, row, 'ad-resource:' + receipt.id + ':' + index));
+          const resumed = !hadExtra && Boolean(next.attempt.continued) && next.attempt.id === receipt.attempt;
+          const rows = resourceChanges(balances(before), balances(next), receipt.id, placement, 'rewarded');
+          if (resumed && next.attempt.board.movesLeft !== null && before.attempt.board.movesLeft !== null) {
+            const balanceBefore = before.attempt.board.movesLeft, balanceAfter = next.attempt.board.movesLeft;
+            if (balanceAfter > balanceBefore) rows.push({ resource: 'moves', source: placement, method: 'rewarded',
+              delta: balanceAfter - balanceBefore, balanceBefore, balanceAfter, transactionId: receipt.id });
+          }
+          const themeGranted = placement === 'rewarded-theme' && (next.rewardOffers?.themeUntil ?? 0) > (before.rewardOffers?.themeUntil ?? 0);
+          granted = hasCommittedReward(rows, openedBonus, themeGranted);
+          const mainResource = placement === 'continue' ? (resumed ? 'moves' : 'continue_credits') :
+            placement === 'hint' ? 'hints' : placement === 'undo' ? 'undos' :
+            placement === 'life-refill' ? 'lives' : 'coins';
+          const primary = rows.filter(row => row.resource === mainResource).reduce((total, row) => total + Number(row.delta), 0);
+          const amount = primary || Number(openedBonus || creditedBonus || themeGranted || placement === 'life-refill' && granted);
+          if (granted && amount > 0) stageProduct(next, 'reward_granted', context,
+            { reason: 'rewarded_' + placement, amount }, 'ad:' + receipt.id);
+          rows.forEach((row, index) => stageProduct(next, 'resource_changed', context, row, 'ad-resource:' + receipt.id + ':' + index));
           stageProduct(next, 'ad_funnel', context, {
-            format: 'rewarded', phase: 'grant', placement, reason: 'receipt_committed', opportunity: receipt.opportunity ?? 'unknown',
-            sdkMode: ads.status.mode, elapsedMs: Math.round(performance.now()), receiptId: receipt.id, transactionId: receipt.id,
+            format: 'rewarded', phase: granted ? 'grant' : 'receipt_reconciled', placement,
+            reason: granted ? 'receipt_committed' : 'no_effect', opportunity: receipt.opportunity ?? 'unknown',
+            sdkMode: ads.status.mode, receiptId: receipt.id, transactionId: receipt.id,
           }, 'ad-grant:' + receipt.id);
-          if (openedBonus || (!hadExtra && next.attempt.continued)) {
-            attemptCounts(next.attempt).helpers++;
+          if (openedBonus || resumed) {
+            const appliedAttempt = [next.attempt, ...Object.values(next.parked ?? {})].find(row => row?.id === receipt.attempt);
+            if (appliedAttempt) attemptCounts(appliedAttempt).helpers++;
             stageProduct(next, 'helper_used', context, { helper: placement, method: 'rewarded' }, 'ad-use:' + receipt.id);
           }
-          if (!hadExtra && next.attempt.continued) recordProductTransaction(before, next, { source: placement, method: 'rewarded' }, [], false);
+          recordProductTransaction(before, next, { source: placement, method: 'rewarded' }, [], false);
         }
         return applied;
       });
       if (result === 'applied' && creditedBonus) message('Заработанный слот сохранён. Откройте подходящий «+» на поле, чтобы применить его.');
       if (result === 'applied') {
-        const adEvent = { kind: 'rewarded' as const, phase: 'grant', placement, opportunity: receipt.opportunity };
+        const adEvent = { kind: 'rewarded' as const, phase: granted ? 'grant' : 'receipt_reconciled', placement, opportunity: receipt.opportunity };
         reportAd(adEvent);
       }
       // Ack failure must not freeze spending/restart or replay the already durable grant.

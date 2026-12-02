@@ -53,7 +53,8 @@ export function balances(save: Save) {
     coins: save.profile.coins, hints: save.profile.hints, undos: save.profile.undos, jokers: save.profile.jokers,
     lives: save.campaignLives?.remaining ?? LIVES_RULES.max,
     life_credits: save.campaignLives?.earnedCredits ?? 0,
-    continue_credits: save.platform?.continueCredits ?? 0,
+    continue_credits: (save.platform?.continueCredits ?? 0) +
+      (save.platform?.continueVideos?.quotes.filter(quote => quote.status === 'credit').length ?? 0),
     foundation_credits: save.platform?.bonusSlotCredits?.foundation ?? 0,
     tableau_credits: save.platform?.bonusSlotCredits?.tableau ?? 0,
     definition: definitionCount(save),
@@ -79,6 +80,9 @@ export function resourceChanges(before: Account, after: Account, transactionId: 
     emit(after[resource] - balance, source, method);
   }
   return rows;
+}
+export function hasCommittedReward(changes: readonly Params[], openedSlot = false, grantedTheme = false): boolean {
+  return openedSlot || grantedTheme || changes.some(row => Number(row.delta) > 0);
 }
 export function stageProduct(save: Save, event: ProductEvent, context: Params, extra: Params, id: string) {
   stageCommitted(save, event, { ...context, ...extra }, id);

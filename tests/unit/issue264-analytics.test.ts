@@ -1,10 +1,11 @@
 import { expect, it, vi } from 'vitest';
 import { campaignDeals } from '../../src/content/campaign';
 import { freshSave } from '../../src/domain/engine';
+import { applyReceipt } from '../../src/domain/services';
 import { SaveStore } from '../../src/platform/storage';
 import { validEvent } from '../../src/platform/analytics';
 import { createCommittedAnalytics, readAnalyticsJournal, stageMilestone } from '../../src/platform/committed-analytics';
-import { analyticsContext, balances, resourceChanges, stageProduct } from '../../src/platform/product-analytics';
+import { analyticsContext, balances, hasCommittedReward, resourceChanges, stageProduct } from '../../src/platform/product-analytics';
 
 const deal = campaignDeals[0];
 const newSave = () => freshSave(deal, 'attempt-264');
@@ -94,3 +95,17 @@ it.each(['hint', 'undo', 'continue', 'bonus-foundation', 'bonus-tableau', 'life-
       elapsedMs: 500, reason: 'receipt_committed', receiptId: 'native-receipt', transactionId: 'native-receipt' })).toBe(true);
   },
 );
+
+it('distinguishes a retired or late processed receipt from an actual durable payment', () => {
+  const save = newSave();
+  const start = balances(save), base = { schema: 1 as const, dealId: deal.id, mode: 'campaign' as const };
+  expect(applyReceipt(save, { ...base, id: 'retired', attempt: 'gone-offer', placement: 'win-triple' }, { offerNow: 123 })).toBe('applied');
+  expect(save.platform?.receipts).toContain('retired');
+  expect(hasCommittedReward(resourceChanges(start, balances(save), 'retired', 'win-triple', 'rewarded'))).toBe(false);
+  const receipt = { ...base, id: 'late', attempt: 'retired-attempt', placement: 'hint' as const };
+  expect(applyReceipt(save, receipt)).toBe('applied');
+  const paid = balances(save);
+  expect(hasCommittedReward(resourceChanges(start, paid, 'late', 'hint', 'rewarded'))).toBe(true);
+  expect(applyReceipt(save, receipt)).toBe('already-applied');
+  expect(hasCommittedReward(resourceChanges(paid, balances(save), 'late', 'hint', 'rewarded'))).toBe(false);
+});

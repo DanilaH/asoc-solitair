@@ -363,7 +363,7 @@
         "live",
         "disabled"
       ],
-      "elapsedMs": "number",
+      "elapsedMs": "?number",
       "receiptId": "?token",
       "transactionId": "?token",
       "targetLevel": "?number"
@@ -516,13 +516,13 @@
       "campaign",
       "daily"
     ],
-    "attemptId": "token",
+    "attemptId": "?token",
     "dealId": "token",
     "rulesVersion": "number",
     "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number",
+    "balanceVersion": "?number",
+    "movesLeft": "?number",
+    "activeMs": "?number",
     "sessionId": "token",
     "level": "?number",
     "dayId": "?token",

@@ -1065,10 +1065,10 @@
     {
       "id": "hitapps-endless-treasure",
       "status": "EVIDENCE_GAP",
-      "currentImplementation": "P32 isolated offline prototype in tools/content/region-event-trials.ts; not production runtime. Latest developer baseline PR216 89feea96.",
-      "nextAction": "Implement configured Free/RV/Paid chain, separate resource milestone progress/pending claim, event rotation, persisted period. IAP gated; overflow and full settlement parity open. Locally actionable; docs/porting/HITAPPS_META_REWARDS_TZ_2026-11-27.md; original device/remote values not verified.",
+      "currentImplementation": "P32 isolated offline tools/content/region-event-trials.ts findTreasure remains token-cost chapter model, not original-style chain or production runtime (rechecked 8290fb0).",
+      "nextAction": "02.12 follow-up: model finite rotating Free/RV/Paid chain and resource milestones; successful source milestone claim advances gift index and resets resource progress to zero (no carry in observed branch); silent claim path and new-period reset/rotation confirmed. Exact live configuration/segmentation/notification, completion/expiry callbacks and full settlement still open. Capture original screen/config or explicit own economy; use #235 navigation/event ownership, SaveStore and #264 analytics. IAP gated, no activation. Evidence: https://github.com/DanilaH/mini-games-kit/blob/f7ea1efbe98b73b99bfe46474469513033e2b21a/research/games/association-solitaire/2026-12-02-endless-treasure-followup/README.md",
       "stage": "F3",
-      "reason": "Bounded native kernels and detailed static lifecycle recovered; full original transaction/config parity remains open. Not a blocker to own adaptation."
+      "reason": "Static anchors strengthened; 104 archived native rotation rows rechecked, no fresh execution. Drive XAPK exceeds connector size limit; actual live configuration and complete transaction/device trace remain open. Do not block own adaptation on inaccessible live numeric values if owner selects."
     },
     {
       "id": "hitapps-birthday-offer",

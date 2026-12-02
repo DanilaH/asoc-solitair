@@ -1,3 +1,7 @@
+## Endless Treasure · 02.12.2026 · исследование, не новая задача реализации
+
+[Уточнение P32-C](porting/HITAPPS_META_REWARDS_TZ_2026-11-27.md#02122026--endless-treasure-follow-up--новая-evidence-delta-p32-c) · [source report](https://github.com/DanilaH/mini-games-kit/blob/f7ea1efbe98b73b99bfe46474469513033e2b21a/research/games/association-solitaire/2026-12-02-endless-treasure-followup/README.md). Новые static anchors: сброс шкалы при claim, отдельный silent claim, смена периода; live экономика/сегментация открыты. #235 остаётся текущим пакетом. Никаких production changes.
+
 ## Следующее поручение разработчику · проверка PR201 · 24.11.2026
 
 [Повторная проверка PR201 и продуктовый аудит](porting/PR201_RECHECK_2026-11-24.md) → [ТЗ на исправления и целостность MVP](porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md). База `23e71a898fd69b86b702ce074621637bcf82432e`: обычный P25, общий Definition и манифест Shuffle исправлены; остались конкретные ветки первого ILRD intake, native-clock fallback и Daily telemetry, затем связность кор/ресурсов/наград и два упрощения Home. В ТЗ есть выбранное поведение, сохранение старых прав и конечная приёмка. [Машинные результаты](qa/mvp-20261124/PR201_RECHECK_EVIDENCE.json) разделяют CI/APK, узкие воспроизведения и внешние гейты.

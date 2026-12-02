@@ -147,7 +147,7 @@ for (const watch of [false, true]) {
     const byVideo = after.attempt.victory!.tierBase * 2;
     const total = byVideo + after.attempt.payout!.reduce((sum, row) => sum + row.coins, 0);
     await expect(video).toHaveAccessibleName(`Видео · всего ${total} монет, ×3 к базовой награде`);
-    await expect(page.locator('#next-level')).toHaveText('Дальше');
+    await expect(page.locator('#next-level')).toHaveText(await page.locator('#result[data-larets]').count() ? 'Следующий уровень' : 'Дальше');
     if (watch) {
       await video.tap();
       await expect(page.locator('#win-video-status')).toContainText('Видео недоступно');
@@ -176,7 +176,7 @@ test('S2-A ordinary Next considers level-start only after the shared cooldown', 
   save.attempt.teachingAds = { version: 1, ordinary: 2 };
   await open(page, save);
   await move(page, deal, deal.winningPath.at(-1)!);
-  await expect(page.locator('#next-level')).toHaveText('Дальше');
+  await expect(page.locator('#next-level')).toHaveText(await page.locator('#result[data-larets]').count() ? 'Следующий уровень' : 'Дальше');
   await page.bringToFront();
   await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
   // This policy uses Date.now(). The CI trace observed fastForward's clock

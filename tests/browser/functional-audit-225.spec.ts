@@ -1,3 +1,4 @@
+import { visitHomeControl } from '../fixtures/home-controls';
 import { expect, test } from '@playwright/test';
 import { findDeal } from '../../src/content/campaign';
 import { dailyForDay } from '../../src/content/daily';
@@ -77,6 +78,7 @@ test('FA-05 offers an available Undo on a stuck Daily snapshot and never spends 
   }, save);
   await page.goto('/');
   await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+  await visitHomeControl(page, '#daily-play');
   await page.locator('#daily-play').tap();
   const notice = page.locator('#dead-end');
   await expect(notice).toBeVisible();

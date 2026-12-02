@@ -43,7 +43,11 @@ test('CA-01 old early Shuffle prize claims, reloads and leaves Tasks locked', as
     columns:[{kind:'Shuffle',quantity:2},{kind:'Coins',quantity:100},{kind:'Undo',quantity:2},{kind:'Joker',quantity:1}],
     slots:[0,1,2,0,1,2,1,2,0,3,3,3],revealed:[0,3,8],won:0};
   await seed(page,save,false);
-  await expect(page.locator('#daily-tasks-open')).toBeHidden();
+  if (await page.locator('#menu-events').isVisible()) {
+    await page.locator('#menu-events').tap();
+    await page.locator('#events-view-all').tap();
+  }
+  await expect(page.locator('#daily-tasks-open')).toHaveAttribute('hidden');
   await page.locator('#daily-bonus-open').tap();
   await page.screenshot({path:info.outputPath('CA01-before-claim.png')});
   await page.locator('#daily-bonus-claim').tap();

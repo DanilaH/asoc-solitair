@@ -8,7 +8,7 @@ import { androidWebView, nativeTap, nativeTouch } from './pf253-android-webview.
 import { adb, installNativeFixture } from './native-canonical-fixture.mjs';
 import { recordAndroidTransition } from './android-transition-video.mjs';
 import { inspectInitialActions } from './critical-actions-check.mjs';
-import { enterOpening, savedOpeningMove } from './android-opening-checks.mjs';
+import { savedOpeningMove } from './android-opening-checks.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
 const out = '.recording/issue255/issue235';
@@ -92,7 +92,9 @@ try {
     await surface('collection', ['#collection-open', '#collection-gallery-open'], originalBanner);
     await nativeTap(page, '#menu-home');
   });
-  await enterOpening(page, target => nativeTap(page, target));
+  await nativeTap(page, '#home-play');
+  await page.waitForSelector('#play-screen:not([hidden])');
+  await page.waitForSelector('#game-root[data-dealing="0"]');
   await recordScreen('02-last-move-larets', async () => {
     const before = await saved(), bounds = await page.locator('#game-root').boundingBox();
     const move = openingMove(before, bounds, fixture.lastMove);
@@ -106,8 +108,7 @@ try {
   await recordScreen('03-puzzle-reveal-and-return', async () => {
     await nativeTap(page, '#larets-puzzles');
     await surface('album-open', ['#collection-part-0', '#collection-album .secondary'], originalBanner);
-    const count = page.locator('#collection-balance b');
-    assert.equal(await count.textContent(), '20');
+    assert.equal(await page.evaluate(() => document.querySelector('#collection-balance b')?.textContent), '20');
     await nativeTap(page, '#collection-part-0');
     await page.waitForFunction(() => document.querySelector('#collection-balance b')?.textContent === '19');
     await page.waitForTimeout(650);

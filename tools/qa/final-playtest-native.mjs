@@ -81,6 +81,15 @@ async function shot(label, before) {
   if (!baseline) assert(shape.actions.every(action => action.glyphs === 1 && action.first), label + ' video glyph order');
 }
 async function captureDialog(trigger, id, before, close, label = id) {
+  if (await page.locator('#menu-events').isVisible()) {
+    if (trigger === '#appearance-open') await nativeTap(page, '#menu-collection');
+    else if (['#calendar-open', '#daily-bonus-open', '#daily-tasks-open', '#win-cycle-open'].includes(trigger)) {
+      const events = page.locator('#menu-events');
+      if (!await page.evaluate(() => document.querySelector('#menu-events')?.getAttribute('aria-current') === 'page'))
+        await nativeTap(page, events);
+      if (!await page.locator(trigger).isVisible()) await nativeTap(page, '#events-view-all');
+    }
+  }
   await nativeTap(page, trigger);
   const dialog = page.locator('dialog#' + id + '[open]');
   await dialog.waitFor();

@@ -191,6 +191,15 @@ async function recordCleanOpening() {
   const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
   assert.equal(manifest.sdkMode, 'test');
   assert.equal(manifest.issuancePolicy.start, 1);
+  let coffeePending = false;
+  page.on('console', message => {
+    const line = message.text();
+    if (!line.startsWith('coffee {')) return;
+    const detail = JSON.parse(line.slice('coffee '.length));
+    if (detail.phase === 'accepted') coffeePending = true;
+    else if (detail.phase === 'cancel') coffeePending = false;
+    if (coffeePending || detail.phase === 'cancel') record('coffee-phase', { detail });
+  });
   const initial = await saved();
   assert.equal(initial.platform?.completedCampaign.length ?? 0, 0);
   assert.equal(initial.attempt.telemetry?.started ?? false, false);
@@ -251,14 +260,30 @@ async function recordCleanOpening() {
       const before = await saved(), bounds = await page.locator('#game-root').boundingBox();
       const move = openingMove(before, bounds, i), offset = logs.length;
       for (const point of move.points) await nativeTouch(page, point.x, point.y);
-      await until(async () => savedOpeningMove(before, await saved(), move.board), 10000,
-        'Accepted board command absent on L' + level + ' action ' + (i + 1));
+      try {
+        await until(async () => savedOpeningMove(before, await saved(), move.board), 10000,
+          'Accepted board command absent on L' + level + ' action ' + (i + 1));
+      } catch (error) {
+        const after = await saved();
+        record('move-not-committed', { level, action: i + 1, points: move.points, coffeePending,
+          beforeRevision: before.revision, afterRevision: after.revision,
+          beforeMoves: before.attempt.board.movesLeft, afterMoves: after.attempt.board.movesLeft });
+        await capture('move-not-committed-L' + level).catch(() => undefined);
+        throw error;
+      }
       await pause(400);
-      if (phase(logs.slice(offset), 'interstitial', 'reserved')) {
-        await until(() => phase(logs.slice(offset), 'interstitial', 'show') ||
-          phase(logs.slice(offset), 'interstitial', 'reservation_released'), 7000, 'Coffee reservation did not settle');
+      if (coffeePending || phase(logs.slice(offset), 'interstitial', 'reserved')) {
+        // Coffee can arm before the reservation appears in logcat. Sending
+        // the next board gesture during its notice can invalidate the ad and
+        // consume the gesture. Wait for the real outcome of this opportunity.
+        await until(() => {
+          const actionLog = logs.slice(offset);
+          return phase(actionLog, 'interstitial', 'show') || (!coffeePending &&
+            (!phase(actionLog, 'interstitial', 'reserved') || phase(actionLog, 'interstitial', 'reservation_released')));
+        }, 10000, 'Coffee opportunity did not settle');
         if (phase(logs.slice(offset), 'interstitial', 'show')) {
           await finishFullscreen('interstitial', offset);
+          await until(() => !coffeePending, 5000, 'Coffee notice did not clear after SDK return');
           if (persistentBanner) persistentBanner = await sameBanner('banner-after-coffee', persistentBanner, true);
           shownCoffee = true;
           record('natural-coffee', { level });

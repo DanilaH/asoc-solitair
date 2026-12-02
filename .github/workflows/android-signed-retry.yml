@@ -134,7 +134,11 @@ jobs:
               node tools/qa/rc255-native-acceptance.mjs ;;
             opening|rewarded)
               export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
-              if [ "$QA_SCENARIO" = rewarded ]; then export ASOC_EARLY_REWARDED_ONLY=1; fi
+              if [ "$QA_SCENARIO" = rewarded ]; then
+                export ASOC_EARLY_REWARDED_ONLY=1
+              else
+                export ASOC_FINAL_RECORD_ADS=1
+              fi
               node tools/qa/issue261-native-opening.mjs ;;
             sdk)
               node tools/qa/reset-native-rc255-sdk.mjs

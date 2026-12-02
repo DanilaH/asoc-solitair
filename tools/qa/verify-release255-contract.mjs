@@ -5,7 +5,17 @@ import assert from 'node:assert/strict';
 const base='f1ffac26501e9a848a7e3a20e19d9c574ba6f706';
 const old=path=>execFileSync('git',['show',base+':'+path],{maxBuffer:8*1024*1024});
 const ledger=JSON.parse(readFileSync('docs/porting/ADOPTION_LEDGER.json','utf8')),prior=JSON.parse(old('docs/porting/ADOPTION_LEDGER.json'));
-assert.deepEqual(ledger.features,prior.features,'All source systems/packets/commerce/Unico remain');
+// #235 explicitly updates the adoption account for these three sources.
+const revisedIn235=new Set(['hitapps-puzzle-event','hitapps-puzzle-gallery','hitapps-win-multiresource-payout']);
+const protectedFeatures=features=>features.map(feature=>{
+ if(!revisedIn235.has(feature.id))return feature;
+ const {currentImplementation,nextAction,...protectedFields}=feature;
+ assert.equal(typeof currentImplementation,'string',feature.id+' implementation evidence');
+ assert.equal(typeof nextAction,'string',feature.id+' next action');
+ return protectedFields;
+});
+assert.deepEqual(protectedFeatures(ledger.features),protectedFeatures(prior.features),
+ 'All source systems, evidence, statuses, packets, commerce and Unico remain');
 const approvedBrandAssets=new Set([
  'public/art/generated/card-back-classic-012.webp',
  'public/art/generated/card-back-classic.webp',

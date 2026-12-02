@@ -51,6 +51,8 @@ export function configureCollectionHome() {
   const eventTitle = make('h2', '', 'События');
   const inbox = button('events-inbox', 'collection-panel-button', 'Центр наград');
   const listButton = button('events-view-all', 'collection-panel-button', 'Все события и задания');
+  listButton.setAttribute('aria-controls', list.id);
+  listButton.setAttribute('aria-expanded', 'false');
   events.append(eventTitle, daily, inbox, listButton, list, element('campaign-monthly-confirmation'));
   const collection = make('section', 'collection-destination');
   collection.hidden = true;
@@ -87,6 +89,8 @@ export function configureCollectionHome() {
     }
     root.dataset.destination = next;
     list.hidden = true;
+    listButton.setAttribute('aria-expanded', 'false');
+    events.scrollTop = 0;
   }
   const assigned = new Map<string, HTMLButtonElement>();
   function update(items: Shortcut[], visible: boolean, artTitle?: string) {

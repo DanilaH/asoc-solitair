@@ -42,7 +42,7 @@ jobs:
         with:
           packages: platform-tools build-tools;36.0.0
           log-accepted-android-sdk-licenses: false
-      - name: Verify the exact signed code77 binary and code75 baseline
+      - name: Verify the exact signed candidate and code75 baseline
         run: |
           mkdir -p "$QA_EVIDENCE"
           apk=$(find .recording/candidate -name app-debug.apk -print -quit)
@@ -51,7 +51,7 @@ jobs:
           node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
           QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
             node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
-          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 77 and .baseline.code == 75' "$QA_EVIDENCE/upgrade-apks.json"
+          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 78 and .baseline.code == 75' "$QA_EVIDENCE/upgrade-apks.json"
       - name: Start Android API36 and install the recorder client
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
@@ -72,7 +72,7 @@ jobs:
           adb shell input keyevent 82
           adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
           adb logcat -G 4M
-      - name: Capture committed gameplay, FTUE, and the real rewarded funnel on code77
+      - name: Capture committed gameplay, FTUE, and the real rewarded funnel
         run: |
           evidence="$QA_EVIDENCE/playtest-apk.json"
           export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")" ASOC_EARLY_REWARDED_ONLY=1 ASOC_ANALYTICS_CAPTURE=1
@@ -84,7 +84,7 @@ jobs:
           out="$QA_EVIDENCE/issue261-opening"
           mkdir -p "$out"
           adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
-          ASOC_ANALYTICS_BUILD_CODE=77 node tools/qa/issue264-analytics-capture.mjs "$out"
+          ASOC_ANALYTICS_BUILD_CODE=78 node tools/qa/issue264-analytics-capture.mjs "$out"
           cat "$out/analytics-summary.json"
       - name: Verify a signed upgrade with active and parked games, Undo and pending receipt
         if: "!cancelled()"
@@ -103,10 +103,8 @@ jobs:
           export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
           export ASOC_NATIVE_FIXTURES="$(jq -er '.fixturePath' "$evidence")"
           adb shell settings --user 0 put system font_scale 1.5
+          adb logcat -c
           node tools/qa/issue235-native.mjs
-          for clip in "$QA_EVIDENCE"/issue235/*.mp4; do
-            ffmpeg -v error -y -i "$clip" -vf 'fps=18,scale=-2:480:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse' "${clip%.mp4}.gif"
-          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -121,7 +119,7 @@ jobs:
       contents: read
     with:
       candidate: true
-      candidate_code: 77
+      candidate_code: 78
     secrets: inherit
   pf253-native-demo:
     needs: android

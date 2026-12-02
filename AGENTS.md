@@ -1,5 +1,9 @@
 # Project contract
 
+## Current scoped assignment · issue235 · 2 December 2026
+
+Implement the complete [N00–N09 handoff](docs/porting/P27_FULL_COLLECTION_UX_FEEL_TZ_2026-12-02.md) on reconciled code75/#264 product HEAD: Home v5, full victory v8, album click, all 11 albums / 45 artworks and compatible recurring event lifecycle. Owner UX direction approved; art examples and prototype fixtures are not production. Read [P27 art guide](docs/art/P27_COLLECTION_ART_GUIDE.md) and [Meta Feature UX Preproduction at kit 80569b4](https://github.com/DanilaH/mini-games-kit/blob/80569b47871b21cd8c1eecef3b9b86be7f647aee/docs/visual-preproduction/META_FEATURE_UX_PREPRODUCTION.md). Preserve previous actual product contracts, all existing paths, runtime pin and ledger115/38/15/9. No live ads, credentials, IAP, publishing, or unrelated redesign; project CI only. New owner direction supersedes older release-focus scope only for this package. Exact native/physical/art gates remain open until evidence. See #235.
+
 ## Owner execution limits · 30 November 2026
 
 These limits govern the work process, not product scope. Preserve every approved requirement, source system, financial/state assertion and required final acceptance check.

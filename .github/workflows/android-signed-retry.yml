@@ -129,6 +129,10 @@ jobs:
             adb install "${control[0]}"
             node tools/qa/rc255-native-coexistence.mjs
           fi
+          if [ "$QA_SCENARIO" = reminder ]; then
+            # Keep the emulator's fullscreen tutorial out of the notification-permission test.
+            adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
+          fi
           adb install "$(jq -er '.candidate.apk' "$evidence")"
           case "$QA_SCENARIO" in
             window)

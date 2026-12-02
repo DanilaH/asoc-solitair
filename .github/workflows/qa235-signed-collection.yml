@@ -1,0 +1,79 @@
+name: Signed code78 collection replay
+on:
+  push:
+    branches: ['qa/235-code78-collection-replay']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  collection-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    env:
+      QA_EVIDENCE: .recording/issue255
+      QA_SOURCE: 156e9506dbe9509d9ed0c7047836e3bfe8eedaac
+      QA_SOURCE_RUN: '46932712826'
+      QA_APK_SHA256: e966d711741911c0afe43ae2eda2ae06e3de067cf86c5f94252a7a9b4b33532d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Check recorder and preserve the APK source
+        run: |
+          git diff --exit-code "$QA_SOURCE" HEAD -- src public native index.html package.json package-lock.json
+          node --check tools/qa/issue235-native.mjs
+          node --test tests/infrastructure/signed-android-retry.test.mjs tests/infrastructure/pf253-native-controls.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ env.QA_SOURCE_RUN }}
+          name: android-builds-rc255-v1
+          path: .recording/candidate
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;36.0.0
+          log-accepted-android-sdk-licenses: false
+      - name: Verify exact signed code78 before starting the emulator
+        run: |
+          mkdir -p "$QA_EVIDENCE"
+          GITHUB_EVENT_NAME=verification QA_SCENARIO=rewarded QA_BUILD_RUN="$QA_SOURCE_RUN" node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/replay.json"
+          jq -e --arg source "$QA_SOURCE" '.candidate.commit == $source and .candidate.code == 78' "$QA_EVIDENCE/replay.json"
+      - name: Start Android API36 and install the recorder client
+        run: |
+          npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
+          node .recording/replay-client/node_modules/playwright/cli.js install android
+          ln -s "$PWD/.recording/replay-client/node_modules" node_modules
+          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/analytics-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name analytics --path "$ANDROID_AVD_HOME/analytics.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd analytics -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$QA_EVIDENCE/emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
+          adb logcat -G 4M
+      - name: Film the actual RC and verify committed collection telemetry
+        run: |
+          evidence="$QA_EVIDENCE/replay.json"
+          export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
+          export ASOC_NATIVE_FIXTURES="$(jq -er '.fixturePath' "$evidence")"
+          adb install "$(jq -er '.candidate.apk' "$evidence")"
+          adb shell settings --user 0 put system font_scale 1.5
+          adb shell settings --user 0 get system font_scale > "$QA_EVIDENCE/font-scale.txt"
+          adb logcat -c
+          node tools/qa/issue235-native.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-code78-collection-replay
+          path: .recording/issue255/
+          retention-days: 14

@@ -121,18 +121,29 @@ try {
   });
   // Independently check continuity of the existing atomic next-deal handoff.
   await recordAndroidTransition(page, '#next-level', out + '/04-larets-to-next', () => nativeTap(page, '#next-level'));
+  const transport = await native('SolitaireAnalytics', 'deliveryStatus');
+  const sources = ['collection_migration', 'collection_first_clear', 'collection_fragment'];
+  const journal = (await saved()).analyticsJournal ?? { pending: [] };
+  if (!transport.configured) {
+    // Keyless RCs freeze the outbox after the first disabled response. Verify the
+    // committed rows against the native contract without consuming the outbox.
+    for (const row of journal.pending.filter(row => sources.includes(row.params.source) ||
+      row.id === 'collection:fragment:A01-01:1')) {
+      const response = await native('SolitaireAnalytics', 'report', { id: row.id, event: row.event, params: row.params });
+      assert.deepEqual(response, { accepted: false, reason: 'disabled' });
+    }
+  }
   const telemetry = await until(() => {
     const records = adb('logcat', '-d', '-v', 'brief', '-s', 'SolitaireAnalytics:I').toString().split('\n').flatMap(line => {
       const json = line.match(/SolitaireAnalytics(?:\(\s*\d+\))?\s*:\s*(\{.*\})$/)?.[1];
       return json ? [JSON.parse(json)] : [];
     });
-    const exact = ['collection_migration', 'collection_first_clear', 'collection_fragment'];
     const balances = records.filter(row => row.event === 'resource_changed' && row.params.resource === 'puzzles' &&
-      exact.includes(row.params.source)).filter(row => row.id && row.params.schema === 2);
+      sources.includes(row.params.source)).filter(row => row.id && row.params.schema === 2);
     const fragment = records.find(row => row.event === 'meta_event' && row.params.feature === 'fragment' &&
       row.params.action === 'completed' && row.params.itemId === 'A01-01:1');
-    if (!fragment || !exact.every(source => balances.some(row => row.params.source === source))) return false;
-    return { balances: [...new Map(balances.map(row => [row.id, row])).values()], fragment };
+    if (!fragment || !sources.every(source => balances.some(row => row.params.source === source))) return false;
+    return { transport, balances: [...new Map(balances.map(row => [row.id, row])).values()], fragment };
   }, 12000, 'Missing collection transactions in the native diagnostics');
   assert.deepEqual(telemetry.balances.map(({ params }) => [params.source, params.delta, params.balanceAfter]), [
     ['collection_migration', 18, 18], ['collection_first_clear', 2, 20], ['collection_fragment', -1, 19],

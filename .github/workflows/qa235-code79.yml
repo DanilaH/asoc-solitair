@@ -185,7 +185,7 @@ jobs:
           node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
           QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
             node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
-          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 79 and .baseline.code == 75' "$QA_EVIDENCE/upgrade-apks.json"
+          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 80 and .baseline.code == 75' "$QA_EVIDENCE/upgrade-apks.json"
       - name: Start Android API36 and install the recorder client
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
@@ -218,7 +218,7 @@ jobs:
           out="$QA_EVIDENCE/issue261-opening"
           mkdir -p "$out"
           adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
-          ASOC_ANALYTICS_BUILD_CODE=79 node tools/qa/issue264-analytics-capture.mjs "$out"
+          ASOC_ANALYTICS_BUILD_CODE=80 node tools/qa/issue264-analytics-capture.mjs "$out"
           cat "$out/analytics-summary.json"
       - name: Verify a signed upgrade with active and parked games, Undo and pending receipt
         if: "!cancelled()"
@@ -309,17 +309,22 @@ jobs:
       - name: Full/top selection, other gates, semantic registry, exact native/CSS projection
         run: npx vitest run tests/unit/release255-packets.test.ts tests/unit/release255-window.test.ts tests/unit/release255-rotation.test.ts tests/unit/pf253-helper-gates.test.ts tests/unit/pf253-slot-state.test.ts tests/unit/mvp-random-joker-rights.test.ts
       - name: Check compact victory, wallet, touch focus, stock geometry and combo settlement
+        if: "!cancelled()"
         run: ASOC_Q260_UI=1 VITE_ASOC_ISSUANCE=rc255-v1 npx playwright test tests/browser/playtest260.spec.ts --project=phone --workers=1 --output=.recording/issue260/browser-results
       - name: Real ordered tap/drag against canonical archived states
+        if: "!cancelled()"
         run: ASOC_R255_UI=1 VITE_ASOC_ISSUANCE=rc255-v1 npx playwright test tests/browser/release255-ordered.spec.ts --project=phone --workers=1 --output=.recording/issue255/ordered-results
       - name: Clean-start progression through levels 1–13 on the heritage RC
+        if: "!cancelled()"
         run: ASOC_R257_UI=1 VITE_ASOC_ISSUANCE=rc255-v1 npx playwright test tests/browser/heritage-progression.spec.ts --project=phone --workers=1 --output=.recording/issue257/progression-results
       - name: Actual same-seed HUD comparison, all fan sizes, Daily/training and complete ordered solution
+        if: "!cancelled()"
         run: |
           VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/release255-visual-fixtures.ts --outDir .recording/r255-visual-fixture-build
           node .recording/r255-visual-fixture-build/release255-visual-fixtures.js
           ASOC_R255_VISUAL=1 npx playwright test tests/browser/release255-visual.spec.ts --project=phone --workers=1 --output=.recording/issue255/visual-results
       - name: Record the same live screens and board bounds on the exact R255 parent and H01–H06 candidate
+        if: "!cancelled()"
         run: |
           git fetch --no-tags --depth=1 origin bb9d3337a2ccfc331d827b4e023b118b37b35c4e
           git worktree add --detach .recording/r257-before bb9d3337a2ccfc331d827b4e023b118b37b35c4e
@@ -327,6 +332,7 @@ jobs:
           (cd .recording/r257-before && VITE_ASOC_ISSUANCE=rc255-v1 npm run build)
           node tools/qa/record-heritage.mjs .recording/r257-before/dist
       - name: Record the exact PR254 baseline beside the candidate without changing its artifact
+        if: "!cancelled()"
         run: |
           git worktree add --detach .recording/r255-before f1ffac26501e9a848a7e3a20e19d9c574ba6f706
           ln -s "$GITHUB_WORKSPACE/node_modules" .recording/r255-before/node_modules
@@ -349,3 +355,37 @@ jobs:
             playwright-report/
           retention-days: 14
 
+
+  collection-legacy-compact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: disabled
+      ASOC_MVP_DEMO: '1'
+      ASOC_POLISH_RECORD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Exercise the old album and appearance with the new compact tabs
+        run: npx playwright test tests/browser/release-polish.spec.ts --grep 'paper sheets' --project=compact --workers=1 --output=.recording/issue235-legacy
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue235-legacy-compact
+          path: .recording/issue235-legacy/
+          retention-days: 14

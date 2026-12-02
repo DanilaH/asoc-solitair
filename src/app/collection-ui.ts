@@ -54,14 +54,16 @@ export function configureCollectionHome() {
   listButton.setAttribute('aria-controls', list.id);
   listButton.setAttribute('aria-expanded', 'false');
   events.append(eventTitle, daily, inbox, listButton, list, element('campaign-monthly-confirmation'));
-  const collection = make('section', 'collection-destination');
+  const collection = make('section', 'collection-destination collection-v5');
   collection.hidden = true;
   const heading = make('h2', '', 'Коллекция');
   const picture = button('collection-open', 'collection-panel-button collection-current', 'Текущий альбом');
   const gallery = button('collection-gallery-open', 'collection-panel-button', 'Галерея');
   const table = element('appearance-open');
   table.classList.add('collection-panel-button');
-  collection.append(heading, picture, gallery, table, element('picture-home'));
+  const legacyAlbum = element('picture-home');
+  legacyAlbum.classList.add('collection-panel-button');
+  collection.append(heading, picture, gallery, table, legacyAlbum);
   const nav = make('nav', 'home-v5-nav');
   nav.setAttribute('aria-label', 'Разделы игры');
   const tabIds = ['home', 'events', 'collection'] as const;

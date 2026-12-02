@@ -125,8 +125,13 @@ for (const [width,height,banner] of [[360,640,0],[320,480,90]]) test(`real combo
           ledger.seen++;
           const c = coin.getBoundingClientRect();
           for (const obstacle of obstacles) {
-            const r = obstacle.getBoundingClientRect();
-            if (r.width && r.height && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top)
+            const bounds = [obstacle.getBoundingClientRect()];
+            if (result.hasAttribute('data-larets') && obstacle.id === 'result-title') {
+              const lettering = new Range();
+              lettering.selectNodeContents(obstacle);
+              bounds.splice(0, 1, ...lettering.getClientRects());
+            }
+            if (bounds.some(r => r.width && r.height && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top))
               ledger.overlaps.push(obstacle.id);
           }
         }

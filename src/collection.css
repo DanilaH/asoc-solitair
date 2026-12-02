@@ -94,6 +94,14 @@ html[data-collection][data-banner-slot] { --collection-safe-bottom: var(--dialog
 .events-details-list { display: grid; gap: 4px; }
 .events-details-list > * { min-height: 44px; width: 100%; }
 #home[data-collection-shell][data-destination=events]:has(.events-details-list:not([hidden])) .events-v5 { justify-content: flex-start; }
+.collection-v5 #appearance-open > .casual-icon { width: 26px; height: 26px; flex: 0 0 auto; }
+.collection-v5 #appearance-open > .milestone-gem { display: none; }
+@container (max-height: 360px) {
+  .collection-v5 { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: safe center; gap: 6px; }
+  .collection-v5 h2 { grid-column: 1 / -1; }
+  #home[data-collection-shell] .collection-v5 :is(#appearance-open,#picture-home) { order: 0; margin: 0; gap: 6px; }
+  .collection-v5 :is(.milestone-details,#milestone-progress) { display: none; }
+}
 
 html[data-collection] dialog#result[data-larets][open], html[data-collection] .collection-window[open] {
   position: fixed; inset: var(--collection-safe-top) 0 var(--collection-safe-bottom); width: min(100%,520px);
@@ -120,7 +128,7 @@ html[data-collection] dialog#result[data-larets] .sheet-heading::after {
 }
 html[data-collection] dialog#result[data-larets][data-won=true] #result-title {
   position: relative; z-index: 1; margin: 0; animation: none; padding: 0; border: 0; color: var(--heritage-paper);
-  display: grid; place-items: center; text-align: center; background: none; font: 700 clamp(23px,8.2vw,35px)/1.12 Georgia, serif; height: clamp(32px,10cqh,65px); width: min(96%,365px);
+  display: grid; place-items: center; text-align: center; background: none; font: 700 clamp(23px,8.2vw,35px)/1.12 Georgia, serif; height: clamp(32px,10cqh,65px); width: max-content; max-width: 100%;
 }
 html[data-collection] dialog#result[data-larets] .result-star {
   position: relative; isolation: isolate; z-index: 1; aspect-ratio: 1.45; display: block; flex-shrink: 1; height: min(37cqh,214px);

@@ -1,7 +1,7 @@
 name: Verify and build
 on:
   push:
-    branches-ignore: ['qa/235-code79-acceptance', 'feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup', 'qa/final-playtest-baseline', 'qa/final-playtest-delivery', 'qa/final-playtest-replay', 'qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-wallet', 'qa/automatic-reminder-sdk-recovery']
+    branches-ignore: ['feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup', 'qa/final-playtest-baseline', 'qa/final-playtest-delivery', 'qa/final-playtest-replay', 'qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-wallet', 'qa/automatic-reminder-sdk-recovery']
     tags: ['**']
   pull_request:
 permissions:

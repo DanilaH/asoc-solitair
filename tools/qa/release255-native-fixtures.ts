@@ -42,7 +42,19 @@ const ordered=[2,3,4,5].map(size=>{
  if(typeof full==='string'||typeof front==='string')throw Error('Canonical native ordered action unavailable');
  return {save,ids:item.ids,full:item.full,front:item.front,afterFull:full.board,afterFront:front.board};
 });
-const output={version:1,head:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),authority:'CI_ONLY_CANONICAL_NATIVE_STORAGE_FIXTURE_NOT_SHIPPED',
+const albumEntry=release255Core(10,archivedCampaignCore(10)).byLevel.get(10)!.find(row=>row.penalty===0)!;
+const albumDeal=findDeal(albumEntry.deal.id+'-m1')!;
+let nearAlbum=canonical(albumDeal);
+const lastAlbumMove=albumDeal.winningPath.length-1;
+for (const action of albumDeal.winningPath.slice(0,lastAlbumMove)) {
+ const result=dispatch(nearAlbum,action,albumDeal);
+ if(!result.accepted)throw Error('Invalid collection fixture route');
+ nearAlbum=result.next;
+}
+if(nearAlbum.attempt.board.phase!=='playing')throw Error('Collection fixture must end before the last move');
+nearAlbum.attempt.telemetry={started:true,finished:false,activeMs:1000};
+decodeSave(JSON.stringify(nearAlbum),findDeal);
+const output={collection235:{save:nearAlbum,lastMove:lastAlbumMove},version:1,head:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),authority:'CI_ONLY_CANONICAL_NATIVE_STORAGE_FIXTURE_NOT_SHIPPED',
  oldVersion:62,ordinary:{packageId:'com.danilah.asocsolitair.debug',save:ordinarySave},
  azur:{packageId:'com.danilah.asocsolitair.debug.azur',save:azurSave},
  heritage:{packageId:'com.danilah.asocsolitair.debug.rc',save:heritageUpgrade},

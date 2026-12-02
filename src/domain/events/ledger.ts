@@ -1,3 +1,4 @@
+import type { CollectionLedger } from './collection';
 import { campaignId } from '../progression';
 import type { Deal, Save } from '../types';
 
@@ -27,6 +28,7 @@ export interface EventLedger {
   schema: 1;
   clocks: { local?: number; server?: number };
   events: EventRecord[];
+  collections?: CollectionLedger;
 }
 
 const keyText = (value: unknown): value is string => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value);
@@ -108,7 +110,7 @@ export function observeEvents(save: Save, definitions: readonly EventDefinition[
       now < definition.schedule.start || now >= definition.schedule.end) continue;
     events.push({ definition: structuredClone(definition), wins: [], claimed: [] });
   }
-  if (save.events || definitions.some(validDefinition)) save.events = { schema: 1, clocks, events };
+  if (save.events || definitions.some(validDefinition)) save.events = { ...save.events, schema: 1, clocks, events };
 }
 
 export function recordEventWin(save: Save, definitions: readonly EventDefinition[], win: EventWin, time: EventTime): number {

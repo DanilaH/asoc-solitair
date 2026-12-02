@@ -1,3 +1,4 @@
+import { validCollectionLedger } from '../domain/events/collection';
 import { emptyAttemptCounts } from './product-analytics';
 import { validReminderTime } from '../domain/engagement';
 import { readAnalyticsJournal } from './committed-analytics';
@@ -270,6 +271,7 @@ export function decodeSave(raw: string, source: DealSource, migrateRights = true
   if (save.offerCampaigns !== undefined && !validOfferCampaignJournal(save.offerCampaigns)) throw Error('Повреждён журнал предложений');
   if (save.commerce !== undefined && !validCommerceJournal(save.commerce)) throw Error('Повреждён журнал покупок');
   if (save.events !== undefined && !validEventLedger(save.events)) throw Error('Повреждён журнал событий');
+  if (save.events?.collections !== undefined && !validCollectionLedger(save.events.collections, save)) throw Error('Повреждена коллекция картин');
   if (save.picture !== undefined && !validPicture(save)) throw Error('Повреждён альбом');
   if (save.dailyBonus !== undefined && !validDailyBonus(save.dailyBonus)) throw Error('Повреждён ежедневный бонус');
   if (save.dailyTasks !== undefined && !validDailyTasks(save.dailyTasks)) throw Error('Повреждён журнал задач');

@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import { androidWebView, nativeTap, nativeTouch } from './pf253-android-webview.mjs';
+import { adb, installNativeFixture } from './native-canonical-fixture.mjs';
+import { recordAndroidTransition } from './android-transition-video.mjs';
+import { inspectInitialActions } from './critical-actions-check.mjs';
+import { enterOpening, savedOpeningMove } from './android-opening-checks.mjs';
+
+const pkg = 'com.danilah.asocsolitair.debug.rc';
+const out = '.recording/issue255/issue235';
+const { openingMove } = await import(pathToFileURL(resolve(process.env.ASOC_OPENING_ROUTE)));
+const fixture = JSON.parse(readFileSync(process.env.ASOC_NATIVE_FIXTURES, 'utf8')).collection235;
+const rows = [];
+mkdirSync(out, { recursive: true });
+function record(stage, details = {}) {
+  rows.push({ stage, ...details });
+  writeFileSync(out + '/events.json', JSON.stringify(rows, null, 2));
+}
+let browser, page;
+const native = (plugin, method, args = {}) => page.evaluate(({ plugin, method, args }) =>
+  window.Capacitor.nativePromise(plugin, method, args), { plugin, method, args });
+const saved = async () => JSON.parse((await native('SolitaireStorage', 'get', { key: 'asoc-solitaire.save.v1' })).value);
+const banner = () => native('SolitaireAds', 'bannerDiagnostics');
+async function until(check, timeout, reason) {
+  const deadline = Date.now() + timeout;
+  do {
+    const result = await check();
+    if (result) return result;
+    await new Promise(resolve => setTimeout(resolve, 160));
+  } while (Date.now() < deadline);
+  throw Error(reason);
+}
+async function screenshot(name) {
+  writeFileSync(out + '/' + name + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 30000, maxBuffer: 8 * 1024 * 1024 }));
+}
+async function recordScreen(name, play) {
+  const remote = '/sdcard/solitaire-235-' + name + '.mp4';
+  adb('shell', 'rm', '-f', remote);
+  const recorder = spawn('adb', ['shell', 'echo $$; exec screenrecord --size 540x1200 --bit-rate 3500000 --time-limit 90 ' + remote]);
+  const exited = once(recorder, 'exit');
+  let pid;
+  try {
+    const [first] = await once(recorder.stdout, 'data');
+    pid = String(first).match(/^\s*(\d+)/)?.[1];
+    assert(pid);
+    await play();
+  } finally {
+    if (pid && recorder.exitCode === null) adb('shell', 'kill', '-INT', pid);
+    await exited;
+    adb('pull', remote, out + '/' + name + '.mp4');
+    adb('shell', 'rm', '-f', remote);
+  }
+}
+async function surface(label, critical, originalBanner) {
+  const box = await page.evaluate(() => {
+    const scene = document.querySelector('dialog[open]') || document.querySelector('#home');
+    return { active: scene.id, width: innerWidth, height: innerHeight,
+      panel: scene.getBoundingClientRect().toJSON(),
+      banner: document.querySelector('#banner-slot').getBoundingClientRect().toJSON(),
+      scroll: scene.scrollHeight, client: scene.clientHeight };
+  });
+  const diagnostics = await banner();
+  assert(diagnostics.visible);
+  for (const key of ['view', 'requests', 'loads', 'hiddenTransitions']) assert.equal(diagnostics[key], originalBanner[key], label + ' · ' + key);
+  assert(box.panel.bottom <= box.banner.top + 1, label + ' overlaps the banner');
+  assert(box.scroll <= box.client + 1, label + ' scrolls');
+  for (const check of await inspectInitialActions(page, critical, { interiorOnly: true })) assert(check.passed, JSON.stringify(check));
+  record(label, { box, diagnostics });
+  await screenshot(label);
+}
+
+try {
+  installNativeFixture(pkg, fixture.save, record);
+  adb('shell', 'am', 'start', '-W', '-n', pkg + '/com.danilah.asocsolitair.MainActivity');
+  browser = await androidWebView(pkg, record, { outDir: out, nativeControls: true, readyTimeout: 45000 });
+  page = browser.contexts().flatMap(context => context.pages()).find(item => /^https?:\/\/localhost/.test(item.url()));
+  assert(page);
+  await page.waitForSelector('#app[data-ready=true]', { timeout: 60000 });
+  if (await page.locator('#daily-reminder-dialog[open]').isVisible()) await nativeTap(page, '#daily-reminder-decline');
+  const first = await saved();
+  assert.equal(first.events.collections.campaign.legacy, 9);
+  const originalBanner = await until(async () => { const b = await banner(); return b.visible && b.loaded && b; }, 65000, 'Native banner unavailable');
+  await recordScreen('01-home-and-tabs', async () => {
+    await surface('home', ['#home-play', '#menu-events', '#menu-collection'], originalBanner);
+    await nativeTap(page, '#menu-events');
+    await surface('events', ['#events-inbox', '#events-view-all'], originalBanner);
+    await nativeTap(page, '#menu-collection');
+    await surface('collection', ['#collection-open', '#collection-gallery-open'], originalBanner);
+    await nativeTap(page, '#menu-home');
+  });
+  await enterOpening(page, target => nativeTap(page, target));
+  await recordScreen('02-last-move-larets', async () => {
+    const before = await saved(), bounds = await page.locator('#game-root').boundingBox();
+    const move = openingMove(before, bounds, fixture.lastMove);
+    for (const point of move.points) await nativeTouch(page, point.x, point.y);
+    await until(async () => savedOpeningMove(before, await saved(), move.board), 12000, 'No committed winning move');
+    await page.waitForSelector('#result[data-larets][open]');
+    await surface('larets', ['#larets-puzzles', '#next-level'], originalBanner);
+  });
+  const won = await saved();
+  assert.equal(won.events.collections.campaign.wins.length, 10);
+  await recordScreen('03-puzzle-reveal-and-return', async () => {
+    await nativeTap(page, '#larets-puzzles');
+    await surface('album-open', ['#collection-part-0', '#collection-album .secondary'], originalBanner);
+    const count = page.locator('#collection-balance b');
+    assert.equal(await count.textContent(), '20');
+    await nativeTap(page, '#collection-part-0');
+    await page.waitForFunction(() => document.querySelector('#collection-balance b')?.textContent === '19');
+    await page.waitForTimeout(650);
+    await screenshot('fragment-1');
+    await nativeTap(page, '#collection-album .secondary');
+    await page.waitForSelector('#result[data-larets][open]');
+    assert.equal((await saved()).profile.coins, won.profile.coins);
+    assert.equal((await saved()).events.collections.campaign.wins.length, 10);
+    await surface('larets-return', ['#larets-puzzles', '#next-level'], originalBanner);
+  });
+  // Independently check continuity of the existing atomic next-deal handoff.
+  await recordAndroidTransition(page, '#next-level', out + '/04-larets-to-next', () => nativeTap(page, '#next-level'));
+  record('pass');
+} catch (error) {
+  record('failure', { message: String(error) });
+  throw error;
+} finally { await browser?.close(); }

@@ -1,3 +1,5 @@
+import { collectionBalance, collectionView, collectionVisible, initializeCollection, recordCollectionWin, settleCollection, type CollectionSelection } from './domain/events/collection';
+import { collectionShortcuts, configureCollectionHome, createAlbumUi } from './app/collection-ui';
 import { createEngagement } from './platform/engagement';
 import { REMINDER_TIME, reminderSettings, reviewExperience } from './domain/engagement';
 import { createCommittedAnalytics, type CommittedEvent } from './platform/committed-analytics';
@@ -93,6 +95,7 @@ import './release-polish.css';
 import './release255.css';
 import './heritage.css';
 import './playtest260.css';
+import './collection.css';
 import {configureReleasePanels,syncCoinPanels} from './app/release-panels';
 import { finishStartup, showStartupFailure } from './app/startup';
 import { casualIcon, configureCasualDialogs, configureCasualHome, markVideoAction, prizeIcon, prizeToken, progressTrack, taskProgressBaseline, winStamps } from './app/casual-ui';
@@ -127,6 +130,8 @@ if (casual) {
     $(`#${icon}-offer h3`).prepend(casualIcon(icon));
   }
 }
+const collectionHome = casual && CAMPAIGN_CORE_STAGE1 && import.meta.env.VITE_ASOC_ARCHIVE_229 !== '1' ? configureCollectionHome() : undefined;
+document.documentElement.toggleAttribute('data-collection', Boolean(collectionHome));
 for (const selector of ['#video-hint', '#video-undo', '#bonus-video', '#theme-video-claim', '#coffee-watch', '#campaign-life-video'])
   markVideoAction($(selector));
 const freeSeasonalTrack = releaseProfile?.capabilities.freeSeasonalTrack === 'active';
@@ -168,6 +173,7 @@ const runtime = createRuntime(() => { scene?.cancel(); }, () => {
   if (runtime.activity.getBlockReasons().some(r => r !== 'modal' && r !== 'screen')) return;
   const dialog = dialogs.find(d => d.open);
   if (dialog) { dismissDialog(dialog); return; }
+  if (screen === 'home' && collectionHome && collectionHome.tab !== 'home') { collectionHome.select('home'); return; }
   if (screen === 'game' && scene?.back()) return;
   if (inspectMode) setInspect(false);
   else openDialog('#settings');
@@ -387,6 +393,7 @@ try {
   let firstLaunch = false;
   const analyticsSession = crypto.randomUUID();
   function initialIssuance(fresh: Save, source: Deal) {
+    if (collectionHome) initializeCollection(fresh);
     stageProduct(fresh, 'deal_issued', analyticsContext(fresh, source, analyticsSession, 0),
       issuanceDetails(fresh.attempt, source, 'first'), `issue:${fresh.attempt.id}`);
     return fresh;
@@ -407,6 +414,19 @@ try {
   startup.mark('fonts');
   const recoveryTime = createRecoveryClock();
   let save = await store.open();
+  if (collectionHome && !save.events?.collections?.campaign) {
+    try {
+      await store.mutate(next => {
+        initializeCollection(next);
+        const puzzles = collectionBalance(next);
+        if (puzzles) stageProduct(next, 'resource_changed',
+          analyticsContext(next, findDeal(next.attempt.dealId), analyticsSession, 0),
+          { resource: 'puzzles', source: 'collection_migration', method: 'legacy', delta: puzzles,
+            balanceBefore: 0, balanceAfter: puzzles, transactionId: 'collection-v1-migration' }, 'collection-v1-migration');
+      });
+    } catch { /* The existing SaveStore recovery UI owns an ambiguous migration. */ }
+    save = store.state;
+  }
   startup.mark('save');
   const expireRecovery = (next: Save) => expireUnlimited(next, Date.now(), recoveryTime.read());
   if (requiresNativeRecoveryClock(save, recoveryTime.read())) await recoveryTime.refresh();
@@ -1050,6 +1070,118 @@ try {
   }
   let transitionPresentation: { resumeId?: string } | undefined;
   let sceneGeneration = 0;
+  const albumUi = collectionHome && createAlbumUi({
+    read: () => save,
+    async write(action: CollectionSelection) {
+      const source = action.kind === 'fragment' ? 'collection_fragment' :
+        action.kind === 'picture' ? 'collection_picture' : action.kind === 'album' ? 'collection_album' : 'collection_final';
+      return write(next => {
+        const prior = collectionView(next);
+        if (!settleCollection(next, action)) return false;
+        const transactionId = `${next.attempt.id}:${next.revision + 1}`;
+        const itemId = action.kind === 'fragment' ? `${action.id}:${action.part + 1}` : action.id;
+        productCommit(next, 'meta_event', { feature: action.kind, action: action.kind === 'fragment' ? 'completed' : 'claimed',
+          itemId, transactionId }, `collection:${action.kind}:${itemId}`);
+        if (action.kind === 'fragment' && prior.mask === 0) {
+          productCommit(next, 'meta_event', { feature: 'picture', action: 'started', itemId: action.id, transactionId },
+            `collection:started:${action.id}`);
+          if (prior.album?.pictures[0]?.id === action.id) productCommit(next, 'meta_event',
+            { feature: 'album', action: 'started', itemId: prior.album.id, transactionId }, `collection:started:${prior.album.id}`);
+        }
+        if (action.kind === 'fragment' && collectionView(next).complete) productCommit(next, 'meta_event',
+          { feature: 'picture', action: 'completed', itemId: action.id, transactionId }, `collection:assembled:${action.id}`);
+        if (action.kind === 'picture' && collectionView(next).album && !collectionView(next).picture) {
+          const album = collectionView(next).album!.id;
+          productCommit(next, 'meta_event', { feature: 'album', action: 'completed', itemId: album, transactionId }, `collection:assembled:${album}`);
+        }
+        if (action.kind === 'picture' || action.kind === 'album') productCommit(next, 'reward_granted',
+          { reason: source, amount: action.kind === 'picture' ? 100 : 200 }, `collection:reward:${action.id}`);
+        return true;
+      }, economy(source));
+    },
+    selection: (feature, itemId) => trackProduct('meta_event', { feature, itemId, action: 'selected' }),
+    sound(cue) {
+      runtime.play(cue === 'fragment' ? 'larets-piece' : cue === 'picture' ? 'larets-save' : 'larets-grand', 'ui');
+      runtime.pulse(cue === 'fragment' ? 'button' : cue === 'picture' ? 'complete' : 'win');
+    },
+    signal: abort.signal,
+  });
+  let inboxFromResult = false;
+  function returnToInbox() {
+    return () => openCollectionDetails(inboxFromResult);
+  }
+  function openCollectionDetails(result = false) {
+    inboxFromResult = result;
+    const copy = $('#collection-details-copy');
+    const state = readyAwards();
+    const lines = result ? ['#result-copy', '#result-meta', '#result-bonus', '#result-unlock-track', '#result-monthly-confirmation']
+      .flatMap(id => { const x = $(id); return x.hidden ? [] : [x.getAttribute('aria-label') ?? x.textContent ?? '']; })
+      .filter(text => text.trim()) : [];
+    if (!result) lines.push(state.total ? `Доступно наград: ${state.total}` : 'Пока нет готовых наград');
+    copy.replaceChildren(...lines.map(line => Object.assign(document.createElement('p'), { textContent: line })));
+    $('#collection-inbox-bonus').hidden = result || !state.bonus;
+    $('#collection-inbox-tasks').hidden = result || !state.tasks;
+    $('#collection-inbox-cycle').hidden = result || !state.cycle;
+    $('#collection-inbox-liveops').hidden = result || !state.legacy;
+    $('#collection-inbox-apply').hidden = !result || $('#unlock-reward').hidden;
+    openDialog('#collection-details', false, result ? () => outcome() : undefined);
+  }
+  function openCollectionAlbum(back?: () => void, art?: { id: string; title: string }) {
+    if (!albumUi || !collectionVisible(save)) return;
+    const current = collectionView(save);
+    trackProduct('meta_event', { feature: art ? 'picture' : 'album', action: 'opened',
+      itemId: art?.id ?? current.album?.id ?? 'campaign_final' });
+    openDialog('#collection-album', false, back);
+    albumUi.open(art);
+  }
+  function openCollectionGallery(track = true) {
+    if (!albumUi || !collectionVisible(save)) return;
+    if (track) trackProduct('meta_event', { feature: 'collection', action: 'opened', itemId: 'gallery' });
+    openDialog('#collection-gallery');
+    albumUi.gallery(art => openCollectionAlbum(() => openCollectionGallery(false), art));
+  }
+  if (collectionHome && albumUi) {
+    collectionHome.buttons.forEach((button, i) => button.addEventListener('click', () => {
+      const tab = collectionHome.tabIds[i];
+      if (tab === collectionHome.tab) return;
+      runtime.play('ui');
+      collectionHome.select(tab);
+      if (tab === 'collection' && collectionVisible(save))
+        trackProduct('meta_event', { feature: 'collection', action: 'opened', itemId: 'collection' });
+    }, domOptions));
+    $('#events-view-all').addEventListener('click', () => {
+      collectionHome.list.hidden = !collectionHome.list.hidden;
+      $('#events-view-all').setAttribute('aria-expanded', String(!collectionHome.list.hidden));
+    }, domOptions);
+    $('#events-inbox').addEventListener('click', () => openCollectionDetails(), domOptions);
+    $('#collection-inbox-cycle').addEventListener('click', () => { renderMeta(save, saving); openDialog('#cycle-info', false, returnToInbox()); }, domOptions);
+    $('#collection-inbox-apply').addEventListener('click', () => {
+      outcome();
+      $('#apply-unlock').click();
+    }, domOptions);
+    $('#collection-open').addEventListener('click', () => openCollectionAlbum(), domOptions);
+    $('#collection-gallery-open').addEventListener('click', () => openCollectionGallery(), domOptions);
+    $('#larets-puzzles').addEventListener('click', () => openCollectionAlbum(() => outcome()), domOptions);
+    $('#larets-details').addEventListener('click', () => openCollectionDetails(true), domOptions);
+    collectionHome.root.addEventListener('click', event => {
+      const id = (event.target as HTMLElement).closest('button')?.id;
+      if (id === 'shortcut-rewards') openCollectionDetails();
+      if (id === 'shortcut-picture') openCollectionAlbum();
+      if (id === 'shortcut-daily') $('#daily-play').click();
+    }, domOptions);
+    $('#collection-album').addEventListener('close', () => {
+      if (!$<HTMLDialogElement>('#collection-album').open) albumUi.reset();
+    }, domOptions);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) for (const dialog of ['#collection-album', '#result']) {
+        $(dialog).getAnimations({ subtree: true }).forEach(a => a.cancel());
+        $(dialog).querySelectorAll('[data-collection-motion], .collection-fly').forEach(node => {
+          if (node.classList.contains('collection-fly')) node.remove();
+          else node.removeAttribute('data-collection-motion');
+        });
+      }
+    }, domOptions);
+  }
   const resultSheet = $<HTMLDialogElement>('#result');
   const holdingResult = () => resultSheet.hasAttribute('data-board-handoff');
   const setInput = () => scene?.setEnabled(screen === 'game' && ready && $('#app').dataset.presentedDeal === save.attempt.dealId &&
@@ -1218,6 +1350,8 @@ try {
           accepted: Number(summary.transfers) + Number(summary.draws) + Number(summary.recycles), rejected: summary.rejected }, `lesson:${index}`);
       });
     }
+    if (collectionHome && !collectionVisible(before) && collectionVisible(next))
+      stage('feature_unlocked', { feature: 'collection', threshold: 10 }, 'unlock:collection');
     for (const feature of unlockedBetween(before, next)) stage('feature_unlocked',
       { feature: feature.id, threshold: feature.at }, `unlock:${feature.id}`);
     for (const row of metaTransitions(before, next, source)) stage('meta_event', { ...row, transactionId },
@@ -2129,6 +2263,7 @@ try {
     // A local result coin layer must join the dialog's top layer to stay visible.
     $('#result').dataset.won = String(save.attempt.board.phase === 'won');
     const won = save.attempt.board.phase === 'won';
+    $('#result').toggleAttribute('data-larets', Boolean(collectionHome && won));
     if (!store.needsRecovery) $('#result-continue-error').hidden = true;
     outcomeViewed = true;
     $('#result-title').textContent = won ? 'Всё сошлось!' : 'Ходы закончились';
@@ -2185,7 +2320,18 @@ try {
     $('#replay').hidden = casual && won;
     $('#replay').textContent = daily && won ? 'Сыграть как тренировку' : daily ? 'Ещё раз' : 'Тот же расклад';
     const earned = (payout ? payout.reduce((sum, r) => sum + r.coins, 0) : !daily ? BALANCE.winCoins + BALANCE.coinsPerRemainingMove * (save.attempt.board.movesLeft ?? 0) : 0);
-    const displayedEarned = casual ? Math.max(0, earned - (cycleReward?.coins ?? 0)) : earned;
+    const displayedEarned = casual && !collectionHome ? Math.max(0, earned - (cycleReward?.coins ?? 0)) : earned;
+    const puzzleControl = $('#larets-puzzles');
+    const gain = won && !daily && save.events?.collections?.campaign?.lastWinAttempt === save.attempt.id;
+    puzzleControl.hidden = !gain || !collectionVisible(save);
+    puzzleControl.querySelector('strong')!.textContent = gain ? '+2' : '';
+    $('#larets-progress').hidden = !collectionHome || !won;
+    const resultDetails = $('#larets-details');
+    resultDetails.replaceChildren(document.createTextNode(progress.hidden ? 'Подробнее' :
+      daily ? `Серия дней · ${currentDailyStreak(save, localDay())} ›` :
+      `Пять побед · ${cycleReward ? 5 : cycle}/5 ›`));
+    if (!progress.hidden) resultDetails.prepend(casualIcon('gift'));
+    $('#result').dataset.resultLevel = deal.campaignLevel ? `Уровень ${deal.campaignLevel} пройден` : 'Ежедневная раздача';
     $('#result-total').textContent = `+${displayedEarned}`; $('#result-earnings').hidden = !won || earned === 0;
     const sourceReward = recordedVictoryReward();
     $('#result-source-breakdown').hidden = !sourceReward;
@@ -2208,11 +2354,12 @@ try {
     nextLevelButton.hidden = !won;
     const next = nextCampaignDeal();
     const nextDifficulty = setDifficulty(nextLevelButton, next);
-    const nextLabel = casual ? (daily || !next ? 'На главную' : 'Дальше') : daily ? 'На главную' : !next ? 'К уровням' :
+    const nextLabel = casual ? (daily || !next ? 'На главную' : collectionHome ? 'Следующий уровень' : 'Дальше') : daily ? 'На главную' : !next ? 'К уровням' :
       `${nextDifficulty ? nextDifficulty + ' уровень' : 'Уровень'} ${next.campaignLevel} →`;
     setNextLevelText(nextLabel);
     $('#result-home').hidden = casual && won || daily || deal.campaignLevel === CAMPAIGN_LENGTH;
     if (!holdingResult()) openDialog('#result', true);
+    if (collectionHome && won && freshResult && !reducedMotion() && !document.hidden) runtime.play('larets-latch', 'ui');
     const unlock = $('#result-unlock-track');
     unlock.hidden = true;
     if (casual && won && !daily) {
@@ -2230,7 +2377,18 @@ try {
       pendingRewardProgress = undefined;
       if (won && (cycleReward || !progress.hidden)) animateRewardProgress(pulseTarget);
     }
-    if (casual && won && freshResult && !reducedMotion() && !document.hidden) $('#result').setAttribute('data-chest-motion', '');
+    if (casual && won && freshResult && !reducedMotion() && !document.hidden) {
+      if (collectionHome) {
+        const from = $('.larets-flights').getBoundingClientRect();
+        const aims = [$('#wallet-open'), $('#wallet-open'), $('#wallet-open'), puzzleControl, puzzleControl];
+        $('.larets-flights').querySelectorAll<HTMLElement>('i').forEach((item, i) => {
+          const to = aims[i].getBoundingClientRect();
+          item.style.setProperty('--fly-x', `${to.left + to.width / 2 - from.left - from.width / 2 - 8}px`);
+          item.style.setProperty('--fly-y', `${to.top + to.height / 2 - from.top - from.height * .51 - 8}px`);
+        });
+      }
+      $('#result').setAttribute('data-chest-motion', '');
+    }
     if (won && (!casual || freshResult)) wallet?.reveal($('#result-total'), displayedEarned);
     if (freshFeelWin === save.attempt.id) {
       freshFeelWin = undefined;
@@ -2302,6 +2460,12 @@ try {
         }
         Object.assign(next, result.next);
         if (result.accepted) {
+          if (collectionHome && recordCollectionWin(store.state, next, deal)) {
+            const migrated = !store.state.events?.collections?.campaign
+              ? (next.events?.collections?.campaign?.legacy ?? 0) * 2 : 0;
+            if (migrated) commandEconomy.split!.push({ resource: 'puzzles', source: 'collection_migration', delta: migrated, method: 'legacy' });
+            commandEconomy.split!.push({ resource: 'puzzles', source: 'collection_first_clear', delta: 2 });
+          }
           if (releaseProfile) recordReleaseLearning(next, beforeBoard, cmd, deal, result.events);
           if (cmd.type === 'transfer' || cmd.type === 'draw' || cmd.type === 'recycle') {
             recordLearning(next, beforeBoard, cmd, deal, result.events);
@@ -3160,6 +3324,15 @@ try {
       const remove = runtime.activity.onBlockedChange(blocked => { if (!blocked) { remove(); void restart(); } });
     } else await restart();
   }
+  function readyAwards() {
+    const now = Date.now();
+    const bonus = dailyBonusState(save, now).canClaim ? 1 : 0;
+    const tasks = taskRewardState(save, now).readyCount;
+    const cycle = streakStatus(save).ready;
+    const legacy = legacyLiveOpsRewards(save).length;
+    return { bonus, tasks, cycle, legacy, total: bonus + tasks + cycle + legacy };
+  }
+
   function renderHome() {
     renderLives();
     const monthly = freeCampaignBonusState(save, Date.now());
@@ -3206,6 +3379,13 @@ try {
     if (casual) renderUnlockTrack($('#home-unlock-track'));
     $('#home-play').replaceChildren(document.createTextNode(campaignClosed ? 'Кампания пройдена' : finished && !outcomeViewed ? 'Итоги' : parts[0]), level);
     $<HTMLButtonElement>('#home-play').disabled = !ready || saving || serviceBusy || campaignClosed;
+    if (collectionHome) {
+      const day = localDay(), currentDaily = dailyAttempt(save);
+      const dailyReady = dailyModeAvailable(save) && !save.meta?.dailyDates.includes(day) &&
+        !(currentDaily?.daily?.dayId === day && currentDaily.telemetry?.started);
+      const view = collectionView(save);
+      collectionHome.update(collectionShortcuts(save, readyAwards().total, dailyReady), collectionVisible(save), view.album?.title);
+    }
     if (sequentialCampaign) return;
     const focusId = campaign?.id ?? 'new';
     if (chapterAttemptId !== focusId) {
@@ -3746,7 +3926,7 @@ try {
     if (!startRewardClaim()) advanceResult();
   }, domOptions);
   if (dailyBonusEnabled) {
-    async function showDailyBonus(fromHelpers = false) {
+    async function showDailyBonus(fromHelpers = false, back?: () => void) {
       if (saving || serviceBusy) return;
       try {
         const round = await write(next => {
@@ -3756,11 +3936,12 @@ try {
         });
         if (round || save.dailyBonus) {
           if (fromHelpers) openChildDialog('#daily-bonus-dialog', '#helpers', $('#context-bonus-open'));
-          else openDialog('#daily-bonus-dialog');
+          else openDialog('#daily-bonus-dialog', false, back);
           renderDailyBonus();
         }
       } catch { message('Не удалось открыть ежедневный бонус.', true); }
     }
+    $('#collection-inbox-bonus').addEventListener('click', () => { void showDailyBonus(false, returnToInbox()); }, domOptions);
     $('#daily-bonus-open').addEventListener('click', () => { void showDailyBonus(); }, domOptions);
     $('#context-bonus-open').addEventListener('click', () => { void showDailyBonus(true); }, domOptions);
     $('#daily-bonus-new').addEventListener('click', async () => {
@@ -3815,7 +3996,7 @@ try {
     }, domOptions);
   }
   if (TASKS_PREVIEW) {
-    $('#daily-tasks-open').addEventListener('click', async () => {
+    async function openDailyTasks(back?: () => void) {
       if (saving || serviceBusy || !dailyTasksAvailable(save)) return;
       try {
         await write(next => {
@@ -3823,11 +4004,13 @@ try {
           updatePreviewTasks(next, now);
           logTaskAction(next, 'DailyLogin', 'login');
         });
-        openDialog('#daily-tasks-dialog');
+        openDialog('#daily-tasks-dialog', false, back);
         tasksEntering = true;
         try { renderTasks(); } finally { tasksEntering = false; }
       } catch { message('Не удалось открыть задачи.', true); }
-    }, domOptions);
+    }
+    $('#daily-tasks-open').addEventListener('click', () => { void openDailyTasks(); }, domOptions);
+    $('#collection-inbox-tasks').addEventListener('click', () => { void openDailyTasks(returnToInbox()); }, domOptions);
     $('#daily-tasks-weekly').addEventListener('click', () => {
       const week = taskRewardState(save, Date.now()).week;
       if (week && !saving && !serviceBusy) {
@@ -4418,11 +4601,13 @@ try {
       const image = new Image(); image.src = path;
     }
   }
-  $('#campaign-liveops-open').addEventListener('click', () => {
+  function openLiveOps(back?: () => void) {
     if (!LIVEOPS_PREVIEW && !legacyLiveOpsRewards(save).length) return;
     if (LIVEOPS_PREVIEW) prewarmLiveOps();
-    paintLiveOps(); openDialog('#campaign-liveops');
-  }, domOptions);
+    paintLiveOps(); openDialog('#campaign-liveops', false, back);
+  }
+  $('#campaign-liveops-open').addEventListener('click', () => openLiveOps(), domOptions);
+  $('#collection-inbox-liveops').addEventListener('click', () => openLiveOps(returnToInbox()), domOptions);
   $('#campaign-liveops-list').addEventListener('click', async event => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!button?.dataset.claim || !button.dataset.eventKey || saving || serviceBusy) return;

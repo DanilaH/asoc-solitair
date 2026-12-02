@@ -749,8 +749,8 @@
     {
       "id": "hitapps-puzzle-event",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "P27 retains its own opt-in seven-day event, two tokens per unique campaign win and six fragment prices. MVP U5 explicitly excludes Picture from generic legacy milestone claims: existing save.picture token/gallery access and claimPicture prerequisites remain authoritative, including after earning expires. New ordinary Picture creation is still off; old earned tokens/parts/final rights are preserved. Обычный альбом объясняет доступный расход старых жетонов и отдельный claim иллюстрации.",
-      "nextAction": "Complete final-branch browser/physical saved-Picture compatibility beside historical LiveOps rewards, especially completed wins with missing parts. Continue full source picture journey/reward comparison under P27; no generic claim may bypass fragment prerequisites.",
+      "currentImplementation": "P27 / #235 grants its own permanent collection resource in the confirmed first-campaign-win transaction. A separate frozen recurring occurrence uses UTC and preserves earned rights after expiry. Existing orangery remains independently claimable.",
+      "nextAction": "Verify exact signed Android and owner device. Original server prices and live occurrence windows are still unknown. See docs/qa/issue235/DELIVERY.md.",
       "stage": "F1",
       "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
       "evidenceRefs": [
@@ -1017,8 +1017,8 @@
     {
       "id": "hitapps-puzzle-gallery",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "P27 permanently retains the authored orangery after all six fragments and its one-time claim; earned tokens remain spendable after the earning window. MVP U5 preserves the existing saved-Picture route and excludes it from the three-family generic legacy reward list, so historical event recovery cannot grant the gallery final prize early.",
-      "nextAction": "Complete final-branch browser/physical saved gallery, unfinished fragments and one-time final-claim acceptance. Reconstruct the full source gallery journey separately from the time-limited PuzzleEvent; the compatibility patch does not replace or remove that roadmap.",
+      "currentImplementation": "P27 / #235 owns 11 gallery albums: 33 fragment paintings, 11 distinct album art rewards and one L200 superfinal. The historical orangery and its fragment prerequisites remain playable.",
+      "nextAction": "Verify exact signed Android, accessibility at native font scale and owner feel. Keep permanent and dated collections distinct. See docs/qa/issue235/DELIVERY.md.",
       "stage": "F1",
       "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
       "evidenceRefs": [
@@ -1526,8 +1526,8 @@
     {
       "id": "hitapps-win-multiresource-payout",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "P27 has separate two-token and three-coin win bonuses next to the baseline, plus a one-time gallery grant of coins and a hint. See docs/porting/P27_PICTURE_GALLERY.md.",
-      "nextAction": "Design separate earned resource identities and settlement when those systems implemented, compare S1 visible example F1–F3 source evidence, full AZUR task enum and functional acceptance dependencies: docs/qa/content-v8/F1_F3_RETENTION_META_SOURCE_TO_PRODUCT_2026-11-21.md.",
+      "currentImplementation": "P27 / #235 settles +2 puzzles with each unique canonical clear. Coins, puzzle earnings, spend, gallery claims and reminders remain independent. Existing rewarded video quote stays limited to its authorized coins.",
+      "nextAction": "Verify Android capture row correlation. AppMetrica cloud coverage depends on test configuration. No inferred original numeric parity. See docs/qa/issue235/DELIVERY.md.",
       "stage": "F1"
     },
     {

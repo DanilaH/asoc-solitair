@@ -1066,9 +1066,9 @@
       "id": "hitapps-endless-treasure",
       "status": "EVIDENCE_GAP",
       "currentImplementation": "P32 isolated offline tools/content/region-event-trials.ts findTreasure remains token-cost chapter model, not original-style chain or production runtime (rechecked 8290fb0).",
-      "nextAction": "02.12 follow-up: model finite rotating Free/RV/Paid chain and resource milestones; successful source milestone claim advances gift index and resets resource progress to zero (no carry in observed branch); silent claim path and new-period reset/rotation confirmed. Exact live configuration/segmentation/notification, completion/expiry callbacks and full settlement still open. Capture original screen/config or explicit own economy; use #235 navigation/event ownership, SaveStore and #264 analytics. IAP gated, no activation. Evidence: https://github.com/DanilaH/mini-games-kit/blob/f7ea1efbe98b73b99bfe46474469513033e2b21a/research/games/association-solitaire/2026-12-02-endless-treasure-followup/README.md",
+      "nextAction": "Final local source pass https://github.com/DanilaH/mini-games-kit/blob/919c58052fbe0ee1c509f6b1fff82ffab6445ecc/research/games/association-solitaire/2026-12-02-endless-treasure-followup/FINAL_PASS.md. GetEffectiveStepRewards positive/distinct cap3/5 confirmed statically. Own ads-only candidate full chain, three weekly configs and isolated v8-shell lab prepared; see docs/porting/P32_ENDLESS_TREASURE_HANDOFF_2026-12-02.md. Proceed after #235 actual shared infrastructure and G3 UX/economy approval; live source values UNKNOWN, not a blocker to own adaptation. Preserve Paid/other source capability roadmap.",
       "stage": "F3",
-      "reason": "Static anchors strengthened; 104 archived native rotation rows rechecked, no fresh execution. Drive XAPK exceeds connector size limit; actual live configuration and complete transaction/device trace remain open. Do not block own adaptation on inaccessible live numeric values if owner selects."
+      "reason": "Source evidence gap remains for live config and full native lifecycle. Local source pass concluded; model and UX candidate tested, production not implemented. Owner requested preparation for development."
     },
     {
       "id": "hitapps-birthday-offer",

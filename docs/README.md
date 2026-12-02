@@ -1,3 +1,7 @@
+## Следующий пакет после #235 · Сокровищница (02.12.2026)
+
+[Контракт P32-C T00–T07](porting/P32_ENDLESS_TREASURE_HANDOFF_2026-12-02.md). Own candidate, G3 UX/economy gate open; не менять текущую разработку #235.
+
 ## Endless Treasure · 02.12.2026 · исследование, не новая задача реализации
 
 [Уточнение P32-C](porting/HITAPPS_META_REWARDS_TZ_2026-11-27.md#02122026--endless-treasure-follow-up--новая-evidence-delta-p32-c) · [source report](https://github.com/DanilaH/mini-games-kit/blob/f7ea1efbe98b73b99bfe46474469513033e2b21a/research/games/association-solitaire/2026-12-02-endless-treasure-followup/README.md). Новые static anchors: сброс шкалы при claim, отдельный silent claim, смена периода; live экономика/сегментация открыты. #235 остаётся текущим пакетом. Никаких production changes.

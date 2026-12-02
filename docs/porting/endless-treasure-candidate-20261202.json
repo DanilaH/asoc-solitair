@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "status": "PRODUCT_ADAPTED_CANDIDATE",
+  "schedule": "weekly UTC Monday 00:00",
+  "unlockLevel": 16,
+  "configs": [
+    {
+      "id": "coins",
+      "name": "Монетная неделя",
+      "steps": [
+        {
+          "id": "coins-s1",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 50
+          }
+        },
+        {
+          "id": "coins-s2",
+          "kind": "rewarded",
+          "gain": 2,
+          "rewards": {
+            "coins": 300
+          }
+        },
+        {
+          "id": "coins-s3",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 50
+          }
+        },
+        {
+          "id": "coins-s4",
+          "kind": "rewarded",
+          "gain": 2,
+          "rewards": {
+            "coins": 300
+          }
+        },
+        {
+          "id": "coins-s5",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 50
+          }
+        },
+        {
+          "id": "coins-s6",
+          "kind": "rewarded",
+          "gain": 2,
+          "rewards": {
+            "coins": 300
+          }
+        },
+        {
+          "id": "coins-s7",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 100
+          }
+        }
+      ],
+      "gifts": [
+        {
+          "id": "coins-g1",
+          "target": 4,
+          "rewards": {
+            "coins": 100
+          }
+        },
+        {
+          "id": "coins-g2",
+          "target": 6,
+          "rewards": {
+            "coins": 200,
+            "undos": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "helpers",
+      "name": "Неделя помощников",
+      "steps": [
+        {
+          "id": "helpers-s1",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 25
+          }
+        },
+        {
+          "id": "helpers-s2",
+          "kind": "rewarded",
+          "gain": 2,
+          "rewards": {
+            "hints": 1
+          }
+        },
+        {
+          "id": "helpers-s3",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 25
+          }
+        },
+        {
+          "id": "helpers-s4",
+          "kind": "rewarded",
+          "gain": 2,
+          "rewards": {
+            "undos": 1
+          }
+        },
+        {
+          "id": "helpers-s5",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 25
+          }
+        },
+        {
+          "id": "helpers-s6",
+          "kind": "rewarded",
+          "gain": 2,
+          "rewards": {
+            "hints": 1
+          }
+        },
+        {
+          "id": "helpers-s7",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 50
+          }
+        }
+      ],
+      "gifts": [
+        {
+          "id": "helpers-g1",
+          "target": 4,
+          "rewards": {
+            "coins": 50
+          }
+        },
+        {
+          "id": "helpers-g2",
+          "target": 6,
+          "rewards": {
+            "jokers": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "mixed",
+      "name": "Смешанная неделя",
+      "steps": [
+        {
+          "id": "mixed-s1",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 50
+          }
+        },
+        {
+          "id": "mixed-s2",
+          "kind": "rewarded",
+          "gain": 2,
+          "rewards": {
+            "coins": 250,
+            "undos": 1
+          }
+        },
+        {
+          "id": "mixed-s3",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 50
+          }
+        },
+        {
+          "id": "mixed-s4",
+          "kind": "rewarded",
+          "gain": 2,
+          "rewards": {
+            "hints": 1
+          }
+        },
+        {
+          "id": "mixed-s5",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 50
+          }
+        },
+        {
+          "id": "mixed-s6",
+          "kind": "rewarded",
+          "gain": 2,
+          "rewards": {
+            "coins": 250
+          }
+        },
+        {
+          "id": "mixed-s7",
+          "kind": "free",
+          "gain": 1,
+          "rewards": {
+            "coins": 100
+          }
+        }
+      ],
+      "gifts": [
+        {
+          "id": "mixed-g1",
+          "target": 4,
+          "rewards": {
+            "coins": 100
+          }
+        },
+        {
+          "id": "mixed-g2",
+          "target": 6,
+          "rewards": {
+            "coins": 100,
+            "hints": 1
+          }
+        }
+      ]
+    }
+  ]
+}

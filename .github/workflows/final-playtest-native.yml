@@ -22,6 +22,9 @@ on:
       candidate_sha256:
         type: string
         default: ''
+      resume_l100:
+        type: boolean
+        default: false
     secrets:
       MINI_GAMES_KIT_READ_TOKEN:
         required: false
@@ -126,9 +129,12 @@ jobs:
         if: inputs.candidate
         id: final-native
         env:
-          ASOC_FINAL_NATIVE_RESUME_L100: ${{ inputs.candidate_run && '1' || '0' }}
+          ASOC_FINAL_NATIVE_CODE: ${{ inputs.candidate_code }}
+          ASOC_FINAL_NATIVE_RESUME_L100: ${{ inputs.resume_l100 && '1' || '0' }}
           ASOC_FINAL_NATIVE_WALLET: ${{ inputs.wallet_only && '1' || '0' }}
         run: |
+          node --check tools/qa/final-playtest-native.mjs
+          adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
           adb install "$(jq -er '.candidate.apk' .recording/final-playtest/signed-candidate.json)"
           node tools/qa/final-playtest-native.mjs
       - name: Verify code71 to candidate in-place upgrade

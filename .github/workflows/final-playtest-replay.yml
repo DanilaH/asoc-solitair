@@ -1,7 +1,7 @@
 name: Replay only pending final playtest checks
 on:
   push:
-    branches: ['qa/final-playtest-replay']
+    branches: ['qa/final-playtest-replay', 'qa/automatic-reminder-playtest-replay']
 permissions:
   contents: read
 concurrency:
@@ -9,6 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   native:
+    if: github.ref_name == 'qa/final-playtest-replay'
     uses: ./.github/workflows/final-playtest-native.yml
     permissions:
       actions: read
@@ -18,8 +19,23 @@ jobs:
       candidate_run: '46722632041'
       candidate_commit: da74f4f4f204a316e9c05cd9d60538205024d1a1
       candidate_sha256: 782beb71f97fea12a2a276bb71a8974a41227a04558a87f834d8b68b9f587909
+      resume_l100: true
+    secrets: inherit
+  code73-native:
+    if: github.ref_name == 'qa/automatic-reminder-playtest-replay'
+    uses: ./.github/workflows/final-playtest-native.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      candidate: true
+      candidate_code: 73
+      candidate_run: '46824359508'
+      candidate_commit: 062e5bfb30fb6056108e3ce2e82b54b0f1bb3146
+      candidate_sha256: b18765c5b6061d9a241914e274c62b0381cd4157ebf0729b66ae2ece660c320e
     secrets: inherit
   cohesion:
+    if: github.ref_name == 'qa/final-playtest-replay'
     runs-on: ubuntu-24.04
     env:
       VITE_ASOC_PROFILE: c8-release-v1

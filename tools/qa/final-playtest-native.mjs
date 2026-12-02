@@ -140,7 +140,7 @@ async function captureWallet(before) {
 try {
   await connect();
   const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
-  assert.equal(manifest.androidVersionCode, baseline ? 71 : 72);
+  assert.equal(manifest.androidVersionCode, baseline ? 71 : Number(process.env.ASOC_FINAL_NATIVE_CODE ?? 72));
   assert.equal(manifest.issuancePolicy.start, 1);
   assert.equal(manifest.sdkMode, 'test');
   assert.equal(manifest.fixtureNavigation, false);

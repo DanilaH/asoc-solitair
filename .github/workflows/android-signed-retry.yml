@@ -132,6 +132,7 @@ jobs:
           if [ "$QA_SCENARIO" = reminder ]; then
             # Keep the emulator's fullscreen tutorial out of the notification-permission test.
             adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
+            adb logcat -G 4M
           fi
           adb install "$(jq -er '.candidate.apk' "$evidence")"
           case "$QA_SCENARIO" in
@@ -151,6 +152,11 @@ jobs:
               node tools/qa/issue261-native-reminder.mjs ;;
             *) exit 2 ;;
           esac
+      - name: Verify reminder telemetry in the native bridge
+        if: steps.request.outputs.scenario == 'reminder' && !cancelled()
+        run: |
+          adb logcat -d -v raw -s SolitaireAnalytics:I > "$QA_EVIDENCE/analytics-logcat.jsonl"
+          node tools/qa/issue264-reminder-capture.mjs "$QA_EVIDENCE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -43,6 +43,21 @@ async function connect() {
 }
 const saved = page => page.evaluate(async () => JSON.parse((await window.Capacitor.nativePromise(
   'SolitaireStorage', 'get', { key: 'asoc-solitaire.save.v1' })).value));
+async function observeSavedChoice(page, action) {
+  const evidence = await page.evaluate(async action => {
+    const native = (method, options) => window.Capacitor.nativePromise('SolitaireAnalytics', method, options);
+    if ((await native('deliveryStatus', {})).configured) return { configured: true };
+    const state = JSON.parse((await window.Capacitor.nativePromise('SolitaireStorage', 'get', { key: 'asoc-solitaire.save.v1' })).value);
+    const choice = state.analyticsJournal?.pending.find(entry => entry.event === 'engagement_event' && entry.params.action === action);
+    if (!choice) return { configured: false };
+    return { configured: false, id: choice.id, response: await native('report', choice) };
+  }, action);
+  if (!evidence.configured) {
+    assert(evidence.id, 'Committed reminder choice missing: ' + action);
+    assert.deepEqual(evidence.response, { accepted: false, reason: 'disabled' });
+  }
+  record('reminder-analytics-choice', { action, ...evidence });
+}
 const prompt = page => page.locator('#daily-reminder-dialog[open]');
 async function tapSystemText(text) {
   const bounds = await waitFor(() => {
@@ -71,6 +86,7 @@ try {
   const declined = (await saved(page)).dailyReminder;
   assert.equal(declined.enabled, false);
   assert.equal(declined.entryAnswered, true);
+  await observeSavedChoice(page, 'declined');
   assert.equal(hasPermission(), false);
   assert.equal(alarmDue(), 0);
   await browser.close();
@@ -91,6 +107,7 @@ try {
   await prompt(page).waitFor({ state: 'hidden' });
   assert.deepEqual((await saved(page)).dailyReminder, { enabled: true, time: '19:00', invited: true, entryAnswered: true });
   assert.equal(alarmDue(), 0, 'A locked Daily may not schedule its reminder');
+  await observeSavedChoice(page, 'accepted');
   record('actual-Android-permission-and-locked-daily', { granted: true, due: 0, time: '19:00' });
   await browser.close();
   browser = undefined;

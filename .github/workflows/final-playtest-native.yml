@@ -127,6 +127,7 @@ jobs:
         id: final-native
         env:
           ASOC_FINAL_NATIVE_RESUME_L100: ${{ inputs.candidate_run && '1' || '0' }}
+          ASOC_FINAL_EXPECTED_CODE: ${{ inputs.candidate_code }}
           ASOC_FINAL_NATIVE_WALLET: ${{ inputs.wallet_only && '1' || '0' }}
         run: |
           adb install "$(jq -er '.candidate.apk' .recording/final-playtest/signed-candidate.json)"

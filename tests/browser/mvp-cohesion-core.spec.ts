@@ -202,7 +202,9 @@ test('Daily accepted actions reach native analytics with the saved day and emit 
   // This report is observable only after the production strict contract validator accepted it.
   expect(typeof dailyStart.params.dayId).toBe('string');
   await expect.poll(async () => (await reportsFor(page, 'level_start', id)).length).toBe(1);
-  expect((await reportsFor(page, 'level_start', id))[0].params).not.toHaveProperty('dayId');
+  const levelStart = (await reportsFor(page, 'level_start', id))[0].params;
+  expect(levelStart).toMatchObject({ schema: 2, mode: 'daily', dayId: DAY, attemptId: id, dealId: deal.id });
+  expect(levelStart).not.toHaveProperty('level');
   const partial = (await read(page)).attempt;
 
   await home(page);

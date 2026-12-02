@@ -1,0 +1,36 @@
+name: Replay browser Daily analytics on the code75 source
+on:
+  push:
+    branches: ['qa/264-daily-schema']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: disabled
+      VITE_ASOC_ARCHIVE_227: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Recheck Daily analytics on both browser profiles
+        run: npx playwright test tests/browser/mvp-cohesion-core.spec.ts --grep 'Daily accepted actions|old Daily keeps'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue264-daily-replay
+          path: test-results/

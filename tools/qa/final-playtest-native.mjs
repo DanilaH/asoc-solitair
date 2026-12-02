@@ -7,6 +7,7 @@ import { recordAndroidTransition } from './android-transition-video.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
 const baseline = process.env.ASOC_FINAL_BASELINE === '1';
+const expectedVersionCode = baseline ? 71 : Number(process.env.ASOC_FINAL_EXPECTED_CODE ?? 72);
 const resumeAtL100 = process.env.ASOC_FINAL_NATIVE_RESUME_L100 === '1';
 const walletOnly = process.env.ASOC_FINAL_NATIVE_WALLET === '1';
 const out = '.recording/final-playtest/android';
@@ -140,7 +141,7 @@ async function captureWallet(before) {
 try {
   await connect();
   const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
-  assert.equal(manifest.androidVersionCode, baseline ? 71 : 72);
+  assert.equal(manifest.androidVersionCode, expectedVersionCode);
   assert.equal(manifest.issuancePolicy.start, 1);
   assert.equal(manifest.sdkMode, 'test');
   assert.equal(manifest.fixtureNavigation, false);

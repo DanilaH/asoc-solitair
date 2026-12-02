@@ -1,0 +1,20 @@
+name: Replay final playtest on the signed code75 APK
+on:
+  push:
+    branches: ['qa/264-final-playtest']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  replay:
+    uses: ./.github/workflows/final-playtest-native.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      candidate: true
+      candidate_code: 75
+      candidate_run: '46842183041'
+      candidate_commit: a31e821439a71d814384a0ada34fc8a88b2b441b
+      candidate_sha256: 56ae194916981d6954541dd221ef41bd3042f60dc0a4075a0019060077eb3e7e
+    secrets: inherit

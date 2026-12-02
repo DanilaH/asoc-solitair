@@ -13,12 +13,14 @@ const rcCertificate = '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d35
 
 export function retryInputs(env) {
   const { GITHUB_EVENT_NAME, GITHUB_REF_NAME, QA_SCENARIO, QA_BUILD_RUN, QA_APK_SHA256,
-    QA_BASELINE_RUN, QA_BASELINE_SHA256 } = env;
+    QA_BASELINE_RUN, QA_BASELINE_SHA256, QA_OPENING_ROUTE_RUN } = env;
   let fields = [QA_SCENARIO, QA_BUILD_RUN, QA_APK_SHA256, QA_BASELINE_RUN, QA_BASELINE_SHA256];
+  let openingRouteRun = QA_OPENING_ROUTE_RUN || '';
   if (GITHUB_EVENT_NAME === 'push') {
     const [qa, prefix, ...refFields] = GITHUB_REF_NAME.split('/');
-    assert(qa === 'qa' && prefix === 'android-retry' && [3, 5].includes(refFields.length),
-      'Expected qa/android-retry/<scenario>/<build-run>/<apk-sha256> and, for upgrade, /<baseline-run>/<baseline-sha256>');
+    assert(qa === 'qa' && prefix === 'android-retry' && [3, 4, 5].includes(refFields.length),
+      'Expected qa/android-retry/<scenario>/<build-run>/<apk-sha256> with optional route run before the SHA or upgrade inputs after it');
+    if (refFields.length === 4) [openingRouteRun] = refFields.splice(2, 1);
     fields = refFields;
   }
   const [scenario, buildRun, apkSha, baselineRun = '', baselineSha = ''] = fields;
@@ -31,7 +33,12 @@ export function retryInputs(env) {
   } else {
     assert(!baselineRun && !baselineSha, 'Only upgrade uses a baseline APK');
   }
-  return { scenario, buildRun, apkSha, baselineRun, baselineSha };
+  if (openingRouteRun) {
+    assert(['opening', 'rewarded'].includes(scenario), 'Only opening and rewarded use an opening route');
+    assert(runId.test(openingRouteRun), 'A numeric opening route run ID is required');
+    assert.notEqual(openingRouteRun, buildRun, 'Omit the route run when it is the APK build run');
+  }
+  return { scenario, buildRun, apkSha, baselineRun, baselineSha, openingRouteRun };
 }
 
 function artifactFile(dir, name) {
@@ -64,7 +71,7 @@ function verifyApk(dir, expectedSha) {
   return { apk, checksum, cert: rcCertificate, commit: manifest.commit, code: manifest.androidVersionCode };
 }
 
-async function verifyArtifacts({ scenario, buildRun, apkSha, baselineRun, baselineSha }, candidateDir, baselineDir) {
+async function verifyArtifacts({ scenario, buildRun, apkSha, baselineRun, baselineSha, openingRouteRun }, candidateDir, baselineDir, routeDir) {
   const candidate = { run: buildRun, ...verifyApk(candidateDir, apkSha) };
   const baseline = scenario === 'upgrade' ? { run: baselineRun, ...verifyApk(baselineDir, baselineSha) } : null;
   if (baseline) assert(candidate.code > baseline.code, 'Upgrade candidate version code must exceed the baseline');
@@ -74,7 +81,14 @@ async function verifyArtifacts({ scenario, buildRun, apkSha, baselineRun, baseli
   assert.equal(fixtures.freshL1?.level, 1);
   let route = null;
   if (scenario === 'opening' || scenario === 'rewarded') {
-    route = artifactFile(candidateDir, 'issue261-opening.js');
+    if (openingRouteRun) {
+      const routeManifest = JSON.parse(readFileSync(artifactFile(routeDir, 'release-manifest-debug.json'), 'utf8'));
+      const candidateManifest = JSON.parse(readFileSync(artifactFile(candidateDir, 'release-manifest-debug.json'), 'utf8'));
+      for (const field of ['commit', 'packageId', 'androidVersionCode', 'sdkMode', 'issuancePolicy']) {
+        assert.deepEqual(routeManifest[field], candidateManifest[field], 'Opening route differs from the installed APK in ' + field);
+      }
+    }
+    route = artifactFile(openingRouteRun ? routeDir : candidateDir, 'issue261-opening.js');
     const { openingRoute, openingMove } = await import(pathToFileURL(resolve(route)));
     const first = openingRoute(fixtures.freshL1.baseId);
     assert.equal(first.level, 1);
@@ -84,7 +98,7 @@ async function verifyArtifacts({ scenario, buildRun, apkSha, baselineRun, baseli
   if (scenario === 'sdk' || scenario === 'offline') assert.equal(fixtures.sdk?.packageId, packageId);
   if (scenario === 'upgrade') assert.equal(fixtures.heritage?.packageId, packageId);
 
-  return { scenario, candidate, baseline, route, fixturePath };
+  return { scenario, candidate, baseline, route, routeRun: route ? openingRouteRun || buildRun : null, fixturePath };
 }
 
 if (process.argv[1] && basename(process.argv[1]) === 'signed-android-retry.mjs') {
@@ -93,7 +107,7 @@ if (process.argv[1] && basename(process.argv[1]) === 'signed-android-retry.mjs')
     for (const [key, value] of Object.entries(inputs)) console.log(key + '=' + value);
   } else {
     assert.equal(process.argv[2], 'verify', 'Expected inputs or verify');
-    const evidence = await verifyArtifacts(inputs, process.argv[3], process.argv[4]);
+    const evidence = await verifyArtifacts(inputs, process.argv[3], process.argv[4], process.argv[5]);
     console.log(JSON.stringify(evidence, null, 2));
   }
 }

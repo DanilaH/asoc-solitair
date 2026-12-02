@@ -21,4 +21,6 @@ node --test tests/infrastructure/signed-android-retry.test.mjs tests/infrastruct
 
 До появления workflow в основной ветке используйте push ветки `qa/android-retry/<scenario>/<build-run>/<apk-sha256>` с коммитом инструментов проверки. Для `upgrade` добавьте `/<baseline-run>/<baseline-sha256>`. Push этой ветки запускает только выбранный сценарий. Общая приёмка по PR или обычной ветке запускается по прежним правилам.
 
+Если в артефакте подписанной сборки отсутствует `issue261-opening.js`, укажите `opening_route_run` или используйте ветку `qa/android-retry/<opening-or-rewarded>/<build-run>/<route-run>/<apk-sha256>`. Скрипт сверит ревизию, код версии, пакет, режим SDK и политику выдачи в манифесте артефакта маршрута с подписанным APK перед запуском эмулятора.
+
 Артефакт `signed-android-replay-<scenario>` содержит `replay.json` с SHA-256, сертификатом и ревизией установленного APK, а также логи и материалы выбранного сценария. Успешный повтор подтверждает этот сценарий для указанного APK.

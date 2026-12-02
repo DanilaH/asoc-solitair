@@ -21,6 +21,9 @@ on:
       baseline_sha256:
         description: Previous signed RC APK SHA-256 (upgrade only)
         type: string
+      opening_route_run:
+        description: CI run with the opening route if the signed build does not include it
+        type: string
   push:
     branches: ['qa/android-retry/**']
 permissions:
@@ -39,6 +42,7 @@ jobs:
       QA_APK_SHA256: ${{ inputs.apk_sha256 }}
       QA_BASELINE_RUN: ${{ inputs.baseline_run }}
       QA_BASELINE_SHA256: ${{ inputs.baseline_sha256 }}
+      QA_OPENING_ROUTE_RUN: ${{ inputs.opening_route_run }}
       ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
       QA_EVIDENCE: .recording/issue255
     steps:
@@ -59,6 +63,13 @@ jobs:
           run-id: ${{ steps.request.outputs.buildRun }}
           name: android-builds-rc255-v1
           path: .recording/replay-candidate
+      - uses: actions/download-artifact@v4
+        if: steps.request.outputs.openingRouteRun != ''
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ steps.request.outputs.openingRouteRun }}
+          name: android-builds-rc255-v1
+          path: .recording/replay-route
       - uses: actions/download-artifact@v4
         if: steps.request.outputs.scenario == 'upgrade'
         with:
@@ -84,9 +95,10 @@ jobs:
           QA_APK_SHA256: ${{ steps.request.outputs.apkSha }}
           QA_BASELINE_RUN: ${{ steps.request.outputs.baselineRun }}
           QA_BASELINE_SHA256: ${{ steps.request.outputs.baselineSha }}
+          QA_OPENING_ROUTE_RUN: ${{ steps.request.outputs.openingRouteRun }}
         run: |
           mkdir -p "$QA_EVIDENCE"
-          node tools/qa/signed-android-retry.mjs verify .recording/replay-candidate .recording/replay-baseline > "$QA_EVIDENCE/replay.json"
+          node tools/qa/signed-android-retry.mjs verify .recording/replay-candidate .recording/replay-baseline .recording/replay-route > "$QA_EVIDENCE/replay.json"
           cat "$QA_EVIDENCE/replay.json"
       - name: Start only the Android recorder and API36 emulator
         run: |

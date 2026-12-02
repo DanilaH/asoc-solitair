@@ -49,13 +49,16 @@ const signedApk = 'a'.repeat(64);
 test('manual and branch runs select the same single scenario and exact source APK', () => {
   const manual = { QA_SCENARIO: 'rewarded', QA_BUILD_RUN: '123', QA_APK_SHA256: signedApk };
   const push = { GITHUB_EVENT_NAME: 'push', GITHUB_REF_NAME: 'qa/android-retry/rewarded/123/' + signedApk };
-  const expected = { scenario: 'rewarded', buildRun: '123', apkSha: signedApk, baselineRun: '', baselineSha: '' };
+  const expected = { scenario: 'rewarded', buildRun: '123', apkSha: signedApk, baselineRun: '', baselineSha: '', openingRouteRun: '' };
   assert.deepEqual(retryInputs(manual), expected);
   assert.deepEqual(retryInputs(push), expected);
   assert.throws(() => retryInputs({ ...manual, QA_SCENARIO: 'all' }), /exactly one/);
   assert.throws(() => retryInputs({ ...manual, QA_BUILD_RUN: 'latest' }), /numeric/);
   assert.throws(() => retryInputs({ ...manual, QA_APK_SHA256: 'none' }), /SHA-256/);
-  assert.throws(() => retryInputs({ ...push, GITHUB_REF_NAME: push.GITHUB_REF_NAME + '/extra' }), /Expected qa/);
+  assert.throws(() => retryInputs({ ...push, GITHUB_REF_NAME: 'qa/android-retry/rewarded/123/extra/' + signedApk }), /numeric opening route/);
+  assert.deepEqual(retryInputs({ ...manual, QA_OPENING_ROUTE_RUN: '124' }), { ...expected, openingRouteRun: '124' });
+  assert.deepEqual(retryInputs({ ...push, GITHUB_REF_NAME: 'qa/android-retry/rewarded/123/124/' + signedApk }), { ...expected, openingRouteRun: '124' });
+  assert.throws(() => retryInputs({ ...manual, QA_SCENARIO: 'offline', QA_OPENING_ROUTE_RUN: '124' }), /Only opening and rewarded/);
 });
 
 test('an upgrade replay is pinned to two distinct signed APKs', () => {

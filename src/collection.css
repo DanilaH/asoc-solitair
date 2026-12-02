@@ -142,7 +142,7 @@ html[data-collection] dialog#result[data-larets] .larets-flights i:nth-child(n+4
 html[data-collection] dialog#result[data-larets] .larets-flights i:nth-child(5) { --fly-x: 66px; --fly-y: 125px; --flight-delay: 513ms; }
 #result[data-larets]:has(#larets-puzzles[hidden]) .larets-flights i:nth-child(n+4) { display: none; }
 #result[data-larets][data-chest-motion] .result-star { animation: larets-rise 310ms ease-out both; }
-#result[data-larets][data-chest-motion] .chest-lid { animation: larets-hinge 400ms 240ms cubic-bezier(.25,.68,.32,1.18) both; }
+html[data-collection] dialog#result[data-larets][data-chest-motion] .chest-lid { animation: larets-hinge 400ms 240ms cubic-bezier(.25,.68,.32,1.18) both; }
 #result[data-larets][data-chest-motion] .larets-light { animation: larets-light 580ms 400ms ease-out both; }
 #result[data-larets][data-chest-motion] .larets-flights i { animation: larets-flight 420ms var(--flight-delay,430ms) ease-out both; }
 html[data-collection] dialog#result[data-larets] .sheet-body {

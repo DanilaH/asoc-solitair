@@ -1,7 +1,7 @@
 name: Verify and build
 on:
   push:
-    branches-ignore: ['feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup', 'qa/final-playtest-baseline', 'qa/final-playtest-delivery', 'qa/final-playtest-replay', 'qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-wallet', 'qa/automatic-reminder-sdk-recovery']
+    branches-ignore: ['qa/235-code79-acceptance', 'feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup', 'qa/final-playtest-baseline', 'qa/final-playtest-delivery', 'qa/final-playtest-replay', 'qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-wallet', 'qa/automatic-reminder-sdk-recovery']
     tags: ['**']
   pull_request:
 permissions:
@@ -51,7 +51,7 @@ jobs:
           node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
           QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
             node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
-          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 78 and .baseline.code == 75' "$QA_EVIDENCE/upgrade-apks.json"
+          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 79 and .baseline.code == 75' "$QA_EVIDENCE/upgrade-apks.json"
       - name: Start Android API36 and install the recorder client
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
@@ -84,7 +84,7 @@ jobs:
           out="$QA_EVIDENCE/issue261-opening"
           mkdir -p "$out"
           adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
-          ASOC_ANALYTICS_BUILD_CODE=78 node tools/qa/issue264-analytics-capture.mjs "$out"
+          ASOC_ANALYTICS_BUILD_CODE=79 node tools/qa/issue264-analytics-capture.mjs "$out"
           cat "$out/analytics-summary.json"
       - name: Verify a signed upgrade with active and parked games, Undo and pending receipt
         if: "!cancelled()"
@@ -119,7 +119,7 @@ jobs:
       contents: read
     with:
       candidate: true
-      candidate_code: 78
+      candidate_code: 79
     secrets: inherit
   pf253-native-demo:
     needs: android

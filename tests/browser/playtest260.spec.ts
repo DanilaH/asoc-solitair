@@ -197,12 +197,15 @@ for (const [width,height,banner] of [[360,640,0],[320,480,90]]) test(`real combo
   await expect(page.locator('#result')).toBeVisible();
   const result = page.locator('#result');
   await expect(result).toHaveAttribute('data-chest-motion', '');
-  for (const [name, time] of [['closed',0],['half',260],['open',570]] as const) {
-    await result.locator('.result-star').evaluate((node, at) => {
+  const larets = await result.evaluate(node => node.hasAttribute('data-larets'));
+  const phases = larets ? [['closed', 0], ['half', 400], ['open', 650]] as const :
+    [['closed', 0], ['half', 260], ['open', 570]] as const;
+  for (const [name, time] of phases) {
+    await result.locator('.result-star').evaluate((node, { at, lidName }) => {
       const animations=node.getAnimations({subtree:true});
-      if (!animations.some(animation => (animation as CSSAnimation).animationName === 'chest-lid')) throw Error('Lid animation absent');
+      if (!animations.some(animation => (animation as CSSAnimation).animationName === lidName)) throw Error('Lid animation absent');
       for (const animation of animations) animation.currentTime=at;
-    }, time);
+    }, { at: time, lidName: larets ? 'larets-hinge' : 'chest-lid' });
     await expect(page.locator('.flying-coin:visible')).toHaveCount(0);
     await expect(page.locator('#next-level')).toBeEnabled();
     await page.screenshot({path:`${out}/chest-${width}-${name}.png`});

@@ -80,6 +80,7 @@ test('home, actual winning move, committed album reveal and exact outcome return
   for(const point of p.points) await page.touchscreen.tap(point.x,point.y);
   await expect(page.locator('#result[data-larets][open]')).toBeVisible();
   await expect.poll(async ()=>(await saved(page)).attempt.board.phase).toBe('won');
+  await expect(page.locator('#result .chest-lid')).toHaveCSS('animation-name', 'larets-hinge');
   await inside(page,'#result',['#next-level','#larets-puzzles']);
   await page.screenshot({path:info.outputPath('04-larets.png'),animations:'disabled'});
   const won = await saved(page);

@@ -7,6 +7,7 @@ import { cueSamples } from './sounds';
 import { preloadRecordedSounds, recordedCues } from './recorded-sounds';
 import { createHaptics, type HapticCue } from './haptics';
 export { decodeSave } from './storage';
+type LifecycleFailure = 'state_subscription_failed' | 'back_subscription_failed' | 'state_read_failed';
 interface AudioBridge {
   configure(options: { enabled: boolean; generation: number }): Promise<{ focused: boolean }>;
   addListener(name: 'audioFocus', cb: (event: { focused: boolean; generation: number }) => void): Promise<PluginListenerHandle>;
@@ -26,6 +27,13 @@ export function createRuntime(onCancel: () => void, onBack: () => void) {
   let disposed = false;
   let mute = false, audioGeneration = 0;
   const handles: { remove: () => Promise<void> }[] = [];
+  const lifecycleFailures = new Set<LifecycleFailure>();
+  let observeLifecycle: ((failure: LifecycleFailure) => void) | undefined;
+  function lifecycleFailure(failure: LifecycleFailure) {
+    if (disposed || lifecycleFailures.has(failure)) return;
+    lifecycleFailures.add(failure);
+    observeLifecycle?.(failure);
+  }
   const recordings = preloadRecordedSounds();
   const buffers = new Map<string, AudioBuffer>();
   const variants = new Map<string, number>();
@@ -48,17 +56,18 @@ export function createRuntime(onCancel: () => void, onBack: () => void) {
   const removeBlocker = activity.onBlockReasonsChange(eligibility);
   if (Capacitor.isNativePlatform()) {
     let stateEvents = 0;
-    const retain = (pending: ReturnType<typeof App.addListener>) => {
-      void pending.then(handle => { if (disposed) void handle.remove(); else handles.push(handle); }).catch(console.warn);
+    const retain = (pending: ReturnType<typeof App.addListener>, failure: LifecycleFailure) => {
+      void pending.then(handle => { if (disposed) void handle.remove(); else handles.push(handle); }).catch(() => lifecycleFailure(failure));
     };
     retain(App.addListener('appStateChange', ({ isActive }) => {
       stateEvents++;
       if (disposed) return;
       activity.setBlocked('native-background', !isActive);
       if (isActive) haptics.refresh();
-    }));
-    retain(App.addListener('backButton', () => { if (!disposed) onBack(); }));
-    void App.getState().then(({ isActive }) => { if (!disposed && stateEvents === 0) activity.setBlocked('native-background', !isActive); }).catch(console.warn);
+    }), 'state_subscription_failed');
+    retain(App.addListener('backButton', () => { if (!disposed) onBack(); }), 'back_subscription_failed');
+    void App.getState().then(({ isActive }) => { if (!disposed && stateEvents === 0) activity.setBlocked('native-background', !isActive); })
+      .catch(() => lifecycleFailure('state_read_failed'));
   }
   if (nativeAudio) void nativeAudio.addListener('audioFocus', ({ focused, generation }) => {
     if (disposed || generation !== audioGeneration) return;
@@ -69,6 +78,11 @@ export function createRuntime(onCancel: () => void, onBack: () => void) {
   activity.setGameplayDesired(true);
   return {
     activity,
+    onLifecycleFailure(observer: (failure: LifecycleFailure) => void) {
+      observeLifecycle = observer;
+      lifecycleFailures.forEach(observer);
+      return () => { if (observeLifecycle === observer) observeLifecycle = undefined; };
+    },
     soundReady: recordings.ready,
     native: Boolean(nativeAudio),
     setMute(value: boolean) { mute = value; eligibility(); },

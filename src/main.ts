@@ -916,6 +916,7 @@ try {
   function trackRuntime(operation: 'save' | 'ads' | 'review' | 'lifecycle' | 'analytics', reason: string) {
     trackProduct('runtime_error', { operation, reason });
   }
+  const removeLifecycleObserver = runtime.onLifecycleFailure(reason => trackRuntime('lifecycle', reason));
   const engagement = createEngagement(store, runtime.activity, reason => {
     diagnostics.record({ stage: 'review', reason });
     if (reason === 'review_error') trackRuntime('review', reason);
@@ -4903,7 +4904,7 @@ try {
   const cleanup = () => {
     if (!alive) return; clearPraise(); clearActionFeedback(); alive = false; clearTimeout(workerDeadline); clearTimeout(outcomeTimer); clearTimeout(messageTimer);
     cancelPause('dispose'); clearTimeout(overlayExit); clearTimeout(reminderSync);
-    trackProduct('session_end'); cancelAnimationFrame(deadEndPaint); clearInterval(checkpoint); clearInterval(dayRefresh); clearInterval(countdownTick); clearInterval(recoveryHudTick); clearTimeout(guideTimer); clearTimeout(adBreakTimer); clearTimeout(recoveryClock); removeForeground?.(); banner?.destroy(); ads.destroy(); telemetry.destroy(); committed.destroy(); engagement.destroy(); removeExperience();
+    trackProduct('session_end'); cancelAnimationFrame(deadEndPaint); clearInterval(checkpoint); clearInterval(dayRefresh); clearInterval(countdownTick); clearInterval(recoveryHudTick); clearTimeout(guideTimer); clearTimeout(adBreakTimer); clearTimeout(recoveryClock); removeForeground?.(); banner?.destroy(); ads.destroy(); telemetry.destroy(); committed.destroy(); engagement.destroy(); removeExperience(); removeLifecycleObserver();
     finishRewardClaim();
     abort.abort(); removeTouch(); removeBonusTouch(); wallet?.dispose();
     clearTimeout(themeExpiry); worker?.terminate(); cancelShuffle?.(); cancelRandomJoker?.(); continueCheck.clear(); resize.disconnect(); resultResize.disconnect(); unblock(); runtime.destroy(); destroyRenderer(renderer);

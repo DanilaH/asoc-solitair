@@ -1,3 +1,4 @@
+import { emptyAttemptCounts } from './product-analytics';
 import { validReminderTime } from '../domain/engagement';
 import { readAnalyticsJournal } from './committed-analytics';
 import { validWinStreak } from '../domain/events/win-streak';
@@ -209,6 +210,10 @@ export function decodeSave(raw: string, source: DealSource, migrateRights = true
   if (save.attempt.continued !== undefined && typeof save.attempt.continued !== 'boolean') throw Error('Повреждено продолжение');
   const t = save.attempt.telemetry;
   if (t && (typeof t.started !== 'boolean' || typeof t.finished !== 'boolean' || !natural(t.activeMs))) throw Error('Повреждён счётчик времени');
+  // Optional analytics counters never invalidate otherwise playable legacy saves.
+  if (t?.counts && Object.entries(emptyAttemptCounts()).some(([key, value]) =>
+    typeof value === 'boolean' ? typeof t.counts?.[key as 'partial'] !== 'boolean' :
+      !natural(t.counts?.[key as Exclude<keyof typeof t.counts, 'partial'>]))) delete t.counts;
   if (save.campaign && (save.campaign.version !== 1 || !strings(save.campaign.tutorials))) throw Error('Повреждено обучение');
   if (save.attempt.jokerUsed !== undefined && typeof save.attempt.jokerUsed !== 'boolean') throw Error('Повреждён Джокер');
   if (save.attempt.shuffleUsed !== undefined && (save.attempt.shuffleUsed !== true || (deal.shufflePreview !== 1 && !deal.shufflePolicy)))
@@ -366,7 +371,14 @@ export class SaveStore {
     this.durableRaw = raw;
     return this.value;
   }
-  mutate<T>(change: (next: Save) => T): Promise<T> {
+  acknowledgeAnalytics(ids: ReadonlySet<string>): Promise<void> {
+    return this.mutateSnapshot(next => {
+      const journal = next.analyticsJournal;
+      if (journal) journal.pending = journal.pending.filter(row => !ids.has(row.id));
+    }, false);
+  }
+  mutate<T>(change: (next: Save) => T): Promise<T> { return this.mutateSnapshot(change, true); }
+  private mutateSnapshot<T>(change: (next: Save) => T, gameplayRevision: boolean): Promise<T> {
     const task = this.tail.then(async () => {
       if (this.uncertain) await this.recover();
       const next = structuredClone(this.value), result = change(next);
@@ -374,7 +386,7 @@ export class SaveStore {
       if (after === this.durableRaw) return result;
       this.validateBoards(next);
       // Changes outside the engine, e.g. telemetry markers, still get a monotonically increasing revision.
-      if (next.revision <= this.value.revision) { next.revision = this.value.revision + 1; after = serializeSave(next); }
+      if (gameplayRevision && next.revision <= this.value.revision) { next.revision = this.value.revision + 1; after = serializeSave(next); }
       const pending = { before: this.durableRaw, after, next };
       try { await this.persist(after); }
       catch {

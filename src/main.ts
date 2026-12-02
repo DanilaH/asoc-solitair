@@ -1,6 +1,9 @@
 import { createEngagement } from './platform/engagement';
 import { REMINDER_TIME, reminderSettings, reviewExperience } from './domain/engagement';
-import { createCommittedAnalytics, stageMilestone } from './platform/committed-analytics';
+import { createCommittedAnalytics, type CommittedEvent } from './platform/committed-analytics';
+import type { ProductEvent } from './platform/analytics';
+import { analyticsContext, attemptCounts, attemptSummary, balances, issuanceDetails, metaTransitions, resourceChanges, stageProduct,
+  type ResourceMethod, type Split } from './platform/product-analytics';
 import { createReleaseDiagnostics, startup, startupResources } from './platform/release-diagnostics';
 import { withinDeadline } from './platform/optional-call';
 import {installNativeWindow} from './platform/window';
@@ -52,7 +55,7 @@ import { ContinueCheck } from './app/continue-check';
 import { renderMeta, campaignAttempt, dailyAttempt } from './app/meta-ui';
 import { activelyTeaching, firstBonusOffer, recordTeachingAction, teachingProtected } from './app/teaching-protection';
 import { lessonMarker, recordReleaseLearning } from './app/c8-tutorial';
-import { coversPlayableWaste, lesson, recordLearning, ruleIntroduction, ruleIntroMarker, specialRuleNote, type RuleIntro } from './app/tutorial';
+import { coversPlayableWaste, guidanceMarker, lesson, recordLearning, ruleIntroduction, ruleIntroMarker, specialRuleNote, type RuleIntro } from './app/tutorial';
 import { boardKey, boardRules, canReachTransfer, dispatch, freshSave, legalCommands, placeJoker, STREAK } from './domain/engine';
 import { playerActionAllowed } from './domain/player-actions';
 import {orderedDropMessage} from './game/ordered-cues';
@@ -382,16 +385,22 @@ async function start() {
 try {
   runtime.activity.setBlocked('screen', true);
   let firstLaunch = false;
+  const analyticsSession = crypto.randomUUID();
+  function initialIssuance(fresh: Save, source: Deal) {
+    stageProduct(fresh, 'deal_issued', analyticsContext(fresh, source, analyticsSession, 0),
+      issuanceDetails(fresh.attempt, source, 'first'), `issue:${fresh.attempt.id}`);
+    return fresh;
+  }
   const store = new SaveStore(createStorage(), findDeal, () => {
     firstLaunch = true;
     const checkpoint = campaignPlaytest && newPlaytestCheckpoint(crypto.randomUUID());
     if (checkpoint) return checkpoint;
     const fresh = freshSave(campaignDeals[0], crypto.randomUUID());
-    if (!CAMPAIGN_CORE_STAGE1) return fresh;
+    if (!CAMPAIGN_CORE_STAGE1) return initialIssuance(fresh, campaignDeals[0]);
     const opening = selectCampaignDeal(fresh, campaignDeals[0]);
     const issued = freshSave(opening, fresh.attempt.id);
     issued.attempt.issuance = campaignIssuance(issued, campaignDeals[0], opening, fresh.attempt);
-    return issued;
+    return initialIssuance(issued, opening);
   }, AZUR_VICTORY_QA ? AZUR_VICTORY_SAVE_KEY : undefined);
   startupResources.record('Nunito', '/fonts/nunito.ttf');
   await document.fonts.load('800 20px Nunito').catch(() => []);
@@ -659,7 +668,7 @@ try {
   const AD_BREAK_IDLE_MS = casual ? 130 : 1800;
   let transitionAd: { level: number; placement: CampaignInterstitialPlacement } | undefined;
   type PauseOpportunity = {
-    attempt: string; dealId: string; revision: number; trigger: string;
+    attempt: string; dealId: string; revision: number; trigger: string; opportunity: string;
     acceptedAt: number; boardKey: string; moves: number | null; stage: 'settling' | 'preflight' | 'notice' | 'request';
     request?: AdRequest;
   };
@@ -709,9 +718,15 @@ try {
   function setAdBreakReason(reason: string) {
     if (lastAdBreakReason === reason) return;
     lastAdBreakReason = reason;
-    telemetry.track('ad_event', { format: 'interstitial', placement: 'ads-break', phase: reason });
+    trackProduct('ad_event', { format: 'interstitial', placement: 'ads-break', phase: reason });
   }
   function tracePause(phase: string, opportunity?: PauseOpportunity, reason?: string) {
+    if (opportunity && ['accepted', 'notice-painted', 'return', 'cancel', 'ineligible'].includes(phase) &&
+        (phase !== 'ineligible' || reason === 'not-ready')) {
+      trackAdFunnel({ kind: 'interstitial', placement: 'ads-break', opportunity: opportunity.opportunity,
+        phase: phase === 'accepted' ? 'eligible' : phase, reason },
+        { attempt: opportunity.attempt, dealId: opportunity.dealId, mode: 'campaign' });
+    }
     if (!testSdk()) return;
     const now = Date.now(), lastShown = save.platform?.lastFullscreenAt ?? 0;
     const detail = { phase, reason, now, performanceAt: performance.now(), blocks: runtime.activity.getBlockReasons(), launchedAt, lastShown, elapsed: now - Math.max(launchedAt, lastShown),
@@ -765,7 +780,7 @@ try {
   }
   function offerPause(trigger: string, protectedAction: boolean) {
     const next: PauseOpportunity = { attempt: save.attempt.id, dealId: deal.id, revision: save.revision,
-      trigger, acceptedAt: performance.now(), boardKey: boardKey(save.attempt.board),
+      trigger, opportunity: crypto.randomUUID(), acceptedAt: performance.now(), boardKey: boardKey(save.attempt.board),
       moves: save.attempt.board.movesLeft, stage: 'settling' };
     const reason = protectedAction ? 'tutorial' :
       coffeeBlocker(save, deal, Date.now(), launchedAt, campaignAdsApproved(), true);
@@ -784,7 +799,7 @@ try {
       if (!pauseFieldSettled()) { pauseTimer = setTimeout(() => { void settle(); }, 34); return; }
       tracePause('settled', next);
       next.stage = 'preflight';
-      const request: AdRequest = { kind: 'interstitial', placement: 'ads-break', mode: save.attempt.daily ? 'daily' : 'campaign', attempt: next.attempt, dealId: next.dealId };
+      const request: AdRequest = { kind: 'interstitial', placement: 'ads-break', mode: save.attempt.daily ? 'daily' : 'campaign', attempt: next.attempt, dealId: next.dealId, opportunity: next.opportunity };
       const reservation = await ads.reserveInterstitial(request);
       if (pauseOpportunity !== next) { if (reservation.ready) ads.cancelReservation(); return; }
       if (!reservation.ready) {
@@ -818,7 +833,7 @@ try {
             next.stage = 'request';
             runtime.activity.setBlocked('coffee-notice', false);
             tracePause('request', next);
-            const outcome = await ads.show(next.request!);
+            const outcome = await showTrackedAd(next.request!);
             if (!outcome.shown && E4_M1) backoffPause();
             else if (!outcome.shown) fullscreenRetryAt = performance.now() + 30_000;
             tracePause('return', next, outcome.outcome);
@@ -860,7 +875,7 @@ try {
       setAdBreakReason('eligible');
       const attempt = adBreakAttempt!;
       adBreakRetryAt = performance.now() + 30_000;
-      void ads.show({ kind: 'interstitial', placement: 'ads-break', mode: 'campaign', attempt, dealId: deal.id }).then(result => {
+      void showTrackedAd({ kind: 'interstitial', placement: 'ads-break', mode: 'campaign', attempt, dealId: deal.id }).then(result => {
         if (adBreakAttempt !== attempt) return;
         if (result.shown) { adBreakAttempt = undefined; lastAdBreakReason = ''; }
         else scheduleAdBreak(30_000);
@@ -874,8 +889,39 @@ try {
     destroy() {},
   } : undefined);
   const diagnostics = createReleaseDiagnostics();
-  const committed = createCommittedAnalytics(store, (reason, count) => diagnostics.record({ reason, count }));
-  const engagement = createEngagement(store, runtime.activity, reason => diagnostics.record({ stage: 'review', reason }));
+  const committed = createCommittedAnalytics(store, (reason, count) => {
+    diagnostics.record({ reason, count });
+    if (reason !== 'analytics_disabled') trackRuntime('analytics', reason);
+  });
+  type ProductParams = CommittedEvent['params'];
+  type Operation = { source: string; method: ResourceMethod; split?: Split[] };
+  const economy = (source: string, method: ResourceMethod = 'earned'): Operation => ({ source, method });
+  function useHelper(next: Save, helper: string, method: ResourceMethod, cost?: number) {
+    attemptCounts(next.attempt).helpers++;
+    const id = next.attempt.id + ':' + store.state.revision + ':' + helper;
+    productCommit(next, 'helper_used', { helper, method }, 'helper-use:' + id);
+    if (cost && store.state.profile.coins - next.profile.coins === cost)
+      productCommit(next, 'helper_purchase', { helper, cost }, 'helper-purchase:' + id);
+  }
+  let rejectedTotal = save.attempt.telemetry?.counts?.rejected ?? 0;
+  const productContext = (state: Save, attempt = state.attempt, source = findDeal(attempt.dealId)) =>
+    analyticsContext(state, source, analyticsSession,
+      save.attempt.id === attempt.id ? telemetry.activeMs() : attempt.telemetry?.activeMs ?? 0, attempt);
+  function trackProduct(event: ProductEvent, params: ProductParams = {}) {
+    telemetry.product(event, { ...productContext(save), ...params });
+  }
+  function productCommit(next: Save, event: ProductEvent, params: ProductParams, id: string, attempt = next.attempt) {
+    stageProduct(next, event, productContext(next, attempt), params, id);
+  }
+  function trackRuntime(operation: 'save' | 'ads' | 'review' | 'lifecycle' | 'analytics', reason: string) {
+    trackProduct('runtime_error', { operation, reason });
+  }
+  const engagement = createEngagement(store, runtime.activity, reason => {
+    diagnostics.record({ stage: 'review', reason });
+    if (reason === 'review_error') trackRuntime('review', reason);
+  }, undefined, (feature, action, result) => trackProduct('engagement_event', {
+    feature, action, ...(result && { result }),
+  }));
   let reviewActiveSince: number | undefined, reviewActiveMs = 0;
   const reviewSession = crypto.randomUUID();
   let answeringReminder = false;
@@ -918,6 +964,8 @@ try {
         if (enabled) settings.time = REMINDER_TIME;
         settings.invited = true;
         settings.entryAnswered = true;
+        productCommit(next, 'engagement_event', { feature: 'reminder', action: enabled ? 'accepted' : 'declined' },
+          `reminder-choice:${analyticsSession}`);
       });
       if (!alive) return;
       if (enabled) await engagement.askNotificationPermission();
@@ -930,11 +978,15 @@ try {
         save.dailyReminder?.enabled || save.dailyReminder?.entryAnswered === true || dialogs.some(dialog => dialog.open) ||
         runtime.activity.getBlockReasons().some(reason => reason !== 'screen')) return;
     openDialog('#daily-reminder-dialog', false, () => { void answerReminder(false); });
+    trackProduct('engagement_event', { feature: 'reminder', action: 'prompt_shown' });
   }
   async function openReminderEntry() {
     const allowed = () => alive && ready && !saving && !serviceBusy && !store.needsRecovery && !ads.showing &&
       !runtime.activity.getBlockReasons().some(reason => !['screen', 'modal'].includes(reason));
-    if (dailyModeAvailable(save) && await engagement.takeDailyEntry(allowed) && allowed()) await activateMode('daily');
+    if (dailyModeAvailable(save) && await engagement.takeDailyEntry(allowed) && allowed()) {
+      trackProduct('engagement_event', { feature: 'reminder', action: 'notification_open' });
+      await activateMode('daily');
+    }
   }
 
   function reportAd(event: AdEvent) {
@@ -948,13 +1000,31 @@ try {
       lesson: Boolean(currentLesson()), modal: Boolean(document.querySelector('dialog[open]')),
     });
   }
-  function trackAdFunnel(event: AdEvent, identity?: Pick<AdRequest, 'attempt' | 'dealId' | 'mode'>) {
-    telemetry.track('ad_funnel', {
-      format: event.kind, phase: event.phase, placement: event.placement ?? 'unspecified', reason: event.reason ?? 'none',
-      opportunity: event.opportunity ?? 'shared', sdkMode: ads.status.mode, build: ads.status.build ?? 'unknown',
-      elapsedMs: event.elapsedMs ?? Math.round(performance.now()), level: deal.campaignLevel ?? 0,
-      ...(identity && { attemptId: identity.attempt, dealId: identity.dealId, mode: identity.mode }),
+  const adContexts = new Map<string, ProductParams>();
+  const preloads = new Map<AdEvent['kind'], string>();
+  function trackAdFunnel(event: AdEvent, identity?: Pick<AdRequest, 'attempt' | 'dealId' | 'mode'>, targetLevel?: number) {
+    const correlated = event.opportunity ? adContexts.get(event.opportunity) : undefined;
+    const attempt = identity && [save.attempt, ...Object.values(save.parked ?? {})].find(item => item?.id === identity.attempt);
+    const context = correlated ?? (attempt ? productContext(save, attempt, findDeal(identity!.dealId)) : productContext(save));
+    if (!event.opportunity && event.phase === 'request') preloads.set(event.kind, crypto.randomUUID());
+    telemetry.product('ad_funnel', {
+      ...context, format: event.kind, phase: event.phase, placement: event.placement ?? 'unspecified',
+      reason: event.reason ?? 'none', opportunity: event.opportunity ?? preloads.get(event.kind) ?? 'shared',
+      sdkMode: ads.status.mode, elapsedMs: event.elapsedMs ?? Math.round(performance.now()),
+      ...(targetLevel !== undefined && { targetLevel }),
     });
+  }
+  async function showTrackedAd(request: AdRequest, offer?: AdOfferObservation) {
+    const opportunity = request.opportunity ?? offer?.id ?? crypto.randomUUID();
+    const context = productContext(save);
+    if (transitionAd?.placement === request.placement) context.targetLevel = transitionAd.level;
+    adContexts.set(opportunity, context);
+    if (adContexts.size > 64) adContexts.delete(adContexts.keys().next().value!);
+    if (offer) reportOffer(offer, 'requested');
+    const result = await ads.show({ ...request, opportunity });
+    if (result.pendingTerminal) trackAdFunnel({ ...request, opportunity, phase: 'awaiting_terminal', reason: 'native_pending' });
+    else if (result.shown) trackAdFunnel({ ...request, opportunity, phase: 'return', reason: result.outcome });
+    return result;
   }
   let transitionPresentation: { resumeId?: string } | undefined;
   let sceneGeneration = 0;
@@ -992,6 +1062,7 @@ try {
     const changedDeal = value.attempt.dealId !== save.attempt.dealId;
     const changedAttempt = value.attempt.id !== save.attempt.id;
     if (changedAttempt) {
+      rejectedTotal = value.attempt.telemetry?.counts?.rejected ?? 0;
       clearTimeout(adBreakTimer); adBreakTimer = undefined; adBreakAttempt = undefined;
       cancelPause('attempt-changed');
     }
@@ -1052,7 +1123,7 @@ try {
         if (!refreshed && recoveryWait(save) === undefined) return;
       }
       if (!alive) return;
-      const changed = await write(expireRecovery);
+      const changed = await write(expireRecovery, economy('unlimited_expired'));
       recoveryWriteRetryAt = 0; recoveryWriteDelay = 1000;
       if (changed) { scene?.sync(); if (screen === 'game' && save.attempt.board.phase === 'exhausted') outcome(); }
     } catch (error) {
@@ -1064,14 +1135,118 @@ try {
       if (alive) { scheduleRecoveryClock(); renderHud(); }
     }
   }
-  async function write<T>(change: (next: Save, monthlyGrants: FreeCampaignBonusGrant[], now: number) => T): Promise<T> {
+  function recordProductTransaction(before: Save, next: Save, operation?: Operation, grants: FreeCampaignBonusGrant[] = [], ledger = true) {
+    const transactionId = `${before.attempt.id}:${before.revision + 1}`;
+    const stage = (event: ProductEvent, extra: ProductParams, key: string, attempt = next.attempt) =>
+      productCommit(next, event, extra, `tx:${transactionId}:${key}`, attempt);
+
+    const changed = before.attempt.id !== next.attempt.id;
+    const source = operation?.source ?? 'progression';
+    if (changed && before.attempt.board.phase === 'playing') {
+      const reason = Boolean(before.attempt.daily) !== Boolean(next.attempt.daily) || before.attempt.daily && next.attempt.daily ? 'mode_switch' : source === 'redeal' ? 'redeal' :
+        source === 'restart' || source === 'retry' ? 'restart' : 'level_switch';
+      stage('level_exit', { ...attemptSummary(before.attempt, findDeal(before.attempt.dealId),
+        Math.max(0, rejectedTotal - (before.attempt.telemetry?.counts?.rejected ?? 0))), reason }, 'exit', before.attempt);
+    }
+    if (changed) {
+      const issued = findDeal(next.attempt.dealId);
+      const resumed = Object.values(before.parked ?? {}).some(attempt => attempt?.id === next.attempt.id);
+      if (issued && !resumed) {
+        const reason = next.attempt.daily ? 'daily' : source === 'redeal' ? 'redeal' :
+          source === 'retry' || source === 'restart' ? 'retry' :
+          before.platform?.completedCampaign.includes(campaignId(issued.campaignLevel ?? 0)) ? 'replay' : 'first';
+        productCommit(next, 'deal_issued', issuanceDetails(next.attempt, issued, reason), `issue:${next.attempt.id}`);
+        if (reason === 'retry' || reason === 'redeal') {
+          const counts = attemptCounts(next.attempt);
+          counts.restarts = (before.attempt.telemetry?.counts?.restarts ?? 0) + 1;
+          stage('level_restart', { ...attemptSummary(next.attempt, issued), reason }, 'restart');
+        }
+      }
+    } else if (before.attempt.board.phase === 'exhausted' && next.attempt.board.phase === 'playing' &&
+        !before.attempt.continued && next.attempt.continued) {
+      attemptCounts(next.attempt).continues++;
+      stage('level_continue', { ...attemptSummary(next.attempt, findDeal(next.attempt.dealId)), reason: source }, 'continue');
+    }
+
+    const split = [...(operation?.split ?? [])];
+    const oldLives = before.campaignLives?.remaining ?? LIVES_RULES.max;
+    const lost = source === 'life_loss' || source === 'restart' || source === 'level_switch';
+    if (lost && next.campaignLives && next.campaignLives.remaining < oldLives)
+      split.push({ resource: 'lives', source: 'life_loss', delta: next.campaignLives.remaining - oldLives, method: 'earned' });
+    for (const grant of grants) {
+      split.push({ resource: 'coins', source: 'monthly_track', delta: grant.coins, method: 'earned' });
+      stage('meta_event', { feature: 'monthly_track', action: 'claimed', itemId: grant.season, transactionId },
+        `monthly:${grant.season}`);
+    }
+    if (ledger && (operation || split.length)) {
+      const rows = resourceChanges(balances(before), balances(next), transactionId, source, operation?.method ?? 'earned', split);
+      for (const week of next.dailyTasks?.weeks ?? []) {
+        const old = before.dailyTasks?.weeks.find(entry => entry.startUtc === week.startUtc)?.totalMedals ?? 0;
+        if (week.totalMedals > old) rows.push({ resource: 'medals', source, method: operation?.method ?? 'earned',
+          delta: week.totalMedals - old, balanceBefore: old, balanceAfter: week.totalMedals, transactionId, periodId: week.startUtc });
+      }
+      rows.forEach((row, index) => stage('resource_changed', row, 'resource:' + index));
+    }
+    if (operation?.source !== 'tutorial_dismiss') {
+      const learned = (next.campaign?.tutorials ?? []).filter(id => !before.campaign?.tutorials.includes(id) && !id.startsWith('intro:'));
+      const canonical = learned.filter(id => id.startsWith('ftue:'));
+      (canonical.length ? canonical : learned).forEach((lessonId, index) => {
+        const summary = attemptSummary(next.attempt, findDeal(next.attempt.dealId));
+        stage('tutorial_step', { lessonId, phase: 'completed',
+          accepted: Number(summary.transfers) + Number(summary.draws) + Number(summary.recycles), rejected: summary.rejected }, `lesson:${index}`);
+      });
+    }
+    for (const feature of unlockedBetween(before, next)) stage('feature_unlocked',
+      { feature: feature.id, threshold: feature.at }, `unlock:${feature.id}`);
+    for (const row of metaTransitions(before, next, source)) stage('meta_event', { ...row, transactionId },
+      `meta:${row.feature}:${row.action}:${row.itemId}`);
+  }
+  function recordCommandEconomy(next: Save, before: Save, result: Result, split: Split[], tx: string) {
+    const settled = (next.attempt.payout ?? []).filter(row => row.reason === 'campaign_combo');
+    const combo = next.attempt.combo, oldCombo = before.attempt.combo;
+    const hit = result.events.find(row => row.type === 'combo-bank' || row.type === 'coins');
+    if (hit && (combo || oldCombo || before.attempt.streak.progress > 0)) {
+      const stage = oldCombo?.stage ?? before.attempt.streak.tier;
+      productCommit(next, 'combo_stage', { phase: 'reached', stage, count: oldCombo ? Math.min(8, stage + 4) :
+        before.attempt.streak.progress + 1, pending: combo?.pending ?? 0, amount: hit.amount ?? 0 }, `combo:${tx}`);
+    } else if (oldCombo?.progress && combo?.progress === 0) {
+      productCommit(next, 'combo_stage', { phase: 'reset', stage: combo.stage, count: 0, pending: combo.pending ?? 0 }, `combo:${tx}`);
+    }
+    if (before.attempt.board.phase !== 'won' && next.attempt.board.phase === 'won') {
+      const victory = next.attempt.victory;
+      for (const grant of next.attempt.payout ?? []) {
+        const bonus = grant.reason === 'win' ? victory?.movesBonus ?? 0 : 0;
+        split.push({ resource: 'coins', source: grant.reason, delta: grant.coins - bonus });
+        if (bonus) split.push({ resource: 'coins', source: 'remaining_moves', delta: bonus });
+        if (grant.hints) split.push({ resource: 'hints', source: grant.reason, delta: grant.hints });
+        if (grant.undos) split.push({ resource: 'undos', source: grant.reason, delta: grant.undos });
+      }
+      if (settled[0]) productCommit(next, 'combo_stage', { phase: 'settled', stage: combo?.stage ?? 0,
+        count: combo?.progress ?? 0, pending: 0, amount: settled[0].coins }, `combo-settlement:${tx}`);
+      else if (oldCombo?.pending && !combo?.pending) productCommit(next, 'combo_stage',
+        { phase: 'discarded', stage: oldCombo.stage, count: oldCombo.progress, pending: 0, amount: oldCombo.pending }, `combo-settlement:${tx}`);
+    }
+    for (const [index, event] of result.events.entries()) {
+      if (event.type === 'coins' && event.amount) split.push({ resource: 'coins', source: 'core_streak', delta: event.amount });
+      if (event.type === 'undo' && event.amount) split.push({ resource: 'coins', source: 'stock_refund', delta: event.amount });
+      if (event.amount && ['coins', 'meta-reward', 'win'].includes(event.type))
+        productCommit(next, 'reward_granted', { reason: event.reason ?? (event.type === 'coins' ? 'core_streak' : 'level_win'),
+          amount: event.amount }, `reward:${tx}:${index}`);
+    }
+  }
+  async function write<T>(change: (next: Save, monthlyGrants: FreeCampaignBonusGrant[], now: number) => T,
+      operation?: Operation): Promise<T> {
     pendingWrites++; saving = true; setInput();
     let confirmation: MonthlyConfirmation | undefined;
     try {
       const result = await store.mutate(next => {
+        const before = store.state;
         const now = Date.now(), grant = freeSeasonalTrack ? settleFreeCampaignBonus(next, now) : undefined;
         const grants = grant ? [grant] : [];
         const value = change(next, grants, now);
+        if (next.attempt.id === before.attempt.id && rejectedTotal > (next.attempt.telemetry?.counts?.rejected ?? 0))
+          attemptCounts(next.attempt).rejected = rejectedTotal;
+        recordProductTransaction(before, next, operation, grants);
         confirmation = { state: next, grants };
         return value;
       });
@@ -1079,6 +1254,7 @@ try {
       return result;
     } catch (error) {
       if (store.needsRecovery && confirmation?.grants.length) deferredMonthlyConfirmation = confirmation;
+      trackRuntime('save', store.needsRecovery ? 'recovery_pending' : 'write_failed');
       throw error;
     }
     finally {
@@ -1162,6 +1338,11 @@ try {
       const placement = receipt.placement;
       let openedBonus = false, earnedContinue = false, grantedOfferCoins = 0, creditedBonus = false;
       const result = await store.mutate(next => {
+        const before = store.state;
+        const attemptId = before.rewardOffers?.pending.find(offer => offer.id === receipt.attempt)?.attemptId ??
+          (placement === 'life-refill' ? before.campaignLives?.pending?.attemptId : receipt.attempt);
+        const targetAttempt = [before.attempt, ...Object.values(before.parked ?? {})].find(item => item?.id === attemptId) ?? before.attempt;
+        const context = productContext(before, targetAttempt, findDeal(receipt.dealId));
         const hadContinue = next.platform?.continuedAttempts.includes(receipt.attempt);
         const slotKind = bonusKindFor(placement), beforeSlots = slotKind ? bonusSlotCreditCount(next, slotKind) : 0;
         const beforeCoins = next.profile.coins, hadExtra = next.attempt.continued;
@@ -1178,16 +1359,26 @@ try {
         const amount = placement === 'continue' ? Number(earnedContinue) * BALANCE.continueMoves : placement === 'hint' || placement === 'undo'
           ? BALANCE.rewardedCharges[placement] : isOfferPlacement(placement) || placement === 'coffee-break' ? grantedOfferCoins :
           placement === 'life-refill' ? Number(applied === 'applied') : Number(openedBonus || creditedBonus);
-        if (applied === 'applied' && amount) stageMilestone(next, 'reward_granted', {
-          attemptId: receipt.attempt, dealId: receipt.dealId, mode: receipt.mode, reason: `rewarded_${placement}`, amount,
-        }, `ad:${receipt.id}`);
+        if (applied === 'applied') {
+          if (amount) stageProduct(next, 'reward_granted', context, { reason: 'rewarded_' + placement, amount }, 'ad:' + receipt.id);
+          resourceChanges(balances(before), balances(next), receipt.id, placement, 'rewarded').forEach((row, index) =>
+            stageProduct(next, 'resource_changed', context, row, 'ad-resource:' + receipt.id + ':' + index));
+          stageProduct(next, 'ad_funnel', context, {
+            format: 'rewarded', phase: 'grant', placement, reason: 'receipt_committed', opportunity: receipt.opportunity ?? 'unknown',
+            sdkMode: ads.status.mode, elapsedMs: Math.round(performance.now()), receiptId: receipt.id, transactionId: receipt.id,
+          }, 'ad-grant:' + receipt.id);
+          if (openedBonus || (!hadExtra && next.attempt.continued)) {
+            attemptCounts(next.attempt).helpers++;
+            stageProduct(next, 'helper_used', context, { helper: placement, method: 'rewarded' }, 'ad-use:' + receipt.id);
+          }
+          if (!hadExtra && next.attempt.continued) recordProductTransaction(before, next, { source: placement, method: 'rewarded' }, [], false);
+        }
         return applied;
       });
       if (result === 'applied' && creditedBonus) message('Заработанный слот сохранён. Откройте подходящий «+» на поле, чтобы применить его.');
       if (result === 'applied') {
         const adEvent = { kind: 'rewarded' as const, phase: 'grant', placement, opportunity: receipt.opportunity };
         reportAd(adEvent);
-        trackAdFunnel(adEvent, receipt);
       }
       // Ack failure must not freeze spending/restart or replay the already durable grant.
       if (!holdingResult() && runtime.activity.getBlockReasons().every(r => r === 'modal')) { scene?.sync(); if (save.attempt.board.phase === 'playing' && resultSheet.open) closeDialogs(); }
@@ -1209,9 +1400,10 @@ try {
     },
     onEvent(event) {
       reportAd(event);
+      if (['init_error', 'init_timeout', 'load_error', 'show_error'].includes(event.phase)) trackRuntime('ads', event.phase);
       const placement = event.placement ?? (event.kind === 'banner' ? 'campaign-banner' :
         event.kind === 'interstitial' ? 'shared-preload' : 'unspecified');
-      telemetry.track('ad_event', { format: event.kind, phase: event.phase, placement });
+      trackProduct('ad_event', { format: event.kind, phase: event.phase, placement });
       trackAdFunnel({ ...event, placement });
       if (event.kind === 'interstitial' && event.placement === 'ads-break' && pauseOpportunity)
         tracePause('sdk-' + event.phase, pauseOpportunity);
@@ -1234,8 +1426,7 @@ try {
     const method = await diagnostics.export($('#ad-diagnostics-output'), native);
     $('#ad-diagnostics-status').textContent = method === 'exposed' ? 'Можно выделить и скопировать текст.' : method ? 'Диагностика скопирована.' : '';
   }, domOptions);
-  telemetry.track('session_start');
-  if (save.attempt.telemetry?.started && save.attempt.board.phase === 'playing') telemetry.track('level_resume');
+  trackProduct('session_start');
   let helperFocus: 'hint' | 'undo' | 'joker' | undefined;
   let helperResource: 'definition' | undefined;
   let bonusSelection: { kind: BonusKind; attemptId: string } | undefined;
@@ -1348,7 +1539,7 @@ try {
   const hasTransfer = new WeakMap<Save['attempt']['board'], boolean>();
   const stuckBoards = new WeakMap<Save['attempt']['board'], boolean>();
   const progressSearch = new WeakMap<Save['attempt']['board'], ReturnType<typeof ordinaryProgress>>();
-  let deadEndPaint = 0, dismissedDeadEnd: string | undefined;
+  let deadEndPaint = 0, dismissedDeadEnd: string | undefined, detectedDeadEnd: string | undefined;
   const progressAt = (board: Save['attempt']['board']) => {
     if (!progressSearch.has(board)) progressSearch.set(board, ordinaryProgress(board, deal));
     return progressSearch.get(board)!;
@@ -1368,6 +1559,14 @@ try {
     cancelAnimationFrame(deadEndPaint);
     const panel = $('#dead-end'), { attempt, profile } = save;
     const stuck = noOrdinaryMoves(attempt.board);
+    if (detectedDeadEnd === attempt.id && !stuck && attempt.board.phase === 'playing') {
+      detectedDeadEnd = undefined;
+      trackProduct('no_useful_moves', { ...attemptSummary(attempt, deal), phase: 'cleared' });
+    }
+    if (stuck && ready && screen === 'game' && !saving && detectedDeadEnd !== attempt.id) {
+      detectedDeadEnd = attempt.id;
+      trackProduct('no_useful_moves', { ...attemptSummary(attempt, deal), phase: 'detected' });
+    }
     if (E4_M1 && !stuck && attempt.board.phase === 'playing' && progressAt(attempt.board) === 'reachable') dismissedDeadEnd = undefined;
     const applicable = (dismissedDeadEnd !== attempt.id) && ready && screen === 'game' && !saving && !serviceBusy && !store.needsRecovery &&
       !recoveryClockBlocked() && !inspectMode && !runtime.activity.isBlocked() &&
@@ -2021,6 +2220,8 @@ try {
     if (!alive || saving || screen !== 'game' || (runtime.activity.isBlocked() && !(cmd.type === 'restart' && runtime.activity.getBlockReasons().every(reason => reason === 'recovery-time')))) return false;
     cancelPause('new-command');
     if (!allowsLesson(cmd)) {
+      rejectedTotal++;
+      trackProduct('move_rejected', { reason: 'lesson' });
       scene?.cancel();
       showGuidance();
       return false;
@@ -2034,6 +2235,7 @@ try {
     const helper = cmd.type === 'hint' ? 'hints' : cmd.type === 'undo' ? 'undos' : undefined;
     const helperBefore = helper ? save.profile[helper] : 0;
     let result: Result | undefined;
+    const commandEconomy: Operation = { source: cmd.type, method: 'earned', split: [] };
     let started = false, finished = false, coveredWaste = false, blockedLives = false;
     try {
       presentingCommand = true;
@@ -2076,26 +2278,46 @@ try {
           if (casual && cmd.type !== 'restart') recordTeachingAction(next, deal, wasTeaching, ordinary);
           const t = next.attempt.telemetry ??= { started: false, finished: false, activeMs: 0 };
           t.activeMs = cmd.type === 'restart' ? 0 : telemetry.activeMs();
+          const counts = attemptCounts(next.attempt);
+          if (cmd.type !== 'restart') counts.rejected = Math.max(counts.rejected, rejectedTotal);
+          if (cmd.type === 'transfer') counts.transfers++;
+          if (cmd.type === 'draw') counts.draws++;
+          if (cmd.type === 'recycle') counts.recycles++;
           if (['transfer', 'draw', 'recycle'].includes(cmd.type) && !t.started) { t.started = true; started = true; }
           if (next.attempt.board.phase !== 'playing' && !t.finished) { t.finished = true; finished = true; }
           const id = next.attempt.id, daily = next.attempt.daily;
+          const tx = `${id}:${store.state.revision + 1}`;
           if (started) {
-            stageMilestone(next, 'level_start', {}, `level-start:${id}`);
-            if (daily) stageMilestone(next, 'daily_start', { dayId: daily.dayId }, `daily-start:${id}`);
+            productCommit(next, 'level_start', {}, `level-start:${id}`);
+            if (daily) productCommit(next, 'daily_start', {}, `daily-start:${id}`);
           }
-          if (finished) stageMilestone(next, next.attempt.board.phase === 'won' ? 'level_win' : 'level_fail', {}, `level-result:${id}`);
-          if (cmd.type === 'undo' || cmd.type === 'place-joker') stageMilestone(next, 'helper_used', { helper: cmd.type === 'place-joker' ? 'joker' : cmd.type });
-          if (result.events.some(event => event.type === 'hint' && event.reason !== 'offered')) stageMilestone(next, 'helper_used', { helper: 'hint' });
-          if (daily && result.events.some(e => e.type === 'meta-reward' && e.reason === 'daily_completion')) {
-            stageMilestone(next, 'daily_completion', { dayId: daily.dayId }, `daily-win:${daily.dayId}`);
+          if (finished) {
+            const won = next.attempt.board.phase === 'won', count = won ? ++counts.wins : ++counts.failures;
+            const firstWin = won && Boolean(daily ? next.attempt.payout?.some(item => item.reason === 'daily_completion') :
+              deal.campaignLevel !== undefined && !store.state.platform?.completedCampaign.includes(campaignId(deal.campaignLevel)));
+            productCommit(next, won ? 'level_win' : 'level_fail', {
+              ...attemptSummary(next.attempt, deal), reason: won ? (firstWin ? 'first_win' : 'replay') :
+                next.attempt.board.movesLeft === 0 ? 'exhaustion' : 'terminal', ...(won && { firstWin }),
+            }, `level-${won ? 'win' : 'fail'}:${id}:${count}`);
           }
+          const used = cmd.type === 'undo' ? 'undo' : cmd.type === 'place-joker' ? 'joker' :
+            result.events.some(event => event.type === 'hint' && event.reason !== 'offered') ? 'hint' : undefined;
+          if (used) {
+            counts.helpers++;
+            const old = balances(store.state), updated = balances(next);
+            const charged = updated.hints < old.hints || updated.undos < old.undos || updated.jokers < old.jokers;
+            productCommit(next, 'helper_used', { helper: used, method: charged ? 'earned' : 'free' }, `helper:${tx}`);
+          }
+          if (daily && result.events.some(e => e.type === 'meta-reward' && e.reason === 'daily_completion'))
+            productCommit(next, 'daily_completion', {}, `daily-win:${daily.dayId}`);
           if (finished) stageExperience(next);
-          for (const event of result.events) {
-            if (event.amount && (event.type === 'meta-reward' || event.type === 'win' && !daily))
-              stageMilestone(next, 'reward_granted', { reason: event.reason ?? 'level_win', amount: event.amount });
-          }
+          recordCommandEconomy(next, store.state, result, commandEconomy.split!, tx);
+        } else if (result.next.attempt.combo?.progress === 0 && (store.state.attempt.combo?.progress ?? 0) > 0) {
+          const combo = result.next.attempt.combo!;
+          productCommit(next, 'combo_stage', { phase: 'reset', stage: combo.stage, count: 0, pending: combo.pending ?? 0 },
+            `combo-reset:${next.attempt.id}:${store.state.revision + 1}`);
         }
-      });
+      }, commandEconomy);
     } catch {
       message(store.needsRecovery ? 'Проверяем сохранение. Нажмите «Повторить сохранение».' : 'Не удалось сохранить ход. Попробуйте ещё раз.', true);
       scene?.cancel(); renderHud(); return false;
@@ -2125,11 +2347,7 @@ try {
       }
       if (cmd.type === 'undo' && result.events[0]?.amount)
         message(`Возврат за колоду · +${result.events[0].amount} монет`);
-      if (cmd.type === 'restart') { telemetry.track('level_restart'); announceDeal(); }
-      for (const event of result.events) {
-        if (event.amount && (event.type === 'coins' || AZUR_VICTORY_QA && event.type === 'win'))
-          telemetry.track('reward_granted', { reason: event.type === 'coins' ? 'core_streak' : 'level_win', amount: event.amount });
-      }
+      if (cmd.type === 'restart') announceDeal();
       const sourceReward = recordedVictoryReward();
       if (victoryPolicy && sourceReward && result.events.some(event => event.type === 'win')) {
         telemetry.track('azur_victory_qa', {
@@ -2215,7 +2433,7 @@ try {
         }
       }
       const reason=ordinary?orderedDropMessage(before,deal,cmd as BoardCommand)??result.reason:result.reason;
-      telemetry.track('move_rejected', { reason: reason ?? 'unknown' }); message(reason ?? 'Сюда не подходит', true);
+      rejectedTotal++; trackProduct('move_rejected', { reason: 'invalid' }); message(reason ?? 'Сюда не подходит', true);
     }
     renderHud();
     if (result.accepted && !reducedMotion() && !runtime.activity.isBlocked()) {
@@ -2263,7 +2481,7 @@ try {
     const bought = purchaseHelper(next, helper);
     if (bought) {
       logTaskAction(next, 'BuyBoosters', 'wallet');
-      stageMilestone(next, 'helper_purchase', { helper, cost: BALANCE.helperPrices[helper] });
+      productCommit(next, 'helper_purchase', { helper, cost: BALANCE.helperPrices[helper] }, 'purchase:' + next.attempt.id + ':' + store.state.revision);
     }
     return bought;
   }
@@ -2393,7 +2611,7 @@ try {
         if (saving || serviceBusy) return;
         try {
           const origin = button.getBoundingClientRect(), previousSave = save;
-          if (!await write(next => claimTask(next, utc, task.id))) return;
+          if (!await write(next => claimTask(next, utc, task.id), economy('daily_task'))) return;
           const recorded = save.dailyTasks?.weeks.find(item => item.startUtc === weekStart);
           if (!$<HTMLDialogElement>('#daily-tasks-dialog').open) return;
           if (recorded && recorded.totalMedals > before) {
@@ -2477,7 +2695,7 @@ try {
       claim.addEventListener('click', () => {
         if (saving || serviceBusy) return;
         const origin = claim.getBoundingClientRect(), previousSave = save;
-        void write(next => claimTaskMilestone(next, week.startUtc, entry.id))
+        void write(next => claimTaskMilestone(next, week.startUtc, entry.id), economy('weekly_milestone'))
           .then(granted => { if (granted) presentRewardDeltas('#daily-tasks-dialog', origin, previousSave); })
           .catch(() => message('Не удалось сохранить награду.', true));
       });
@@ -2518,7 +2736,7 @@ try {
       claim.addEventListener('click', () => {
         if (saving || serviceBusy) return;
         const origin = claim.getBoundingClientRect(), previousSave = save;
-        void write(next => reward.kind === 'task' ? claimTask(next, reward.utc, reward.id) : claimTaskMilestone(next, reward.weekStart, reward.id))
+        void write(next => reward.kind === 'task' ? claimTask(next, reward.utc, reward.id) : claimTaskMilestone(next, reward.weekStart, reward.id), economy(reward.kind === 'task' ? 'daily_task' : 'weekly_milestone'))
           .then(granted => { if (granted) presentRewardDeltas('#daily-tasks-dialog', origin, previousSave); })
           .catch(() => message('Не удалось сохранить награду.', true));
       });
@@ -2759,10 +2977,12 @@ try {
       setTimeout(next, 950);
     }
   }
-  function rewardedReady(placement: AdRequest['placement']) {
+  function rewardedReady(placement: AdRequest['placement'], offer?: AdOfferObservation) {
     if (ads.status.rewarded && ads.status.rewardedLoaded !== false) return true;
     const reason = !ads.status.rewarded ? 'sdk_unavailable' : ads.status.rewardedLoading ? 'loading' : 'not_loaded';
-    reportAd({ kind: 'rewarded', phase: 'show_denied', placement, reason, opportunity: crypto.randomUUID() });
+    const denial = { kind: 'rewarded' as const, phase: 'show_denied', placement, reason, opportunity: offer?.id ?? crypto.randomUUID() };
+    reportAd(denial); trackAdFunnel(denial);
+    if (offer) reportOffer(offer, 'unavailable');
     void ads.prepareInterstitial();
     const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
     if (!dialog) { message('Сейчас видео недоступно. Попробуйте позже.', true); return false; }
@@ -2780,7 +3000,8 @@ try {
   async function requestRewardOffer(kind: OfferPlacement, selector: '#result'|'#helpers'|'#appearance'|'#coins-dialog') {
     const fromWallet = casual && selector === '#coins-dialog' && kind === 'shop-free-coins';
     if (!rewardOffersEnabled || saving || serviceBusy || screen !== 'game' && !fromWallet || !approvedOffers() || !ads.status.rewarded) return;
-    if (!rewardedReady(kind)) return;
+    const click = offerClick(kind);
+    if (!rewardedReady(kind, click)) return;
     const attempt = save.attempt.id, back = returnToDialog;
     serviceBusy = true;
     try {
@@ -2797,7 +3018,7 @@ try {
       if (E4_M1 && selector === '#result') holdResult();
       else closeDialogs();
       if (fromWallet && screen === 'home') runtime.activity.setBlocked('screen', false);
-      const result = await ads.show({ kind: 'rewarded', placement: kind, attempt: offer.id, dealId: offer.dealId, mode: 'campaign' });
+      const result = await showTrackedAd({ kind: 'rewarded', placement: kind, attempt: offer.id, dealId: offer.dealId, mode: 'campaign' }, click);
       if (!alive) return;
       rewardOfferReturn = { attempt, selector, back };
       if (E4_M1 && (result.terminalNoReward || !result.shown && result.outcome === 'unavailable')) {
@@ -2823,7 +3044,8 @@ try {
     }
   }
   async function rewarded(placement: RewardPlacement) {
-    if (serviceBusy || saving || !rewardedReady(placement)) return;
+    const click = offerClick(placement);
+    if (serviceBusy || saving || !rewardedReady(placement, click)) return;
     const requestAttempt = save.attempt.id;
     const fromLoss = save.attempt.board.phase === 'exhausted';
     const request = { kind: 'rewarded' as const, placement, attempt: requestAttempt, dealId: deal.id,
@@ -2837,7 +3059,7 @@ try {
     } catch { message('Не удалось сохранить запрос продолжения.', true); return; }
     finally { serviceBusy = false; }
     serviceBusy = true; closeDialogs(); renderHud();
-    const result = await ads.show(request);
+    const result = await showTrackedAd(request, click);
     if (!alive) return;
     if (placement === 'continue' && casual && !result.shown && result.outcome !== 'error') {
       try { await write(next => cancelContinueVideo(next, request)); } catch { /* Preserve the journal for recovery. */ }
@@ -2868,7 +3090,8 @@ try {
     const denial = reason ?? (!ads.status.interstitial ? 'sdk_unavailable' : store.needsRecovery ? 'save_recovery' :
       ads.status.interstitialLoaded === false ? 'not_loaded' : undefined);
     if (denial) {
-      reportAd({ kind: 'interstitial', phase: 'show_denied', placement, reason: denial, opportunity });
+      const event = { kind: 'interstitial' as const, phase: 'show_denied', placement, reason: denial, opportunity };
+      reportAd(event); trackAdFunnel(event, undefined, target);
       if (denial === 'not_loaded') void ads.prepareInterstitial();
       return;
     }
@@ -2877,7 +3100,7 @@ try {
     }
     try {
       if (target !== undefined) transitionAd = { level: target, placement };
-      await ads.show({ kind: 'interstitial', placement: casual ? placement : 'continue', attempt: save.attempt.id, dealId: deal.id, mode: 'campaign', opportunity });
+      await showTrackedAd({ kind: 'interstitial', placement: casual ? placement : 'continue', attempt: save.attempt.id, dealId: deal.id, mode: 'campaign', opportunity });
     } finally {
       transitionAd = undefined;
       if (screen === 'home') runtime.activity.setBlocked('screen', true);
@@ -3018,7 +3241,9 @@ try {
       keys: keyCount === 1 ? 'Откройте карту с ключом, чтобы снять замок со столбца.'
         : `Открывайте карты с ключами. Когда счётчик дойдёт до ${keyCount}, замок со столбца снимется.`,
     }[intro];
-    openDialog('#learn-rule'); return true;
+    openDialog('#learn-rule');
+    scheduleObservedSurfaces();
+    return true;
   }
   dismissRule = () => { void (async () => {
     const intro = activeRule; if (!intro) return;
@@ -3028,7 +3253,8 @@ try {
       await write(next => {
         markTutorial(next, marker);
         if (casual) recordTeachingAction(next, deal, true, false);
-      });
+        productCommit(next, 'tutorial_step', tutorialParams('dismissed', marker, next), 'lesson-dismiss:' + next.attempt.id + ':' + marker);
+      }, economy('tutorial_dismiss'));
     } catch { /* Presentation can be dismissed; SaveStore keeps recovery ownership. */ }
     closeDialogs(); showGuidance();
   })(); };
@@ -3057,13 +3283,28 @@ try {
       }, instruction.accepts ? 450 : idle ? 6000 : instruction.delay ?? 650);
     }
   }
+  let presentedAttempt: string | undefined;
+  let resumeFromHome = false;
+  function recordPresented() {
+    if (screen !== 'game' || !ready || document.hidden || $('#app').dataset.presentedDeal !== save.attempt.dealId) return;
+    if (presentedAttempt !== save.attempt.id) {
+      presentedAttempt = save.attempt.id;
+      trackProduct('level_presented');
+      if (save.attempt.telemetry?.started && save.attempt.board.phase === 'playing') trackProduct('level_resume');
+      scheduleObservedSurfaces();
+    }
+    if (resumeFromHome) { resumeFromHome = false; trackProduct('level_resume'); }
+  }
   function showGame() {
+    if (screen === 'home' && presentedAttempt === save.attempt.id && save.attempt.board.phase === 'playing') resumeFromHome = true;
     clearPraise(); message(''); screen = 'game'; $('#home').hidden = true; $('#play-screen').hidden = false;
     runtime.activity.setBlocked('screen', false); renderHud();
     repaintFrames = Math.max(repaintFrames, 2); resizeToRoot(); game?.loop.wake(); scene?.sync(); showGuidance(); scheduleAdBreak();
     if (save.attempt.board.phase !== 'playing') outcome();
   }
   function goHome() {
+    if (screen === 'game' && save.attempt.board.phase === 'playing') trackProduct('level_exit',
+      { ...attemptSummary(save.attempt, deal, Math.max(0, rejectedTotal - (save.attempt.telemetry?.counts?.rejected ?? 0))), reason: 'home' });
     clearPraise(); clearTimeout(outcomeTimer); clearTimeout(guideTimer); setInspect(false); closeDialogs();
     screen = 'home'; runtime.activity.setBlocked('screen', true); $('#play-screen').hidden = true; $('#home').hidden = false;
     renderHud(); renderHome(); updateBanner(); promptForReminder();
@@ -3083,7 +3324,7 @@ try {
       clearTimeout(workerDeadline); workerDeadline = undefined; worker?.terminate(); worker = undefined; activeHint = undefined;
       clearTimeout(outcomeTimer); clearTimeout(guideTimer); setInspect(false);
       transitionPresentation = { resumeId: previousTarget?.id };
-      await write(next => switchMode(next, mode, target, crypto.randomUUID()));
+      await write(next => switchMode(next, mode, target, crypto.randomUUID()), { source: 'mode_switch', method: 'earned' });
     } catch { message('Не удалось сохранить переход. Попробуйте ещё раз.', true); }
     finally {
       if (!store.needsRecovery) transitionPresentation = undefined;
@@ -3176,9 +3417,8 @@ try {
           const issuance = campaignIssuance(next, target, findDeal(next.attempt.dealId) ?? selected, previous);
           if (issuance) next.attempt.issuance = issuance;
           return true;
-        });
+        }, { source: redeal ? 'redeal' : 'level_switch', method: 'earned' });
         if (started) {
-          if (redeal) telemetry.track('level_restart');
           offerFact({ trigger: OfferTrigger.LevelStarted, key: 'start' });
         }
       } catch { failed = true; if (!redeal) message('Не удалось сохранить переход. Попробуйте ещё раз.', true); }
@@ -3323,6 +3563,7 @@ try {
     syncHomePresentation();
     const background = runtime.activity.getBlockReasons().some(reason => reason === 'visibility' || reason === 'native-background');
     const resumed = wasBackground && !background;
+    if (background !== wasBackground) trackProduct(background ? 'session_background' : 'session_foreground');
     wasBackground = background;
     if (resumed) {
       committed.resume();
@@ -3368,6 +3609,7 @@ try {
     else renderer.loop.wake();
   });
   renderer.events.on(Phaser.Core.Events.POST_RENDER, () => {
+    recordPresented();
     if (lessonNote.action) syncLessonNote();
     pendingGuide?.();
     if (repaintFrames > 0) {
@@ -3503,7 +3745,7 @@ try {
           recordTaskSignal(next, now, { id: `bonus:${id}`, kind: 'CollectDailyBonuses', channel: 'daily-bonus', amount: 1 });
           if (prize.kind === 'Coins') recordTaskSignal(next, now, { id: `bonus-coins:${id}`, kind: 'EarnCoins', channel: 'wallet', amount: prize.quantity });
           return prize;
-        });
+        }, economy('daily_bonus', 'free'));
         if (granted) {
           $('#daily-bonus-status').textContent = casual ? 'Приз получен' : bonusClaimMessage(granted);
           if (casual) presentRewardDeltas('#daily-bonus-dialog', origin, previousSave);
@@ -3520,7 +3762,7 @@ try {
       if (saving || serviceBusy) return;
       const expected = save.meta?.winStreak?.claimed ?? 0;
       const origin = $('#cycle-claim').getBoundingClientRect(), earlier = save;
-      void write(next => claimWinStreak(next, expected)).then(granted => {
+      void write(next => claimWinStreak(next, expected), economy('win_streak')).then(granted => {
         if (granted) presentRewardDeltas('#cycle-info', origin, earlier);
       }).catch(() => message('Не удалось сохранить награду.', true));
     }, domOptions);
@@ -3528,7 +3770,7 @@ try {
       const key = Object.keys(save.dailyTasks?.inventory.weeklyChests ?? {})[0];
       if (!key || saving || serviceBusy) return;
       const origin = $('#task-chest-open').getBoundingClientRect(), earlier = save;
-      void write(next => openWeeklyChest(next, key)).then(prize => {
+      void write(next => openWeeklyChest(next, key), economy('weekly_chest')).then(prize => {
         if (!prize) return;
         $('#task-chest-prize').hidden = false;
         $('#task-chest-prize').textContent = 'В сундуке · ' + prizeLabel(prize);
@@ -3554,7 +3796,7 @@ try {
       const week = taskRewardState(save, Date.now()).week;
       if (week && !saving && !serviceBusy) {
         const origin = $('#daily-tasks-weekly').getBoundingClientRect(), previousSave = save;
-        void write(next => claimTaskMilestone(next, week.startUtc, 'week')).then(granted => {
+        void write(next => claimTaskMilestone(next, week.startUtc, 'week'), economy('weekly_milestone')).then(granted => {
           if (granted) presentRewardDeltas('#daily-tasks-dialog', origin, previousSave);
         }).catch(() => message('Не удалось сохранить награду.', true));
       }
@@ -3568,7 +3810,7 @@ try {
       $('#picture-grid').append(button);
       button.addEventListener('click', () => {
         if (saving || serviceBusy) return;
-        void write(next => revealPicturePart(next, part)).then(opened => {
+        void write(next => revealPicturePart(next, part), economy('picture_part', 'legacy')).then(opened => {
           if (!casual || !opened || reducedMotion() || !$<HTMLDialogElement>('#picture-dialog').open) return;
           animateActionFeedback(button, 'album-reveal', [
             { background: '#eecf83', opacity: 1 },
@@ -3588,7 +3830,7 @@ try {
     $('#picture-claim').addEventListener('click', () => {
       if (saving || serviceBusy) return;
       const origin = $('#picture-claim').getBoundingClientRect(), previousSave = save;
-      void write(next => claimPicture(next, Date.now()))
+      void write(next => claimPicture(next, Date.now()), economy('picture', 'legacy'))
         .then(granted => { if (granted) presentRewardDeltas('#picture-dialog', origin, previousSave); })
         .catch(() => message('Не удалось сохранить награду.', true));
     }, domOptions);
@@ -3610,7 +3852,7 @@ try {
           if (!claimShopCoins(next, deal, Date.now(), casual)) return false;
           logTaskAction(next, 'EarnCoins', 'wallet', next.profile.coins - before);
           return true;
-        });
+        }, economy('wallet_free', 'free'));
         if (casual && claimed) playPrizeFlight(origin, $('#wallet-open'), prizeIcon('Coins'));
       }
       catch { message('Не удалось сохранить выдачу монет.', true); }
@@ -3628,9 +3870,12 @@ try {
       try {
         const word = await write(next => {
           const related = revealRelatedWord(next, deal, id);
-          if (related) logTaskAction(next, 'UseDefinitions', 'helper');
+          if (related) {
+            logTaskAction(next, 'UseDefinitions', 'helper');
+            useHelper(next, 'definition', 'earned');
+          }
           return related;
-        });
+        }, economy('definition'));
         if (definitionCardId !== id || !$<HTMLDialogElement>('#inspect-dialog').open) return;
         const hint = $('#definition-related');
         hint.textContent = word ? `Связанное слово · ${word}` : 'Откройте ещё одну карту этой темы.';
@@ -3673,7 +3918,7 @@ try {
   $('#buy-joker').addEventListener('click', async () => {
     if (serviceBusy || saving || !helperUnlocked(save, 'joker', deal)) return;
     try {
-      if (await write(next => buyTaskHelper(next, 'joker'))) {
+      if (await write(next => buyTaskHelper(next, 'joker'), economy('joker', 'coins'))) {
         helperBought('joker');
       } else if (save.profile.coins < BALANCE.helperPrices.joker) {
         offerFact({ trigger: OfferTrigger.OutOfCoins, resource: 'joker', key: `short-joker-${save.profile.coins}` });
@@ -3749,11 +3994,10 @@ try {
     serviceBusy = true; closeDialogs(); runtime.activity.setBlocked('level-transition', true);
     try {
       transitionPresentation = {};
-      const status = await write(next => commitAdaptiveRetry(next, quote, crypto.randomUUID(), Date.now(), ordinary ? quoteLayoutRetry : quoteAdaptiveRetry));
+      const status = await write(next => commitAdaptiveRetry(next, quote, crypto.randomUUID(), Date.now(), ordinary ? quoteLayoutRetry : quoteAdaptiveRetry), { source: 'retry', method: 'earned' });
       if (status === 'started') {
         clearTimeout(workerDeadline); workerDeadline = undefined; worker?.terminate(); worker = undefined;
         clearTimeout(outcomeTimer); clearTimeout(guideTimer); activeHint = undefined; setInspect(false);
-        telemetry.track('level_restart');
         offerFact({ trigger: OfferTrigger.LevelStarted, key: 'start' });
       } else if (status === 'lives') {
         blockedLifeLevel = ordinary ? undefined : quote.level; retryLifeRestart = ordinary; openLives();
@@ -3881,13 +4125,14 @@ try {
         const accepted = commitShuffle(next, deal, request, proof);
         if (accepted) {
           logTaskAction(next, 'UseShuffles', 'helper');
+          useHelper(next, 'shuffle', deal.shuffleCost === 'charge' ? 'earned' : 'free');
           if (releaseProfile) {
             markTutorial(next, lessonMarker('shuffle-used'));
             if (preset) recordTeachingAction(next, deal, true, false);
           }
         }
         return accepted;
-      })) return;
+      }, economy('shuffle'))) return;
       scene?.sync();
       if (!runtime.activity.getBlockReasons().some(reason => reason !== 'shuffle')) {
         renderer.loop.wake();
@@ -3947,9 +4192,9 @@ try {
     try {
       if (await write(next => {
         const purchased = purchaseBonusSlot(next, deal, selection.attemptId, selection.kind);
-        if (purchased) stageMilestone(next, 'helper_purchase', { helper: bonusPlacements[selection.kind], cost: offer.coins });
+        if (purchased) useHelper(next, bonusPlacements[selection.kind], 'coins', offer.coins);
         return purchased;
-      })) {
+      }, economy(bonusPlacements[selection.kind], 'coins'))) {
         closeDialogs(); scene?.sync(); game?.loop.wake(); showGuidance();
       }
     } catch {
@@ -3964,7 +4209,11 @@ try {
     const selection = bonusSelection, source = deal;
     if (!selection || !selectedBonus() || saving || serviceBusy) return;
     try {
-      if (await write(next => useBonusSlotCredit(next, source, selection.attemptId, selection.kind))) {
+      if (await write(next => {
+        const used = useBonusSlotCredit(next, source, selection.attemptId, selection.kind);
+        if (used) useHelper(next, bonusPlacements[selection.kind], 'earned');
+        return used;
+      }, economy(bonusPlacements[selection.kind]))) {
         closeDialogs(); scene?.sync(); game?.loop.wake(); showGuidance();
       }
     } catch { $('#bonus-error').textContent = 'Не удалось сохранить слот. Он остался в запасе.'; $('#bonus-error').hidden = false; }
@@ -3973,7 +4222,7 @@ try {
     $(`#buy-${helper}`).addEventListener('click', async () => {
       if (serviceBusy || saving) return;
       try {
-        const bought = await write(next => buyTaskHelper(next, helper));
+        const bought = await write(next => buyTaskHelper(next, helper), economy(helper, 'coins'));
         if (!bought && save.profile.coins < BALANCE.helperPrices[helper])
           offerFact({ trigger: OfferTrigger.OutOfCoins, resource: helper, key: `short-${helper}-${save.profile.coins}` });
         if (bought) { runtime.pulse('button'); helperBought(helper); }
@@ -4039,7 +4288,7 @@ try {
     if (!LIVES_PREVIEW) return;
     const at = save.campaignLives?.refillAt;
     if (!saving && at !== undefined && Date.now() >= at) {
-      void write(next => refreshCampaignLives(next, Date.now())).catch(() => undefined);
+      void write(next => refreshCampaignLives(next, Date.now()), economy('life_timer', 'free')).catch(() => undefined);
     } else if (casual && screen === 'home' || $<HTMLDialogElement>('#campaign-lives').open) renderLives();
   }, 1000) : undefined;
   $('#campaign-lives-open').addEventListener('click', openLives, domOptions);
@@ -4048,7 +4297,7 @@ try {
       if (!LIVES_PREVIEW || saving || serviceBusy) return;
       const revision = save.revision, origin = $(selector).getBoundingClientRect();
       try {
-        const refilled = await write(next => refillCampaignLife(next, { revision, method, now: Date.now() }));
+        const refilled = await write(next => refillCampaignLife(next, { revision, method, now: Date.now() }), economy('life_refill', method === 'coins' ? 'coins' : 'earned'));
         renderLives();
         if (casual && refilled) {
           const heart = [...$('#campaign-lives-status').querySelectorAll<HTMLElement>('.life-pip:not(.spent)')].at(-1);
@@ -4067,12 +4316,12 @@ try {
   }, domOptions);
   $('#campaign-life-video').addEventListener('click', async () => {
     if (!LIVES_PREVIEW || !livesVideoApproved() || saving || serviceBusy) return;
-    const id = crypto.randomUUID(), source = deal.id;
+    const id = crypto.randomUUID(), source = deal.id, click = offerClick('life-refill');
     serviceBusy = true; lifeVideoInFlight = id;
     try {
       if (!await write(next => authorizeLifeVideo(next, Date.now(), id, livesVideoApproved()))) return;
       closeDialogs();
-      await ads.show({ kind: 'rewarded', mode: 'campaign', placement: 'life-refill', attempt: id, dealId: source });
+      await showTrackedAd({ kind: 'rewarded', mode: 'campaign', placement: 'life-refill', attempt: id, dealId: source }, click);
       await ads.recover();
     } catch { message('Не удалось подтвердить восстановление жизни.', true); }
     finally {
@@ -4144,7 +4393,7 @@ try {
     const { claim, eventKey: key } = button.dataset;
     const origin = button.getBoundingClientRect(), previousSave = save;
     try {
-      const granted = await write(next => LIVEOPS_PREVIEW ? claimMilestone(next, key, claim) : claimLegacyLiveOpsReward(next, key, claim));
+      const granted = await write(next => LIVEOPS_PREVIEW ? claimMilestone(next, key, claim) : claimLegacyLiveOpsReward(next, key, claim), economy('legacy_event', 'legacy'));
       paintLiveOps();
       if (granted) presentRewardDeltas('#campaign-liveops', origin, previousSave);
     }
@@ -4223,7 +4472,7 @@ try {
     try {
       const { sku, claim } = button.dataset;
       if (sku) await storefront.checkout(sku);
-      if (claim === 'free' || claim === 'premium' || claim === 'piggy') await write(next => claimShopProgress(next, Date.now(), claim, storefront.accountId));
+      if (claim === 'free' || claim === 'premium' || claim === 'piggy') await write(next => claimShopProgress(next, Date.now(), claim, storefront.accountId), economy('legacy_store', 'legacy'));
       renderCampaignShop();
     } catch { $('#campaign-shop-status').textContent = 'Не удалось подтвердить операцию. Попробуйте ещё раз.'; }
     finally { serviceBusy = false; }
@@ -4243,12 +4492,12 @@ try {
   }, domOptions);
   $('#coffee-watch').addEventListener('click', async () => {
     if (!coffeePreview() || !campaignAdsApproved() || !ads.status.rewarded || saving || serviceBusy) return;
-    const source = deal, attempt = save.attempt.id;
+    const source = deal, attempt = save.attempt.id, click = offerClick('coffee-break');
     serviceBusy = true;
     try {
       if (!await write(next => next.attempt.id === attempt && authorizeCoffee(next, source, campaignAdsApproved()))) return;
       closeDialogs();
-      const result = await ads.show({ kind: 'rewarded', placement: 'coffee-break', mode: 'campaign', attempt, dealId: source.id });
+      const result = await showTrackedAd({ kind: 'rewarded', placement: 'coffee-break', mode: 'campaign', attempt, dealId: source.id }, click);
       await ads.recover();
       await write(next => cancelCoffee(next, attempt, source.id));
       if (!result.shown) message('Сейчас видео недоступно.', true);
@@ -4261,7 +4510,11 @@ try {
     if (cost === undefined) return;
     const quote = { attemptId: save.attempt.id, revision: save.revision, cost };
     try {
-      if (await write(next => restoreCampaignStock(next, source, quote))) {
+      if (await write(next => {
+        const restored = restoreCampaignStock(next, source, quote);
+        if (restored) useHelper(next, 'restore_stock', cost ? 'coins' : 'free', cost);
+        return restored;
+      }, economy('restore_stock', cost ? 'coins' : 'free'))) {
         closeDialogs(); scene?.sync();
         if (save.attempt.board.phase === 'exhausted') outcome();
       }
@@ -4292,9 +4545,14 @@ try {
           ? usePurchasedUnlimited(next, source, { ...purchase, id }, accountId, at, currentClock)
           : buy ? buyUnlimitedAccess(next, source, id, at, currentClock)
             : beginUnlimited(next, source, { id, attemptId, until: at + 120_000 }, at, currentClock);
-        if (applied) expireRecovery(next);
+        if (applied) {
+          expireRecovery(next);
+          if (next.attempt.unlimited?.id !== store.state.attempt.unlimited?.id)
+            useHelper(next, 'unlimited', earned || purchase ? 'earned' : buy ? 'coins' : 'free',
+              store.state.profile.coins - next.profile.coins);
+        }
         return applied;
-      });
+      }, economy('unlimited', buy ? 'coins' : earned || purchase ? 'earned' : 'free'));
       if (applied) { closeDialogs(); scene?.sync(); }
     } catch { unlimitedError = { attemptId, text: 'Не удалось сохранить ходы без лимита. Проверьте сохранение перед повтором.' }; }
     finally { serviceBusy = false; if (alive) { scheduleRecoveryClock(); renderHud(); } }
@@ -4329,8 +4587,13 @@ try {
     const source = deal, attemptId = save.attempt.id, revision = save.revision;
     if (intent.buy) {
       try {
-        if (await write(next => next.attempt.id === attemptId && next.attempt.dealId === source.id &&
-            source.extraHelpers?.randomJokerCoins === intent.cost && buyRandomJokerAccess(next, source, crypto.randomUUID(), Date.now()))) {
+        if (await write(next => {
+          const purchased = next.attempt.id === attemptId && next.attempt.dealId === source.id &&
+            source.extraHelpers?.randomJokerCoins === intent.cost && buyRandomJokerAccess(next, source, crypto.randomUUID(), Date.now());
+          if (purchased && intent.cost) productCommit(next, 'helper_purchase', { helper: 'random_joker', cost: intent.cost },
+            'purchase:' + next.attempt.id + ':' + store.state.revision);
+          return purchased;
+        }, economy('random_joker', 'coins'))) {
           randomJokerIntent = undefined; closeDialogs();
           message('Заряд сохранён в запасе. Разместите Джокера, когда понадобится.');
         }
@@ -4360,9 +4623,12 @@ try {
       }
       if (await write(next => {
         const applied = settleRandomJoker(next, source, { attemptId, revision, ...proof });
-        if (applied) logTaskAction(next, 'UseJokers', 'helper');
+        if (applied) {
+          logTaskAction(next, 'UseJokers', 'helper');
+          useHelper(next, 'random_joker', 'earned');
+        }
         return applied;
-      })) {
+      }, economy('random_joker'))) {
         randomJokerIntent = undefined; closeDialogs(); scene?.sync();
       }
     } catch { message('Проверьте сохранение перед повторной попыткой.', true); }
@@ -4394,9 +4660,9 @@ try {
       if (!await write(next => {
         recordSourceContinue(next, deal);
         const applied = change(next);
-        if (applied && cost) stageMilestone(next, 'helper_purchase', { helper: 'continue-coins', cost });
+        if (applied) useHelper(next, 'continue', cost ? 'coins' : 'earned', cost);
         return applied;
-      })) return;
+      }, economy('continue', cost ? 'coins' : 'earned'))) return;
       closeDialogs(); scene?.sync(); telemetry.sync();
     } catch {
       const error = $('#result-continue-error');
@@ -4450,7 +4716,9 @@ try {
       }
     }
   }, 1000);
-  document.addEventListener('visibilitychange', () => { syncHomePresentation(); if (!document.hidden) refreshTimedContent(); }, domOptions);
+  document.addEventListener('visibilitychange', () => {
+    syncHomePresentation(); if (!document.hidden) refreshTimedContent();
+  }, domOptions);
   const checkpoint = setInterval(() => {
     if (!alive || saving || pauseOpportunity || workerDeadline || store.needsRecovery || !save.attempt.telemetry?.started) return;
     const activeMs = telemetry.activeMs();
@@ -4459,9 +4727,138 @@ try {
     void store.mutate(next => {
       if (next.attempt.id !== expected || !next.attempt.telemetry) return;
       next.attempt.telemetry.activeMs = Math.max(next.attempt.telemetry.activeMs, activeMs);
+      if (rejectedTotal > (next.attempt.telemetry.counts?.rejected ?? 0)) attemptCounts(next.attempt).rejected = rejectedTotal;
       stageExperience(next);
     }).catch(() => undefined);
   }, 5000);
+  type AdOfferObservation = {
+    id: string; attempt: string; placement: RewardPlacement; availability: 'ready' | 'loading' | 'unavailable';
+    reward?: string; amount?: number;
+  };
+  const currentOffers = new Map<string, AdOfferObservation>();
+  const clickedOffers = new Map<RewardPlacement, AdOfferObservation>();
+  const panels = { 'daily-bonus-dialog': 'daily_bonus', 'daily-tasks-dialog': 'daily_tasks', 'cycle-info': 'win_streak',
+    'picture-dialog': 'picture', appearance: 'cosmetics', calendar: 'daily_level' };
+  const openPanels = new Set<string>();
+  let lessonAttempt = '', surfaceFrame = 0;
+  const shownTutorials = new Set<string>();
+  const offerButtons = ['win-video-claim', 'shop-video-claim', 'theme-video-claim', 'video-hint', 'video-undo',
+    'bonus-video', 'result-continue', 'campaign-life-video', 'coffee-watch'];
+  function tutorialParams(phase: 'shown' | 'dismissed', lessonId: string, current: Save): ProductParams {
+    const summary = attemptSummary(current.attempt, deal, Math.max(0, rejectedTotal - (current.attempt.telemetry?.counts?.rejected ?? 0)));
+    return { phase, lessonId, accepted: Number(summary.transfers) + Number(summary.draws) + Number(summary.recycles), rejected: summary.rejected };
+  }
+  function observeTutorial(lessonId: string) {
+    if (lessonAttempt !== save.attempt.id) { shownTutorials.clear(); lessonAttempt = save.attempt.id; }
+    if (shownTutorials.has(lessonId)) return;
+    shownTutorials.add(lessonId);
+    trackProduct('tutorial_step', tutorialParams('shown', lessonId, save));
+  }
+  function actualVisible(element: HTMLElement, modal: Element | null) {
+    if (document.hidden || !element.isConnected || element.closest('[hidden], [inert]') ||
+      element.closest('dialog') !== modal || !element.getClientRects().length ||
+      getComputedStyle(element).visibility !== 'visible') return false;
+    const rect = element.getBoundingClientRect();
+    const scroll = element.closest('.sheet-body')?.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.left < innerWidth &&
+      rect.bottom > Math.max(0, scroll?.top ?? 0) && rect.top < Math.min(innerHeight, scroll?.bottom ?? innerHeight);
+  }
+  function offerAt(button: HTMLButtonElement) {
+    const id = button.id;
+    let placement: RewardPlacement | undefined;
+    let reward: string | undefined, amount: number | undefined;
+    if (id === 'win-video-claim') placement = integratedOffers ? selectedWinMultiplier(save, deal) :
+      $<HTMLSelectElement>('#win-video-kind').value as WinOffer;
+    else if (id === 'shop-video-claim') placement = 'shop-free-coins';
+    else if (id === 'theme-video-claim') placement = 'rewarded-theme';
+    else if (id === 'campaign-life-video' && LIVES_PREVIEW && (save.campaignLives?.remaining ?? LIVES_RULES.max) < LIVES_RULES.max) {
+      placement = 'life-refill'; reward = 'lives'; amount = 1;
+    } else if (id === 'video-hint' || id === 'video-undo') {
+      placement = id === 'video-hint' ? 'hint' : 'undo'; reward = placement; amount = BALANCE.rewardedCharges[placement];
+    } else if (id === 'result-continue' && ads.status.rewarded &&
+        !(casual ? hasVideoContinueCredit(save) : (save.platform?.continueCredits ?? 0) > 0)) {
+      placement = 'continue'; reward = 'moves'; amount = BALANCE.continueMoves;
+    } else if (id === 'bonus-video' && bonusSelection && selectedBonus()) {
+      placement = bonusPlacements[bonusSelection.kind]; reward = bonusSelection.kind; amount = 1;
+    } else if (id === 'coffee-watch' && coffeePreview()) { placement = 'coffee-break'; reward = 'coins'; amount = 10; }
+    if (!placement) return;
+    if (isOfferPlacement(placement)) {
+      const quote = offerQuote(save, deal, placement, Date.now(), integratedOffers);
+      if (!quote) return;
+      reward = placement === 'rewarded-theme' ? 'theme' : 'coins';
+      amount = quote.amount || undefined;
+    }
+    const availability = ads.status.rewardedLoading ? 'loading' :
+      ads.status.rewarded && ads.status.rewardedLoaded !== false ? 'ready' : 'unavailable';
+    return { placement, reward, amount, availability } as const;
+  }
+  function reportOffer(offer: AdOfferObservation, phase: 'shown' | 'clicked' | 'unavailable' | 'requested') {
+    trackProduct('ad_offer', { placement: offer.placement, phase, opportunity: offer.id, availability: offer.availability,
+      ...(offer.reward && { reward: offer.reward }), ...(offer.amount !== undefined && { amount: offer.amount }) });
+  }
+  function observeOffer(button: HTMLButtonElement, modal: Element | null) {
+    const details = actualVisible(button, modal) ? offerAt(button) : undefined;
+    if (!details) { currentOffers.delete(button.id); return; }
+    const existing = currentOffers.get(button.id);
+    if (existing?.placement === details.placement && existing.attempt === save.attempt.id && existing.amount === details.amount) {
+      if (existing.availability !== details.availability && details.availability !== 'ready') {
+        existing.availability = details.availability;
+        reportOffer(existing, 'unavailable');
+      }
+      existing.availability = details.availability;
+      return existing;
+    }
+    const offer = { ...details, id: crypto.randomUUID(), attempt: save.attempt.id };
+    currentOffers.set(button.id, offer);
+    reportOffer(offer, 'shown');
+    return offer;
+  }
+  function offerClick(placement: RewardPlacement) {
+    const clicked = clickedOffers.get(placement);
+    clickedOffers.delete(placement);
+    return clicked?.attempt === save.attempt.id ? clicked : undefined;
+  }
+  function scheduleObservedSurfaces() {
+    if (surfaceFrame || !alive) return;
+    surfaceFrame = requestAnimationFrame(() => {
+      surfaceFrame = 0;
+      if (!alive || document.hidden) return;
+      const modal = document.querySelector('dialog[open]');
+      for (const id of offerButtons) observeOffer($<HTMLButtonElement>('#' + id), modal);
+      for (const [id, feature] of Object.entries(panels)) {
+        if (modal?.id !== id) { openPanels.delete(id); continue; }
+        if (!openPanels.has(id) && modal.getClientRects().length) {
+          openPanels.add(id);
+          trackProduct('meta_event', { feature, action: 'opened', itemId: feature === 'daily_bonus' ? save.dailyBonus?.roundId ?? 'panel' : 'panel' });
+        }
+      }
+      if (activeRule && modal?.id === 'learn-rule' && modal.getClientRects().length) observeTutorial(ruleIntroMarker(activeRule, deal));
+      if (ready && screen === 'game' && !modal && !runtime.activity.isBlocked()) {
+        const instruction = currentLesson();
+        const button = instruction?.attention && $('#' + instruction.attention);
+        if (actualVisible($('#lesson-note'), null) || button && actualVisible(button, null)) {
+          const marker = guidanceMarker(save, deal, instruction);
+          if (marker) observeTutorial(marker);
+        }
+      }
+    });
+  }
+  const observedSurfaces = new MutationObserver(scheduleObservedSurfaces);
+  observedSurfaces.observe($('#app'), { subtree: true, attributes: true, attributeFilter: ['open', 'hidden', 'disabled', 'data-ready', 'inert'] });
+  abort.signal.addEventListener('abort', () => { observedSurfaces.disconnect(); cancelAnimationFrame(surfaceFrame); }, { once: true });
+  document.addEventListener('scroll', scheduleObservedSurfaces, { ...domOptions, capture: true, passive: true });
+  document.addEventListener('visibilitychange', scheduleObservedSurfaces, domOptions);
+  document.addEventListener('click', event => {
+    if (!event.isTrusted) return;
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button') : null;
+    if (!button || button.disabled || !offerButtons.includes(button.id)) return;
+    const offer = observeOffer(button, document.querySelector('dialog[open]'));
+    if (!offer) return;
+    clickedOffers.set(offer.placement, offer);
+    reportOffer(offer, 'clicked');
+    setTimeout(() => { if (clickedOffers.get(offer.placement) === offer) clickedOffers.delete(offer.placement); }, 0);
+  }, { ...domOptions, capture: true });
+
   const removeTouch = installTouchActivation($('#dock'), { resolveButton: target => target instanceof Element ? target.closest('button') : null });
   const removeBonusTouch = installTouchActivation($('#game'), {
     resolveButton: target => target instanceof Element ? target.closest<HTMLButtonElement>('.board-bonus') : null,
@@ -4471,7 +4868,7 @@ try {
   const cleanup = () => {
     if (!alive) return; clearPraise(); clearActionFeedback(); alive = false; clearTimeout(workerDeadline); clearTimeout(outcomeTimer); clearTimeout(messageTimer);
     cancelPause('dispose'); clearTimeout(overlayExit); clearTimeout(reminderSync);
-    telemetry.track('session_end'); cancelAnimationFrame(deadEndPaint); clearInterval(checkpoint); clearInterval(dayRefresh); clearInterval(countdownTick); clearInterval(recoveryHudTick); clearTimeout(guideTimer); clearTimeout(adBreakTimer); clearTimeout(recoveryClock); removeForeground?.(); banner?.destroy(); ads.destroy(); telemetry.destroy(); committed.destroy(); engagement.destroy(); removeExperience();
+    trackProduct('session_end'); cancelAnimationFrame(deadEndPaint); clearInterval(checkpoint); clearInterval(dayRefresh); clearInterval(countdownTick); clearInterval(recoveryHudTick); clearTimeout(guideTimer); clearTimeout(adBreakTimer); clearTimeout(recoveryClock); removeForeground?.(); banner?.destroy(); ads.destroy(); telemetry.destroy(); committed.destroy(); engagement.destroy(); removeExperience();
     finishRewardClaim();
     abort.abort(); removeTouch(); removeBonusTouch(); wallet?.dispose();
     clearTimeout(themeExpiry); worker?.terminate(); cancelShuffle?.(); cancelRandomJoker?.(); continueCheck.clear(); resize.disconnect(); resultResize.disconnect(); unblock(); runtime.destroy(); destroyRenderer(renderer);

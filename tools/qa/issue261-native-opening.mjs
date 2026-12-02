@@ -345,6 +345,24 @@ async function recordCleanOpening() {
   adb('shell', 'am', 'force-stop', pkg);
   await connect();
   const afterRestart = await saved();
+  if (process.env.ASOC_ANALYTICS_CAPTURE === '1') {
+    // Keep product-produced entries distinct from the optional transport probe.
+    // In a keyless APK the SDK is disabled, so replay only actual pending rows
+    // through the real whitelist without acknowledging or consuming them.
+    const result = await page.evaluate(async () => {
+      const call = (method, options) => window.Capacitor.nativePromise('SolitaireAnalytics', method, options);
+      const saved = await window.Capacitor.nativePromise('SolitaireStorage', 'get', { key: 'asoc-solitaire.save.v1' });
+      const journal = JSON.parse(saved.value).analyticsJournal ?? { dropped: 0, pending: [] };
+      const transport = await call('deliveryStatus', {});
+      const rows = [];
+      if (!transport.configured) for (const { id, event, params } of journal.pending) {
+        rows.push({ id, event, result: await call('report', { id, event, params }) });
+      }
+      return { transport, pending: journal.pending.map(({ id, event }) => ({ id, event })), dropped: journal.dropped, rows };
+    });
+    writeFileSync(out + '/analytics-delivery.json', JSON.stringify(result, null, 2));
+    record('analytics-delivery', { configured: result.transport.configured, pending: result.pending.length, dropped: result.dropped });
+  }
   assert.equal(afterRestart.attempt.id, beforeRestart.attempt.id);
   assert.deepEqual(afterRestart.profile, beforeRestart.profile);
   assert.deepEqual(afterRestart.platform?.receipts, beforeRestart.platform?.receipts);

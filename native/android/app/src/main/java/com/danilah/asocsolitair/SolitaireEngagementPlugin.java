@@ -159,13 +159,14 @@ public class SolitaireEngagementPlugin extends Plugin {
         call.resolve(snapshot(requested.equals(token) ? lastStatus : "recovered_after_restart", requested));
     }); }
     @PluginMethod public void notificationPermission(PluginCall call) {
-        SolitaireStoragePlugin.reconcileReminder(getContext());
+        SolitaireStoragePlugin.reconcileReminder(getContext(), null, schedule ->
+            handler.post(() -> notifyListeners("reminderSchedule", new JSObject().put("schedule", schedule))));
         handler.post(() -> call.resolve(new JSObject().put("granted", SolitaireDailyReminder.allowed(getContext()))
             .put("foreground", focused()).put("active", notificationRequest)));
     }
     @PluginMethod public void requestNotificationPermission(PluginCall call) { handler.post(() -> {
         if (externalWindow || !focused() || SolitaireAdsPlugin.fullscreenActive) {
-            call.resolve(new JSObject().put("granted", false)); return;
+            call.resolve(new JSObject().put("granted", false).put("known", false)); return;
         }
         if (Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED) {
             notificationPermission(call); return;

@@ -1,4 +1,5 @@
 import type { DailyReminderSettings, ReviewExperience } from './engagement';
+import type { AttemptCounts } from '../platform/product-analytics';
 import type { AnalyticsJournal } from '../platform/committed-analytics';
 import type { WinStreak } from './events/win-streak';
 import { E4_M1, M1 } from '../config/economy';
@@ -141,7 +142,7 @@ export interface Attempt {
     version: 1; rewardKey: string; policy: string; tier: number;
     tierBase: number; movesBonus: number; contentVersion: number; balanceVersion: number;
   };
-  telemetry?: { started: boolean; finished: boolean; activeMs: number };
+  telemetry?: { started: boolean; finished: boolean; activeMs: number; counts?: AttemptCounts };
 }
 export interface ContinueVideoQuote {
   attempt: string; dealId: string; mode: 'campaign' | 'daily'; status: 'pending' | 'credit';

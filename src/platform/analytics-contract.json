@@ -1,231 +1,536 @@
 {
-  "session_start": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number"
+  "legacy": {
+    "session_start": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number"
+    },
+    "session_end": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number"
+    },
+    "level_start": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number"
+    },
+    "level_resume": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number"
+    },
+    "level_win": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number"
+    },
+    "level_fail": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number"
+    },
+    "level_restart": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number"
+    },
+    "move_rejected": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number",
+      "reason": "string"
+    },
+    "helper_used": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number",
+      "helper": "string"
+    },
+    "helper_purchase": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number",
+      "helper": "string",
+      "cost": "number"
+    },
+    "reward_granted": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number",
+      "reason": "string",
+      "amount": "number"
+    },
+    "ad_event": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number",
+      "format": "string",
+      "phase": "string",
+      "placement": "string"
+    },
+    "ad_impression_revenue": {
+      "schema": "number",
+      "deliveryId": "string",
+      "format": "string",
+      "placement": "string",
+      "micros": "number",
+      "currency": "string",
+      "provider": "string",
+      "sdk": "string",
+      "sdkMode": "string",
+      "build": "string",
+      "policy": "string"
+    },
+    "runtime_error": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number",
+      "operation": "string",
+      "reason": "string"
+    },
+    "daily_start": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number",
+      "dayId": "string"
+    },
+    "daily_completion": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number",
+      "dayId": "string"
+    },
+    "azur_victory_qa": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number",
+      "policy": "string",
+      "sourceBuild": "string",
+      "provenance": "string",
+      "difficulty": "number",
+      "base": "number",
+      "bonus": "number",
+      "amount": "number"
+    },
+    "ad_funnel": {
+      "schema": "number",
+      "mode": "string",
+      "attemptId": "string",
+      "dealId": "string",
+      "rulesVersion": "number",
+      "contentVersion": "number",
+      "balanceVersion": "number",
+      "movesLeft": "number",
+      "activeMs": "number",
+      "format": "string",
+      "phase": "string",
+      "placement": "string",
+      "reason": "string",
+      "opportunity": "string",
+      "sdkMode": "string",
+      "build": "string",
+      "elapsedMs": "number",
+      "level": "number"
+    }
   },
-  "session_end": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number"
+  "current": {
+    "session_start": {},
+    "session_end": {},
+    "session_foreground": {},
+    "session_background": {},
+    "level_start": {},
+    "level_resume": {},
+    "level_presented": {},
+    "daily_start": {},
+    "daily_completion": {},
+    "level_win": {
+      "initialBudget": "?number",
+      "transfers": "number",
+      "draws": "number",
+      "recycles": "number",
+      "rejected": "number",
+      "helpers": "number",
+      "continues": "number",
+      "restarts": "number",
+      "partial": "boolean",
+      "reason": "token",
+      "firstWin": "?boolean"
+    },
+    "level_fail": {
+      "initialBudget": "?number",
+      "transfers": "number",
+      "draws": "number",
+      "recycles": "number",
+      "rejected": "number",
+      "helpers": "number",
+      "continues": "number",
+      "restarts": "number",
+      "partial": "boolean",
+      "reason": "token",
+      "firstWin": "?boolean"
+    },
+    "level_exit": {
+      "initialBudget": "?number",
+      "transfers": "number",
+      "draws": "number",
+      "recycles": "number",
+      "rejected": "number",
+      "helpers": "number",
+      "continues": "number",
+      "restarts": "number",
+      "partial": "boolean",
+      "reason": "token",
+      "firstWin": "?boolean"
+    },
+    "level_restart": {
+      "initialBudget": "?number",
+      "transfers": "number",
+      "draws": "number",
+      "recycles": "number",
+      "rejected": "number",
+      "helpers": "number",
+      "continues": "number",
+      "restarts": "number",
+      "partial": "boolean",
+      "reason": "token",
+      "firstWin": "?boolean"
+    },
+    "level_continue": {
+      "initialBudget": "?number",
+      "transfers": "number",
+      "draws": "number",
+      "recycles": "number",
+      "rejected": "number",
+      "helpers": "number",
+      "continues": "number",
+      "restarts": "number",
+      "partial": "boolean",
+      "reason": "token",
+      "firstWin": "?boolean"
+    },
+    "move_rejected": {
+      "reason": [
+        "invalid",
+        "lesson",
+        "stale"
+      ]
+    },
+    "no_useful_moves": {
+      "initialBudget": "?number",
+      "transfers": "number",
+      "draws": "number",
+      "recycles": "number",
+      "rejected": "number",
+      "helpers": "number",
+      "continues": "number",
+      "restarts": "number",
+      "partial": "boolean",
+      "phase": [
+        "detected",
+        "cleared"
+      ]
+    },
+    "helper_used": {
+      "helper": "token",
+      "method": "?token"
+    },
+    "helper_purchase": {
+      "helper": "token",
+      "cost": "number"
+    },
+    "reward_granted": {
+      "reason": "token",
+      "amount": "number"
+    },
+    "ad_event": {
+      "format": [
+        "banner",
+        "interstitial",
+        "rewarded"
+      ],
+      "phase": "token",
+      "placement": "token"
+    },
+    "ad_funnel": {
+      "format": [
+        "banner",
+        "interstitial",
+        "rewarded"
+      ],
+      "phase": "token",
+      "placement": "token",
+      "reason": "token",
+      "opportunity": "token",
+      "sdkMode": [
+        "test",
+        "live",
+        "disabled"
+      ],
+      "elapsedMs": "number",
+      "receiptId": "?token",
+      "transactionId": "?token",
+      "targetLevel": "?number"
+    },
+    "ad_offer": {
+      "placement": [
+        "hint",
+        "undo",
+        "continue",
+        "bonus-foundation",
+        "bonus-tableau",
+        "life-refill",
+        "coffee-break",
+        "win-double",
+        "win-triple",
+        "win-fivefold",
+        "win-flat",
+        "shop-free-coins",
+        "rewarded-theme"
+      ],
+      "phase": [
+        "shown",
+        "clicked",
+        "unavailable",
+        "requested"
+      ],
+      "opportunity": "token",
+      "availability": [
+        "ready",
+        "loading",
+        "unavailable"
+      ],
+      "reward": "?token",
+      "amount": "?number"
+    },
+    "tutorial_step": {
+      "phase": [
+        "shown",
+        "completed",
+        "dismissed",
+        "skipped"
+      ],
+      "lessonId": "token",
+      "accepted": "number",
+      "rejected": "number"
+    },
+    "feature_unlocked": {
+      "feature": "token",
+      "threshold": "number"
+    },
+    "deal_issued": {
+      "reason": [
+        "first",
+        "daily",
+        "replay",
+        "retry",
+        "redeal"
+      ],
+      "baseId": "?token",
+      "variant": "token",
+      "source": "?token",
+      "baseBudget": "?number",
+      "effectiveBudget": "?number",
+      "adaptation": "?token",
+      "attemptIndex": "?number"
+    },
+    "resource_changed": {
+      "resource": "token",
+      "source": "token",
+      "method": [
+        "free",
+        "coins",
+        "rewarded",
+        "earned",
+        "legacy"
+      ],
+      "delta": "number",
+      "balanceBefore": "number",
+      "balanceAfter": "number",
+      "transactionId": "token",
+      "periodId": "?token"
+    },
+    "combo_stage": {
+      "phase": [
+        "reached",
+        "reset",
+        "settled",
+        "discarded"
+      ],
+      "stage": "number",
+      "count": "number",
+      "pending": "number",
+      "amount": "?number"
+    },
+    "meta_event": {
+      "feature": "token",
+      "action": [
+        "opened",
+        "started",
+        "completed",
+        "claimed",
+        "selected"
+      ],
+      "itemId": "token",
+      "transactionId": "?token"
+    },
+    "engagement_event": {
+      "feature": [
+        "reminder",
+        "review"
+      ],
+      "action": "token",
+      "result": "?token"
+    },
+    "runtime_error": {
+      "operation": [
+        "save",
+        "ads",
+        "review",
+        "lifecycle",
+        "analytics"
+      ],
+      "reason": "token"
+    }
   },
-  "level_start": {
+  "committed": [
+    "level_start",
+    "level_win",
+    "level_fail",
+    "daily_start",
+    "daily_completion",
+    "helper_used",
+    "helper_purchase",
+    "reward_granted",
+    "level_exit",
+    "level_restart",
+    "level_continue",
+    "tutorial_step",
+    "feature_unlocked",
+    "deal_issued",
+    "resource_changed",
+    "combo_stage",
+    "meta_event",
+    "ad_funnel",
+    "engagement_event"
+  ],
+  "context": {
     "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number"
-  },
-  "level_resume": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number"
-  },
-  "level_win": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number"
-  },
-  "level_fail": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number"
-  },
-  "level_restart": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number"
-  },
-  "move_rejected": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
+    "mode": [
+      "campaign",
+      "daily"
+    ],
+    "attemptId": "token",
+    "dealId": "token",
     "rulesVersion": "number",
     "contentVersion": "number",
     "balanceVersion": "number",
     "movesLeft": "number",
     "activeMs": "number",
-    "reason": "string"
-  },
-  "helper_used": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number",
-    "helper": "string"
-  },
-  "helper_purchase": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number",
-    "helper": "string",
-    "cost": "number"
-  },
-  "reward_granted": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number",
-    "reason": "string",
-    "amount": "number"
-  },
-  "ad_event": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number",
-    "format": "string",
-    "phase": "string",
-    "placement": "string"
-  },
-  "ad_impression_revenue": {
-    "schema": "number",
-    "deliveryId": "string",
-    "format": "string",
-    "placement": "string",
-    "micros": "number",
-    "currency": "string",
-    "provider": "string",
-    "sdk": "string",
-    "sdkMode": "string",
-    "build": "string",
-    "policy": "string"
-  },
-  "runtime_error": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number",
-    "operation": "string",
-    "reason": "string"
-  },
-  "daily_start": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number",
-    "dayId": "string"
-  },
-  "daily_completion": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number",
-    "dayId": "string"
-  },
-  "azur_victory_qa": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number",
-    "policy": "string",
-    "sourceBuild": "string",
-    "provenance": "string",
-    "difficulty": "number",
-    "base": "number",
-    "bonus": "number",
-    "amount": "number"
-  },
-  "ad_funnel": {
-    "schema": "number",
-    "mode": "string",
-    "attemptId": "string",
-    "dealId": "string",
-    "rulesVersion": "number",
-    "contentVersion": "number",
-    "balanceVersion": "number",
-    "movesLeft": "number",
-    "activeMs": "number",
-    "format": "string",
-    "phase": "string",
-    "placement": "string",
-    "reason": "string",
-    "opportunity": "string",
-    "sdkMode": "string",
-    "build": "string",
-    "elapsedMs": "number",
-    "level": "number"
+    "sessionId": "token",
+    "level": "?number",
+    "dayId": "?token",
+    "issuancePolicy": "?token",
+    "difficulty": [
+      "normal",
+      "hard",
+      "superhard"
+    ]
   }
 }

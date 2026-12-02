@@ -10,6 +10,98 @@ concurrency:
   group: verify-${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
+  analytics264-native:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    permissions:
+      actions: read
+      contents: read
+    env:
+      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+      QA_EVIDENCE: .recording/issue255
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node --test tests/infrastructure/*.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          path: .recording/candidate
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46824359508
+          name: android-builds-rc255-v1
+          path: .recording/baseline
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;36.0.0
+          log-accepted-android-sdk-licenses: false
+      - name: Verify the exact signed code74 binary and code73 baseline
+        run: |
+          mkdir -p "$QA_EVIDENCE"
+          apk=$(find .recording/candidate -name app-debug.apk -print -quit)
+          export GITHUB_EVENT_NAME=verification QA_BUILD_RUN="$GITHUB_RUN_ID" QA_APK_SHA256="$(sha256sum "$apk" | cut -d' ' -f1)"
+          export QA_SCENARIO=upgrade QA_BASELINE_RUN=46824359508 QA_BASELINE_SHA256=b18765c5b6061d9a241914e274c62b0381cd4157ebf0729b66ae2ece660c320e
+          node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
+          QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
+            node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
+          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 74 and .baseline.code == 73' "$QA_EVIDENCE/upgrade-apks.json"
+      - name: Start Android API36 and install the recorder client
+        run: |
+          npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
+          node .recording/replay-client/node_modules/playwright/cli.js install android
+          ln -s "$PWD/.recording/replay-client/node_modules" node_modules
+          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/analytics-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name analytics --path "$ANDROID_AVD_HOME/analytics.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd analytics -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$QA_EVIDENCE/emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
+          adb logcat -G 4M
+      - name: Capture committed gameplay, FTUE, and the real rewarded funnel on code74
+        run: |
+          evidence="$QA_EVIDENCE/playtest-apk.json"
+          export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")" ASOC_EARLY_REWARDED_ONLY=1 ASOC_ANALYTICS_CAPTURE=1
+          adb install "$(jq -er '.candidate.apk' "$evidence")"
+          node tools/qa/issue261-native-opening.mjs
+      - name: Verify native telemetry payloads and transport status
+        if: "!cancelled()"
+        run: |
+          out="$QA_EVIDENCE/issue261-opening"
+          mkdir -p "$out"
+          adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
+          node tools/qa/issue264-analytics-capture.mjs "$out"
+          cat "$out/analytics-summary.json"
+      - name: Verify a signed upgrade with active and parked games, Undo and pending receipt
+        if: "!cancelled()"
+        run: |
+          evidence="$QA_EVIDENCE/upgrade-apks.json"
+          export ASOC_NATIVE_FIXTURES="$(jq -er '.fixturePath' "$evidence")" ASOC_QA_APK_COMMIT="$(jq -er '.candidate.commit' "$evidence")"
+          export ASOC_UPGRADE_CASE=heritage ASOC_VERIFY_PENDING_UPGRADE=1 ASOC_UPGRADE_FROM_CODE=73
+          export ASOC_UPGRADE_NEW_DIR=.recording/candidate ASOC_NATIVE_OUT="$QA_EVIDENCE/analytics-upgrade"
+          adb uninstall "$ASOC_NATIVE_PACKAGE"
+          adb install "$(jq -er '.baseline.apk' "$evidence")"
+          node tools/qa/pf253-native-upgrade.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue264-native-analytics
+          path: .recording/issue255/
+          retention-days: 14
   final-playtest-native:
     needs: android
     uses: ./.github/workflows/final-playtest-native.yml
@@ -18,7 +110,7 @@ jobs:
       contents: read
     with:
       candidate: true
-      candidate_code: 73
+      candidate_code: 74
     secrets: inherit
   pf253-native-demo:
     needs: android
@@ -808,6 +900,7 @@ jobs:
         working-directory: native/android
         env:
           ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+          APPMETRICA_DEBUG_API_KEY: ${{ matrix.profile == 'rc255-v1' && secrets.APPMETRICA_DEBUG_API_KEY || '' }}
       - name: Record packaged image dimensions, alpha and font license
         if: matrix.profile == 'rc255-v1'
         run: node tools/qa/issue261-asset-audit.mjs

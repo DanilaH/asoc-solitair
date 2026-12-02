@@ -94,7 +94,7 @@ public final class SolitaireDailyReminder extends BroadcastReceiver {
         manager(c).cancel(ID);
         prefs(c).edit().remove("entry").apply();
     }
-    static void reconcile(Context c, String raw, Intent trigger) {
+    static String reconcile(Context c, String raw, Intent trigger) {
         try {
             AlarmManager alarms = c.getSystemService(AlarmManager.class);
             long now = System.currentTimeMillis();
@@ -110,7 +110,7 @@ public final class SolitaireDailyReminder extends BroadcastReceiver {
                 if (existing != null) { alarms.cancel(existing); existing.cancel(); }
                 state.edit().remove("due").apply();
                 cancelDisplayed(c);
-                return;
+                return "not_scheduled";
             }
             Calendar next = at(now, reminder.time());
             if (reminder.completed()) cancelDisplayed(c);
@@ -123,18 +123,19 @@ public final class SolitaireDailyReminder extends BroadcastReceiver {
             }
             long priorDue = state.getLong("due", -1);
             long todayDue = next.getTimeInMillis();
-            if (!reminder.completed() && priorDue == todayDue && now >= todayDue && now - todayDue <= WINDOW) return;
+            if (!reminder.completed() && priorDue == todayDue && now >= todayDue && now - todayDue <= WINDOW) return "already_scheduled";
             if (reminder.completed() || todayDue <= now) {
                 next.add(Calendar.DAY_OF_YEAR, 1);
                 next = at(next.getTimeInMillis(), reminder.time());
             }
             long due = next.getTimeInMillis();
-            if (priorDue == due) return;
+            if (priorDue == due) return "already_scheduled";
             PendingIntent alarm = PendingIntent.getBroadcast(c, ID, alarm(c).putExtra("due", due),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, alarm);
             state.edit().putLong("due", due).apply();
-        } catch (RuntimeException ignored) { /* Optional service. */ }
+            return "scheduled";
+        } catch (RuntimeException ignored) { return "failed"; }
     }
     private static void notifyDaily(Context c, SharedPreferences prefs, String day) {
         if (Build.VERSION.SDK_INT >= 26) manager(c).createNotificationChannel(

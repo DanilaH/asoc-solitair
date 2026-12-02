@@ -1,7 +1,7 @@
 import type { GameplayActivityCoordinator, AnalyticsParams } from '@danilah/mini-games-kit/platform';
 import { BALANCE_VERSION, CONTENT_VERSION, type Save } from '../domain/types';
 import { boardRules } from '../domain/engine';
-import { createAnalytics, type AnalyticsEvent } from './analytics';
+import { createAnalytics, type AnalyticsEvent, type ProductEvent } from './analytics';
 
 /** Monotonic active play excludes dialogs, ads, visibility and Android background time. */
 export function createTelemetry(getSave: () => Save, activity: GameplayActivityCoordinator, analytics = createAnalytics(), clock = () => performance.now()) {
@@ -27,6 +27,7 @@ export function createTelemetry(getSave: () => Save, activity: GameplayActivityC
         rulesVersion: boardRules(save.attempt.board), contentVersion: CONTENT_VERSION, balanceVersion: BALANCE_VERSION,
         movesLeft: save.attempt.board.movesLeft ?? -1, activeMs: elapsed(), ...params });
     },
+    product(event: ProductEvent, params: AnalyticsParams) { analytics.track(event, params); },
     destroy() { remove(); analytics.destroy(); },
   };
 }

@@ -126,6 +126,23 @@ export function ruleIntroduction(save: Save, deal: Deal): RuleIntro | undefined 
   return rules.find(rule => !seenTutorial(save, ruleIntroMarker(rule, deal)) &&
     (rule !== 'joker' || !seenTutorial(save, 'joker-used')));
 }
+export function guidanceMarker(save: Save, deal: Deal, guidance: Guidance | undefined): string | undefined {
+  if (!guidance) return specialRuleNote(save, deal)?.kind
+    ? 'learn:' + specialRuleNote(save, deal)!.kind : undefined;
+  if (releaseProfile && hasReleaseLesson(deal)) {
+    const step = releaseLessonStep(save, deal);
+    if (step?.marker) return lessonMarker(step.marker);
+  }
+  if (guidance.attention) return guidance.attention + '-used';
+  if (!guidance.action) return canShuffle(save, deal) ? lessonMarker('shuffle-used') : undefined;
+  const action = guidance.action;
+  if (action.type === 'recycle') return 'learn:recycle';
+  if (action.type === 'transfer' && action.to.kind !== 'waste' && action.to.index === bonusOffer(deal, action.to.kind)?.index)
+    return 'learn:bonus-' + action.to.kind;
+  if (action.type === 'transfer' && action.from.kind === 'waste' && (deal.campaignLevel ?? 0) <= 2) return 'learn:waste';
+  return marker(skillFor(save.attempt.board, action, deal));
+}
+
 export interface Guidance {
   action?: BoardCommand;
   delay?: number;

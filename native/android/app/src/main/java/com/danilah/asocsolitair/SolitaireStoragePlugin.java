@@ -17,16 +17,20 @@ public class SolitaireStoragePlugin extends Plugin {
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     static void reconcileReminder(Context c) { reconcileReminder(c, null, () -> {}); }
     static void reconcileReminder(Context c, Intent trigger, Runnable done) {
+        reconcileReminder(c, trigger, ignored -> done.run());
+    }
+    static void reconcileReminder(Context c, Intent trigger, java.util.function.Consumer<String> done) {
         Context app = c.getApplicationContext();
         IO.execute(() -> {
+            String result = "failed";
             try {
                 File base = new File(app.getNoBackupFilesDir(), "solitaire-state-v1/asoc-solitaire.save.v1.json");
                 AtomicFile file = new AtomicFile(base);
                 String value = null;
                 try { value = new String(file.readFully(), StandardCharsets.UTF_8); }
                 catch (IOException ignored) {}
-                SolitaireDailyReminder.reconcile(app, value, trigger);
-            } finally { done.run(); }
+                result = SolitaireDailyReminder.reconcile(app, value, trigger);
+            } finally { done.accept(result); }
         });
     }
     private AtomicFile file(PluginCall call) {

@@ -1,5 +1,5 @@
 import { createEngagement } from './platform/engagement';
-import { reminderSettings, reviewExperience, validReminderTime } from './domain/engagement';
+import { REMINDER_TIME, reminderSettings, reviewExperience } from './domain/engagement';
 import { createCommittedAnalytics, stageMilestone } from './platform/committed-analytics';
 import { createReleaseDiagnostics, startup, startupResources } from './platform/release-diagnostics';
 import { withinDeadline } from './platform/optional-call';
@@ -878,8 +878,7 @@ try {
   const engagement = createEngagement(store, runtime.activity, reason => diagnostics.record({ stage: 'review', reason }));
   let reviewActiveSince: number | undefined, reviewActiveMs = 0;
   const reviewSession = crypto.randomUUID();
-  let reminderInvite: string | undefined;
-  let reminderGranted: boolean | undefined;
+  let answeringReminder = false;
   let reminderSync: ReturnType<typeof setTimeout> | undefined;
   const syncExperience = () => {
     const active = ready && screen === 'game' && !runtime.activity.isBlocked() && save.attempt.board.phase === 'playing' && save.attempt.telemetry?.started;
@@ -901,33 +900,36 @@ try {
     state.lastSession = last;
   }
   const removeExperience = runtime.activity.onBlockReasonsChange(syncExperience);
-  function updateReminderSettings() {
-    $('#daily-reminder-settings').hidden = !engagement.available;
-    if (!engagement.available) return;
-    const settings = save.dailyReminder ?? reminderSettings();
-    $<HTMLInputElement>('#daily-reminder-on').checked = settings.enabled;
-    const time = $<HTMLInputElement>('#daily-reminder-time');
-    if (document.activeElement !== time) time.value = settings.time;
-    $('#daily-reminder-permission').textContent = !settings.enabled ? '' : reminderGranted === false
-      ? 'Уведомления выключены в настройках Android.'
-      : !dailyModeAvailable(save) ? 'Напоминания начнутся, когда откроется ежедневный уровень.' : '';
-  }
-  async function updateReminderPermission() {
-    reminderGranted = await engagement.syncNotificationPermission();
-    if (alive) updateReminderSettings();
-  }
   function scheduleReminderSync() {
     clearTimeout(reminderSync);
     reminderSync = setTimeout(() => {
-      if (alive) void updateReminderPermission();
+      if (alive) void engagement.syncNotificationPermission();
     }, 300);
   }
-  async function optInReminder(enabled: boolean) {
+  async function answerReminder(enabled: boolean) {
+    if (answeringReminder) return;
+    answeringReminder = true;
+    const error = $('#daily-reminder-error');
+    error.hidden = true;
     try {
-      await write(next => { (next.dailyReminder ??= reminderSettings()).enabled = enabled; });
-      if (enabled && reminderGranted !== true) reminderGranted = await engagement.askNotificationPermission();
-    } catch { message('Не удалось сохранить настройку напоминаний.', true); }
-    if (alive) updateReminderSettings();
+      await write(next => {
+        const settings = next.dailyReminder ??= reminderSettings();
+        settings.enabled = enabled;
+        if (enabled) settings.time = REMINDER_TIME;
+        settings.invited = true;
+        settings.entryAnswered = true;
+      });
+      if (!alive) return;
+      if (enabled) await engagement.askNotificationPermission();
+      if (alive && $<HTMLDialogElement>('#daily-reminder-dialog').open) closeDialogs();
+    } catch { error.hidden = false; }
+    finally { answeringReminder = false; }
+  }
+  function promptForReminder() {
+    if (!engagement.available || !alive || !ready || saving || serviceBusy || store.needsRecovery || ads.showing ||
+        save.dailyReminder?.enabled || save.dailyReminder?.entryAnswered === true || dialogs.some(dialog => dialog.open) ||
+        runtime.activity.getBlockReasons().some(reason => reason !== 'screen')) return;
+    openDialog('#daily-reminder-dialog', false, () => { void answerReminder(false); });
   }
   async function openReminderEntry() {
     const allowed = () => alive && ready && !saving && !serviceBusy && !store.needsRecovery && !ads.showing &&
@@ -1003,7 +1005,7 @@ try {
     const recoverResultTransition = transitionPresentation && resultSheet.open && save.attempt.board.phase === 'won';
     save = value; deal = findDeal(value.attempt.dealId)!;
     committed.notify();
-    syncExperience(); updateReminderSettings();
+    syncExperience();
     if (scene && (changedDeal || (changedAttempt && transitionPresentation))) {
       const animate = transitionPresentation?.resumeId !== value.attempt.id;
       transitionPresentation = undefined;
@@ -1224,19 +1226,9 @@ try {
   if (ads.bridge) banner = new NativeBanner(ads.bridge, $('#banner-slot'));
   committed.notify();
   void engagement.recoverReview();
-  void updateReminderPermission();
-  $('#daily-reminder-on').addEventListener('change', event => { void optInReminder((event.currentTarget as HTMLInputElement).checked); }, domOptions);
-  $('#daily-reminder-time').addEventListener('change', async event => {
-    const time = (event.currentTarget as HTMLInputElement).value;
-    if (!validReminderTime(time)) { updateReminderSettings(); return; }
-    try { await write(next => { (next.dailyReminder ??= reminderSettings()).time = time; }); }
-    catch { message('Не удалось сохранить время напоминания.', true); updateReminderSettings(); }
-  }, domOptions);
-  $('#daily-reminder-consent').addEventListener('click', () => {
-    reminderInvite = undefined;
-    $('#daily-reminder-invite').hidden = true;
-    void optInReminder(true);
-  }, domOptions);
+  if (save.dailyReminder?.enabled) void engagement.syncNotificationPermission();
+  $('#daily-reminder-consent').addEventListener('click', () => { void answerReminder(true); }, domOptions);
+  $('#daily-reminder-decline').addEventListener('click', () => { void answerReminder(false); }, domOptions);
   $('#ad-diagnostics').addEventListener('click', async () => {
     const native = await withinDeadline(ads.bridge?.bannerDiagnostics?.().catch(() => undefined) ?? Promise.resolve(undefined), 800);
     const method = await diagnostics.export($('#ad-diagnostics-output'), native);
@@ -1908,7 +1900,6 @@ try {
     const daily = Boolean(save.attempt.daily), payout = save.attempt.payout;
     const freshResult = freshFeelWin === save.attempt.id;
     $('#result').dataset.rewardPhase = casual && !E4_M1 && won && freshResult ? 'claim' : 'claimed';
-    $('#daily-reminder-invite').hidden = !(won && reminderInvite === save.attempt.id && !save.dailyReminder?.enabled);
     $('#result-copy').textContent = won ? daily ? payout?.length ? 'Ежедневный уровень пройден. Награда уже на вашем счёте.' : 'Тренировка завершена. Награда за эту дату уже получена или её день закончился.' : (deal.campaignLevel === CAMPAIGN_LENGTH ? `Все ${CAMPAIGN_LENGTH} уровней пройдены. Любую раздачу можно сыграть ещё раз.` : '') : '';
     if (casual && won) {
       $('#result-copy').textContent = daily ? payout?.length ? 'Ежедневная раздача пройдена' : 'Тренировка завершена'
@@ -2043,7 +2034,7 @@ try {
     const helper = cmd.type === 'hint' ? 'hints' : cmd.type === 'undo' ? 'undos' : undefined;
     const helperBefore = helper ? save.profile[helper] : 0;
     let result: Result | undefined;
-    let started = false, finished = false, coveredWaste = false, blockedLives = false, inviteReminder = false;
+    let started = false, finished = false, coveredWaste = false, blockedLives = false;
     try {
       presentingCommand = true;
       await write((next, monthlyGrants, now) => {
@@ -2097,10 +2088,6 @@ try {
           if (result.events.some(event => event.type === 'hint' && event.reason !== 'offered')) stageMilestone(next, 'helper_used', { helper: 'hint' });
           if (daily && result.events.some(e => e.type === 'meta-reward' && e.reason === 'daily_completion')) {
             stageMilestone(next, 'daily_completion', { dayId: daily.dayId }, `daily-win:${daily.dayId}`);
-            if (engagement.available && !next.dailyReminder?.invited && !next.dailyReminder?.enabled && daily.dayId === localDay()) {
-              (next.dailyReminder ??= reminderSettings()).invited = true;
-              inviteReminder = true;
-            }
           }
           if (finished) stageExperience(next);
           for (const event of result.events) {
@@ -2116,7 +2103,6 @@ try {
     if (blockedLives) { retryLifeRestart = true; blockedLifeLevel = undefined; openLives(); return false; }
     if (!result) return false;
     if (result.accepted) {
-      if (inviteReminder) reminderInvite = save.attempt.id;
       if (finished && save.attempt.board.phase === 'won') {
         const id = save.attempt.id;
         void engagement.afterWin(() => alive && save.attempt.id === id && save.attempt.board.phase === 'won' && !saving &&
@@ -3080,7 +3066,7 @@ try {
   function goHome() {
     clearPraise(); clearTimeout(outcomeTimer); clearTimeout(guideTimer); setInspect(false); closeDialogs();
     screen = 'home'; runtime.activity.setBlocked('screen', true); $('#play-screen').hidden = true; $('#home').hidden = false;
-    renderHud(); renderHome(); updateBanner();
+    renderHud(); renderHome(); updateBanner(); promptForReminder();
   }
   async function activateMode(mode: 'campaign' | 'daily', oldDaily = false, replaceConfirmed = false) {
     if (!ready || saving || serviceBusy || store.needsRecovery) return;
@@ -3284,6 +3270,7 @@ try {
         if (firstLaunch) { firstLaunch = false; showGame(); active.presentDeal(); announceDeal(); }
         else if (screen === 'game') { if (newDeal) announceDeal(); showGuidance(); }
         if (screen === 'game' && save.attempt.board.phase !== 'playing') outcome();
+        promptForReminder();
       });
     },
   });
@@ -3339,8 +3326,8 @@ try {
     wasBackground = background;
     if (resumed) {
       committed.resume();
-      void updateReminderPermission();
-      void openReminderEntry();
+      if (save.dailyReminder?.enabled) void engagement.syncNotificationPermission();
+      void openReminderEntry().then(promptForReminder);
       if (!saving && (dailyBonusEnabled || freeSeasonalTrack)) void write(next => syncRetention(next, Date.now())).catch(() => undefined);
       if (dailyBonusEnabled) renderDailyBonus();
       if (TASKS_PREVIEW) renderTasks();

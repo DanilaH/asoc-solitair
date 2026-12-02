@@ -3,7 +3,6 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { adb, installNativeFixture } from './native-canonical-fixture.mjs';
 import { androidWebView, nativeTap } from './pf253-android-webview.mjs';
-import { enterOpening } from './android-opening-checks.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
 const out = '.recording/issue261-reminder';
@@ -39,16 +38,12 @@ const screenshot = label => writeFileSync(out + '/' + label + '.png',
   execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 16 * 1024 * 1024, timeout: 15000 }));
 async function connect() {
   adb('shell', 'monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1');
-  browser = await androidWebView(pkg, record, { outDir: out });
+  browser = await androidWebView(pkg, record, { outDir: out, keepReminderPrompt: true });
   return browser.contexts().flatMap(c => c.pages()).find(p => /^https?:\/\/localhost/.test(p.url()));
 }
 const saved = page => page.evaluate(async () => JSON.parse((await window.Capacitor.nativePromise(
   'SolitaireStorage', 'get', { key: 'asoc-solitaire.save.v1' })).value));
-async function reminderSettings(page) {
-  await enterOpening(page, nativeTap);
-  await nativeTap(page, '#menu');
-  if (!(await page.locator('#pause-options').evaluate(element => element.open))) await nativeTap(page, '#pause-options summary');
-}
+const prompt = page => page.locator('#daily-reminder-dialog[open]');
 async function tapSystemText(text) {
   const bounds = await waitFor(() => {
     try {
@@ -64,15 +59,37 @@ async function tapSystemText(text) {
 
 try {
   let page = await connect();
-  assert.equal((await saved(page)).attempt.daily, undefined);
+  await prompt(page).waitFor({ state: 'visible' });
+  assert.equal((await saved(page)).attempt.dealId, canonical.freshL1.baseId);
+  assert.equal(await page.locator('#daily-reminder-settings, #daily-reminder-time, #daily-reminder-on, #daily-reminder-invite').count(), 0);
   assert.equal(hasPermission(), false);
-  await reminderSettings(page);
-  await nativeTap(page, '#daily-reminder-on');
+  screenshot('entry-reminder-consent');
+  await nativeTap(page, '#daily-reminder-decline');
+  await prompt(page).waitFor({ state: 'hidden' });
+  const declined = (await saved(page)).dailyReminder;
+  assert.equal(declined.enabled, false);
+  assert.equal(declined.entryAnswered, true);
+  assert.equal(hasPermission(), false);
+  assert.equal(alarmDue(), 0);
+  await browser.close();
+  browser = undefined;
+  adb('shell', 'am', 'force-stop', pkg);
+  page = await connect();
+  assert.equal(await prompt(page).count(), 0);
+  record('declined-before-Android-permission-and-no-repeat-on-relaunch');
+  await browser.close();
+  browser = undefined;
+  assert.equal(adb('shell', 'pm', 'clear', pkg), 'Success');
+
+  page = await connect();
+  await prompt(page).waitFor({ state: 'visible' });
+  await nativeTap(page, '#daily-reminder-consent');
   await tapSystemText(/resource-id="com\.(?:android|google\.android)\.permissioncontroller:id\/permission_allow_button"/);
   await waitFor(hasPermission, 15000, 'Android notification permission was not granted by the user action');
-  assert((await saved(page)).dailyReminder.enabled);
+  await prompt(page).waitFor({ state: 'hidden' });
+  assert.deepEqual((await saved(page)).dailyReminder, { enabled: true, time: '19:00', invited: true, entryAnswered: true });
   assert.equal(alarmDue(), 0, 'A locked Daily may not schedule its reminder');
-  record('actual-Android-permission-and-locked-daily', { granted: true, due: 0 });
+  record('actual-Android-permission-and-locked-daily', { granted: true, due: 0, time: '19:00' });
   await browser.close();
   browser = undefined;
 
@@ -83,17 +100,24 @@ try {
   campaign.dailyReminder = { enabled: true, time: '19:00', invited: true };
   installNativeFixture(pkg, campaign, record);
   page = await connect();
-  await reminderSettings(page);
+  assert.equal(await prompt(page).count(), 0);
+  const defaultAlarm = await waitFor(alarmDue, 15000, 'An unlocked Daily did not schedule a reminder');
+  assert.equal(await page.evaluate(due => new Date(due).toTimeString().slice(0, 5), defaultAlarm), '19:00');
+  record('automatic-alarm-at-local-19', { due: defaultAlarm });
+  await browser.close();
+  browser = undefined;
+
   const now = Number(adb('shell', 'date', '+%s')) * 1000;
   const twoMinutesLater = Math.floor(now / 60000) * 60000 + 120000;
-  const time = await page.evaluate(epoch => new Date(epoch).toTimeString().slice(0, 5), twoMinutesLater);
-  const input = page.locator('#daily-reminder-time');
-  await input.fill(time);
-  await input.dispatchEvent('change');
-  await waitFor(() => alarmDue() === twoMinutesLater, 15000, 'Saved time did not reschedule the inexact Android alarm');
+  const time = adb('shell', 'date', '-d', `@${twoMinutesLater / 1000}`, '+%H:%M');
+  // An existing opt-in keeps its saved time across the change. This lets the real
+  // Android alarm fire promptly without changing the new opt-in or the device clock.
+  campaign.dailyReminder.time = time;
+  installNativeFixture(pkg, campaign, record);
+  page = await connect();
+  await waitFor(() => alarmDue() === twoMinutesLater, 15000, 'The legacy reminder time did not schedule the Android alarm');
   assert.equal((await saved(page)).dailyReminder.time, time);
-  record('actual-alarm-scheduled', { due: twoMinutesLater, time });
-  await nativeTap(page, '#settings-done');
+  record('legacy-time-preserved-and-scheduled', { due: twoMinutesLater, time });
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
   await waitFor(notification, 240000, 'Android did not deliver its actual scheduled notification');
   adb('shell', 'cmd', 'statusbar', 'expand-notifications');
@@ -110,10 +134,13 @@ try {
   assert.equal(notification(), undefined);
   record('actual-notification-tap', { deviceDay, campaignParked: true, notificationConsumed: true });
   screenshot('daily-after-notification');
-  await reminderSettings(page);
-  await nativeTap(page, '#daily-reminder-on');
-  await waitFor(() => alarmDue() === 0, 10000, 'Opt-out left an inexact alarm scheduled');
-  record('actual-opt-out-cancels-alarm');
+  adb('shell', 'pm', 'revoke', pkg, permission);
+  await browser.close();
+  browser = undefined;
+  page = await connect();
+  await waitFor(() => alarmDue() === 0, 10000, 'System notification opt-out left an inexact alarm scheduled');
+  assert.equal(await prompt(page).count(), 0);
+  record('Android-permission-revocation-cancels-alarm');
 } catch (error) {
   record('failure', { reason: String(error), stack: error.stack });
   try { screenshot('failure'); } catch {}

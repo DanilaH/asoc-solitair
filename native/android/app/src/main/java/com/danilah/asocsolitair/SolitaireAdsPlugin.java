@@ -24,9 +24,10 @@ import java.math.RoundingMode;
 public class SolitaireAdsPlugin extends Plugin {
     private final Handler handler = new Handler(Looper.getMainLooper());
     static volatile boolean fullscreenActive;
-    private boolean ready, destroyed, background, preparing, initializing, preparingRewarded;
+    private boolean ready, destroyed, background, preparing, preparingRewarded;
     private int preloadGeneration, rewardedGeneration;
-    private long retryAt, rewardedRetryAt, initializeRetryAt;
+    private long retryAt, rewardedRetryAt;
+    private final AdsInitialization initialization = new AdsInitialization();
     private BannerAdView banner;
     private int bannerWidth;
     private int bannerRequestedHeight;
@@ -74,44 +75,49 @@ public class SolitaireAdsPlugin extends Plugin {
         handler.post(this::initializeAds);
     }
     private void initializeAds() {
-        if (destroyed || ready || initializing || background || BuildConfig.AD_MODE.equals("disabled")) return;
+        if (destroyed || ready || background || BuildConfig.AD_MODE.equals("disabled")) return;
         long now = SystemClock.elapsedRealtime();
-        if (now < initializeRetryAt) {
-            handler.removeCallbacks(initializationRetry);
-            handler.postDelayed(initializationRetry, initializeRetryAt - now);
-            return;
-        }
-        initializing = true;
+        long token = initialization.begin(now);
+        if (token == 0) { scheduleInitializationRetry(); return; }
         event("interstitial", "init_request");
         Runnable watchdog = () -> {
-            if (initializing && !destroyed) event("interstitial", "init_timeout", null, "callback_pending");
+            if (!destroyed && initialization.timeout(token, SystemClock.elapsedRealtime())) {
+                event("interstitial", "init_timeout", null, "callback_pending");
+                scheduleInitializationRetry();
+            }
         };
-        handler.postDelayed(watchdog, 15000);
+        handler.postDelayed(watchdog, 15_000);
         try {
             YandexAds.setLocationTracking(false);
             YandexAds.initialize(getContext(), () -> handler.post(() -> {
-                if (destroyed || !initializing) return;
+                if (destroyed || !initialization.takeCallback(token)) return;
                 handler.removeCallbacks(watchdog);
-                initializing = false;
+                handler.removeCallbacks(initializationRetry);
                 try {
-                    interLoader = new InterstitialAdLoader(getContext());
-                    rewardLoader = new RewardedAdLoader(getContext());
-                    ready = true;
-                    event("interstitial", "initialized");
-                    preloadAds();
-                } catch (RuntimeException error) { retryInitialization(); }
+                    InterstitialAdLoader inter = new InterstitialAdLoader(getContext());
+                    RewardedAdLoader reward = new RewardedAdLoader(getContext());
+                    interLoader = inter;
+                    rewardLoader = reward;
+                } catch (RuntimeException error) { retryInitialization(); return; }
+                ready = true;
+                event("interstitial", "initialized");
+                restoreBanner(); preloadAds();
             }));
         } catch (RuntimeException error) {
             handler.removeCallbacks(watchdog);
-            initializing = false;
             retryInitialization();
         }
     }
     private void retryInitialization() {
         event("interstitial", "init_error", null, "sdk_exception");
-        initializeRetryAt = SystemClock.elapsedRealtime() + 30000;
+        initialization.retryAfterFailure(SystemClock.elapsedRealtime());
+        scheduleInitializationRetry();
+    }
+    private void scheduleInitializationRetry() {
+        long delay = initialization.delay(SystemClock.elapsedRealtime());
+        if (delay == 0) return;
         handler.removeCallbacks(initializationRetry);
-        handler.postDelayed(initializationRetry, 30000);
+        handler.postDelayed(initializationRetry, delay);
     }
     private void preloadAds() {
         if (!ready) { initializeAds(); return; }

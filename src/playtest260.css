@@ -137,10 +137,6 @@ html[data-casual] dialog[data-panel-family] :is(.primary,.secondary,.text-button
 html[data-casual] #settings[data-panel-family] #pause-options>button {
   width:100%; margin-block:var(--action-gap) 0;
 }
-html[data-casual] #settings #daily-reminder-settings:not([hidden]) {
-  margin-top:var(--action-group-gap);
-}
-html[data-casual] #settings #daily-reminder-settings input[type=time] { min-height:44px; }
 html[data-casual] #home .home-group { row-gap:var(--action-gap); margin-block-end:var(--action-group-gap); }
 @media (max-height:560px), (max-width:340px) {
   html[data-casual] { --action-gap:6px; --action-group-gap:8px; }

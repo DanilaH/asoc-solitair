@@ -8,7 +8,7 @@ export const releasePanels=[
  ['shuffle-warning','A','active'],['random-joker-warning','A','active'],['difficulty-entry','C','active'],
  ['switch-level','C','qa'],['calendar','C','active'],['appearance','C','active'],['cycle-info','B','active'],
  ['restart-confirm','C','active'],['replace-daily','C','active'],['picture-dialog','B','retained'],
- ['daily-bonus-dialog','B','active'],['daily-tasks-dialog','B','active'],['privacy-dialog','C','active'],
+ ['daily-bonus-dialog','B','active'],['daily-tasks-dialog','B','active'],['privacy-dialog','C','active'],['daily-reminder-dialog','C','active'],
 ] as const;
 const heroes:Record<string,string>={
  'coins-dialog':'art/generated/coin.webp','campaign-lives':'art/ui/heart.webp',

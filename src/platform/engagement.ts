@@ -16,7 +16,8 @@ interface EngagementBridge {
 
 export function createEngagement(store: SaveStore, activity: GameplayActivityCoordinator, report: (reason: string) => void,
     bridge?: EngagementBridge) {
-  const native = bridge ?? (Capacitor.isNativePlatform() ? registerPlugin<EngagementBridge>('SolitaireEngagement') : undefined);
+  const native = bridge ?? (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('SolitaireEngagement')
+    ? registerPlugin<EngagementBridge>('SolitaireEngagement') : undefined);
   const prepare = singleFlight(() => native!.prepareReview());
   const permission = singleFlight(() => native!.notificationPermission());
   const requestPermission = singleFlight(() => native!.requestNotificationPermission());

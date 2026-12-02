@@ -1,8 +1,9 @@
-name: Issue 261 reminder acceptance
+name: Android reminder and ad recovery acceptance
 on:
   push:
-    branches: ['qa/261-reminder-acceptance']
+    branches: ['qa/261-reminder-acceptance', 'qa/automatic-reminder-sdk-recovery']
 permissions:
+  actions: read
   contents: read
 concurrency:
   group: issue261-reminder-${{ github.repository }}-${{ github.ref_name }}
@@ -82,11 +83,25 @@ jobs:
           python3 tools/qa/verify-release-apk.py native/android/app/build/outputs/apk/debug/app-debug.apk
           python3 tools/qa/verify-android-identity.py native/android/app/build/outputs/apk/debug/app-debug.apk
           cp dist/release-manifest.json "$RUNNER_TEMP/release-manifest-debug.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/release-manifest-debug.json
+            ${{ runner.temp }}/r255-native-fixtures.json
+            native/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46727940262
+          name: android-builds-rc255-v1
+          path: .recording/reminder-code72
       - name: Start only the Android recorder and API36 emulator
+        id: android-boot
         run: |
-          npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
-          node .recording/replay-client/node_modules/playwright/cli.js install android
-          ln -s "$PWD/.recording/replay-client/node_modules" node_modules
+          npx playwright install android
           sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
           export ANDROID_AVD_HOME="$RUNNER_TEMP/signed-android-avd"
           mkdir -p "$ANDROID_AVD_HOME" "$QA_EVIDENCE"
@@ -107,6 +122,27 @@ jobs:
           sha256sum "$apk" > "$QA_EVIDENCE/installed-apk.sha256"
           adb install "$apk"
           node tools/qa/issue261-native-reminder.mjs
+      - name: Check Android test banner and both preloaded video formats
+        if: ${{ !cancelled() && steps.android-boot.outcome == 'success' }}
+        env:
+          ASOC_NATIVE_FIXTURES: ${{ runner.temp }}/r255-native-fixtures.json
+        run: node tools/qa/rc-ad-availability.mjs
+      - name: Verify code72 to candidate in-place upgrade
+        if: ${{ !cancelled() && steps.android-boot.outcome == 'success' }}
+        env:
+          ASOC_UPGRADE_CASE: heritage
+          ASOC_VERIFY_PENDING_UPGRADE: '1'
+          ASOC_UPGRADE_FROM_CODE: '72'
+          ASOC_UPGRADE_NEW_DIR: native/android/app/build/outputs/apk/debug
+          ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+          ASOC_NATIVE_FIXTURES: ${{ runner.temp }}/r255-native-fixtures.json
+          ASOC_NATIVE_OUT: .recording/issue261-reminder/upgrade
+        run: |
+          old_apk=$(find .recording/reminder-code72 -name app-debug.apk -print -quit)
+          echo "a5444ddbdfe9e41452cf727d9b8164c9bbc9044e679edd720fb0e764807eede0  $old_apk" | sha256sum -c -
+          adb uninstall "$ASOC_NATIVE_PACKAGE"
+          adb install "$old_apk"
+          node tools/qa/pf253-native-upgrade.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

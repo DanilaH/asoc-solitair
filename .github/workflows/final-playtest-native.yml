@@ -7,6 +7,9 @@ on:
       candidate:
         type: boolean
         required: true
+      candidate_code:
+        type: number
+        default: 72
       wallet_only:
         type: boolean
         default: false
@@ -79,6 +82,7 @@ jobs:
       - name: Verify the exact signed packages and the previous certificate
         env:
           ASOC_FINAL_CANDIDATE: ${{ inputs.candidate }}
+          ASOC_FINAL_CODE: ${{ inputs.candidate_code }}
           ASOC_FINAL_BUILD_RUN: ${{ inputs.candidate_run || github.run_id }}
           ASOC_FINAL_COMMIT: ${{ inputs.candidate_commit || github.event.pull_request.head.sha || github.sha }}
           ASOC_FINAL_EXPECTED_SHA: ${{ inputs.candidate_sha256 }}
@@ -95,7 +99,7 @@ jobs:
             export QA_APK_SHA256="$(sha256sum "$apk" | cut -d' ' -f1)"
             test -z "$ASOC_FINAL_EXPECTED_SHA" || test "$QA_APK_SHA256" = "$ASOC_FINAL_EXPECTED_SHA"
             node tools/qa/signed-android-retry.mjs verify "$root/code72" "$root/code71" > "$root/signed-candidate.json"
-            jq -e --arg sha "$ASOC_FINAL_COMMIT" '.candidate.code == 72 and .candidate.commit == $sha' "$root/signed-candidate.json"
+            jq -e --arg sha "$ASOC_FINAL_COMMIT" --argjson code "$ASOC_FINAL_CODE" '.candidate.code == $code and .candidate.commit == $sha' "$root/signed-candidate.json"
           fi
       - name: Start the target API Android emulator
         run: |
@@ -127,7 +131,7 @@ jobs:
         run: |
           adb install "$(jq -er '.candidate.apk' .recording/final-playtest/signed-candidate.json)"
           node tools/qa/final-playtest-native.mjs
-      - name: Verify code71 to code72 in-place upgrade
+      - name: Verify code71 to candidate in-place upgrade
         if: ${{ !cancelled() && inputs.candidate && !inputs.candidate_run && steps.final-native.outcome != 'skipped' }}
         env:
           ASOC_UPGRADE_CASE: heritage

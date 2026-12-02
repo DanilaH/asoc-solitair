@@ -683,11 +683,4 @@ html[data-banner-slot] body.platform-native [data-casual] #result {
   margin-bottom: 12px;
 }
 
-#daily-reminder-settings input[type=time] {
-  min-width: 7em;
-  max-width: 100%;
-  color: inherit;
-  font: inherit;
-}
-#daily-reminder-settings .setting { flex-wrap: wrap; gap: .4em; }
-#daily-reminder-permission:empty, #ad-diagnostics-status:empty { display: none; }
+#ad-diagnostics-status:empty { display: none; }

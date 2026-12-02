@@ -2,6 +2,7 @@ export interface DailyReminderSettings {
   enabled: boolean;
   time: string;
   invited: boolean;
+  entryAnswered?: boolean;
 }
 export interface ReviewExperience {
   activeMs: number;

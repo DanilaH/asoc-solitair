@@ -49,7 +49,7 @@ export async function dismissImmersiveHelp(out,record){
 }
 
 /** Discover the actual device socket; keep failed transport diagnostics. */
-export async function androidWebView(pkg,record,{nativeControls=false,outDir='.recording/pf253-native',readyTimeout=60000}={}){
+export async function androidWebView(pkg,record,{nativeControls=false,outDir='.recording/pf253-native',readyTimeout=60000,keepReminderPrompt=false}={}){
  const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
  let device,controls,controlsBootstrap=false;
  try{
@@ -88,6 +88,7 @@ export async function androidWebView(pkg,record,{nativeControls=false,outDir='.r
     throw error;
   }
   await dismissImmersiveHelp(outDir,record);
+  if(!keepReminderPrompt)await dismissStartupReminder(page);
   if(nativeControls){controlsBootstrap=true;controls=await createNativeControls(pkg,outDir,record);controlsBootstrap=false;}
   record('webview-transport',{pid:adb('shell','pidof',pkg),transport:'Playwright Android WebView',userAgent:await page.evaluate(()=>navigator.userAgent)});
   return{contexts:()=>[context],nativeInfo:selector=>controls.info(selector),close:async()=>{await controls?.close();await device.close();}};
@@ -103,6 +104,18 @@ export async function nativeTouch(page,x,y){
  finally{await cdp.detach();}
 }
 export async function nativeTap(page,target){
+ if(typeof target!=='string'||!target.startsWith('#daily-reminder-'))await dismissStartupReminder(page);
+ await tapWebView(page,target);
+}
+
+async function dismissStartupReminder(page){
+ const prompt=page.locator('#daily-reminder-dialog[open]');
+ if(!await prompt.isVisible())return;
+ await tapWebView(page,'#daily-reminder-decline');
+ await prompt.waitFor({state:'hidden',timeout:10000});
+}
+
+async function tapWebView(page,target){
  const locator=typeof target==='string'?page.locator(target):target;
  await locator.waitFor({state:'visible'});if(!await locator.isEnabled())throw Error('Actual Android target disabled');
  await locator.scrollIntoViewIfNeeded();const box=await locator.boundingBox();if(!box)throw Error('Actual Android target has no bounds');

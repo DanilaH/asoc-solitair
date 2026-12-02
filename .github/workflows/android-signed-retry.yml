@@ -134,8 +134,17 @@ jobs:
               node tools/qa/rc255-native-acceptance.mjs ;;
             opening|rewarded)
               export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
-              if [ "$QA_SCENARIO" = rewarded ]; then export ASOC_EARLY_REWARDED_ONLY=1; fi
-              node tools/qa/issue261-native-opening.mjs ;;
+              if [ "$QA_SCENARIO" = rewarded ]; then
+                export ASOC_EARLY_REWARDED_ONLY=1 ASOC_ANALYTICS_CAPTURE=1
+              fi
+              adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
+              adb logcat -G 4M
+              node tools/qa/issue261-native-opening.mjs
+              if [ "$QA_SCENARIO" = rewarded ]; then
+                out="$QA_EVIDENCE/issue261-opening"
+                adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
+                ASOC_ANALYTICS_BUILD_CODE="$(jq -er '.candidate.code' "$evidence")" node tools/qa/issue264-analytics-capture.mjs "$out"
+              fi ;;
             sdk)
               node tools/qa/reset-native-rc255-sdk.mjs
               ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-sdk" node tools/qa/pf253-native-demo.mjs ;;

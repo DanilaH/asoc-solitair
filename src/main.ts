@@ -2291,12 +2291,12 @@ try {
     const cycleReward = payout?.find(r => r.reason === 'campaign_win_cycle');
     $('#result-bonus').hidden = !won || !cycleReward;
     $('#result-bonus-copy').textContent = cycleReward ? `Получено: +${cycleReward.coins} монет${cycleReward.hints ? ` и +${cycleReward.hints} подсказка` : ''}` : '';
-    const cycle = save.meta!.winCycle, progress = $('#result-meta');
+    const cycle = save.meta!.winCycle, progress = $('#result-meta'), legacyCount = cycleReward ? 5 : cycle;
     const staged = won && !daily && !cycleReward && stagedStreak(save) && deal.campaignLevel && save.meta?.winStreak
       ? streakStatus(save) : undefined;
     const progressLabel = daily ? `Серия дней · ${currentDailyStreak(save, localDay())}`
       : staged ? staged.ready ? `Серия побед · наград готово ${staged.ready}` : `Серия побед · ${staged.progress}/${staged.goal}`
-      : `Пять побед · ${cycleReward ? 5 : cycle}/5`;
+      : `Пять побед · ${legacyCount}/5`;
     progress.hidden = !won || !daily && (completedLevels(save) >= CAMPAIGN_LENGTH || !cycleReward && (!deal.campaignLevel || cycle === 0));
     progress.removeAttribute('aria-label');
     progress.textContent = daily ? `Серия дней · ${currentDailyStreak(save, localDay())}`
@@ -2311,13 +2311,13 @@ try {
     if (staged) {
       progress.hidden = false;
       progress.textContent = progressLabel;
-    } else if (casual && !progress.hidden && !daily) {
-      const count = cycleReward ? 5 : cycle;
-      const stamps = winStamps(count);
-      progress.replaceChildren(stamps, Object.assign(document.createElement('span'), { textContent: count + '/5' }));
       progress.setAttribute('aria-label', progressLabel);
+    } else if (casual && !progress.hidden && !daily) {
+      const stamps = winStamps(legacyCount);
+      progress.replaceChildren(stamps, Object.assign(document.createElement('span'), { textContent: legacyCount + '/5' }));
+      progress.setAttribute('aria-label', `Пять побед: ${legacyCount} из 5`);
       pulseTarget = cycleReward ? $('#result-bonus') : stamps;
-      if (freshResult && count > 0) stamps.children.item(count - 1)?.classList.add('new');
+      if (freshResult && legacyCount > 0) stamps.children.item(legacyCount - 1)?.classList.add('new');
     } else if (!progress.hidden && !daily && !cycleReward) {
       const pips = document.createElement('span');
       pips.className = 'result-cycle-pips';

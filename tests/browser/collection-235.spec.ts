@@ -169,7 +169,7 @@ for (const [earned, claimed, progress, label] of [
     await page.locator('#home-play').tap();
     await expect(page.locator('#larets-details')).toContainText(label);
     await page.locator('#larets-details').tap();
-    await expect(page.locator('#collection-details-copy')).toContainText(label);
+    await expect(page.locator('#collection-details-copy')).toContainText(label.startsWith('Пять') ? 'Пять побед: 5 из 5' : label);
     await page.locator('#collection-details [aria-label="Назад"]').tap();
     await expect(page.locator('#larets-details')).toContainText(label);
     expect((await saved(page)).attempt.id).toBe(save.attempt.id);
@@ -190,7 +190,7 @@ test('Daily clears the prior campaign result accessibility label', async ({page}
   await load(page,save);
   await page.locator('#home-play').tap();
   await expect(page.locator('#result[open]')).toBeVisible();
-  await expect(page.locator('#result-meta')).toHaveAttribute('aria-label', 'Пять побед · 4/5');
+  await expect(page.locator('#result-meta')).toHaveAttribute('aria-label', 'Пять побед: 4 из 5');
   await page.keyboard.press('Escape');
   await page.locator('#menu').tap();
   await page.locator('#levels-open').tap();

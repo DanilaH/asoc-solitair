@@ -749,16 +749,17 @@
     {
       "id": "hitapps-puzzle-event",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "P27 / #235 grants its own permanent collection resource in the confirmed first-campaign-win transaction. A separate frozen recurring occurrence uses UTC and preserves earned rights after expiry. Existing orangery remains independently claimable.",
-      "nextAction": "Verify exact signed Android and owner device. Original server prices and live occurrence windows are still unknown. See docs/qa/issue235/DELIVERY.md.",
+      "currentImplementation": "P27 / #235 settles the permanent collection earn on confirmed campaign first clears. Isolated dated occurrences retain frozen terms, earned claims after expiry and archived terminal puzzle receipts.",
+      "nextAction": "Verify the isolated SaveStore lifecycle evidence and the signed Android campaign path. Source server pricing and live dates remain unknown.",
       "stage": "F1",
       "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
       "evidenceRefs": [
         "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
-        "docs/qa/mvp-20261124/INDEPENDENT_AUDIT_FOLLOWUP.md"
+        "docs/qa/mvp-20261124/INDEPENDENT_AUDIT_FOLLOWUP.md",
+        "docs/qa/issue235/AUDIT_FOLLOWUP_2026-12-03.md"
       ],
       "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
-      "implementationBranch": "feat/c8-audit-203-recovery"
+      "implementationBranch": "feat/235-larets-collection"
     },
     {
       "id": "azur-daily-tasks",
@@ -1017,15 +1018,16 @@
     {
       "id": "hitapps-puzzle-gallery",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "P27 / #235 owns 11 gallery albums: 33 fragment paintings, 11 distinct album art rewards and one L200 superfinal. The historical orangery and its fragment prerequisites remain playable.",
-      "nextAction": "Verify exact signed Android, accessibility at native font scale and owner feel. Keep permanent and dated collections distinct. See docs/qa/issue235/DELIVERY.md.",
+      "currentImplementation": "P27 / #235 delivers 11 albums and 45 original illustrations. The reward inbox links to the current complete picture, album or L200 superfinal as an independent claim. The historical orangery remains supported.",
+      "nextAction": "Verify physical device feel and accessibility. Keep the permanent collection and dated occurrences distinct.",
       "stage": "F1",
       "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
       "evidenceRefs": [
-        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+        "docs/qa/issue235/AUDIT_FOLLOWUP_2026-12-03.md"
       ],
       "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
-      "implementationBranch": "feat/c8-audit-203-recovery"
+      "implementationBranch": "feat/235-larets-collection"
     },
     {
       "id": "hitapps-cascade-events",
@@ -1526,9 +1528,13 @@
     {
       "id": "hitapps-win-multiresource-payout",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "P27 / #235 settles +2 puzzles with each unique canonical clear. Coins, puzzle earnings, spend, gallery claims and reminders remain independent. Existing rewarded video quote stays limited to its authorized coins.",
-      "nextAction": "Verify Android capture row correlation. AppMetrica cloud coverage depends on test configuration. No inferred original numeric parity. See docs/qa/issue235/DELIVERY.md.",
-      "stage": "F1"
+      "currentImplementation": "P27 / #235 settles two puzzles once per canonical campaign clear. Claim payouts and spend are separate committed transactions. Victory video remains limited to its authorized coin quote.",
+      "nextAction": "Use the paired economy harness and native committed diagnostics in the audit report. Cloud delivery and original numeric parity remain unverified.",
+      "stage": "F1",
+      "evidenceRefs": [
+        "docs/qa/issue235/AUDIT_FOLLOWUP_2026-12-03.md"
+      ],
+      "implementationBranch": "feat/235-larets-collection"
     },
     {
       "id": "azur-remaining-moves-coin-bonus",

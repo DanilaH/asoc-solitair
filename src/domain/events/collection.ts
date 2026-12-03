@@ -45,6 +45,9 @@ interface Occurrence extends CollectionProgress {
 interface ArchivedOccurrence {
   key: string;
   albumIds: string[];
+  // Legacy archives predate accounting. A v1 receipt keeps the terminal balance
+  // in its original occurrence, with no exchange or transfer to another wallet.
+  puzzles?: { version: 1; earned: number; spent: number };
 }
 export interface CollectionLedger {
   version: 1;
@@ -59,6 +62,7 @@ const integer = (value: number, maximum = Number.MAX_SAFE_INTEGER) => Number.isS
 const token = (value: unknown) => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,72}$/.test(value);
 const unique = <T>(array: T[]) => new Set(array).size === array.length;
 const selectedAlbums = (ids: string[]) => ids.map(id => COLLECTION_ALBUMS.find(item => item.id === id)!);
+const pictureCount = (ids: string[]) => selectedAlbums(ids).reduce((count, album) => count + album.pictures.length, 0);
 const allAlbumIds = COLLECTION_ALBUMS.map(album => album.id);
 const occurrenceKey = (d: OccurrenceDefinition) => `${d.id}:${d.version}:${d.startUtc}`;
 const campaignPolicy = { prices: COLLECTION_PRICES, puzzleGrant: 2, pictureCoins: 100, albumCoins: 200, albumHints: 1 };
@@ -81,10 +85,12 @@ export function initializeCollection(save: Save): boolean {
   return true;
 }
 
-function puzzleBalance(progress: CollectionProgress, grant: number, prices: readonly number[]) {
-  const spent = Object.values(progress.parts).reduce((sum, mask) =>
+function spentPuzzles(progress: CollectionProgress, prices: readonly number[]) {
+  return Object.values(progress.parts).reduce((sum, mask) =>
     sum + prices.reduce((amount, price, i) => amount + (mask & 1 << i ? price : 0), 0), 0);
-  return progress.wins.length * grant - spent;
+}
+function puzzleBalance(progress: CollectionProgress, grant: number, prices: readonly number[]) {
+  return progress.wins.length * grant - spentPuzzles(progress, prices);
 }
 
 export function collectionBalance(save: Save) {
@@ -126,12 +132,22 @@ export function collectionView(save: Save) {
   const view = currentWork(state ?? emptyProgress(), allAlbumIds);
   const balance = collectionBalance(save);
   const complete = view.mask === ALL_PARTS;
-  const readyToSpend = Boolean(view.picture && COLLECTION_PRICES.some((price, index) => !(view.mask & (1 << index)) && price <= balance));
+  const visible = collectionVisible(save);
+  const readyToSpend = Boolean(visible && view.picture && COLLECTION_PRICES.some((price, index) => !(view.mask & (1 << index)) && price <= balance));
   const nextPrice = Math.min(...COLLECTION_PRICES.filter((_, index) => !(view.mask & (1 << index))));
   const remainingWins = COLLECTION_LIMIT - (state?.wins.length ?? 0);
   const additionalWins = Math.max(0, Math.ceil((nextPrice - balance) / 2));
+  const finalReady = Boolean(state && !state.final && canFinish(save, state));
+  let claim: Exclude<CollectionSelection, { kind: 'fragment' }> | undefined;
+  if (state && visible) {
+    if (view.picture && complete && integer(save.profile.coins + campaignPolicy.pictureCoins))
+      claim = { kind: 'picture', id: view.picture.id };
+    if (view.album && !view.picture && integer(save.profile.coins + campaignPolicy.albumCoins) &&
+      integer(save.profile.hints + campaignPolicy.albumHints)) claim = { kind: 'album', id: view.album.id };
+    if (finalReady) claim = { kind: 'final', id: COLLECTION_FINAL.id };
+  }
   return { ...view, balance, complete, readyToSpend, additionalWins: additionalWins <= remainingWins ? additionalWins : undefined,
-    finalReady: Boolean(state && !state.final && canFinish(save, state)), state };
+    finalReady, claim, state };
 }
 
 export type CollectionSelection = { kind: 'fragment'; id: string; part: number } | { kind: 'picture' | 'album'; id: string } | { kind: 'final'; id: string };
@@ -199,16 +215,25 @@ export function validCollectionLedger(value: CollectionLedger, save: Save) {
     !integer(state.legacy, state.wins.length) || state.wins.some(id => !save.platform?.completedCampaign.includes(id)) ||
     !(state.lastWinAttempt === undefined || token(state.lastWinAttempt)) || typeof state.final !== 'boolean' || state.final && !canFinish(save, state))) return false;
   if (value.occurrences.length > 24 || value.archived.length > 128) return false;
+  const cleared = new Set(oldWins(save));
   if (!value.occurrences.every(row => row && validOccurrenceDefinition(row.definition) &&
-    validProgress(row, row.definition.albumIds, row.definition))) return false;
+    validProgress(row, row.definition.albumIds, row.definition) &&
+    row.wins.every(id => cleared.has(id) && CAMPAIGN_CLEAR_IDS.indexOf(id) + 1 >= row.definition.minLevel))) return false;
   if (!value.archived.every(row => row && typeof row.key === 'string' &&
     /^[a-zA-Z0-9_-]{1,72}:1:\d{1,16}$/.test(row.key) && Array.isArray(row.albumIds) &&
-    row.albumIds.length > 0 && unique(row.albumIds) && row.albumIds.every(id => allAlbumIds.includes(id)))) return false;
+    row.albumIds.length > 0 && unique(row.albumIds) && row.albumIds.every(id => allAlbumIds.includes(id)) &&
+    (row.puzzles === undefined || row.puzzles && row.puzzles.version === 1 &&
+      integer(row.puzzles.earned, COLLECTION_LIMIT * 10) && integer(row.puzzles.spent, row.puzzles.earned) &&
+      row.puzzles.spent >= pictureCount(row.albumIds) * COLLECTION_PRICES.length))) return false;
   return unique([...value.occurrences.map(row => occurrenceKey(row.definition)), ...value.archived.map(row => row.key)]);
 }
 
 /** Only issued definitions supplied by the caller can open an occurrence. The release passes no dated definitions. */
 export function observeCollectionOccurrences(save: Save, definitions: readonly OccurrenceDefinition[], now: number) {
+  observeOccurrences(save, definitions, now, save);
+}
+
+function observeOccurrences(save: Save, definitions: readonly OccurrenceDefinition[], now: number, beforeWin: Save) {
   if (!integer(now, 8.64e15)) return;
   const state = ledger(save);
   const clocks = save.events!.clocks;
@@ -218,15 +243,16 @@ export function observeCollectionOccurrences(save: Save, definitions: readonly O
     if (now < row.definition.endUtc) return true;
     if (!row.wins.length) return false;
     if (row.albums.length !== row.definition.albumIds.length || state.archived.length >= 128) return true;
-    state.archived.push({ key: occurrenceKey(row.definition), albumIds: [...row.albums] });
+    state.archived.push({ key: occurrenceKey(row.definition), albumIds: [...row.albums],
+      puzzles: { version: 1, earned: row.wins.length * row.definition.puzzleGrant, spent: spentPuzzles(row, row.definition.prices) } });
     return false;
   });
-  const cleared = new Set(oldWins(save));
+  const cleared = new Set(oldWins(beforeWin));
   for (const definition of definitions) {
     if (!validOccurrenceDefinition(definition) || now < definition.startUtc || now >= definition.endUtc ||
       state.occurrences.length >= 24 || rowExists(state, occurrenceKey(definition))) continue;
     const possible = CAMPAIGN_CLEAR_IDS.slice(definition.minLevel - 1).filter(id => !cleared.has(id)).length;
-    const cost = definition.albumIds.length * 3 * definition.prices.reduce((a, b) => a + b, 0);
+    const cost = pictureCount(definition.albumIds) * definition.prices.reduce((a, b) => a + b, 0);
     if (possible * definition.puzzleGrant < cost) continue;
     state.occurrences.push({ ...emptyProgress(), definition: structuredClone(definition) });
   }
@@ -239,13 +265,14 @@ function rowExists(state: CollectionLedger, key: string) {
 export function recordCollectionOccurrenceWin(before: Save, after: Save, deal: Deal, definitions: readonly OccurrenceDefinition[], now: number) {
   const win = settledFirstWin(before, after, deal);
   if (!win?.campaignLevel || win.campaignLevel > COLLECTION_LIMIT || !integer(now, 8.64e15)) return;
-  observeCollectionOccurrences(after, definitions, now);
+  observeOccurrences(after, definitions, now, before);
   if (now < (after.events!.clocks.local ?? 0)) return;
   for (const row of after.events!.collections!.occurrences) {
     const { definition } = row;
     const id = campaignId(win.campaignLevel);
     if (now >= definition.startUtc && now < definition.endUtc && win.campaignLevel >= definition.minLevel &&
-      definitions.some(active => occurrenceKey(active) === occurrenceKey(definition)) && !row.wins.includes(id)) row.wins.push(id);
+      definitions.some(active => validOccurrenceDefinition(active) && occurrenceKey(active) === occurrenceKey(definition)) &&
+      !row.wins.includes(id)) row.wins.push(id);
   }
 }
 

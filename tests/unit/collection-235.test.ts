@@ -4,7 +4,10 @@ import { COLLECTION_ALBUMS, COLLECTION_FINAL, COLLECTION_PICTURES, collectionBal
   settleCollection, settleCollectionOccurrence, validCollectionLedger } from '../../src/domain/events/collection';
 import { freshSave } from '../../src/domain/engine';
 import { campaignId } from '../../src/domain/progression';
-import { campaignDeals } from '../../src/content/campaign';
+import { campaignDeals, findDeal, selectCampaignDeal } from '../../src/content/campaign';
+import { beginDeal } from '../../src/domain/campaign';
+import { SaveStore } from '../../src/platform/storage';
+import { play, profileAt } from '../fixtures/functional-audit-225';
 
 function profile(clears: number) {
   const save = freshSave(campaignDeals[0], 'collection-test');
@@ -23,6 +26,9 @@ function clear(level: number) {
   after.platform!.completedCampaign.push(campaignId(level));
   return { before, after, deal };
 }
+
+const recurring = { id: 'workshop', version: 1 as const, startUtc: 1000, endUtc: 2000, albumIds: ['A01'], minLevel: 1,
+  puzzleGrant: 2, prices: [1,1,2,2,3,3], pictureCoins: 12, albumCoins: 24, albumHints: 1 };
 
 describe('issue235 collection', () => {
   it('reaches all 45 original art states, all 198 fragments and exact economy after L200', () => {
@@ -98,8 +104,7 @@ describe('issue235 collection', () => {
   });
 
   it('freezes terms and permits earned spend after expiry without rollback or duplicate occurrence', () => {
-    const source = { id: 'workshop', version: 1 as const, startUtc: 1000, endUtc: 2000, albumIds: ['A01'], minLevel: 1,
-      puzzleGrant: 2, prices: [1,1,2,2,3,3], pictureCoins: 12, albumCoins: 24, albumHints: 1 };
+    const source = structuredClone(recurring);
     const one = clear(1);
     observeCollectionOccurrences(one.after, [source], 1000);
     const row = one.after.events!.collections!.occurrences[0];
@@ -116,5 +121,87 @@ describe('issue235 collection', () => {
     const closedCampaign = profile(200);
     observeCollectionOccurrences(closedCampaign, [source], 1000);
     expect(closedCampaign.events!.collections!.occurrences).toHaveLength(0);
+  });
+
+  it.each([18, 19])('settles an isolated SaveStore occurrence with exactly %i first wins', async (wins) => {
+    const first = 201 - wins;
+    const base = campaignDeals[first - 1];
+    const firstDeal = selectCampaignDeal(profileAt(base), base);
+    let raw: string | null = null;
+    const disk = { getItem: async () => raw, setItem: async (_key: string, value: string) => { raw = value; },
+      removeItem: async () => { raw = null; } };
+    const open = async () => {
+      const store = new SaveStore(disk, findDeal, () => profileAt(firstDeal), 'a235-private-occurrence');
+      await store.open();
+      return store;
+    };
+    const def = { ...recurring, minLevel: first };
+    const key = 'workshop:1:1000';
+    let store = await open();
+    for (let level = first; level <= 200; level++) {
+      await store.mutate(save => {
+        const base = campaignDeals[level - 1];
+        const deal = level === first ? firstDeal : selectCampaignDeal(save, base, save.attempt);
+        if (level !== first) beginDeal(save, deal, `isolated-${level}`, findDeal(save.attempt.dealId));
+        const won = play(save, deal, deal.winningPath);
+        const configured = level === first ? def : { ...def, puzzleGrant: 1, prices: [10,10,10,10,10,10], albumCoins: 1 };
+        recordCollectionOccurrenceWin(save, won, deal, [configured], 1000 + level);
+        recordCollectionOccurrenceWin(save, won, deal, [configured], 1000 + level);
+        Object.assign(save, won);
+      });
+      store = await open();
+      expect(store.state.events?.collections?.occurrences[0]?.wins).toHaveLength(level - first + 1);
+    }
+    expect(store.state.events?.collections?.occurrences[0]?.definition).toEqual(def);
+    const coins = store.state.profile.coins;
+    const hints = store.state.profile.hints;
+    const action = { kind: 'fragment', id: 'A01-01', part: 0 } as const;
+    expect(await store.mutate(save => settleCollectionOccurrence(save, key, action))).toBe(true);
+    await store.mutate(save => observeCollectionOccurrences(save, [], 2000));
+    store = await open();
+    expect(store.state.events?.collections?.occurrences[0]?.parts).toEqual({ 'A01-01': 1 });
+    expect(await store.mutate(save => settleCollectionOccurrence(save, key, action))).toBe(false);
+    await store.mutate(save => {
+      for (const picture of COLLECTION_ALBUMS[0].pictures) {
+        for (let part = picture.id === action.id ? 1 : 0; part < 6; part++)
+          expect(settleCollectionOccurrence(save, key, { kind: 'fragment', id: picture.id, part })).toBe(true);
+        expect(settleCollectionOccurrence(save, key, { kind: 'picture', id: picture.id })).toBe(true);
+        expect(settleCollectionOccurrence(save, key, { kind: 'picture', id: picture.id })).toBe(false);
+      }
+      expect(settleCollectionOccurrence(save, key, { kind: 'album', id: 'A01' })).toBe(true);
+      observeCollectionOccurrences(save, [def], 2001);
+    });
+    store = await open();
+    expect(store.state.profile.coins - coins).toBe(60);
+    expect(store.state.profile.hints - hints).toBe(1);
+    expect(store.state.events?.collections?.archived).toEqual([
+      { key, albumIds: ['A01'], puzzles: { version: 1, earned: wins * 2, spent: 36 } },
+    ]);
+    await store.mutate(save => observeCollectionOccurrences(save, [def], 1100));
+    expect(store.state.events?.clocks.local).toBe(2001);
+    expect(store.state.events?.collections?.occurrences).toEqual([]);
+    expect(await store.mutate(save => settleCollectionOccurrence(save, key, { kind: 'album', id: 'A01' }))).toBe(false);
+  }, 30_000);
+
+  it('bounds active rows and retains earned rights when the archive is full', () => {
+    const first = clear(1);
+    const definitions = Array.from({ length: 25 }, (_, i) => ({ ...recurring, id: `workshop-${i}` }));
+    recordCollectionOccurrenceWin(first.before, first.after, first.deal, definitions.slice(0, 1), 1000);
+    const state = first.after.events!.collections!;
+    observeCollectionOccurrences(first.after, definitions, 1000);
+    expect(state.occurrences).toHaveLength(24);
+    const row = state.occurrences[0];
+    row.wins = first.after.platform!.completedCampaign = Array.from({ length: 18 }, (_, i) => campaignId(i + 1));
+    const key = 'workshop-0:1:1000';
+    for (const picture of COLLECTION_ALBUMS[0].pictures) {
+      for (let part = 0; part < 6; part++) expect(settleCollectionOccurrence(first.after, key, { kind: 'fragment', id: picture.id, part })).toBe(true);
+      expect(settleCollectionOccurrence(first.after, key, { kind: 'picture', id: picture.id })).toBe(true);
+    }
+    expect(settleCollectionOccurrence(first.after, key, { kind: 'album', id: 'A01' })).toBe(true);
+    state.archived = Array.from({ length: 128 }, (_, i) => ({ key: `legacy-${i}:1:1`, albumIds: ['A01'] }));
+    observeCollectionOccurrences(first.after, definitions, 2000);
+    expect(state.archived).toHaveLength(128);
+    expect(state.occurrences).toEqual([row]);
+    expect(validCollectionLedger(state, first.after)).toBe(true);
   });
 });

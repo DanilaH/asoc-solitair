@@ -155,10 +155,15 @@ html[data-collection] dialog#result[data-larets][data-chest-motion] .chest-lid {
 #result[data-larets][data-chest-motion] .larets-flights i { animation: larets-flight 420ms var(--flight-delay,430ms) ease-out both; }
 html[data-collection] dialog#result[data-larets] .sheet-body {
   display: grid; grid-template-columns: 1fr; place-items: center; background: linear-gradient(#fff6e2,#efe1c1);
-  border-radius: 22px 22px 0 0; color: #325851; padding: 6px 10px; overflow: visible; min-height: 0; max-height: none;
+  border-radius: 22px 22px 0 0; color: #325851; padding: 6px 10px; overflow: visible; min-height: 0; max-height: none; position: relative;
 }
 #result[data-larets]:has(#larets-puzzles:not([hidden])) .sheet-body { grid-template-columns: 1fr 1fr; }
-html[data-collection] dialog#result[data-larets] .sheet-body > :not(#result-earnings,#larets-progress) { display: none !important; }
+html[data-collection] dialog#result[data-larets] .sheet-body > :not(#result-earnings,#larets-progress,#result-continue-error) { display: none !important; }
+html[data-collection] dialog#result[data-larets] #result-continue-error:not([hidden]) {
+  position: absolute; z-index: 5; inset: auto 12px calc(100% + 6px); margin: 0;
+  padding: 7px 10px; border-radius: 10px; background: #fff1d2; color: #852b24;
+  text-align: center; pointer-events: none; line-height: 1.2;
+}
 #result[data-larets] :is(#result-unlock-track,#unlock-reward) { display: none !important; }
 html[data-collection] dialog#result[data-larets] #result-earnings {
   display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; padding: 2px;
@@ -172,9 +177,14 @@ html[data-collection] dialog#result[data-larets] #result-total { font-size: inhe
 #larets-puzzles:active { transform: scale(.94); }
 #larets-puzzles img { width: 28px; height: 28px; }
 #larets-details { grid-column: 1/-1; min-height: 44px; width: max-content; margin: 0; padding: 3px 14px; color: #2c5751; font-size: .83rem; }
-html[data-collection] dialog#result[data-larets] .sheet-actions { display: flex; flex-direction: column; align-items: stretch; padding: 6px 12px 10px; gap: 6px; background: #f1e3c7; max-height: none; overflow: visible; }
+html[data-collection] dialog#result[data-larets] .sheet-actions { display: grid; grid-template-columns: minmax(0,1fr); align-items: stretch; padding: 6px 12px 10px; gap: 6px; background: #f1e3c7; max-height: none; overflow: visible; }
 html[data-collection] dialog#result[data-larets] .sheet-actions #win-video-panel { display: grid !important; min-height: 48px; position: relative; padding: 0; margin: 0; }
 html[data-collection] dialog#result[data-larets] .sheet-actions #win-video-panel[hidden] { display: block !important; visibility: hidden; }
+html[data-collection] dialog#result[data-larets][data-save-recovery] #win-video-panel { visibility: hidden; }
+html[data-collection] dialog#result[data-larets] .sheet-actions :is(#win-video-panel,#result-save-retry) { grid-area: 1 / 1; }
+html[data-collection] dialog#result[data-larets] #result-save-retry:not([hidden]) {
+  align-self: center; min-height: 44px; margin: 0; z-index: 1;
+}
 #result[data-larets] #win-video-panel p:not([hidden]) { margin: 0; min-height: 36px; padding-inline: 3px; }
 #result[data-larets] #win-video-claim { min-height: 45px; background: linear-gradient(#a84032,#873427); color: #fff0d5; border: 1px solid #69291e; }
 #result[data-larets] #next-level { min-height: 48px; margin: 0; line-height: 1.12; font-size: .97rem; }

@@ -7,9 +7,17 @@ const old=path=>execFileSync('git',['show',base+':'+path],{maxBuffer:8*1024*1024
 const ledger=JSON.parse(readFileSync('docs/porting/ADOPTION_LEDGER.json','utf8')),prior=JSON.parse(old('docs/porting/ADOPTION_LEDGER.json'));
 // #235 explicitly updates the adoption account for these three sources.
 const revisedIn235=new Set(['hitapps-puzzle-event','hitapps-puzzle-gallery','hitapps-win-multiresource-payout']);
+const audit235='docs/qa/issue235/AUDIT_FOLLOWUP_2026-12-03.md';
+assert(existsSync(audit235), 'Missing #235 audit evidence');
+const previousById=new Map(prior.features.map(feature=>[feature.id,feature]));
+for(const feature of ledger.features.filter(feature=>revisedIn235.has(feature.id))){
+ const earlier=previousById.get(feature.id);
+ assert.deepEqual(feature.evidenceRefs,[...(earlier.evidenceRefs??[]),audit235],feature.id+' evidence chain');
+ assert.equal(feature.implementationBranch,'feat/235-larets-collection',feature.id+' implementation branch');
+}
 const protectedFeatures=features=>features.map(feature=>{
  if(!revisedIn235.has(feature.id))return feature;
- const {currentImplementation,nextAction,...protectedFields}=feature;
+ const {currentImplementation,nextAction,evidenceRefs,implementationBranch,...protectedFields}=feature;
  assert.equal(typeof currentImplementation,'string',feature.id+' implementation evidence');
  assert.equal(typeof nextAction,'string',feature.id+' next action');
  return protectedFields;

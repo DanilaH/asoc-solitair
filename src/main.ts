@@ -1123,6 +1123,9 @@ try {
     $('#collection-inbox-tasks').hidden = result || !state.tasks;
     $('#collection-inbox-cycle').hidden = result || !state.cycle;
     $('#collection-inbox-liveops').hidden = result || !state.legacy;
+    const claim = $('#collection-inbox-collection');
+    claim.hidden = result || !state.collection;
+    if (state.collection) claim.textContent = { picture: 'Готовая картина', album: 'Готовый альбом', final: 'Суперфинал коллекции' }[state.collection.kind];
     $('#collection-inbox-apply').hidden = !result || $('#unlock-reward').hidden;
     openDialog('#collection-details', false, result ? () => outcome() : undefined);
   }
@@ -1155,6 +1158,10 @@ try {
     }, domOptions);
     $('#events-inbox').addEventListener('click', () => openCollectionDetails(), domOptions);
     $('#collection-inbox-cycle').addEventListener('click', () => { renderMeta(save, saving); openDialog('#cycle-info', false, returnToInbox()); }, domOptions);
+    $('#collection-inbox-collection').addEventListener('click', () => {
+      if (readyAwards().collection) openCollectionAlbum(returnToInbox());
+      else openCollectionDetails();
+    }, domOptions);
     $('#collection-inbox-apply').addEventListener('click', () => {
       outcome();
       $('#apply-unlock').click();
@@ -2029,6 +2036,7 @@ try {
       : '';
     const undoRecovery = board.phase === 'exhausted' && !save.attempt.lostLife && save.attempt.undo.length > 0 && (save.profile.undos > 0 || save.profile.coins >= BALANCE.helperPrices.undo || ads.status.rewarded);
     const resultRetry = $<HTMLButtonElement>('#result-save-retry');
+    $('#result').toggleAttribute('data-save-recovery', store.needsRecovery);
     resultRetry.hidden = !store.needsRecovery;
     resultRetry.disabled = saving || serviceBusy;
     const alternate = campaignRedeal(save.attempt);
@@ -2235,6 +2243,7 @@ try {
     const quote = quoteVictoryReward(victoryPolicy, difficulty, save.attempt.board.movesLeft);
     if (quote.total === grant.coins) return { ...quote, difficulty };
   }
+  let resultTransitionErrorAttempt: string | undefined;
   function outcome(collectionDeadline = Infinity) {
     if (save.attempt.board.phase === 'playing') return;
     // The final count gets its reading beat. A delayed frame may skip the
@@ -2264,7 +2273,7 @@ try {
     $('#result').dataset.won = String(save.attempt.board.phase === 'won');
     const won = save.attempt.board.phase === 'won';
     $('#result').toggleAttribute('data-larets', Boolean(collectionHome && won));
-    if (!store.needsRecovery) $('#result-continue-error').hidden = true;
+    if (!store.needsRecovery && resultTransitionErrorAttempt !== save.attempt.id) $('#result-continue-error').hidden = true;
     outcomeViewed = true;
     $('#result-title').textContent = won ? 'Всё сошлось!' : 'Ходы закончились';
     const daily = Boolean(save.attempt.daily), payout = save.attempt.payout;
@@ -2282,8 +2291,14 @@ try {
     const cycleReward = payout?.find(r => r.reason === 'campaign_win_cycle');
     $('#result-bonus').hidden = !won || !cycleReward;
     $('#result-bonus-copy').textContent = cycleReward ? `Получено: +${cycleReward.coins} монет${cycleReward.hints ? ` и +${cycleReward.hints} подсказка` : ''}` : '';
-    const cycle = save.meta!.winCycle, progress = $('#result-meta'), staged = !daily && !cycleReward && stagedStreak(save);
+    const cycle = save.meta!.winCycle, progress = $('#result-meta');
+    const staged = won && !daily && !cycleReward && stagedStreak(save) && deal.campaignLevel && save.meta?.winStreak
+      ? streakStatus(save) : undefined;
+    const progressLabel = daily ? `Серия дней · ${currentDailyStreak(save, localDay())}`
+      : staged ? staged.ready ? `Серия побед · наград готово ${staged.ready}` : `Серия побед · ${staged.progress}/${staged.goal}`
+      : `Пять побед · ${cycleReward ? 5 : cycle}/5`;
     progress.hidden = !won || !daily && (completedLevels(save) >= CAMPAIGN_LENGTH || !cycleReward && (!deal.campaignLevel || cycle === 0));
+    progress.removeAttribute('aria-label');
     progress.textContent = daily ? `Серия дней · ${currentDailyStreak(save, localDay())}`
       : cycleReward ? 'Новый цикл · 0 / 5' : `Пять побед · ${cycle} / 5`;
     let pulseTarget = cycleReward ? $('#result-bonus') : progress;
@@ -2293,16 +2308,14 @@ try {
       $('#result-bonus-copy').replaceChildren(prizeToken({ kind: 'Coins', quantity: cycleReward.coins }));
       if (cycleReward.hints) $('#result-bonus-copy').append(prizeToken({ kind: 'MoveHint', quantity: cycleReward.hints }));
     }
-    if (won && staged && deal.campaignLevel && save.meta?.winStreak) {
-      const streak = streakStatus(save);
+    if (staged) {
       progress.hidden = false;
-      progress.textContent = streak.ready ? `Серия побед · наград готово ${streak.ready}` : `Серия побед · ${streak.progress}/${streak.goal}`;
-      progress.setAttribute('aria-label', progress.textContent);
+      progress.textContent = progressLabel;
     } else if (casual && !progress.hidden && !daily) {
       const count = cycleReward ? 5 : cycle;
       const stamps = winStamps(count);
       progress.replaceChildren(stamps, Object.assign(document.createElement('span'), { textContent: count + '/5' }));
-      progress.setAttribute('aria-label', 'Пять побед: ' + count + ' из 5');
+      progress.setAttribute('aria-label', progressLabel);
       pulseTarget = cycleReward ? $('#result-bonus') : stamps;
       if (freshResult && count > 0) stamps.children.item(count - 1)?.classList.add('new');
     } else if (!progress.hidden && !daily && !cycleReward) {
@@ -2327,9 +2340,7 @@ try {
     puzzleControl.querySelector('strong')!.textContent = gain ? '+2' : '';
     $('#larets-progress').hidden = !collectionHome || !won;
     const resultDetails = $('#larets-details');
-    resultDetails.replaceChildren(document.createTextNode(progress.hidden ? 'Подробнее' :
-      daily ? `Серия дней · ${currentDailyStreak(save, localDay())} ›` :
-      `Пять побед · ${cycleReward ? 5 : cycle}/5 ›`));
+    resultDetails.textContent = progress.hidden ? 'Подробнее' : progressLabel + ' ›';
     if (!progress.hidden) resultDetails.prepend(casualIcon('gift'));
     $('#result').dataset.resultLevel = deal.campaignLevel ? `Уровень ${deal.campaignLevel} пройден` : 'Ежедневная раздача';
     $('#result-total').textContent = `+${displayedEarned}`; $('#result-earnings').hidden = !won || earned === 0;
@@ -3330,7 +3341,8 @@ try {
     const tasks = taskRewardState(save, now).readyCount;
     const cycle = streakStatus(save).ready;
     const legacy = legacyLiveOpsRewards(save).length;
-    return { bonus, tasks, cycle, legacy, total: bonus + tasks + cycle + legacy };
+    const collection = collectionHome ? collectionView(save).claim : undefined;
+    return { bonus, tasks, cycle, legacy, collection, total: bonus + tasks + cycle + legacy + Number(Boolean(collection)) };
   }
 
   function renderHome() {
@@ -3384,7 +3396,8 @@ try {
       const dailyReady = dailyModeAvailable(save) && !save.meta?.dailyDates.includes(day) &&
         !(currentDaily?.daily?.dayId === day && currentDaily.telemetry?.started);
       const view = collectionView(save);
-      collectionHome.update(collectionShortcuts(save, readyAwards().total, dailyReady), collectionVisible(save), view.album?.title);
+      collectionHome.update(collectionShortcuts(save, readyAwards().total, dailyReady, view), collectionVisible(save),
+        view.readyToSpend || Boolean(view.claim), view.album?.title);
     }
     if (sequentialCampaign) return;
     const focusId = campaign?.id ?? 'new';
@@ -3597,6 +3610,7 @@ try {
     const fromResult = resultSheet.open && save.attempt.board.phase === 'won';
     serviceBusy = true;
     if (fromResult) {
+      resultTransitionErrorAttempt = undefined;
       $('#result-continue-error').hidden = true;
       holdResult();
     } else closeDialogs();
@@ -3645,6 +3659,7 @@ try {
       if (fromResult && !started) {
         showHeldResultAgain();
         if (failed) {
+          resultTransitionErrorAttempt = sourceAttempt;
           const error = $('#result-continue-error');
           error.textContent = store.needsRecovery ? 'Проверьте, сохранился ли следующий уровень.' : 'Не удалось сохранить переход. Попробуйте ещё раз.';
           error.hidden = false;
@@ -4899,6 +4914,7 @@ try {
       if (ready && save.attempt.board.phase === 'playing') {
         closeDialogs(); scene?.sync(); telemetry.sync();
       }
+      resultTransitionErrorAttempt = undefined;
       error.hidden = true;
     } catch { error.textContent = 'Пока не удалось проверить сохранение.'; error.hidden = false; }
   }, domOptions);

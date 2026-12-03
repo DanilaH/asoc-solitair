@@ -35,23 +35,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 46842183041
+          run-id: 46934151367
           name: android-builds-rc255-v1
           path: .recording/baseline
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools build-tools;36.0.0
           log-accepted-android-sdk-licenses: false
-      - name: Verify the exact signed candidate and code75 baseline
+      - name: Verify the exact signed candidate and code80 baseline
         run: |
           mkdir -p "$QA_EVIDENCE"
           apk=$(find .recording/candidate -name app-debug.apk -print -quit)
           export GITHUB_EVENT_NAME=verification QA_BUILD_RUN="$GITHUB_RUN_ID" QA_APK_SHA256="$(sha256sum "$apk" | cut -d' ' -f1)"
-          export QA_SCENARIO=upgrade QA_BASELINE_RUN=46842183041 QA_BASELINE_SHA256=56ae194916981d6954541dd221ef41bd3042f60dc0a4075a0019060077eb3e7e
+          export QA_SCENARIO=upgrade QA_BASELINE_RUN=46934151367 QA_BASELINE_SHA256=6082d4cce2f8c2338f903699b99d2c2b5655c52a54aac8a604a57d29e92dd003
           node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
           QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
             node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
-          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 80 and .baseline.code == 75' "$QA_EVIDENCE/upgrade-apks.json"
+          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 81 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
       - name: Start Android API36 and install the recorder client
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
@@ -75,7 +75,7 @@ jobs:
       - name: Capture committed gameplay, FTUE, and the real rewarded funnel
         run: |
           evidence="$QA_EVIDENCE/playtest-apk.json"
-          export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")" ASOC_EARLY_REWARDED_ONLY=1 ASOC_ANALYTICS_CAPTURE=1
+          export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")" ASOC_EARLY_REWARDED_ONLY=1 ASOC_ANALYTICS_CAPTURE=1 ASOC_TRACE_AD_TERMINAL=1
           adb install "$(jq -er '.candidate.apk' "$evidence")"
           node tools/qa/issue261-native-opening.mjs
       - name: Verify native telemetry payloads and transport status
@@ -84,14 +84,14 @@ jobs:
           out="$QA_EVIDENCE/issue261-opening"
           mkdir -p "$out"
           adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
-          ASOC_ANALYTICS_BUILD_CODE=80 node tools/qa/issue264-analytics-capture.mjs "$out"
+          ASOC_ANALYTICS_BUILD_CODE=81 node tools/qa/issue264-analytics-capture.mjs "$out"
           cat "$out/analytics-summary.json"
       - name: Verify a signed upgrade with active and parked games, Undo and pending receipt
         if: "!cancelled()"
         run: |
           evidence="$QA_EVIDENCE/upgrade-apks.json"
           export ASOC_NATIVE_FIXTURES="$(jq -er '.fixturePath' "$evidence")" ASOC_QA_APK_COMMIT="$(jq -er '.candidate.commit' "$evidence")"
-          export ASOC_UPGRADE_CASE=heritage ASOC_VERIFY_PENDING_UPGRADE=1 ASOC_UPGRADE_FROM_CODE=75
+          export ASOC_UPGRADE_CASE=heritage ASOC_VERIFY_PENDING_UPGRADE=1 ASOC_UPGRADE_FROM_CODE=80
           export ASOC_UPGRADE_NEW_DIR=.recording/candidate ASOC_NATIVE_OUT="$QA_EVIDENCE/analytics-upgrade"
           adb uninstall "$ASOC_NATIVE_PACKAGE"
           adb install "$(jq -er '.baseline.apk' "$evidence")"
@@ -119,7 +119,7 @@ jobs:
       contents: read
     with:
       candidate: true
-      candidate_code: 80
+      candidate_code: 81
     secrets: inherit
   pf253-native-demo:
     needs: android

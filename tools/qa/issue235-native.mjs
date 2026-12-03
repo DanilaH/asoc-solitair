@@ -123,6 +123,38 @@ try {
     assert.equal(await page.evaluate(() => document.querySelector('#result').hasAttribute('data-chest-motion')), false);
     await surface('larets-return', ['#larets-puzzles', '#next-level'], originalBanner);
   });
+  await page.evaluate(attemptId => {
+    const cap = window.Capacitor;
+    const send = cap.nativePromise;
+    cap.nativePromise = function (plugin, method, args) {
+      if (plugin === 'SolitaireStorage' && method === 'set' && args.key === 'asoc-solitaire.save.v1' &&
+        JSON.parse(args.value).attempt.id !== attemptId) {
+        cap.nativePromise = send;
+        return Promise.reject(new Error('Injected transition storage failure'));
+      }
+      return send.apply(this, arguments);
+    };
+  }, won.attempt.id);
+  const nextRect = await page.locator('#next-level').boundingBox();
+  await nativeTap(page, '#next-level');
+  await page.waitForSelector('#result-continue-error:not([hidden])');
+  assert.match(await page.locator('#result-continue-error').textContent(), /Не удалось сохранить переход/);
+  assert.deepEqual(await page.locator('#next-level').boundingBox(), nextRect);
+  assert.equal((await saved()).attempt.id, won.attempt.id);
+  adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+  await until(() => {
+    const focus = adb('shell', 'dumpsys', 'window').toString().split('\n').find(line => line.includes('mCurrentFocus='));
+    return focus && !focus.includes(pkg);
+  }, 8000, 'App did not lose native window focus');
+  adb('shell', 'am', 'start', '-W', '-n', pkg + '/com.danilah.asocsolitair.MainActivity');
+  await until(async () => {
+    const b = await banner();
+    return b.visible && b.foreground && b.focused;
+  }, 15000, 'Banner and focus did not return to the same activity');
+  await page.waitForSelector('#result-continue-error:not([hidden])');
+  assert.equal((await saved()).profile.coins, won.profile.coins);
+  await screenshot('larets-save-error-after-foreground');
+  record('larets-save-failure-after-foreground', { attempt: won.attempt.id, coins: won.profile.coins, nextRect });
   // Independently check continuity of the existing atomic next-deal handoff.
   await recordAndroidTransition(page, '#next-level', out + '/04-larets-to-next', () => nativeTap(page, '#next-level'));
   const transport = await native('SolitaireAnalytics', 'deliveryStatus');

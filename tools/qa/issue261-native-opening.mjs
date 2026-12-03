@@ -17,6 +17,7 @@ const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 
 const rewardedOnly = process.env.ASOC_EARLY_REWARDED_ONLY === '1';
 const auditSurfaces = process.env.ASOC_AUDIT_BANNER === '1';
 const recordTransitions = process.env.ASOC_FINAL_RECORD_ADS === '1';
+const traceTerminal = process.env.ASOC_TRACE_AD_TERMINAL === '1';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const record = (stage, detail = {}) => {
   rows.push({ stage, at: new Date().toISOString(), ...detail });
@@ -103,36 +104,63 @@ async function finishFullscreen(kind, offset, earn = false) {
   let mostRecentControl = 0, backSent = false;
   await until(() => phase(logs.slice(offset), kind, 'show'), 30000, kind + ' actual onAdShown absent');
   const openedAt = Date.now();
-  await until(async () => {
-    const text = logs.slice(offset);
-    const focus = adb('shell', 'dumpsys', 'window').split('\n').find(row => row.includes('mCurrentFocus='))?.trim();
-    if (focus?.includes('MainActivity')) {
-      const state = await native('SolitaireAds', 'fullscreenState');
-      return state.foreground && state.session === 'idle' && phase(text, kind, 'dismiss');
-    }
-    if ((!earn || phase(text, kind, 'earned')) && Date.now() - mostRecentControl >= 5000) {
-      mostRecentControl = Date.now();
-      for (const selector of [
-        { text: /^(skip|close|пропустить|закрыть)$/i }, { desc: /^(skip|close|пропустить|закрыть)$/i },
-        { res: /.*(close(?:_button|_with_padding)?|skip|button_close)$/ }, { observedDemoChrome: true },
-      ]) {
-        let control;
-        try { control = await browser.nativeInfo({ pkg, enabled: true, clickable: true, ...selector }); } catch { continue; }
-        if (!control || control.focusedWindow !== focus) continue;
-        const b = control.bounds;
-        adb('shell', 'input', 'tap', String(Math.round(b.x + b.width / 2)), String(Math.round(b.y + b.height / 2)));
-        record('actual-ad-control', { kind, resource: control.res ?? '', text: control.text ?? '' });
-        break;
+  const terminalTrace = traceTerminal && kind === 'rewarded';
+  let previousSample = '';
+  function recordTerminal(focus, state, text) {
+    const flags = Object.fromEntries(['show', 'impression', 'earned', 'dismiss', 'foreground_recovered']
+      .map(step => [step, phase(text, kind, step)]));
+    const sample = JSON.stringify({ focus, flags, state, backSent });
+    if (sample === previousSample) return;
+    previousSample = sample;
+    let earnedReceipt = null;
+    try {
+      const receipt = JSON.parse(adb('shell', 'run-as', pkg, 'cat', 'no_backup/solitaire-earned-v1.json'));
+      earnedReceipt = { id: receipt.id, attempt: receipt.attempt, dealId: receipt.dealId, placement: receipt.placement };
+    } catch { /* The journal can be absent before earn or after acknowledgement. */ }
+    record('rewarded-terminal-observation', { elapsedMs: Date.now() - openedAt, focus, flags, state, backSent, earnedReceipt });
+  }
+  try {
+    await until(async () => {
+      const text = logs.slice(offset);
+      const focus = adb('shell', 'dumpsys', 'window').split('\n').find(row => row.includes('mCurrentFocus='))?.trim();
+      if (focus?.includes('MainActivity')) {
+        const state = await native('SolitaireAds', 'fullscreenState');
+        if (terminalTrace) recordTerminal(focus, state, text);
+        return state.foreground && state.session === 'idle' && phase(text, kind, 'dismiss');
       }
+      if (terminalTrace) recordTerminal(focus, undefined, text);
+      if ((!earn || phase(text, kind, 'earned')) && Date.now() - mostRecentControl >= 5000) {
+        mostRecentControl = Date.now();
+        for (const selector of [
+          { text: /^(skip|close|пропустить|закрыть)$/i }, { desc: /^(skip|close|пропустить|закрыть)$/i },
+          { res: /.*(close(?:_button|_with_padding)?|skip|button_close)$/ }, { observedDemoChrome: true },
+        ]) {
+          let control;
+          try { control = await browser.nativeInfo({ pkg, enabled: true, clickable: true, ...selector }); } catch { continue; }
+          if (!control || control.focusedWindow !== focus) continue;
+          const b = control.bounds;
+          adb('shell', 'input', 'tap', String(Math.round(b.x + b.width / 2)), String(Math.round(b.y + b.height / 2)));
+          record('actual-ad-control', { kind, resource: control.res ?? '', text: control.text ?? '' });
+          break;
+        }
+      }
+      if (earn && !backSent && phase(text, kind, 'earned') && Date.now() - openedAt >= 90_000 &&
+          focus?.includes(pkg + '/com.yandex.mobile.ads.common.AdActivity')) {
+        backSent = true;
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+        record('actual-system-back-after-earned', { kind });
+      }
+      return false;
+    }, 150000, kind + ' actual terminal callback or native foreground absent');
+  } catch (error) {
+    if (terminalTrace) {
+      const focus = adb('shell', 'dumpsys', 'window').split('\n').find(row => row.includes('mCurrentFocus='))?.trim();
+      writeFileSync(out + '/rewarded-terminal-window.txt', adb('shell', 'dumpsys', 'activity', 'activities'));
+      writeFileSync(out + '/rewarded-terminal.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 15000, maxBuffer: 8 * 1024 * 1024 }));
+      record('rewarded-terminal-timeout', { focus, backSent, elapsedMs: Date.now() - openedAt });
     }
-    if (earn && !backSent && phase(text, kind, 'earned') && Date.now() - openedAt >= 90_000 &&
-        focus?.includes(pkg + '/com.yandex.mobile.ads.common.AdActivity')) {
-      backSent = true;
-      adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
-      record('actual-system-back-after-earned', { kind });
-    }
-    return false;
-  }, 150000, kind + ' actual terminal callback or native foreground absent');
+    throw error;
+  }
   if (earn) assert(phase(logs.slice(offset), kind, 'earned'), 'Actual rewarded callback absent');
 }
 async function recordSeededFullscreen(kind) {

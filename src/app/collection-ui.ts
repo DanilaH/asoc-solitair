@@ -95,10 +95,10 @@ export function configureCollectionHome() {
     events.scrollTop = 0;
   }
   const assigned = new Map<string, HTMLButtonElement>();
-  function update(items: Shortcut[], visible: boolean, artTitle?: string) {
+  function update(items: Shortcut[], visible: boolean, collectionReady: boolean, artTitle?: string) {
     picture.hidden = gallery.hidden = !visible;
     buttons[1].toggleAttribute('data-ready', items.some(item => item.id === 'rewards' || item.id === 'daily'));
-    buttons[2].toggleAttribute('data-ready', items.some(item => item.id === 'picture' && item.count !== undefined));
+    buttons[2].toggleAttribute('data-ready', visible && collectionReady);
     const title = artTitle ? 'Альбом · ' + artTitle : 'Текущий альбом';
     if (picture.textContent !== title) picture.textContent = title;
     for (const [key, item] of assigned) if (!items.some(candidate => candidate.id === key)) {
@@ -137,10 +137,9 @@ export function configureCollectionHome() {
   return { select, update, get tab() { return tab; }, root, list, buttons, tabIds };
 }
 
-export function collectionShortcuts(save: Save, awards: number, todayUnplayed: boolean): Shortcut[] {
-  const view = collectionView(save);
+export function collectionShortcuts(save: Save, awards: number, todayUnplayed: boolean, view: ReturnType<typeof collectionView>): Shortcut[] {
   const visible = collectionVisible(save);
-  const ready = view.readyToSpend || view.complete || Boolean(view.album && !view.picture) || view.finalReady;
+  const ready = view.readyToSpend || Boolean(view.claim);
   const candidates: Record<typeof firstShortcutKeys[number], Shortcut | undefined> = {
     rewards: awards ? { id: 'rewards', label: 'Награды', icon: 'gift', count: awards } : undefined,
     picture: visible && ready ? { id: 'picture', label: 'Альбом', icon: 'album',
@@ -198,9 +197,7 @@ export function createAlbumUi(options: {
       (view.readyToSpend ? 'Выберите фрагмент' : view.additionalWins ? `До фрагмента: новых побед — ${view.additionalWins}` : 'Все доступные пазлы собраны') :
       display === 'complete' ? 'Картина готова · 100 монет' : display === 'grand' ? 'Альбом собран · 200 монет и подсказка' :
       display === 'final' ? 'Все альбомы собраны' : display === 'waiting-final' ? 'Финальная открытка после победы на уровне 200' : '');
-    action = display === 'complete' ? { kind: 'picture', id: picture!.id } :
-      display === 'grand' ? { kind: 'album', id: album!.id } :
-      display === 'final' ? { kind: 'final', id: COLLECTION_FINAL.id } : undefined;
+    action = showing || kept ? undefined : view.claim;
     const next = display === 'kept';
     actionButton.hidden = !action && !next;
     actionButton.disabled = pending;

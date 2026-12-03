@@ -394,6 +394,30 @@ async function recordCleanOpening() {
   assert.equal(afterRestart.attempt.id, beforeRestart.attempt.id);
   assert.deepEqual(afterRestart.profile, beforeRestart.profile);
   assert.deepEqual(afterRestart.platform?.receipts, beforeRestart.platform?.receipts);
+  if (process.env.ASOC_VERIFY_NEXT_AFTER_REWARD === '1') {
+    const earnedLevel = openingRoute(afterRestart.attempt.dealId).level;
+    if (await page.locator('#home-play').isVisible()) await nativeTap(page, '#home-play');
+    await page.waitForSelector('#result[open]');
+    assert.equal(afterRestart.attempt.board.phase, 'won');
+    const original = await until(async () => {
+      const b = await banner();
+      return b.loaded && b.visible && b;
+    }, 65000, 'Banner unavailable on the restored rewarded result');
+    const offset = logs.length;
+    await nativeTap(page, '#next-level');
+    const advanced = await until(async () => {
+      if (phase(logs.slice(offset), 'interstitial', 'show')) await finishFullscreen('interstitial', offset);
+      const stored = await saved();
+      return stored.attempt.id !== afterRestart.attempt.id && stored;
+    }, 30000, 'Next did not save a new attempt after the earned reward');
+    assert.equal(openingRoute(advanced.attempt.dealId).level, earnedLevel + 1);
+    assert.equal(advanced.profile.coins, afterRestart.profile.coins);
+    assert.deepEqual(advanced.platform?.receipts, afterRestart.platform?.receipts);
+    await page.waitForSelector('#game-root[data-dealing="0"]');
+    await sameBanner('next-after-reward-banner', original, phase(logs.slice(offset), 'interstitial', 'show'));
+    record('actual-next-after-reward', { from: earnedLevel, to: earnedLevel + 1, wallet: advanced.profile.coins,
+      receipts: advanced.platform?.receipts.length });
+  }
   record('actual-opening-pass');
 }
 

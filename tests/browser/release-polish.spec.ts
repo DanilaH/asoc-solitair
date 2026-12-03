@@ -1,3 +1,4 @@
+import { visitHomeControl } from '../fixtures/home-controls';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { findDeal } from '../../src/content/campaign';
@@ -50,6 +51,7 @@ async function capture(page: Page, info: TestInfo, name: string) {
   if (!process.env.CI) await page.waitForTimeout(650);
 }
 async function open(page: Page, button: string, dialog: string) {
+  await visitHomeControl(page, button);
   await page.locator(button).tap();
   await expect(page.locator(dialog)).toBeVisible();
   await page.locator(dialog).evaluate(node => Promise.allSettled(node.getAnimations().map(a => a.finished)));
@@ -89,7 +91,9 @@ test('UI-01 ordinary board, compact captions and stable card geometry', async ({
     const deckSide = index % 2 ? 'left' : 'right', deckPosition = index % 2 ? 'bottom' : 'top';
     Object.assign(save.settings, { deckSide, deckPosition });
     await load(page, save, banner);
-    await page.locator(deal.daily ? '#daily-play' : '#home-play').tap();
+    const enter = deal.daily ? '#daily-play' : '#home-play';
+    await visitHomeControl(page, enter);
+    await page.locator(enter).tap();
     await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
     const area = (await page.locator('#game-root').boundingBox())!, geometry = boardFrame(area.width, area.height, deckPosition, deal);
     const frame = layout(save.attempt.board, deal, geometry, deckSide, deckPosition);

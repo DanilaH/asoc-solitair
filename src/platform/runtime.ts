@@ -38,7 +38,7 @@ export function createRuntime(onCancel: () => void, onBack: () => void) {
   const buffers = new Map<string, AudioBuffer>();
   const variants = new Map<string, number>();
   // Distinct, game-owned reward chimes. Prepare PCM outside the input/landing path.
-  const rewardPcm = new Map<string,{samples:Float32Array<ArrayBuffer>;rate:number}>(['complete','win'].flatMap(name=>[0,1,2].map(variant=>
+  const rewardPcm = new Map<string,{samples:Float32Array<ArrayBuffer>;rate:number}>(['complete','win','larets-latch','larets-piece','larets-save','larets-grand'].flatMap(name=>[0,1,2].map(variant=>
     [`${name}:${variant}`,{samples:cueSamples(name,22050,variant),rate:22050}] as const)));
   const eligibility = () => {
     const reasons = activity.getBlockReasons();
@@ -91,7 +91,7 @@ export function createRuntime(onCancel: () => void, onBack: () => void) {
     play(name: string, channel: 'gameplay' | 'ui' = 'gameplay') {
       const variant = (variants.get(name) ?? 0) % 3; variants.set(name, variant + 1);
       const key = `${name}:${variant}`;
-      const group = name.startsWith('special-') || name === 'key' || name === 'unlock' ? 'material' : name === 'deal' ? 'deal' : name === 'coins' ? 'coin' : ['win', 'complete'].includes(name) ? 'reward' : ['invalid', 'loss', 'streak-break'].includes(name) ? 'negative' : name === 'gather' ? 'packet' : name === 'flip' ? 'flip' : name === 'ui' ? 'ui' : 'card';
+      const group = name.startsWith('special-') || name === 'key' || name === 'unlock' ? 'material' : name === 'deal' ? 'deal' : name === 'coins' ? 'coin' : (name.startsWith('larets-') || ['win', 'complete'].includes(name)) ? 'reward' : ['invalid', 'loss', 'streak-break'].includes(name) ? 'negative' : name === 'gather' ? 'packet' : name === 'flip' ? 'flip' : name === 'ui' ? 'ui' : 'card';
       const gain = name==='win' ? .34 : name==='complete' ? .30 : recordedCues[name] ? name === 'ui' ? .35 : name === 'lift' ? .4 : name === 'deal' ? .46 : name === 'coins' ? .52 : .5 : .22;
       return audio.play({ group, channel: name === 'ui' ? 'ui' : channel, gain, buffer(ctx) {
         let buffer = buffers.get(key);

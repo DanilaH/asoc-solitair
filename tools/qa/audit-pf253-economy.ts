@@ -35,6 +35,7 @@ import { acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, pe
 import { claimDailyBonus, openDailyBonusRound, revealDailyBonusCard } from '../../src/domain/events/daily-bonus';
 import { grantShuffleIntro } from '../../src/domain/shuffle-progression';
 import { claimWinStreak } from '../../src/domain/events/win-streak';
+import { COLLECTION_PRICES, collectionView, recordCollectionWin, settleCollection } from '../../src/domain/events/collection';
 import { recordFreeCampaignClear } from '../../src/domain/commerce/storefront';
 import { switchMode } from '../../src/domain/sessions';
 import { restoreCampaignStock, restoreQuote } from '../../src/domain/campaign-recovery';
@@ -62,9 +63,15 @@ const voluntary=channel!=='free';
 const lastLevel=process.env.R255_STUDY==='1'?200:101;
 const pace=process.argv[6]??'regular';assert(['regular','rare'].includes(pace));
 const entryMode=process.argv[7]??'played-prefix';assert(['played-prefix','test-checkpoint'].includes(entryMode));
+const collectionPolicy=process.env.A235_COLLECTION_POLICY;
+if(collectionPolicy) {
+  assert(['none','partial','immediate'].includes(collectionPolicy));
+  assert(releaseCandidate255&&playerPolicy&&lastLevel===200&&slope===5&&entryMode==='played-prefix');
+  assert(channel===(supply==='no-optional'?'free':'rv'));
+}
 // Research-only injection into existing dispatch parameter, preserving M1 offer identity in this model.
 const victory={...M1_VICTORY,coinsPerRemainingMove:slope};
-const outDir=process.env.R255_STUDY==='1'?`.recording/issue255/economy/${family}-${channel}-${supply}-s${slope}-${pace}-${entryMode}`:
+const outDir=collectionPolicy?`.recording/issue235/economy/${supply}-${collectionPolicy}`:process.env.R255_STUDY==='1'?`.recording/issue255/economy/${family}-${channel}-${supply}-s${slope}-${pace}-${entryMode}`:
  `.recording/issue253/economy/r${playtestReserve}-${playerPolicy?'player':'normative'}/${family}-${channel}-${supply}-s${slope}-${pace}-${entryMode}`;
 const prefixDir=process.env.R255_STUDY==='1'?`.recording/issue255/economy-prefix-${family}`:'.recording/issue253/economy-prefix';mkdirSync(prefixDir,{recursive:true});
 const prefixFile=`${prefixDir}/${channel}-${supply}-v2.json`;
@@ -137,10 +144,31 @@ function claimStreak(){
   if(supply==='no-optional')return;
   const before=save.profile.coins;claimWinStreak(save,save.meta?.winStreak?.claimed??0);account('win-streak',before);
 }
+function collectGallery(level:number){
+  if(!collectionPolicy||collectionPolicy==='none')return;
+  let fragments=collectionPolicy==='immediate'?Infinity:level%2===0?1:0;
+  while(true){
+    const view=collectionView(save);
+    if(view.claim){
+      const coins=save.profile.coins,hints=save.profile.hints;
+      assert(settleCollection(save,view.claim));
+      account('collection',coins);
+      bump('collection:claim:'+view.claim.kind);
+      bump('collection:hints',save.profile.hints-hints);
+      continue;
+    }
+    if(!view.readyToSpend||!view.picture||!fragments)return;
+    const next=COLLECTION_PRICES.findIndex((price,index)=>price<=view.balance&&!(view.mask&1<<index));
+    assert(next>=0);
+    assert(settleCollection(save,{kind:'fragment',id:view.picture.id,part:next}));
+    bump('collection:fragments');
+    fragments--;
+  }
+}
 function modeledFill(label:string){
   bump('ad-request:'+label);
   // Explicit scenario, deterministic 75% fill/earn, not empirical or actual SDK.
-  const shown=channel!=='rv-nofill'&&(++adSequence)%4!==0;
+  const shown=collectionPolicy&&supply==='full'||channel!=='rv-nofill'&&(++adSequence)%4!==0;
   if(shown){bump('hypothetical-shown:'+label);platformState(save).lastFullscreenAt=now;now+=25000;}
   else{bump('hypothetical-no-fill:'+label);retryAfter=now+30000;}
   return shown;
@@ -216,6 +244,7 @@ function command(cmd:Command,check=true){
   }
   assertBoard(save.attempt.board,current);
   if(!current.daily&&before.platform?.completedCampaign.length!==save.platform?.completedCampaign.length&&save.attempt.board.phase==='won'){
+    if(collectionPolicy)assert(recordCollectionWin(before,save,current),'collection confirmed first campaign clear');
     const c=save.profile.coins;recordFreeCampaignClear(save,now);account('monthly',c);
     bump('base-coins',save.attempt.victory?.tierBase??0);
     bump('move-bonus-coins',save.attempt.victory?.movesBonus??0);
@@ -409,7 +438,7 @@ if(entryMode==='test-checkpoint'){
  save.profile.rewards=Array.from({length:8},(_,i)=>`milestone:${(i+1)*10}`);
  current=selectCampaignDeal(save,campaignDeals[80]);save.attempt=freshSave(current,'checkpoint').attempt;
  checkpoint={wallet:100,stats:{},money:{},profile:structuredClone(save.profile)};firstLevel=81;
-}else if(existsSync(prefixFile)){
+}else if(!collectionPolicy&&existsSync(prefixFile)){
  const prefix=JSON.parse(readFileSync(prefixFile,'utf8'));
  assert.equal(prefix.head,head);save=prefix.save;current=campaignDeals[79];
  Object.assign(stats,prefix.stats);Object.assign(money,prefix.money);Object.assign(grantSources,prefix.grantSources);rows.push(...prefix.rows);
@@ -443,6 +472,7 @@ for(let level=firstLevel;level<=lastLevel;level++){
     }
   }
   assert.equal(save.attempt.board.phase,'won');assert.equal(completedLevels(save),level);
+  collectGallery(level);
   claimStreak();collectTasks();
   if(voluntary&&level>=16&&save.profile.coins<600){
     const offer=selectedWinMultiplier(save,current);if(offer)rewardedOffer(offer);
@@ -455,10 +485,11 @@ for(let level=firstLevel;level<=lastLevel;level++){
     penaltyBefore:prePenalty,penaltyAfter:futureDifficultyPenalty(save),walletBefore:wallet,wallet:save.profile.coins,
     hints:save.profile.hints,undos:save.profile.undos,jokers:save.profile.jokers,shuffles:save.dailyTasks?.inventory.shuffles??0,
     movesBonus:save.attempt.victory?.movesBonus??0,actions:(stats['campaign-actions']??0)-actions,
-    lives:save.campaignLives?.remaining??5,sourceOutcome:save.sourceDifficultyHistory?.at(-1),stats:{...stats}});
+    lives:save.campaignLives?.remaining??5,sourceOutcome:save.sourceDifficultyHistory?.at(-1),stats:{...stats},
+    ...(collectionPolicy&&{collection:{balance:collectionView(save).balance,coins:money.collection??0}})});
   if(level===80){
  checkpoint={wallet:save.profile.coins,stats:{...stats},money:{...money},profile:structuredClone(save.profile)};
- writeFileSync(prefixFile,JSON.stringify({head,save,stats,money,grantSources,rows,clock:{now,launchedAt,dayIndex,dayWins,lastDay,nextId,adSequence,retryAfter,minWallet,checkpoint}}));
+ if(!collectionPolicy)writeFileSync(prefixFile,JSON.stringify({head,save,stats,money,grantSources,rows,clock:{now,launchedAt,dayIndex,dayWins,lastDay,nextId,adSequence,retryAfter,minWallet,checkpoint}}));
 }
   if(level%10===0||level===1||level===lastLevel){
     writeFileSync(outDir+'/rows.json',JSON.stringify(rows,null,2));
@@ -467,11 +498,16 @@ for(let level=firstLevel;level<=lastLevel;level++){
   }
 }
 assert(checkpoint);
+if(collectionPolicy==='immediate'){
+  assert.equal(money.collection,5500);assert.equal(stats['collection:hints'],11);
+  assert.equal(stats['collection:fragments'],198);assert.equal(stats['collection:claim:final'],1);
+}
+if(collectionPolicy==='none')assert.equal(money.collection,undefined);
 const lateRows=rows.filter(r=>Number(r.level)>=81);
 assert.equal(new Set(lateRows.map(r=>r.initialGeometry)).size,lastLevel-80,'nonrepeating first issuance');
 const diff=(a:Record<string,number>,b:Record<string,number>)=>Object.fromEntries([...new Set([...Object.keys(a),...Object.keys(b)])].map(k=>[k,(a[k]??0)-(b[k]??0)]));
 const result={head,reserve:releaseCandidate255?15:playtestReserve,playerPolicy,scriptedRescues:process.env.R255_STUDY==='1'?'Scripted certified fresh routes, excluded from policy wins and UI/human proof':'Historical engine certificates; never counted as first-policy wins or UI proof',family,channel,supply,slope,pace,entryMode,grantSources,model:process.env.R255_STUDY==='1'?'actual-domain fixed engineering policy across L1–200; identical supply scenarios; family-specific cached prefix, actual payout5; not human play or real SDK fill':'actual-domain, fixed engineering policy; scripted rescues separate; shared cached M1 L1–80 prefix or separate fresh test checkpoint; slope counterfactual only L81–101',levels:completedLevels(save),wallet:save.profile.coins,minWallet,minWalletLate,days:dayIndex+1,
   stats,money,checkpoint,late:{levels:lastLevel-80,distinctLayouts:new Set(lateRows.map(r=>r.initialGeometry)).size,distinctPopulations:new Set(lateRows.map(r=>r.initialPopulation)).size,netCoins:save.profile.coins-checkpoint.wallet,stats:diff(stats,checkpoint.stats),money:diff(money,checkpoint.money)},
   inventory:{hint:save.profile.hints,undo:save.profile.undos,joker:save.profile.jokers,shuffle:save.dailyTasks?.inventory.shuffles??0},
-  counterfactual: slope===2 || pace==='rare'};
+  counterfactual: slope===2 || pace==='rare',...(collectionPolicy&&{collectionPolicy})};
 writeFileSync(outDir+'/summary.json',JSON.stringify(result,null,2));console.log('PLAYTEST246_ECONOMY_SUMMARY '+JSON.stringify(result));

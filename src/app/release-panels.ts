@@ -8,6 +8,7 @@ export const releasePanels=[
  ['shuffle-warning','A','active'],['random-joker-warning','A','active'],['difficulty-entry','C','active'],
  ['switch-level','C','qa'],['calendar','C','active'],['appearance','C','active'],['cycle-info','B','active'],
  ['restart-confirm','C','active'],['replace-daily','C','active'],['picture-dialog','B','retained'],
+ ['collection-album','B','active'],['collection-gallery','C','active'],['collection-details','B','active'],
  ['daily-bonus-dialog','B','active'],['daily-tasks-dialog','B','active'],['privacy-dialog','C','active'],['daily-reminder-dialog','C','active'],
 ] as const;
 const heroes:Record<string,string>={
@@ -48,6 +49,7 @@ export function configureReleasePanels(){
  for(const dialog of document.querySelectorAll<HTMLDialogElement>('dialog')){
   const spec=registry.get(dialog.id);if(!spec)throw Error('Unregistered user/QA panel '+dialog.id);
   dialog.dataset.panelFamily=spec[1];dialog.dataset.panelAccess=spec[2];
+  if(dialog.classList.contains('collection-window'))continue;
   const {heading,body}=normalize(dialog),hero=heroes[dialog.id];
   observeScrollEdges(body);
   if(dialog.id==='campaign-lives')for(const id of ['campaign-lives-status','campaign-lives-timer','campaign-life-recovery'])body.append(document.getElementById(id)!);

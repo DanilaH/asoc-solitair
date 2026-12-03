@@ -1,3 +1,4 @@
+import { visitHomeControl } from '../fixtures/home-controls';
 import { extendedRecords } from '../../src/content/campaign-meta-bank';
 import { expect, test, type Page } from '@playwright/test';
 import { campaignDeals, findDeal, hitappsR4Deals } from '../../src/content/campaign';
@@ -52,6 +53,7 @@ test('a signed-candidate deal restores the same layout and Undo across reload', 
   const { deal } = entry;
   const save = profile(deal, 'hitapps-r4-restore-touch');
   await launch(page, save);
+  await visitHomeControl(page, '#home-play');
   await page.locator('#home-play').tap();
   await expect(page.locator('#app')).toHaveAttribute('data-presented-deal', deal.id);
   await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
@@ -156,6 +158,7 @@ test('a URL cannot enable fixture controls in the release build', async ({ page 
   expect(await manifest.json()).toMatchObject({ fixtureNavigation: false, campaignBoardRulesVersion: 4 });
   await expect(page.locator('#level-picker-open')).toBeHidden();
   await expect(page.locator('#source-deal-list button')).toHaveCount(0);
+  await visitHomeControl(page, '#home-play');
   await page.locator('#home-play').tap();
   await expect(page.locator('#result')).toBeVisible();
   await expect(page.locator('#result-redeal')).toBeHidden();
@@ -177,6 +180,7 @@ test('the finished campaign keeps Daily accessible and never opens the level pic
   }
   expect(save.attempt.board.phase).toBe('won');
   await launch(page, save);
+  await visitHomeControl(page, '#home-play');
   await page.locator('#home-play').tap();
   const next = page.locator('#result[open] #next-level');
   await expect(next).toBeVisible();
@@ -185,6 +189,7 @@ test('the finished campaign keeps Daily accessible and never opens the level pic
   const home = page.locator('#home-play');
   await expect(home).toContainText('Кампания пройдена');
   await expect(home).toBeDisabled();
+  await visitHomeControl(page, '#daily-play');
   await expect(page.locator('#daily-play')).toBeVisible();
   await expect(page.locator('#level-picker')).toBeHidden();
   await expect(page.locator('#level-picker-open')).toBeHidden();

@@ -1,6 +1,7 @@
 /** Small cached material cues: no network, media decoder or oscillator lifecycle. */
 export const cueDurations: Record<string, number> = {
   ui:.045,lift:.06,gather:.105,transfer:.10,flip:.10,draw:.08,recycle:.13,undo:.13,
+  'larets-latch': .24, 'larets-piece': .16, 'larets-save': .22, 'larets-grand': .56,
   invalid:.09,hint:.16,joker:.18,key:.16,unlock:.29,complete:.27,win:.44,loss:.31,'streak-break':.19,
 };
 export function cueSamples(name: string, sampleRate: number, variant = 0): Float32Array<ArrayBuffer> {
@@ -27,6 +28,15 @@ export function cueSamples(name: string, sampleRate: number, variant = 0): Float
     else if(name==='streak-break')value=.53*soft(t,587.33,.035)+.36*soft(t-.042,392,.052);
     else if(name==='win')for(const [k,f]of [523.25,659.25,783.99,1046.5].entries())value+=.43*bell(t-k*.045,f,.085);
     else if(name==='complete'||name==='unlock')for(const [k,f]of (name==='complete'?[659.25,880,1108.7]:[587.3,739.99,987.77]).entries())value+=.36*bell(t-k*.026,f,.065);
+    else if(name==='larets-latch'){
+      value=.6*soft(t,183,.018)+.28*bell(t-.036,890,.044)+.12*(n-low)*Math.exp(-t/.013);
+    }else if(name==='larets-piece'){
+      value=.4*soft(t,420,.028)+.22*bell(t-.018,650,.036);
+    }else if(name==='larets-save'){
+      value=.28*soft(t,160,.025)+.18*(n-low)*Math.exp(-t/.028)+.36*bell(t-.037,587.33,.09);
+    }else if(name==='larets-grand'){
+      for(const [note,f] of [293.66,440,587.33,739.99,880].entries())value+=.39*bell(t-note*.051,f*shift,.13);
+    }
     else if(name==='hint')value=.34*(bell(t,587.3,.04)+bell(t-.055,783.99,.045));
     else value=.57*bell(t,({key:1480,joker:830}[name]??740)*shift,.045);
     const edge=Math.min(1,t/.002,(duration-t)/.012);

@@ -749,7 +749,7 @@
         "hitapps-win-multiresource-payout"
       ],
       "spec": "docs/porting/specs/04_RETENTION_LIVEOPS.md",
-      "acceptanceTarget": "Own art reveal with source lifecycle, claim and return instrumentation",
+      "acceptanceTarget": "N00–N09 full permanent collection, independent legacy and recurrence, atomic awards and signed Android UX. See docs/qa/issue235/DELIVERY.md.",
       "deliverables": [
         "one scoped PR with actual changed files",
         "replayable tests, exact-head CI and device evidence class",

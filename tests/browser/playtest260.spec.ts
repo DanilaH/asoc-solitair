@@ -125,8 +125,13 @@ for (const [width,height,banner] of [[360,640,0],[320,480,90]]) test(`real combo
           ledger.seen++;
           const c = coin.getBoundingClientRect();
           for (const obstacle of obstacles) {
-            const r = obstacle.getBoundingClientRect();
-            if (r.width && r.height && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top)
+            const bounds = [obstacle.getBoundingClientRect()];
+            if (result.hasAttribute('data-larets') && obstacle.id === 'result-title') {
+              const lettering = new Range();
+              lettering.selectNodeContents(obstacle);
+              bounds.splice(0, 1, ...lettering.getClientRects());
+            }
+            if (bounds.some(r => r.width && r.height && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top))
               ledger.overlaps.push(obstacle.id);
           }
         }
@@ -197,12 +202,15 @@ for (const [width,height,banner] of [[360,640,0],[320,480,90]]) test(`real combo
   await expect(page.locator('#result')).toBeVisible();
   const result = page.locator('#result');
   await expect(result).toHaveAttribute('data-chest-motion', '');
-  for (const [name, time] of [['closed',0],['half',260],['open',570]] as const) {
-    await result.locator('.result-star').evaluate((node, at) => {
+  const larets = await result.evaluate(node => node.hasAttribute('data-larets'));
+  const phases = larets ? [['closed', 0], ['half', 400], ['open', 650]] as const :
+    [['closed', 0], ['half', 260], ['open', 570]] as const;
+  for (const [name, time] of phases) {
+    await result.locator('.result-star').evaluate((node, { at, lidName }) => {
       const animations=node.getAnimations({subtree:true});
-      if (!animations.some(animation => (animation as CSSAnimation).animationName === 'chest-lid')) throw Error('Lid animation absent');
+      if (!animations.some(animation => (animation as CSSAnimation).animationName === lidName)) throw Error('Lid animation absent');
       for (const animation of animations) animation.currentTime=at;
-    }, time);
+    }, { at: time, lidName: larets ? 'larets-hinge' : 'chest-lid' });
     await expect(page.locator('.flying-coin:visible')).toHaveCount(0);
     await expect(page.locator('#next-level')).toBeEnabled();
     await page.screenshot({path:`${out}/chest-${width}-${name}.png`});

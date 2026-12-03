@@ -74,7 +74,7 @@
 | P24 | Official supported merchant/provider for actual paid transactions | MERCHANT_ELIGIBILITY | P23 |
 | P25 | Piggy/Pass/VIP/NoAds/offers/coin packs/unlimited family | OWNER_ACTIVATION_GATE | P22, P23 |
 | P26 | Versioned Event/Claim/Time infrastructure | READY_LOCAL | P00 |
-| P27 | PuzzleEvent, gallery, multi-resource reward | READY_LOCAL | P26 |
+| P27 | [#235 — 11 albums, PuzzleEvent lifecycle and multi-resource reward](../qa/issue235/DELIVERY.md) | NEEDS_DEVICE | P26 |
 | P28 | Full 16 DailyTask types + nine reward kinds | READY_LOCAL | P26 |
 | P29 | DailyBonus, login DailyRewards, Fortune, DailyPuzzle | SOURCE_EVIDENCE | P26 |
 | P30 | Native-like WinStreak / Unico streaks / AZUR Combo | SOURCE_EVIDENCE | P26 |

@@ -35,23 +35,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 46824359508
+          run-id: 46934151367
           name: android-builds-rc255-v1
           path: .recording/baseline
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools build-tools;36.0.0
           log-accepted-android-sdk-licenses: false
-      - name: Verify the exact signed code75 binary and code73 baseline
+      - name: Verify the exact signed candidate and code80 baseline
         run: |
           mkdir -p "$QA_EVIDENCE"
           apk=$(find .recording/candidate -name app-debug.apk -print -quit)
           export GITHUB_EVENT_NAME=verification QA_BUILD_RUN="$GITHUB_RUN_ID" QA_APK_SHA256="$(sha256sum "$apk" | cut -d' ' -f1)"
-          export QA_SCENARIO=upgrade QA_BASELINE_RUN=46824359508 QA_BASELINE_SHA256=b18765c5b6061d9a241914e274c62b0381cd4157ebf0729b66ae2ece660c320e
+          export QA_SCENARIO=upgrade QA_BASELINE_RUN=46934151367 QA_BASELINE_SHA256=6082d4cce2f8c2338f903699b99d2c2b5655c52a54aac8a604a57d29e92dd003
           node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
           QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
             node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
-          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 75 and .baseline.code == 73' "$QA_EVIDENCE/upgrade-apks.json"
+          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 83 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
       - name: Start Android API36 and install the recorder client
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
@@ -72,10 +72,11 @@ jobs:
           adb shell input keyevent 82
           adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
           adb logcat -G 4M
-      - name: Capture committed gameplay, FTUE, and the real rewarded funnel on code75
+      - name: Capture committed gameplay, FTUE, and the real rewarded funnel
         run: |
           evidence="$QA_EVIDENCE/playtest-apk.json"
           export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")" ASOC_EARLY_REWARDED_ONLY=1 ASOC_ANALYTICS_CAPTURE=1
+          export ASOC_TRACE_AD_TERMINAL=1 ASOC_VERIFY_NEXT_AFTER_REWARD=1
           adb install "$(jq -er '.candidate.apk' "$evidence")"
           node tools/qa/issue261-native-opening.mjs
       - name: Verify native telemetry payloads and transport status
@@ -84,18 +85,27 @@ jobs:
           out="$QA_EVIDENCE/issue261-opening"
           mkdir -p "$out"
           adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
-          node tools/qa/issue264-analytics-capture.mjs "$out"
+          ASOC_ANALYTICS_BUILD_CODE=83 node tools/qa/issue264-analytics-capture.mjs "$out"
           cat "$out/analytics-summary.json"
       - name: Verify a signed upgrade with active and parked games, Undo and pending receipt
         if: "!cancelled()"
         run: |
           evidence="$QA_EVIDENCE/upgrade-apks.json"
           export ASOC_NATIVE_FIXTURES="$(jq -er '.fixturePath' "$evidence")" ASOC_QA_APK_COMMIT="$(jq -er '.candidate.commit' "$evidence")"
-          export ASOC_UPGRADE_CASE=heritage ASOC_VERIFY_PENDING_UPGRADE=1 ASOC_UPGRADE_FROM_CODE=73
+          export ASOC_UPGRADE_CASE=heritage ASOC_VERIFY_PENDING_UPGRADE=1 ASOC_UPGRADE_FROM_CODE=80
           export ASOC_UPGRADE_NEW_DIR=.recording/candidate ASOC_NATIVE_OUT="$QA_EVIDENCE/analytics-upgrade"
           adb uninstall "$ASOC_NATIVE_PACKAGE"
           adb install "$(jq -er '.baseline.apk' "$evidence")"
           node tools/qa/pf253-native-upgrade.mjs
+      - name: Record the current Android collection and verify the same native banner
+        if: "!cancelled()"
+        run: |
+          evidence="$QA_EVIDENCE/playtest-apk.json"
+          export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
+          export ASOC_NATIVE_FIXTURES="$(jq -er '.fixturePath' "$evidence")"
+          adb shell settings --user 0 put system font_scale 1.5
+          adb logcat -c
+          node tools/qa/issue235-native.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -110,7 +120,7 @@ jobs:
       contents: read
     with:
       candidate: true
-      candidate_code: 75
+      candidate_code: 83
     secrets: inherit
   pf253-native-demo:
     needs: android
@@ -385,6 +395,15 @@ jobs:
       - run: npm run qa:content7
         env:
           C7_REQUIRE_UI: '1'
+      - name: Validate current collection geometry and committed browser transitions
+        env:
+          VITE_ASOC_PROFILE: c8-release-v1
+          VITE_ASOC_ISSUANCE: rc255-v1
+          ASOC_AD_MODE: disabled
+          ASOC_ISSUE235: '1'
+        run: |
+          npm run build
+          npx playwright test tests/browser/collection-235.spec.ts --output=test-results/issue235
       - name: Verify the archived PR227 profile through the campaign UI
         env:
           VITE_ASOC_PROFILE: c8-release-v1

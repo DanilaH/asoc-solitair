@@ -83,6 +83,15 @@
 - **Реклама.** Группируйте показ предложения, тап, запрос, show, impression, dismiss, earned и grant по opportunity. Для выплаты объединяйте receiptId с transactionId в resource_changed. Preload и показ баннера учитывайте отдельно. display_committed подтверждает обработку нативной квитанции показа после восстановления. receipt_reconciled с причиной no_effect означает, что квитанция обработана без выплаты. Доход берите только из нативного ad_impression_revenue в live.
 - **Удержание.** D1/D7/D30 берите из когорт AppMetrica. meta_event помогает анализировать открытие панелей и полученные награды. Запуск RuStore Review означает попытку, а не оценку.
 
+## Коллекция №235
+
+| Запись | Дополнение к schema 2 |
+| --- | --- |
+| `feature_unlocked` | `feature=collection`, `threshold=10`. Одно пересечение порога по подтверждённым победам. |
+| `resource_changed` | Ресурс `puzzles`. `source=collection_first_clear` даёт +2, `collection_migration` с `method=legacy` отражает перенос, `collection_fragment` — подтверждённую стоимость части. `collection_picture` и `collection_album` отражают реальные `coins` и `hints`. |
+| `meta_event` | `collection / album / picture / fragment / final`. Устойчивый `itemId` по каталогу рисунков, у фрагмента — рисунок и порядковый номер. `opened` только при реальном посещении, `started` при покупке первой части, `completed` при подтверждённом завершении, `claimed` при выдаче, `selected` при просмотре галереи. |
+| `reward_granted` | `reason=collection_picture / collection_album`, `amount=100 / 200` для подтверждённых отдельных наград. При расчёте баланса используйте `resource_changed`. |
+
 ## Доставка и конфиденциальность
 
 Схема сохранения и журнала остаётся 1. Сохранённые строки schema 1 проходят прежний контракт. Очередь schema 2 ограничена 192 строками, в первую очередь вытесняются дополнительные события. Счётчик dropped остаётся в журнале и диагностике. Нативная дедупликация хранит до 768 последних ID. Очистка подтверждённых ID проходит через SaveStore без смены игровой ревизии. Обрыв между SDK и фиксацией ID может повторить доставку. Принятие SDK подтверждает локальную постановку в очередь.

@@ -1,3 +1,4 @@
+import { collectionBalance } from '../domain/events/collection';
 import { boardRules } from '../domain/engine';
 import { definitionCount } from '../domain/reward-offers';
 import { LIVES_RULES } from '../domain/campaign-lives';
@@ -50,7 +51,7 @@ export type ResourceMethod = 'free' | 'coins' | 'rewarded' | 'earned' | 'legacy'
 export type Account = ReturnType<typeof balances>;
 export function balances(save: Save) {
   return {
-    coins: save.profile.coins, hints: save.profile.hints, undos: save.profile.undos, jokers: save.profile.jokers,
+    puzzles: collectionBalance(save), coins: save.profile.coins, hints: save.profile.hints, undos: save.profile.undos, jokers: save.profile.jokers,
     lives: save.campaignLives?.remaining ?? LIVES_RULES.max,
     life_credits: save.campaignLives?.earnedCredits ?? 0,
     continue_credits: (save.platform?.continueCredits ?? 0) +

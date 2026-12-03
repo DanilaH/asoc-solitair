@@ -92,7 +92,7 @@ for (const [width,height] of viewportSizes) test(`Home fits real unlock states a
       await expect(page.locator('#home-play')).toBeVisible();
       await page.locator('#home').evaluate(home => Promise.allSettled(home.getAnimations().map(animation => animation.finished)));
       const layout = await page.evaluate(() => {
-        const root = document.querySelector<HTMLElement>('#home')!, tray=root.querySelector<HTMLElement>('.casual-tray')!;
+        const root = document.querySelector<HTMLElement>('#home')!, tray=root.querySelector<HTMLElement>('.home-v5-stage, .casual-tray:not([hidden] .casual-tray)')!;
         const box = root.getBoundingClientRect();
         const controls = Array.from(root.querySelectorAll('button')).filter(button => button.getClientRects().length && !button.closest('[hidden]')).map(button=>{
           const r=button.getBoundingClientRect();
@@ -158,12 +158,19 @@ test('victory asset and video glyphs are painted in ready, loading and resource-
   if (await page.locator('#home-play').isVisible()) await page.locator('#home-play').tap();
   const title = page.locator('#result-title');
   await expect(title).toBeVisible();
-  await expect(title).toHaveCSS('background-image',/victory-lettering\.svg/);
-  const loaded = await title.evaluate(() => {
-    const img=new Image();img.src='/art/ui/victory-lettering.svg';
-    return img.decode().then(()=>img.naturalWidth);
-  });
-  expect(loaded).toBe(362);
+  if (await page.locator('#result[data-larets]').count()) {
+    await expect(title).toHaveText('Всё сошлось!');
+    await expect(title).toHaveCSS('color', 'rgb(255, 241, 210)');
+    await expect(page.locator('#result .chest-base')).toHaveCSS('background-image', /larets-base\.svg/);
+    await expect(page.locator('#result .chest-lid')).toHaveCSS('background-image', /larets-lid\.svg/);
+  } else {
+    await expect(title).toHaveCSS('background-image',/victory-lettering\.svg/);
+    const loaded = await title.evaluate(() => {
+      const img=new Image();img.src='/art/ui/victory-lettering.svg';
+      return img.decode().then(()=>img.naturalWidth);
+    });
+    expect(loaded).toBe(362);
+  }
   const win=page.locator('#win-video-claim');
   await expect(win).toBeDisabled();
   await expect(win.locator(':scope > .video-glyph')).toHaveCount(1);

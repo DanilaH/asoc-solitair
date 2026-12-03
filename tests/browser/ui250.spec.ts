@@ -1,3 +1,4 @@
+import { visitHomeControl } from '../fixtures/home-controls';
 /** Independent UI/UX/feel evidence. No runtime changes; actual production inputs. */
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import { mkdirSync,writeFileSync,readFileSync } from 'node:fs';
@@ -156,6 +157,7 @@ async function close(page:Page){
   await settle(page);
 }
 async function openAudit(page:Page,button:string,dialog:string,name:string){
+ await visitHomeControl(page,button);
   if(await action(page,button,dialog)){await audit(page,name,dialog);await close(page);}
 }
 async function touch(page:Page,d:Deal,a:BoardCommand,drag=false){
@@ -315,7 +317,7 @@ test('UI250 all menu text150, exact balances and real helper routing',async({pag
   const sizes=nodes.map(e=>parseFloat(getComputedStyle(e).fontSize));nodes.forEach((e,i)=>(e as HTMLElement).style.setProperty('font-size',sizes[i]*1.5+'px','important'));
  });
  for(const [button,dialog,label]of [['#wallet-open','#coins-dialog','wallet'],['#campaign-lives-open','#campaign-lives','lives'],['#daily-bonus-open','#daily-bonus-dialog','bonus'],['#daily-tasks-open','#daily-tasks-dialog','tasks'],['#calendar-open','#calendar','calendar'],['#win-cycle-open','#cycle-info','streak'],['#appearance-open','#appearance','appearance'],['#menu','#settings','settings']]){
-  await load(page,sample(d,true),60);await page.locator(button).tap();await expect(page.locator(dialog)).toBeVisible();await enlarge(dialog);await audit(page,'text150-'+label,dialog);
+  await load(page,sample(d,true),60);await visitHomeControl(page,button);await page.locator(button).tap();await expect(page.locator(dialog)).toBeVisible();await enlarge(dialog);await audit(page,'text150-'+label,dialog);
   const scroll=page.locator(dialog+' .sheet-body');if(await scroll.count()){await scroll.evaluate(e=>e.scrollTop=e.scrollHeight);await audit(page,'text150-'+label+'-bottom',dialog);}
   if(dialog==='#daily-tasks-dialog'){
    await page.locator('#daily-tasks-week-details').evaluate((e:HTMLDetailsElement)=>e.open=true);

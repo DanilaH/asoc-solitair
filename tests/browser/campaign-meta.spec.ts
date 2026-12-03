@@ -1,3 +1,4 @@
+import { visitHomeControl } from '../fixtures/home-controls';
 import { expect, test, type Page } from '@playwright/test';
 import { hitappsR4Deals } from '../../src/content/campaign';
 import { dailyForDay } from '../../src/content/daily';
@@ -30,6 +31,7 @@ test('a completed PR230 save continues to L81 without another grant or life debi
   const save = play(profileAt(oldL80, 'm3-existing-80'), oldL80, oldL80.winningPath);
   save.campaignLives = { version: 2, remaining: 4, observedAt: at, refillAt: at + 300000, earnedCredits: 0 };
   await launch(page, save);
+  await visitHomeControl(page, '#home-play');
   await page.locator('#home-play').tap();
   await expect(page.locator('#result')).toBeVisible();
   await page.locator('#next-level').tap();
@@ -51,6 +53,7 @@ test('a completed PR230 save continues to L81 without another grant or life debi
 test('chooses the correct local calendar layout and preserves a v1 attempt already issued today', async ({ page }, info) => {
   const save = profileAt(oldL80, 'm3-daily-account');
   await launch(page, save);
+  await visitHomeControl(page, '#daily-play');
   await page.locator('#daily-play').tap();
   await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
   const fresh = await read(page);
@@ -63,6 +66,7 @@ test('chooses the correct local calendar layout and preserves a v1 attempt alrea
   });
   await page.reload();
   await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+  await visitHomeControl(page, '#daily-play');
   await page.locator('#daily-play').tap();
   expect((await read(page)).attempt.dealId).toBe(old.id);
 });
@@ -82,6 +86,7 @@ test('uses the existing win and task screens for staged claims', async ({ page }
     save.dailyTasks!.weeks[0].totalMedals = 1000;
   }
   await launch(page, save);
+  await visitHomeControl(page, '#win-cycle-open');
   await page.locator('#win-cycle-open').tap();
   await expect(page.locator('#cycle-title')).toHaveText(before ? 'Пять побед' : 'Серия побед');
   if (record) await page.screenshot({ path: info.outputPath('series.png'), scale: 'css' });
@@ -91,6 +96,7 @@ test('uses the existing win and task screens for staged claims', async ({ page }
     await expect(page.locator('#cycle-claim')).toBeHidden();
   }
   await page.locator('#cycle-info button[data-close]').last().tap();
+  await visitHomeControl(page, '#daily-tasks-open');
   await page.locator('#daily-tasks-open').tap();
   await expect(page.locator('#daily-tasks-dialog')).toBeVisible();
   if (!before) {

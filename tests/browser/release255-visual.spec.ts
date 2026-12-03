@@ -64,9 +64,14 @@ test('Actual Home motion before/after and lifecycle, with a static reduced-motio
  const {save}=structuredClone(fixtures.comparison[0][phase]);save.settings.reducedMotion=false;
  const context=await browser.newContext({viewport:{width:360,height:640},deviceScaleFactor:1,isMobile:true,hasTouch:true,recordVideo:{dir:out+'/home-video',size:{width:360,height:640}}}),page=await context.newPage();
  await page.addInitScript(s=>localStorage.setItem('asoc-solitaire.save.v1',JSON.stringify(s)),save);await page.goto('/');await expect(page.locator('#app')).toHaveAttribute('data-ready','true',{timeout:12000});
- const measure=()=>page.locator('#app').evaluate(root=>({motion:(root as HTMLElement).dataset.homeMotion,screen:(root as HTMLElement).dataset.screen,emblem:getComputedStyle(root.querySelector('.linked-emblem')!).transform,box:root.querySelector('.linked-emblem')!.getBoundingClientRect().toJSON(),ctaAnimations:root.querySelector('#home-play')!.getAnimations().length}));
+ const measure=()=>page.locator('#app').evaluate(root=>({motion:(root as HTMLElement).dataset.homeMotion,screen:(root as HTMLElement).dataset.screen,collectionShell:!!root.querySelector('#home[data-collection-shell]'),emblem:getComputedStyle(root.querySelector('.linked-emblem')!).transform,box:root.querySelector('.linked-emblem')!.getBoundingClientRect().toJSON(),ctaAnimations:root.querySelector('#home-play')!.getAnimations().length}));
  const first=await measure();await page.waitForTimeout(8200);const last=await measure();expect(first.ctaAnimations).toBe(0);expect(last.ctaAnimations).toBe(0);
- if(phase==='after'){expect(first.motion).toBe('true');expect(first.emblem).not.toBe(last.emblem);expect(Math.abs(last.box.width-first.box.width)).toBeLessThan(4);}
+ if(phase==='after'){
+  expect(first.motion).toBe('true');
+  if(first.collectionShell){expect(first.emblem).toBe('none');expect(first.box).toEqual(last.box);}
+  else expect(first.emblem).not.toBe(last.emblem);
+  expect(Math.abs(last.box.width-first.box.width)).toBeLessThan(4);
+ }
  await page.locator('#home-play').tap();if(phase==='after')await expect(page.locator('#app')).toHaveAttribute('data-home-motion','false');
  await page.locator('#menu').tap();await page.locator('#levels-open').tap();await page.locator('#menu').tap();await page.locator('label:has(#reduced)').tap();await page.locator('#settings-done').tap();
  if(phase==='after'){await expect(page.locator('#app')).toHaveAttribute('data-home-motion','false');expect(await page.locator('.linked-emblem').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');}

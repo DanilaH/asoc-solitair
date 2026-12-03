@@ -135,7 +135,7 @@ jobs:
             opening|rewarded)
               export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
               if [ "$QA_SCENARIO" = rewarded ]; then
-                export ASOC_EARLY_REWARDED_ONLY=1 ASOC_ANALYTICS_CAPTURE=1
+                export ASOC_EARLY_REWARDED_ONLY=1 ASOC_ANALYTICS_CAPTURE=1 ASOC_TRACE_AD_TERMINAL=1
               fi
               adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
               adb logcat -G 4M

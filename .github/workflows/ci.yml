@@ -51,7 +51,7 @@ jobs:
           node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
           QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
             node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
-          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 81 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
+          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 82 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
       - name: Start Android API36 and install the recorder client
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
@@ -75,7 +75,8 @@ jobs:
       - name: Capture committed gameplay, FTUE, and the real rewarded funnel
         run: |
           evidence="$QA_EVIDENCE/playtest-apk.json"
-          export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")" ASOC_EARLY_REWARDED_ONLY=1 ASOC_ANALYTICS_CAPTURE=1 ASOC_TRACE_AD_TERMINAL=1
+          export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")" ASOC_EARLY_REWARDED_ONLY=1 ASOC_ANALYTICS_CAPTURE=1
+          export ASOC_TRACE_AD_TERMINAL=1 ASOC_VERIFY_NEXT_AFTER_REWARD=1
           adb install "$(jq -er '.candidate.apk' "$evidence")"
           node tools/qa/issue261-native-opening.mjs
       - name: Verify native telemetry payloads and transport status
@@ -84,7 +85,7 @@ jobs:
           out="$QA_EVIDENCE/issue261-opening"
           mkdir -p "$out"
           adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
-          ASOC_ANALYTICS_BUILD_CODE=81 node tools/qa/issue264-analytics-capture.mjs "$out"
+          ASOC_ANALYTICS_BUILD_CODE=82 node tools/qa/issue264-analytics-capture.mjs "$out"
           cat "$out/analytics-summary.json"
       - name: Verify a signed upgrade with active and parked games, Undo and pending receipt
         if: "!cancelled()"
@@ -119,7 +120,7 @@ jobs:
       contents: read
     with:
       candidate: true
-      candidate_code: 81
+      candidate_code: 82
     secrets: inherit
   pf253-native-demo:
     needs: android

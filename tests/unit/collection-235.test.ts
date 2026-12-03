@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { COLLECTION_ALBUMS, COLLECTION_FINAL, COLLECTION_PICTURES, collectionBalance, collectionView, collectionVisible,
   initializeCollection, observeCollectionOccurrences, recordCollectionOccurrenceWin, recordCollectionWin,
   settleCollection, settleCollectionOccurrence, validCollectionLedger } from '../../src/domain/events/collection';
-import { freshSave } from '../../src/domain/engine';
+import { freshAttempt, freshSave } from '../../src/domain/engine';
 import { campaignId } from '../../src/domain/progression';
 import { campaignDeals, findDeal, selectCampaignDeal } from '../../src/content/campaign';
 import { beginDeal } from '../../src/domain/campaign';
 import { SaveStore } from '../../src/platform/storage';
 import { play, profileAt } from '../fixtures/functional-audit-225';
+import type { Deal } from '../../src/domain/types';
 
 function profile(clears: number) {
   const save = freshSave(campaignDeals[0], 'collection-test');
@@ -125,13 +126,24 @@ describe('issue235 collection', () => {
 
   it.each([18, 19])('settles an isolated SaveStore occurrence with exactly %i first wins', async (wins) => {
     const first = 201 - wins;
-    const base = campaignDeals[first - 1];
-    const firstDeal = selectCampaignDeal(profileAt(base), base);
+    const isolatedDeals = new Map<string, Deal>();
+    const select = (level: number, save?: ReturnType<typeof profileAt>) => {
+      const base = campaignDeals[level - 1];
+      if (base) return selectCampaignDeal(save ?? profileAt(base), base, save?.attempt);
+      // The default test profile has a shorter campaign. Use a certified
+      // board in this private store while the RC tests use the 200-level bank.
+      const id = `a235-isolated-${level}`;
+      const deal = { ...campaignDeals[0], id, campaignLevel: level };
+      isolatedDeals.set(id, deal);
+      return deal;
+    };
+    const firstDeal = select(first);
+    const lookup = (id: string) => isolatedDeals.get(id) ?? findDeal(id);
     let raw: string | null = null;
     const disk = { getItem: async () => raw, setItem: async (_key: string, value: string) => { raw = value; },
       removeItem: async () => { raw = null; } };
     const open = async () => {
-      const store = new SaveStore(disk, findDeal, () => profileAt(firstDeal), 'a235-private-occurrence');
+      const store = new SaveStore(disk, lookup, () => profileAt(firstDeal), 'a235-private-occurrence');
       await store.open();
       return store;
     };
@@ -140,9 +152,12 @@ describe('issue235 collection', () => {
     let store = await open();
     for (let level = first; level <= 200; level++) {
       await store.mutate(save => {
-        const base = campaignDeals[level - 1];
-        const deal = level === first ? firstDeal : selectCampaignDeal(save, base, save.attempt);
-        if (level !== first) beginDeal(save, deal, `isolated-${level}`, findDeal(save.attempt.dealId));
+        const deal = level === first ? firstDeal : select(level,save);
+        if (level !== first) {
+          const id = `isolated-${level}`;
+          if (isolatedDeals.has(deal.id)) save.attempt = freshAttempt(deal, id);
+          else beginDeal(save, deal, id, lookup(save.attempt.dealId));
+        }
         const won = play(save, deal, deal.winningPath);
         const configured = level === first ? def : { ...def, puzzleGrant: 1, prices: [10,10,10,10,10,10], albumCoins: 1 };
         recordCollectionOccurrenceWin(save, won, deal, [configured], 1000 + level);

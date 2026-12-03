@@ -154,10 +154,10 @@ html[data-collection] dialog#result[data-larets][data-chest-motion] .chest-lid {
 #result[data-larets][data-chest-motion] .larets-light { animation: larets-light 580ms 400ms ease-out both; }
 #result[data-larets][data-chest-motion] .larets-flights i { animation: larets-flight 420ms var(--flight-delay,430ms) ease-out both; }
 html[data-collection] dialog#result[data-larets] .sheet-body {
-  display: grid; grid-template-columns: 1fr; place-items: center; background: linear-gradient(#fff6e2,#efe1c1);
+  display: grid; grid-template-columns: minmax(0,1fr); place-items: center; background: linear-gradient(#fff6e2,#efe1c1);
   border-radius: 22px 22px 0 0; color: #325851; padding: 6px 10px; overflow: visible; min-height: 0; max-height: none; position: relative;
 }
-#result[data-larets]:has(#larets-puzzles:not([hidden])) .sheet-body { grid-template-columns: 1fr 1fr; }
+#result[data-larets]:has(#larets-puzzles:not([hidden])) .sheet-body { grid-template-columns: repeat(2,minmax(0,1fr)); }
 html[data-collection] dialog#result[data-larets] .sheet-body > :not(#result-earnings,#larets-progress,#result-continue-error) { display: none !important; }
 html[data-collection] dialog#result[data-larets] #result-continue-error:not([hidden]) {
   position: absolute; z-index: 5; inset: auto 12px calc(100% + 6px); margin: 0;
@@ -176,7 +176,7 @@ html[data-collection] dialog#result[data-larets] #result-total { font-size: inhe
 #larets-puzzles { display: flex; align-items: center; justify-content: center; color: #205f4b; gap: 4px; min-height: 44px; min-width: 73px; border-radius: 12px; background: #d9e7ca; border: 1px solid #a9c6a0; font-size: 22px; transition: transform 70ms; }
 #larets-puzzles:active { transform: scale(.94); }
 #larets-puzzles img { width: 28px; height: 28px; }
-#larets-details { grid-column: 1/-1; min-height: 44px; width: max-content; margin: 0; padding: 3px 14px; color: #2c5751; font-size: .83rem; }
+#larets-details { grid-column: 1/-1; min-height: 44px; width: max-content; max-width: 100%; margin: 0; padding: 3px 14px; color: #2c5751; font-size: .83rem; white-space: normal; overflow-wrap: anywhere; }
 html[data-collection] dialog#result[data-larets] .sheet-actions { display: grid; grid-template-columns: minmax(0,1fr); align-items: stretch; padding: 6px 12px 10px; gap: 6px; background: #f1e3c7; max-height: none; overflow: visible; }
 html[data-collection] dialog#result[data-larets] .sheet-actions #win-video-panel { display: grid !important; min-height: 48px; position: relative; padding: 0; margin: 0; }
 html[data-collection] dialog#result[data-larets] .sheet-actions #win-video-panel[hidden] { display: block !important; visibility: hidden; }

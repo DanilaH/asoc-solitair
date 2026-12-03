@@ -331,8 +331,35 @@ async function recordCleanOpening() {
         await until(async () => (await status()).rewardedLoaded, 65000, 'Rewarded preload did not refill after the grant');
         assert(phase(logs.slice(start), 'rewarded', 'loaded'));
         earnedReward = true;
-        if (persistentBanner) await sameBanner('rewarded-return', persistentBanner, true);
-        else await capture('rewarded-return');
+        const returnedBanner = persistentBanner ? await sameBanner('rewarded-return', persistentBanner, true) : await capture('rewarded-return');
+        if (process.env.ASOC_VERIFY_NEXT_AFTER_REWARD === '1') {
+          assert(returnedBanner.visible);
+          assert.equal(before.attempt.board.phase, 'won');
+          const nextStart = logs.length;
+          const nextSave = async () => {
+            const state = await saved();
+            return state.attempt.id !== before.attempt.id && state;
+          };
+          // The ordinary victory video advances automatically after committing its reward.
+          // If a presentation returns to the result, exercise the same real Next control.
+          const automatic = await until(nextSave, 5000, 'No automatic advance').catch(() => false);
+          let advanced = automatic;
+          if (!advanced) {
+            await page.waitForSelector('#result[open] #next-level:enabled');
+            await nativeTap(page, '#next-level');
+            advanced = await until(async () => {
+              if (phase(logs.slice(nextStart), 'interstitial', 'show')) await finishFullscreen('interstitial', nextStart);
+              return nextSave();
+            }, 35000, 'Next did not save a new attempt after the earned reward');
+          }
+          assert.equal(openingRoute(advanced.attempt.dealId).level, level + 1);
+          assert.equal(advanced.profile.coins, settled.profile.coins);
+          assert.deepEqual(advanced.platform?.receipts, settled.platform?.receipts);
+          await page.waitForSelector('#game-root[data-dealing="0"]');
+          await sameBanner('next-after-reward-banner', returnedBanner, phase(logs.slice(nextStart), 'interstitial', 'show'));
+          record('actual-next-after-reward', { from: level, to: level + 1, completion: automatic ? 'automatic' : 'next', coins: advanced.profile.coins,
+            receipts: advanced.platform?.receipts.length });
+        }
         break;
       }
     }

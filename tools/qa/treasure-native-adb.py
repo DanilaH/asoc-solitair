@@ -80,10 +80,12 @@ def tree(label):
     for _ in range(3):
         shell('rm', '-f', path)
         dump = subprocess.run(['adb', 'shell', 'uiautomator', 'dump', path],
-                              capture_output=True, text=True, check=True, timeout=20)
+                              capture_output=True, text=True, timeout=20)
         diagnostics = (dump.stderr + '\n' + dump.stdout).strip()
-        if shell('test -s ' + path + ' && echo ready || echo unavailable') == 'ready':
+        if dump.returncode == 0 and shell('test -s ' + path + ' && echo ready || echo unavailable') == 'ready':
             break
+        if dump.returncode not in (0, 137) or adb('get-state').strip() != b'device':
+            raise RuntimeError(f'{label}: Android accessibility failed: {diagnostics}')
         record('accessibility tree not ready', context=label, diagnostics=diagnostics, focus=focus())
         time.sleep(1)
     else:
@@ -133,12 +135,20 @@ def tap_control(control, label, expected_focus):
     time.sleep(.5)
 
 
-def control(pattern, label, expected_focus=ACTIVITY, timeout=15):
+def control(pattern, label, expected_focus=ACTIVITY, timeout=15, scroll=False):
     def locate():
         if expected_focus not in focus():
             return None
-        matches = controls(tree(label), pattern)
+        root = tree(label)
+        matches = controls(root, pattern)
         assert len(matches) <= 1, f'{label}: ambiguous native controls'
+        if not matches and scroll:
+            panes = [node for node in root.iter('node') if node.get('scrollable') == 'true' and len(bounds(node)) == 4]
+            if len(panes) == 1 and expected_focus in focus():
+                x1, y1, x2, y2 = bounds(panes[0])
+                x = str((x1 + x2) // 2)
+                record('scroll within observed settings pane', bounds=(x1, y1, x2, y2))
+                shell('input', 'swipe', x, str(y2 - (y2-y1)//5), x, str(y1 + (y2-y1)//5), '380')
         return matches
 
     node, = wait_for(locate, f'{label}: native control absent', timeout)
@@ -229,7 +239,14 @@ def run(log):
 
     wait_for(ready, 'Game window did not open', 45)
     snapshot('a-control-home-before')
-    time.sleep(2)
+    # The previous run focused MainActivity while the WebView still rendered its
+    # boot splash. The accepted intro flag is written only after safe Home startup.
+    try:
+        wait_for(lambda: state().get('events', {}).get('treasure', {}).get('introSeen'),
+                 'The first safe Home did not durably show the intro', 65)
+        record('Home startup completed and intro state was saved')
+    except AssertionError:
+        record('Checking the actual Home surface after the intro readiness limit')
     wait_for(ready, 'Game window lost focus at boot', 45)
     snapshot('a-control-home-after')
     intro = r'^Посмотреть путь$|(?:^|/)treasure-intro-open$'
@@ -248,7 +265,7 @@ def run(log):
 
     control(r'^Назад$|^‹$', 'c-close-map')
     control(r'^Настройки$|(?:^|/)menu$', 'c-open-settings')
-    control(r'^Напоминать о Пути сокровищ$', 'c-enable-treasure-reminder')
+    control(r'^Напоминать о Пути сокровищ$', 'c-enable-treasure-reminder', timeout=30, scroll=True)
     due = start['end'] - 86400000
     wait_for(lambda: reminder() == due, 'No native reminder at T−24h')
     record('native reminder scheduled', due=due)

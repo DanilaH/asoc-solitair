@@ -28,7 +28,7 @@ import { OFFER_CAMPAIGNS_PREVIEW } from './domain/commerce/offer-campaigns';
 import { mountOfferCampaignPreview } from './app/offer-campaign-preview';
 import { authorizeLifeVideo, cancelLifeVideo, LIVEOPS_PREVIEW, LIVES_PREVIEW, LIVES_RULES, matchesLifeVideo, mayStartCampaignAttempt, refillCampaignLife, refreshCampaignLives } from './domain/campaign-lives';
 import { claimLegacyLiveOpsReward, legacyLiveOpsRewards, liveOpsDefinitions, liveOpsTitles, recordLiveOpsWin, recordSourceGoldRush, type LiveOpsSource } from './domain/events/campaign-liveops';
-import { availableEvents, claimMilestone, eventKey, type EventReward } from './domain/events/ledger';
+import { availableEvents, claimMilestone, eventKey, settledFirstWin, type EventReward } from './domain/events/ledger';
 import { createStorefront } from './platform/storefront';
 import { claimShopProgress, freeCampaignBonusState, PASS_GOAL, PIGGY_LIMIT, productLabels, recordFreeCampaignClear, recordStoreClear, settleFreeCampaignBonus, showProductGoods, storefrontView, STOREFRONT_PREVIEW, type FreeCampaignBonusGrant } from './domain/commerce/storefront';
 import { CAMPAIGN_PRODUCTS } from './domain/commerce/catalog';
@@ -50,6 +50,7 @@ import { beginDeal } from './domain/campaign';
 import { canSwitchCardLanguage, localizedCampaignDeal, LOCALE_PREVIEW } from './content/campaign-v8-locale';
 import { createCurriculumVictory } from './app/curriculum-victory';
 import { CAMPAIGN_CURRICULUM } from './domain/campaign-curriculum';
+import { startCampaignDirector, updateCampaignDirector } from './domain/campaign-director';
 import { dailyForCurriculum } from './content/daily';
 import { switchMode } from './domain/sessions';
 import { cosmeticUnlocked, currentDailyStreak, dailyRewardEligible, localDay } from './domain/meta';
@@ -2789,6 +2790,17 @@ try {
             const old = balances(store.state), updated = balances(next);
             const charged = updated.hints < old.hints || updated.undos < old.undos || updated.jokers < old.jokers;
             productCommit(next, 'helper_used', { helper: used, method: charged ? 'earned' : 'free' }, `helper:${tx}`);
+          }
+          if (deal.curriculum === CAMPAIGN_CURRICULUM && deal.campaignLevel !== undefined && deal.plannedReserve !== undefined &&
+              settledFirstWin(store.state, next, deal)?.mode === 'campaign') {
+            const oldDirector = next.campaignDirector ?? startCampaignDirector();
+            const director = updateCampaignDirector(oldDirector, {
+              level: deal.campaignLevel, firstClear: true, mode: 'campaign', tier: deal.difficultyTier ?? 'normal',
+              guided: Boolean(deal.training) || counts.partial, actualLosses: next.attempt.director?.restarts ?? 0,
+              appliedContinue: Boolean(next.attempt.continued), appliedHelpers: counts.helpers,
+              plannedReserve: deal.plannedReserve, remainingMoves: next.attempt.board.movesLeft ?? -1,
+            });
+            if (director !== oldDirector) next.campaignDirector = director;
           }
           if (daily && result.events.some(e => e.type === 'meta-reward' && e.reason === 'daily_completion'))
             productCommit(next, 'daily_completion', {}, `daily-win:${daily.dayId}`);

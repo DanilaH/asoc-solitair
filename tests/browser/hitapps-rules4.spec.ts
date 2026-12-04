@@ -268,8 +268,7 @@ test('the finished campaign points to the calendar when today has already been c
 
 test('the curriculum path stays in the victory hero with Next reachable', async ({ page }, info) => {
   test.skip(!fixtureBuild, 'Requires the separate curriculum fixture');
-  const deal = [...hitappsR4Deals()].find(row => row.record.use === 'campaign' &&
-    row.deal.campaignLevel === 23 && row.penalty === 0)!.deal;
+  const deal = campaignDeals[22];
   let save = profile(deal, 'issue267-unlock-path');
   save.events = { schema: 1, clocks: {}, events: [], treasure: { archive: [], introSeen: true } };
   save.platform!.completedCampaign = Array.from({ length: 22 }, (_, index) => campaignId(index + 1));
@@ -278,6 +277,7 @@ test('the curriculum path stays in the victory hero with Next reachable', async 
     expect(step.accepted).toBe(true);
     save = step.next;
   }
+  page.on('pageerror', error => console.log('Curriculum fixture browser error:', error.message));
   await launch(page, save);
   await expect(page.locator('#home #home-unlock-track')).toBeHidden();
   await visitHomeControl(page, '#home-play');

@@ -1,3 +1,4 @@
+import { CAMPAIGN_CURRICULUM, campaignFeatureAvailable } from './campaign-curriculum';
 import { CAMPAIGN_META, EXTENDED_CHAPTER } from '../config/campaign-meta';
 import { CAMPAIGN_CORE_STAGE1 } from '../config/hitapps-r4';
 import beyondBank from '../content/campaign-v8-beyond-bank.json' with { type: 'json' };
@@ -14,6 +15,7 @@ export function completedLevels(save: Save): number {
 }
 export const unlockedLevel = (save: Save) => Math.min(CAMPAIGN_LENGTH, completedLevels(save) + 1);
 export function helperUnlocked(save: Save, helper: 'hint' | 'undo' | 'joker', deal?: Deal): boolean {
+  if (deal?.curriculum === CAMPAIGN_CURRICULUM) return campaignFeatureAvailable(helper, completedLevels(save));
   if (CAMPAIGN_CORE_STAGE1 && !deal?.daily && (deal?.campaignLevel ?? 0) > 1) return true;
   return (!deal?.daily && deal?.campaignLevel === undefined) || unlockedLevel(save) >= HELPER_UNLOCK[helper];
 }
@@ -28,8 +30,10 @@ export function needsOpeningLesson(save: Save, deal: Deal, lesson: Deal['trainin
 }
 export const freeHintDemo = (save: Save, deal: Deal) => deal.campaignLevel === 3 &&
   (!seenTutorial(save, 'hint-demo') || needsOpeningLesson(save, deal, 'hint', 'hint-practiced'));
-export const freeUndoPractice = (save: Save, deal: Deal) => save.profile.undos === 0 && needsOpeningLesson(save, deal, 'undo', 'undo-used');
-export const freeJokerPractice = (save: Save, deal: Deal) => save.profile.jokers === 0 && needsOpeningLesson(save, deal, 'joker', 'joker-buffer');
+export const freeUndoPractice = (save: Save, deal: Deal) =>
+  (deal.curriculum === CAMPAIGN_CURRICULUM || save.profile.undos === 0) && needsOpeningLesson(save, deal, 'undo', 'undo-used');
+export const freeJokerPractice = (save: Save, deal: Deal) =>
+  (deal.curriculum === CAMPAIGN_CURRICULUM || save.profile.jokers === 0) && needsOpeningLesson(save, deal, 'joker', 'joker-buffer');
 
 export const RELEASE_UNLOCK = { bonus: 2, combo: 5, foundation: 6, daily: 6, tasks: 7, tableau: 12, recovery: 16 } as const;
 export function dailyModeAvailable(save: Save) {

@@ -1,5 +1,6 @@
 import { E4_M1 } from '../config/economy';
 import { campaignPlaytest } from '../config/campaign-playtest';
+import { CAMPAIGN_CURRICULUM } from './campaign-curriculum';
 import { availableHintCharges, stagedHint } from './hint-rights';
 import { recordM1WinOffer } from './reward-offers';
 import { comboDisposition, COMBO_STAGES } from './events/combo';
@@ -232,18 +233,20 @@ export function dispatch(input: Save, cmd: Command, deal: Deal, today = '', vict
     if (attempt.unlimited && !attempt.unlimited.expired && restored.movesLeft !== null) {
       restored.retainedMoves = restored.movesLeft; restored.movesLeft = null; restored.phase = 'playing';
     }
-    attempt.board = restored; if (attempt.telemetry && attempt.board.phase === 'playing') attempt.telemetry.finished = false; if (next.profile.undos > 0) next.profile.undos--; markTutorial(next, 'undo-used'); events = [{ type: 'undo', ...(refund?.debit && { amount: refund.debit }) }];
+    attempt.board = restored; if (attempt.telemetry && attempt.board.phase === 'playing') attempt.telemetry.finished = false; if (next.profile.undos > 0 && !(deal.curriculum === CAMPAIGN_CURRICULUM && freeUndoPractice(input, deal))) next.profile.undos--;
+    markTutorial(next, 'undo-used'); events = [{ type: 'undo', ...(refund?.debit && { amount: refund.debit }) }];
   } else if (cmd.type === 'place-joker') {
     if (!helperUnlocked(next, 'joker', deal) || attempt.jokerUsed || (next.profile.jokers <= 0 && !freeJokerPractice(input, deal))) return refuse('В этой попытке Джокер недоступен');
     const placed = placeJoker(attempt.board, cmd.column, deal);
     if (typeof placed === 'string') return refuse(placed);
-    delete attempt.stagedHint; delete attempt.lessonHint; recordUndo(attempt); attempt.board = placed; attempt.jokerUsed = true; if (next.profile.jokers > 0) next.profile.jokers--;
+    delete attempt.stagedHint; delete attempt.lessonHint; recordUndo(attempt); attempt.board = placed; attempt.jokerUsed = true;
+    if (next.profile.jokers > 0 && !(deal.curriculum === CAMPAIGN_CURRICULUM && freeJokerPractice(input, deal))) next.profile.jokers--;
     markTutorial(next, 'joker-used'); events = [{ type: 'joker' }];
   } else if (cmd.type === 'hint') {
     const demo = freeHintDemo(input, deal);
     if (!helperUnlocked(next, 'hint', deal) || cmd.revision !== input.revision || (!demo && availableHintCharges(next) <= 0) ||
       !playerActionAllowed(attempt.board, deal, cmd.action) || typeof applyBoard(attempt.board, cmd.action, deal) === 'string') return refuse('Подсказка больше не подходит');
-    const deferred = Boolean(campaignPlaytest && !demo && !deal.training);
+    const deferred = Boolean((campaignPlaytest || deal.curriculum === CAMPAIGN_CURRICULUM) && !demo && !deal.training);
     if (demo) markTutorial(next, 'hint-demo');
     else if (deferred) attempt.stagedHint = { version: 1, key: boardKey(attempt.board), action: cmd.action };
     else next.profile.hints--;

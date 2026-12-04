@@ -11,6 +11,7 @@ import type { LavaRun } from './events/campaign-liveops';
 import type { CampaignLives } from './campaign-lives';
 import type { StoreProgress } from './commerce/storefront';
 import type { CampaignAdsState } from './campaign-advertising';
+import type { CampaignDirectorState } from './campaign-director';
 import type { CAMPAIGN_CURRICULUM } from './campaign-curriculum';
 import type { DailyTaskJournal } from './events/daily-tasks';
 import type { PictureState } from './events/picture';
@@ -57,6 +58,7 @@ export interface Deal {
   legacyWinningPath?: BoardCommand[];
   campaignLevel?: number;
   curriculum?: typeof CAMPAIGN_CURRICULUM;
+  plannedReserve?: number;
   tags?: string[];
   lock?: { version?: 2; column: number; requiredKeys: string[] };
   frozen?: { version: 1; layers: Readonly<Record<string, number>> };
@@ -181,6 +183,7 @@ export interface Save {
   platform?: PlatformState;
   campaign?: { version: 1; tutorials: string[] };
   difficultyHistory?: CampaignOutcome[];
+  campaignDirector?: CampaignDirectorState;
   equality?: EqualityIssuanceState;
   difficultyPenalty?: number;
   sourceDifficultyHistory?: CampaignOutcome[];

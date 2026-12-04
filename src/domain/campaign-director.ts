@@ -29,6 +29,14 @@ export interface CampaignFinishEvidence {
   remainingMoves: number;
 }
 
+export function validCampaignDirector(state: CampaignDirectorState) {
+  return Boolean(state && state.policy === CAMPAIGN_DIRECTOR && profiles.includes(state.profile) &&
+    Number.isSafeInteger(state.lastLevel) && state.lastLevel >= 0 &&
+    Number.isSafeInteger(state.sinceIncrease) && state.sinceIncrease >= 0 && state.sinceIncrease <= 3 &&
+    Array.isArray(state.recent) && state.recent.length <= 4 &&
+    state.recent.every(item => ['confident', 'neutral', 'struggle'].includes(item)));
+}
+
 export function startCampaignDirector(): CampaignDirectorState {
   return { policy: CAMPAIGN_DIRECTOR, profile: 'standard', lastLevel: 0, sinceIncrease: 0, recent: [] };
 }

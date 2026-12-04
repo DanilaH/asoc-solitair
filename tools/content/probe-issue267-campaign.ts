@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { cardsFor, topics, type TopicId } from '../../src/content/topics';
-import { applyBoard, legalCommands, sourceCards } from '../../src/domain/engine';
+import { applyBoard, boardKey, legalCommands, sourceCards } from '../../src/domain/engine';
 import { campaignReserve, type CampaignDifficultyProfile } from '../../src/domain/campaign-reserve';
+import { findContinue } from '../../src/domain/continuation';
+import { findReferenceRoute } from '../../src/domain/ordinary-search';
+import { playerActionAllowed } from '../../src/domain/player-actions';
 import type { BoardCommand, Deal, DifficultyTier } from '../../src/domain/types';
 import { emptyFeatures, prepareSourceInput, sourceCardOrder } from './hitapps-source-authoring';
 import { runSourceBot } from './hitapps-source-bot';
@@ -14,6 +17,10 @@ const sizes = [
   { id: 'early-80-control', level: 17, depths: [4, 5, 5, 6, 6], total: 80, slots: 4, tier: 'normal' },
   { id: 'early-xl-120', level: 17, depths: [6, 7, 8, 9, 10], total: 120, slots: 4, tier: 'normal' },
   { id: 'early-xl-120-pressure', level: 21, depths: [6, 7, 8, 9, 10], total: 120, slots: 4, tier: 'hard' },
+  { id: 'late-long-75', level: 75, depths: [5, 6, 7, 8, 9], total: 96, slots: 4, tier: 'hard' },
+  { id: 'late-xl-110', level: 110, depths: [6, 7, 8, 9, 10], total: 120, slots: 4, tier: 'normal' },
+  { id: 'late-xl-151', level: 151, depths: [6, 7, 8, 9, 10], total: 120, slots: 4, tier: 'hard' },
+  { id: 'late-long-190', level: 190, depths: [5, 6, 7, 8, 9], total: 96, slots: 4, tier: 'normal' },
   { id: 'xxl-140', level: 21, depths: [8, 9, 10, 11, 12], total: 140, slots: 4, tier: 'hard' },
   { id: 'stress-160', level: 21, depths: [10, 11, 12, 13, 14], total: 160, slots: 5, tier: 'hard' },
 ] as const satisfies readonly { id: string; level: number; depths: readonly number[]; total: number; slots: number; tier: DifficultyTier }[];
@@ -109,7 +116,57 @@ function measureRoute(deal: Deal, route: readonly BoardCommand[]) {
   return { draws, recycle, maxDrawRun, skippedWaste, collectionSteps: collections, revealSteps: reveals, choices };
 }
 
+function choicesAndRecovery(deal: Deal, witness: readonly BoardCommand[], cost: number) {
+  const standard = cost + campaignReserve(cost, deal.difficultyTier ?? 'normal', 'standard');
+  const exact: Deal = { ...deal, winningPath: [...witness], initial: { ...deal.initial, movesLeft: standard } };
+  let board = exact.initial;
+  const choices = new Map<string, { phase: string; step: number; action: BoardCommand; visited: number;
+    status: 'FOUND' | 'UNKNOWN'; remaining?: number }>();
+  for (const [step, action] of witness.entries()) {
+    const phase = step < witness.length / 3 ? 'early' : step < 2 * witness.length / 3 ? 'middle' : 'late';
+    const advanced = applyBoard(board, action, exact);
+    assert(typeof advanced !== 'string' && playerActionAllowed(board, exact, action));
+    for (const alternative of legalCommands(board, exact)) {
+      if (!playerActionAllowed(board, exact, alternative)) continue;
+      if (action.type === 'transfer' && alternative.type === 'transfer' && action.to.kind === alternative.to.kind &&
+          action.from.kind === alternative.from.kind && action.from.index === alternative.from.index) continue;
+      const candidate = applyBoard(board, alternative, exact);
+      if (typeof candidate === 'string' || boardKey(candidate.board) === boardKey(advanced.board)) continue;
+      const branch = alternative.type === 'transfer' ? alternative.from.kind + '-transfer' : alternative.type;
+      const key = phase + ':' + branch;
+      if (choices.has(key)) continue;
+      const result = findReferenceRoute(exact, candidate.board, 180, true, performance.now() + 350, 'verified-specials',
+        undefined, (input, move) => playerActionAllowed(input, exact, move));
+      const proof = result.status === 'FOUND' ? certifySourceRoute(exact, [...witness.slice(0, step), alternative, ...result.path]) : undefined;
+      if (result.status === 'FOUND') assert(proof);
+      choices.set(key, { phase, step, action: alternative, visited: result.visited, status: proof ? 'FOUND' : 'UNKNOWN',
+        ...(proof && { remaining: proof.reserve }) });
+    }
+    board = advanced.board;
+  }
+
+  const outcomes = (['Priority', 'Equality'] as const).map(strategy => {
+    const behavior = runSourceBot(exact, strategy, 500, (input, move) => playerActionAllowed(input, exact, move));
+    let final = exact.initial;
+    for (const action of behavior.path) {
+      const result = applyBoard(final, action, exact);
+      assert(typeof result !== 'string');
+      final = result.board;
+    }
+    const attempt = { id: 'issue267-probe', dealId: exact.id, board: final };
+    const recovery = final.phase === 'exhausted' ? findContinue(attempt, exact, 300, performance.now() + 800) : undefined;
+    const independent = recovery?.status === 'PROVEN_RECOVERABLE'
+      ? certifySourceRoute({ ...exact, initial: { ...final, phase: 'playing', movesLeft: 10 } }, recovery.path)
+      : undefined;
+    if (recovery?.status === 'PROVEN_RECOVERABLE') assert(independent);
+    return { strategy, actualPhase: final.phase, status: behavior.status, spent: behavior.steps,
+      remaining: final.movesLeft, recovery: recovery?.status, recoveredReserve: independent?.reserve };
+  });
+  return { choices: [...choices.values()], outcomes };
+}
+
 const cases = sizes.map((shape, shapeIndex) => {
+  let explored = false;
   const attempts = Array.from({ length: attemptsPerShape + 1 }, (_, offset) => {
     const fixture = templateFor(shape, offset);
     const layout = offset === 0 ? 'fixed' : 'random';
@@ -135,7 +192,10 @@ const cases = sizes.map((shape, shapeIndex) => {
       assert(measured && measured.reserve === reserve);
       return { profile, budget, reserve, routeHash: measured.routeHash, traceHash: measured.traceHash };
     });
-    return { ...control, status: 'CERTIFIED_ROUTE', cost: proof.cost, budgetProfiles, trace: measureRoute(deal, witness) };
+    const explore = !explored && layout === 'random';
+    if (explore) explored = true;
+    return { ...control, status: 'CERTIFIED_ROUTE', cost: proof.cost, budgetProfiles, trace: measureRoute(deal, witness),
+      ...(explore && { branching: choicesAndRecovery(deal, witness, proof.cost) }) };
   });
   return { ...shape, stock: shape.total - shape.depths.reduce<number>((sum, depth) => sum + depth, 0), attempts };
 });

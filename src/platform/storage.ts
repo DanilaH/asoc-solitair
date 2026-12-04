@@ -1,3 +1,4 @@
+import { validCampaignDirector } from '../domain/campaign-director';
 import { validCollectionLedger } from '../domain/events/collection';
 import { validTreasureProgress } from '../domain/events/treasure';
 import { emptyAttemptCounts } from './product-analytics';
@@ -145,6 +146,8 @@ export function decodeSave(raw: string, source: DealSource, migrateRights = true
       throw Error('Повреждена история показов');
     }
   }
+  if (save.campaignDirector !== undefined && !validCampaignDirector(save.campaignDirector))
+    throw Error('Повреждён директор кампании');
   if (save.difficultyHistory !== undefined && (!Array.isArray(save.difficultyHistory) ||
     save.difficultyHistory.length > DIFFICULTY_WINDOW || save.difficultyHistory.some(entry =>
       !entry || !natural(entry.restarts) || !['Clean', 'ExtraSteps', 'Restart'].includes(entry.outcome) ||

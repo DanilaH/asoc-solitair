@@ -46,7 +46,9 @@ async function touch(page: Page, deal: Deal, command: BoardCommand) {
     await tap(point);
     await tap(tiles.targets.find(tile => tile.location.kind === command.to.kind && tile.location.index === command.to.index)!);
   }
-  await expect.poll(async () => (await read(page)).attempt.board.movesLeft).toBe(board.movesLeft! - 1);
+  if (board.movesLeft === null) {
+    await expect.poll(async () => (await read(page)).revision).toBeGreaterThan(save.revision);
+  } else await expect.poll(async () => (await read(page)).attempt.board.movesLeft).toBe(board.movesLeft - 1);
 }
 
 test('a signed-candidate deal restores the same layout and Undo across reload', async ({ page }, info) => {
@@ -268,24 +270,25 @@ test('the finished campaign points to the calendar when today has already been c
 
 test('the curriculum path stays in the victory hero with Next reachable', async ({ page }, info) => {
   test.skip(!fixtureBuild, 'Requires the separate curriculum fixture');
-  const deal = campaignDeals[22];
-  let save = profile(deal, 'issue267-unlock-path');
-  save.events = { schema: 1, clocks: {}, events: [], treasure: { archive: [], introSeen: true } };
-  save.platform!.completedCampaign = Array.from({ length: 22 }, (_, index) => campaignId(index + 1));
-  for (const action of deal.winningPath) {
-    const step = dispatch(save, action, deal);
-    expect(step.accepted).toBe(true);
-    save = step.next;
-  }
-  page.on('pageerror', error => console.log('Curriculum fixture browser error:', error.message));
-  await launch(page, save);
+  page.on('console', message => {
+    if (message.type() === 'error') console.log('Curriculum fixture:', message.text());
+  });
+  const saved = await page.goto('/');
+  expect(saved?.ok()).toBe(true);
+  await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('#home #home-unlock-track')).toBeHidden();
   await visitHomeControl(page, '#home-play');
   await page.locator('#home-play').tap();
+  const initial = await read(page);
+  const deal = findDeal(initial.attempt.dealId);
+  expect(deal?.campaignLevel).toBe(1);
+  await expect(page.locator('#app')).toHaveAttribute('data-presented-deal', initial.attempt.dealId);
+  await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
+  for (const action of deal!.winningPath) await touch(page, deal!, action);
   const path = page.locator('#curriculum-victory');
   const next = page.locator('#next-level');
   await expect(path).toBeVisible();
-  await expect(path).toContainText('Ключи и замки');
+  await expect(path).toContainText('Подсказка');
   await expect(path).toContainText('Побед до открытия: 1');
   await expect(next).toBeVisible();
   await expect(next).toBeEnabled();

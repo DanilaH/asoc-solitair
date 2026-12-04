@@ -103,3 +103,17 @@ jobs:
           name: issue267-economy-control
           path: .recording/issue267/economy/
           retention-days: 14
+      - name: Record actual candidate and current production issuance differences
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p .recording/issue267/issuance
+          VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/audit-issue267-issuance.ts --outDir .authoring/issue267-rc-issuance
+          node .authoring/issue267-rc-issuance/audit-issue267-issuance.js .recording/issue267/issuance/rc255.json
+          npx vite build --ssr tools/qa/audit-issue267-issuance.ts --outDir .authoring/issue267-production-issuance
+          node .authoring/issue267-production-issuance/audit-issue267-issuance.js .recording/issue267/issuance/production.json .recording/issue267/issuance/rc255.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue267-issuance-control
+          path: .recording/issue267/issuance/
+          retention-days: 14

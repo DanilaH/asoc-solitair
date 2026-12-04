@@ -34,11 +34,12 @@ export function configureCollectionHome() {
   const stage = make('section', 'home-v5-stage');
   const brand = root.querySelector<HTMLElement>('.brand-scene')!;
   const play = element('home-play');
+  const levelPicker = element('level-picker-open');
   const shortcuts = make('div', 'home-v5-shortcuts');
   const slots = Array.from({ length: 4 }, () => make('div', 'home-v5-slot'));
   shortcuts.append(...slots);
   stage.append(brand, shortcuts, play);
-  if (!element('level-picker-open').hidden) stage.append(element('level-picker-open'));
+  if (!levelPicker.hidden) stage.append(levelPicker);
   const events = make('section', 'collection-destination events-v5');
   events.hidden = true;
   const daily = make('article', 'events-daily');
@@ -80,7 +81,7 @@ export function configureCollectionHome() {
   nav.append(...buttons);
   // Keep existing presentation targets mounted when the old tray is removed.
   stage.append(element('home-unlock-track'));
-  if (element('level-picker-open').parentElement !== stage) stage.append(element('level-picker-open'));
+  if (levelPicker.hidden) stage.append(levelPicker);
   const legacy = make('div', 'home-v5-legacy');
   legacy.hidden = true;
   legacy.append(...root.children);

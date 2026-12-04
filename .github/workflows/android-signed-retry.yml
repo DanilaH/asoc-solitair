@@ -129,7 +129,6 @@ jobs:
       ASOC_RC: '1'
       ASOC_AD_MODE: test
       ASOC_APK_VARIANT: debug
-      ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -155,11 +154,17 @@ jobs:
         with:
           path: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
           key: asoc-solitair-preview-signing-v2
-      - run: test -s "$ASOC_DEBUG_STORE_FILE"
       - run: npm run android:sync
       - name: Compile native tests and the signed RC
         working-directory: native/android
-        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+        env:
+          ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+        shell: bash
+        run: |
+          test -s "$ASOC_DEBUG_STORE_FILE"
+          if ./gradlew --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee "$RUNNER_TEMP/treasure-gradle.log"; then exit 0; fi
+          grep -q 'https://repo.maven.apache.org/maven2' "$RUNNER_TEMP/treasure-gradle.log"
+          ASOC_MAVEN_CENTRAL_MIRROR=1 ./gradlew --no-daemon --init-script ci-maven-mirror.gradle testDebugUnitTest assembleDebug
       - name: Verify signature and packaged payload
         run: |
           apk=native/android/app/build/outputs/apk/debug/app-debug.apk

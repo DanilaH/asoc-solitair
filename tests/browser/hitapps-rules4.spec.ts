@@ -5,7 +5,7 @@ import { campaignDeals, findDeal, hitappsR4Deals } from '../../src/content/campa
 import { dailyForDay } from '../../src/content/daily';
 import { localDay } from '../../src/domain/meta';
 import { switchMode } from '../../src/domain/sessions';
-import { dispatch, freshSave, sourceCards } from '../../src/domain/engine';
+import { applyBoard, dispatch, freshSave, sourceCards } from '../../src/domain/engine';
 import { campaignId } from '../../src/domain/progression';
 import type { BoardCommand, Deal, Save } from '../../src/domain/types';
 import { boardFrame, layout } from '../../src/game/layout';
@@ -316,6 +316,32 @@ test('the curriculum path stays in the victory hero with Next reachable', async 
   await page.touchscreen.tap(nextBounds!.x + nextBounds!.width / 2, nextBounds!.y + nextBounds!.height / 2);
   await expect.poll(async () => findDeal((await read(page)).attempt.dealId)?.campaignLevel).toBe(3);
   await expect(page.locator('#result')).toBeHidden();
+});
+
+test('the curriculum path shows the last earned milestone with reduced motion', async ({ page }, info) => {
+  test.skip(!fixtureBuild, 'Requires the separate curriculum fixture');
+  const deal = [...hitappsR4Deals()].find(row => row.record.use === 'campaign' && row.penalty === 0 &&
+    row.deal.campaignLevel === 79)!.deal;
+  const save = profile(deal, 'curriculum-reduced-motion-final');
+  save.platform!.completedCampaign = Array.from({ length: 78 }, (_, index) => campaignId(index + 1));
+  for (const action of deal.winningPath.slice(0, -1)) {
+    const next = applyBoard(save.attempt.board, action, deal);
+    if (typeof next === 'string') throw Error(next);
+    save.attempt.board = next.board;
+  }
+  await launch(page, save);
+  const homePlay = page.locator('#home-play');
+  if (await homePlay.isVisible()) {
+    await visitHomeControl(page, '#home-play');
+    await homePlay.tap();
+  }
+  await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
+  await touch(page, deal, deal.winningPath.at(-1)!);
+  const path = page.locator('#curriculum-victory');
+  await expect(path.locator('[data-earned]')).toContainText('Молоток');
+  await expect(path.locator('[data-motion]')).toHaveCount(0);
+  await expect(page.locator('#next-level')).toBeEnabled();
+  await page.screenshot({ path: info.outputPath('curriculum-final-reduced-motion.png'), scale: 'css' });
 });
 
 test('the exact replay still keeps the same Rules4 layout and only charges one life', async ({ page }) => {

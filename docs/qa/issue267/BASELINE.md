@@ -96,3 +96,43 @@ HEAD `e74c830afad0a3e63537fa4ab2a15d05ae9c6e5f` выдаёт новые ID `prer
 Первый браузерный повтор `47402065080` поймал не продуктовый сбой, а загрязнение нового сценария обязательным intro «Пути сокровищ»; сценарий изолирован сохранённым `introSeen` и повторён зелёным. Отдельно исправлено статическое reduced-motion состояние последней вехи: после раскрытия «Молотка» маршрут не остаётся пустым, Next доступна.
 
 [Черновой PR №268](https://github.com/DanilaH/asoc-solitair/pull/268) сравнивается с точным принятым code84 и запускает один полный project CI. Подписанный APK, code84→code85 Android upgrade, нативная выдача Treasure/уведомление и окончательные SHA относятся к результатам этого полного прогона, а не к адресу CI выше.
+
+## Сдача code85 · 5 декабря 2026
+
+Единый продуктовый кандидат зафиксирован на `76dd7ff23034ca637b5f77b22df24157fce7fb8a`. Принятый code84 `8f18e4b3b6cae708e076e4c81bd24199cb65b784` является его предком. После стабилизации адресный [CI 47417470086](https://github.com/DanilaH/asoc-solitair/actions/runs/47417470086) завершился успешно; затем ровно один полный [CI 47417477951](https://github.com/DanilaH/asoc-solitair/actions/runs/47417477951) был запущен на том же SHA.
+
+### Подписанный RC
+
+| Поле | Значение |
+| --- | --- |
+| Артефакт | [`android-builds-rc255-v1`, ID 15885334842](https://github.com/DanilaH/asoc-solitair/actions/runs/47417477951/artifacts/15885334842) |
+| Версия | `0.22.5` / code85, `com.danilah.asocsolitair.debug.rc` |
+| Product SHA | `76dd7ff23034ca637b5f77b22df24157fce7fb8a` |
+| SHA-256 APK | `728af014df341d6ddb4445a86361811df513f6b267156b3d32cb3fe2f1c95d1c` |
+| SHA-256 ZIP | `ca0dae5e01bb196b74b58d5644cf9de4622b9b28de91b613bbb33e4b45502cb9` |
+| SHA-256 сертификата | `0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e` |
+| Политика | `prerelease267-v1`, hybrid bank `hybrid267-r1`, runtime `a9325265e87583a4872cf6a158e1e881a0d7508e` |
+| Коммерческие каналы | `sdkMode=test`, `purchases=off`; боевые объявления и IAP не включались |
+
+Скачанный APK повторно проверен `apksigner`: подпись действительна и совпадает с code84. `release-manifest.json` внутри того же артефакта фиксирует code85, точный Product SHA, debug RC package, test SDK и отсутствие покупок.
+
+### Результат F00–F08
+
+- Candidate и будущий production повторены на 200 кампанийных выдачах и 400 Daily: различий нет. Прежние `rc255-v1` ID продолжают разрешаться.
+- В фактической кампании 12 полей от 80 карт; по блокам L1–40/L41–80/L81–120/L121–160/L161–200 — `4/5/1/1/1`. Поля с 80 картами в колоде находятся на L17, L21, L110 и L151. L18 и L22 фактически показывают верхний и нижний бонусные слоты.
+- Все 14 недельных сценариев M2 с одним пропущенным днём достижимы и дают 1035–1040 медалей. На одинаковой 14-дневной траектории M1 завершил с 5200 монет, 19 Hint и 14 Undo, M2 — с 5950 монет, 9 Hint и 6 Undo. Это инженерная модель, не измерение retention или выручки.
+- UX v3.1 и Treasure v3.2 сохранены. Телефонный и компактный браузерные маршруты, curriculum/director, Rules4 bank, advertising cadence, postcampaign и исторические контракты прошли адресный прогон.
+- Нативные обновления code84→code85, code71→code85 и code65→code85 сохранили активную и отложенную партии, точный Deal/attempt/board, Undo, настройки и pending receipt; начисленное право применилось один раз. Отдельные ordinary/Azur upgrade jobs и analytics/native banner прошли.
+
+Полный прогон завершил 26 из 32 jobs успешно. Шесть незелёных результатов не скрываются:
+
+1. `web` дошёл до финальной проверки №235 и получил четыре тайм-аута навигационных tap после автоматического Treasure-intro; unit/infrastructure, полный `test:browser`, геометрия до этого шага и адресный №267 CI прошли. Это изоляция исторического сценария, а не изменение ветки №235.
+2. `release255-evidence` передал общий `VITE_ASOC_ARCHIVE_267=1` в точный PR254 baseline, который штатно отверг смешивание campaign playtest и archive-профиля. Сам старый артефакт не менялся.
+3. `final-playtest-native` записал code85, экраны и успешный code71→code85 upgrade, но его поздний fixture ожидал видимую кнопку Daily Tasks на состоянии, где она была скрыта.
+4. `release255-native-acceptance` не дождался terminal callback в раннем чистом L1–8 шаге. В следующих шагах того же job реальные test-SDK banner, Coffee, interstitial, rewarded earned/early-dismiss, no-earned, возврат управления, восстановление сети и code65→code85 upgrade прошли.
+5. `prerelease267-native` дважды выполнил code84→code85 upgrade, но Treasure/notification recorder был заблокирован эмулятором: сначала `adb device offline`, затем закрытый WebView с фокусом launcher (`BLOCKED_DEVICE`). После двух разных device-сбоев слепые повторы остановлены.
+6. `pf253-native-demo` в первом запуске не получил WebView recorder (`BLOCKED_DEVICE`). Единственный адресный повтор того же job и SHA прошёл: установленный test SDK, реальная сеть, banner lifecycle и cadence записаны без пересборки APK.
+
+Поэтому статус пакета — **ENGINEERING_VERIFIED + SIGNED_CODE85_RC**, но не физическая Android/live-SDK приёмка. На реальном телефоне остаются Treasure rewarded/notification, субъективный темп длинных раздач и финальная проверка нативного feel. Эти пункты не переводятся в ложный PASS и не блокируют инженерную сдачу, которую владелец разрешил провести без физического плейтеста. Выпуск, боевые ключи, production ads и store signing остаются только в №233.
+
+KIT IMPACT: REUSE. Форматы runtime и mini-games-kit не менялись; использованы pinned Rules4 oracle, SaveStore и принятый CI-контракт солитёра.

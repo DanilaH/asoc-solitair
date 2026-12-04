@@ -12,7 +12,7 @@ import {installNativeWindow} from './platform/window';
 import privacyPolicy from './app/privacy.html?raw';
 import { CAMPAIGN_META } from './config/campaign-meta';
 import { M1_RETENTION } from './config/retention-m1';
-import { acceptedGameplay267 } from './config/release-candidate';
+import { acceptedGameplay267, archiveGameplay267 } from './config/release-candidate';
 import { scheduleCampaignTaskDay } from './app/campaign-task-day';
 import { claimWinStreak, stagedStreak, streakStatus } from './domain/events/win-streak';
 import { E4_M1, M1, M1_ID } from './config/economy';
@@ -1225,6 +1225,10 @@ try {
     } catch { message('Не удалось открыть Путь сокровищ. Попробуйте ещё раз.', true); }
   }
   async function maybeTreasureIntro() {
+    // Historical offline browser matrices exercise their original entry paths.
+    // Treasure remains available there, but its one-time overlay must not
+    // intercept unrelated archived touch scenarios.
+    if (archiveGameplay267) return;
     const safe = () => Boolean(treasureUi && ready && alive && screen === 'home' && !saving && !serviceBusy &&
       !store.needsRecovery && !document.hidden && document.hasFocus() && !dialogs.some(dialog => dialog.open));
     if (!safe() || showingTreasureIntro || treasurePreview(Date.now()).introSeen || !treasurePreview(Date.now()).current) return;

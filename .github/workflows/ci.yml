@@ -651,6 +651,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_ARCHIVE_267: '1'
       ASOC_AD_MODE: disabled
       ASOC_MVP_DEMO: '1'
     steps:
@@ -1270,6 +1271,8 @@ jobs:
           node tools/qa/pf253-native-upgrade.mjs
       - name: Check Treasure video reward and notification on the same RC
         if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' }}
+        env:
+          ASOC_QA_APK_CODE: '85'
         run: |
           new_apk=$(find .recording/issue267/candidate -name app-debug.apk -print -quit)
           adb install -r "$new_apk"

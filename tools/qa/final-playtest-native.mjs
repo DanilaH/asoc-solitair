@@ -195,7 +195,9 @@ try {
     await page.locator('#result[open][data-won=false]').waitFor();
     await shot('defeat', await waitBanner());
 
-    await connect(fixtures.home[10]);
+    // The prerelease267 curriculum unlocks the upper and lower bonus slots at
+    // L18/L22. Exercise both against the first fixture where both are live.
+    await connect(fixtures.home[22]);
     await enterGame();
     await page.locator('#game-root[data-dealing="0"]').waitFor();
     const before = await waitBanner();

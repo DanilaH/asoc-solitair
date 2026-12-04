@@ -90,7 +90,7 @@ try {
   await connect();
   const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
   assert.equal(manifest.commit, process.env.ASOC_QA_APK_COMMIT);
-  assert.equal(manifest.androidVersionCode, 84);
+  assert.equal(manifest.androidVersionCode, Number(process.env.ASOC_QA_APK_CODE ?? 84));
   assert.equal(manifest.sdkMode, 'test');
   assert.equal(alarm(), 0);
   await page.locator('#treasure-intro[open]').waitFor();

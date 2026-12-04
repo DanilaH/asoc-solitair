@@ -12,7 +12,7 @@ import type { CampaignLives } from './campaign-lives';
 import type { StoreProgress } from './commerce/storefront';
 import type { CampaignAdsState } from './campaign-advertising';
 import type { CampaignDirectorState } from './campaign-director';
-import type { CAMPAIGN_CURRICULUM } from './campaign-curriculum';
+import type { CAMPAIGN_CURRICULUM, CurriculumRule } from './campaign-curriculum';
 import type { DailyTaskJournal } from './events/daily-tasks';
 import type { PictureState } from './events/picture';
 import type { EventLedger } from './events/ledger';
@@ -58,6 +58,7 @@ export interface Deal {
   legacyWinningPath?: BoardCommand[];
   campaignLevel?: number;
   curriculum?: typeof CAMPAIGN_CURRICULUM;
+  curriculumLesson?: { rule: CurriculumRule; focusIndex: number };
   plannedReserve?: number;
   tags?: string[];
   lock?: { version?: 2; column: number; requiredKeys: string[] };

@@ -1,3 +1,5 @@
+import type { Board, GameEvent } from './types';
+
 /** Versioned curriculum for newly authored deals. Historical deals keep their own terms. */
 export const CAMPAIGN_CURRICULUM = 'campaign-curriculum-r1';
 
@@ -37,6 +39,18 @@ const contextualLessons = [
 
 const discoveries = new Set<CampaignFeature>(['daily', 'collection', 'treasure']);
 export type CampaignFeature = (typeof campaignMilestones)[number]['feature'] | (typeof contextualLessons)[number]['feature'];
+
+export type CurriculumRule = Extract<CampaignFeature, 'keys' | 'multiKey' | 'ordered' | 'puzzle' | 'ice' | 'bound' | 'gold' | 'magnet' | 'hammer'>;
+
+export function curriculumRuleUsed(rule: CurriculumRule, before: Board, event: GameEvent) {
+  if (rule === 'magnet' || rule === 'hammer') return event.cause === rule;
+  if (rule === 'multiKey') return event.type === 'unlock' && (event.amount ?? 0) >= 2;
+  if (rule === 'ice') return event.type === 'ice' && event.reason === 'thawed';
+  if (rule === 'gold') return event.type === 'gold' && event.reason === 'activated';
+  if (rule === 'ordered') return event.type === 'transfer' &&
+    Boolean(event.cards?.some(id => (before.hitapps?.cards[id]?.order ?? 0) > 0));
+  return event.type === { keys: 'unlock', bound: 'cut', puzzle: 'assemble' }[rule];
+}
 
 export const campaignCurriculum = [
   ...campaignMilestones.map(rule => ({

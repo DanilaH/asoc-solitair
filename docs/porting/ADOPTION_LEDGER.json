@@ -5,7 +5,7 @@
     "base": "8f18e4b3b6cae708e076e4c81bd24199cb65b784",
     "implementationBranch": "feat/267-prerelease",
     "evidence": "docs/qa/issue267/BASELINE.md",
-    "focusedRun": "https://github.com/DanilaH/asoc-solitair/actions/runs/47355925370",
+    "focusedRun": "https://github.com/DanilaH/asoc-solitair/actions/runs/47358267072",
     "acceptance": "CAMPAIGN_ISSUANCE_ECONOMY_NATIVE_AND_SIGNED_RC_PENDING"
   },
   "infrastructure261": {

@@ -1,4 +1,4 @@
-import { CAMPAIGN_CURRICULUM, campaignFeatureAvailable } from './campaign-curriculum';
+import { CAMPAIGN_CURRICULUM, campaignCurriculum, campaignFeatureAvailable } from './campaign-curriculum';
 import { CAMPAIGN_META, EXTENDED_CHAPTER } from '../config/campaign-meta';
 import { CAMPAIGN_CORE_STAGE1 } from '../config/hitapps-r4';
 import beyondBank from '../content/campaign-v8-beyond-bank.json' with { type: 'json' };
@@ -14,6 +14,11 @@ export function completedLevels(save: Save): number {
   return count;
 }
 export const unlockedLevel = (save: Save) => Math.min(CAMPAIGN_LENGTH, completedLevels(save) + 1);
+export function helperUnlockLevel(helper: keyof typeof HELPER_UNLOCK, deal?: Deal) {
+  if (deal?.curriculum === CAMPAIGN_CURRICULUM) return campaignCurriculum.find(step => step.feature === helper)!.level;
+  return HELPER_UNLOCK[helper];
+}
+
 export function helperUnlocked(save: Save, helper: 'hint' | 'undo' | 'joker', deal?: Deal): boolean {
   if (deal?.curriculum === CAMPAIGN_CURRICULUM) return campaignFeatureAvailable(helper, completedLevels(save));
   if (CAMPAIGN_CORE_STAGE1 && !deal?.daily && (deal?.campaignLevel ?? 0) > 1) return true;

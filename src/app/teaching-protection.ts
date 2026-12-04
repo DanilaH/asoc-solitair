@@ -33,7 +33,7 @@ export function teachingProtected(save: Save, deal: Deal, teaching = activelyTea
   if (attempt.teachingAds) return attempt.teachingAds.ordinary < releaseAdCadence.coffee.ordinaryActionsAfterLesson;
   if (campaignCoreDealId(deal.id)) return false;
   // An older saved tutorial may already be at its final action or result.
-  return !attempt.daily && (hasReleaseLesson(deal) || Boolean(deal.training)) &&
+  return !attempt.daily && (hasReleaseLesson(deal) || Boolean(deal.training || deal.curriculumLesson)) &&
     (attempt.board.phase === 'won' || completedLevels(save) < (deal.campaignLevel ?? 0));
 }
 

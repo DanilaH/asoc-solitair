@@ -43,7 +43,7 @@ import { playtestLatestCore, playtestCoreById } from './campaign-playtest';
 import { semanticExtendedCore } from './meta253-semantic';
 import { campaignPlaytest, playtestReserve } from '../config/campaign-playtest';
 import {acceptedGameplay267} from '../config/release-candidate';
-import {release255Core} from './release255';
+import {release255Core,release267Core} from './release255';
 import { heritageDeal, heritageSourceId, heritageThemes, isHeritageDealId } from './heritage';
 import heritageCertificates from './heritage-certificates.json' with { type: 'json' };
 import { earlyTopicsDeal, earlyTopicsSourceId, isEarlyTopicsDeal } from './early-topics260';
@@ -183,7 +183,7 @@ for (const { deal } of campaignCore.byId.values()) {
 }
 const recentExtended = new Map<number, ReturnType<typeof bindCampaignCore>>();
 function coreFor(level: number, allowPlaytest = true, allowSemantic = true, allowRC = true):ReturnType<typeof bindCampaignCore> {
-  if(allowRC&&acceptedGameplay267)return release255Core(level,coreFor(level,false,true,false));
+  if(allowRC&&acceptedGameplay267)return release267Core(level,coreFor(level,false,true,false));
   const trial = allowPlaytest && playtestLatestCore(level);
   if (trial) return trial;
   if (level < EXTENDED_CHAPTER.first) return campaignCore;
@@ -209,7 +209,7 @@ function coreById(id: string): CampaignCoreLayout | undefined {
     const cached = earlyTopicsLayouts.get(id);
     if (cached) return cached;
     const source = coreById(earlyTopicsSourceId(id));
-    const hash = earlyTopicsHashes[id];
+    const hash = earlyTopicsHashes[id] ?? earlyTopicsHashes[id.replace('-prerelease267-v1', '-rc255-v1')];
     if (!source || !hash) return;
     const deal = earlyTopicsDeal(source.deal);
     if (deal.id !== id) return;
@@ -221,7 +221,7 @@ function coreById(id: string): CampaignCoreLayout | undefined {
     const cached = heritageLayouts.get(id);
     if (cached) return cached;
     const source = coreById(heritageSourceId(id));
-    const hash = heritageHashes[id];
+    const hash = heritageHashes[id] ?? heritageHashes[id.replace('-prerelease267-v1', '-rc255-v1')];
     if (!source || !hash || !source.deal.issuance255) return;
     const deal = heritageDeal(source.deal);
     if (deal.id !== id) return;
@@ -233,6 +233,12 @@ function coreById(id: string): CampaignCoreLayout | undefined {
     const level=Number(/^campaign-ha4-(\d+)-/.exec(id)?.[1]);
     if(Number.isSafeInteger(level)&&level>=6&&level<=200)
       return release255Core(level,coreFor(level,false,true,false)).byId.get(id);
+    return;
+  }
+  if(id.includes('-prerelease267-v1')){
+    const level=Number(/^campaign-ha4-(\d+)-/.exec(id)?.[1]);
+    if(Number.isSafeInteger(level)&&level>=1&&level<=200)
+      return release267Core(level,coreFor(level,false,true,false)).byId.get(id);
     return;
   }
   const trial = playtestCoreById(id);

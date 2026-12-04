@@ -4,6 +4,7 @@ import { activePurchaseGoods } from './commerce/orders';
 import { campaignCoreDealId } from '../config/hitapps-r4';
 import { releaseProfile } from '../config/profile';
 import { LEGACY_OWNER_PREVIEW, OWNER_ACCEPTANCE_PREVIEW } from './types';
+import { CAMPAIGN_CURRICULUM, campaignFeatureAvailable } from './campaign-curriculum';
 import type { Attempt, Board, Deal, Save, RecoveryClockReading } from './types';
 
 export const RECOVERY_PREVIEW = LEGACY_OWNER_PREVIEW === 'recovery';
@@ -41,7 +42,9 @@ export const supportsUnlimited = (deal: Deal) => Boolean(deal.recovery ||
   (campaignCoreDealId(deal.id) && deal.extraHelpers && deal.initial.movesLeft !== null));
 
 function unlimitedEligible(attempt: Attempt, deal: Deal) {
-  return Boolean(supportsUnlimited(deal) && !attempt.daily && attempt.dealId === deal.id &&
+  const curriculumReady=deal.curriculum!==CAMPAIGN_CURRICULUM||
+    campaignFeatureAvailable('unlimited',(deal.campaignLevel??0)-1);
+  return Boolean(curriculumReady&&supportsUnlimited(deal) && !attempt.daily && attempt.dealId === deal.id &&
     attempt.board.movesLeft !== null && attempt.board.phase === 'playing');
 }
 

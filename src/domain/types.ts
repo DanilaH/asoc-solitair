@@ -85,7 +85,7 @@ export interface Deal {
   hitapps?: HitappsDealRules;
   /** Versioned own semantics; card IDs remain opaque so physical seed geometry is unchanged. */
   orderedSequences?: Readonly<Record<string,{registryId:string;members:readonly {cardId:string;memberId:string;value:number}[]}>>;
-  issuance255?: {policy:'rc255-v1';sourceId:string;baseBudget:number|null;baselineBudget:number|null;
+  issuance255?: {policy:'rc255-v1'|'prerelease267-v1';sourceId:string;baseBudget:number|null;baselineBudget:number|null;
     setId:string;C:number;cost:number;routeHash:string;inputHash:string;archiveInputHash:string;exception?:string};
 }
 export interface CampaignOutcome {

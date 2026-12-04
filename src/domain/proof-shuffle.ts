@@ -1,6 +1,7 @@
 import { applyBoard, boardKey, isLocked } from './engine';
 import { clearUndo, recordUndo } from './history';
 import { playerActionAllowed } from './player-actions';
+import { CAMPAIGN_CURRICULUM, campaignFeatureAvailable } from './campaign-curriculum';
 import type { Board, BoardCommand, Deal, Save } from './types';
 
 export interface ShuffleRequest {
@@ -11,6 +12,8 @@ export interface ShuffleRequest {
 export function canShuffle(save: Save, deal: Deal): boolean {
   const { attempt } = save;
   const { board } = attempt;
+  if (deal.curriculum===CAMPAIGN_CURRICULUM&&
+      !campaignFeatureAvailable('shuffle',(deal.campaignLevel??0)-1))return false;
   if ((deal.shuffleCost === 'charge' && !save.dailyTasks?.inventory.shuffles) || attempt.daily || attempt.shuffleUsed || board.phase !== 'playing' || attempt.dealId !== deal.id) return false;
   if (deal.shufflePolicy === 'hidden-pool-r1') {
     const hidden = board.tableau.flat().filter(id => !board.faceUp.includes(id)).length;

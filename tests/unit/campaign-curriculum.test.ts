@@ -5,8 +5,35 @@ import { campaignId, helperUnlocked } from '../../src/domain/progression';
 import { platformState } from '../../src/domain/services';
 import { CAMPAIGN_CURRICULUM, campaignCurriculum, campaignFeatureAvailable, campaignMilestones, curriculumAt, nextCampaignMilestone } from '../../src/domain/campaign-curriculum';
 import { campaignReserve } from '../../src/domain/campaign-reserve';
+import { acceptedGameplay267, ACCEPTED_GAMEPLAY_267, RC255_POLICY } from '../../src/config/release-candidate';
+import { archivedCampaignCore, campaignDeals, findDeal, selectCampaignDeal } from '../../src/content/campaign';
+import { release255Core } from '../../src/content/release255';
 
 describe('issue 267 curriculum and reserve candidates', () => {
+  it.skipIf(!acceptedGameplay267)('issues the accepted schedule on new IDs while preserving code84 saves', () => {
+    const issued = (level: number) => {
+      const base = campaignDeals[level - 1], save = freshSave(base, `curriculum-${level}`);
+      save.platform = { receipts: [], continueCredits: 0, continuedAttempts: [], winsSinceInterstitial: 0, lastFullscreenAt: 0,
+        completedCampaign: Array.from({ length: level - 1 }, (_, index) => campaignId(index + 1)) };
+      return { save, deal: selectCampaignDeal(save, base) };
+    };
+    const l3 = issued(3), l4 = issued(4), l8 = issued(8), l13 = issued(13);
+    for (const { deal } of [l3, l4, l8, l13]) {
+      expect(deal.id).toContain(`-${ACCEPTED_GAMEPLAY_267}`);
+      expect(deal.curriculum).toBe(CAMPAIGN_CURRICULUM);
+    }
+    expect([l3.deal.training, l4.deal.training, l8.deal.training, l13.deal.training])
+      .toEqual(['hint', undefined, 'undo', 'joker']);
+    expect(helperUnlocked(l3.save, 'hint', l3.deal)).toBe(true);
+    expect(helperUnlocked(l3.save, 'undo', l3.deal)).toBe(false);
+    expect(helperUnlocked(l8.save, 'undo', l8.deal)).toBe(true);
+    expect(helperUnlocked(l8.save, 'joker', l8.deal)).toBe(false);
+    expect(helperUnlocked(l13.save, 'joker', l13.deal)).toBe(true);
+
+    const old = release255Core(8, archivedCampaignCore(8)).byLevel.get(8)![0].deal;
+    expect(old.id).toContain(`-${RC255_POLICY}`);
+    expect(findDeal(old.id)).toEqual(old);
+  });
   it('has one scheduled action per level and includes all four primary helpers', () => {
     expect(new Set(campaignCurriculum.map(step => step.level)).size).toBe(campaignCurriculum.length);
     expect(campaignMilestones.map(step => step.level)).toEqual([3, 6, 8, 10, 13, 16, 25, 30, 33, 41, 49, 57, 68, 80]);

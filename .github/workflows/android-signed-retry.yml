@@ -217,7 +217,7 @@ jobs:
           (cd .recording/issue266/candidate && grep -F 'b9935b416d4cfac98b07bfc4d1d66f98169941d04876072415eba33b1efda056' apk-sha256.txt && sha256sum -c apk-sha256.txt)
           npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue266/fixture-ssr
           node .recording/issue266/fixture-ssr/treasure-native-fixture.js
-          npx playwright install android
+          python3 -m py_compile tools/qa/treasure-native-adb.py
       - name: Boot an Android 15 comparison device
         run: |
           sdkmanager emulator 'system-images;android-35;google_apis;x86_64'
@@ -233,20 +233,20 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
-      - name: Record real controls, reward settlement and notification scheduling
+      - name: Check real controls, rewards and reminders over ADB without WebView debugging
         run: |
           root=.recording/issue266/candidate
           apk="$root/native/android/app/build/outputs/apk/debug/app-debug.apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
-          export ASOC_QA_APK_COMMIT="$(jq -er .commit "$root/dist/release-manifest.json")"
+          jq -e '.commit == "8f18e4b3b6cae708e076e4c81bd24199cb65b784" and .androidVersionCode == 84 and .sdkMode == "test"' "$root/dist/release-manifest.json"
           adb install "$apk"
-          node tools/qa/treasure-native.mjs
+          python3 tools/qa/treasure-native-adb.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: treasure-actual-android
           path: |
-            .recording/issue266/android/
+            .recording/issue266/android-adb/
             .recording/issue266/emulator.log
           include-hidden-files: true
   replay:

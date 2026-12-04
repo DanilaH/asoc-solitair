@@ -1,0 +1,297 @@
+"""Run the signed Treasure RC via Android accessibility and real input only."""
+
+import hashlib
+import json
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+PACKAGE = 'com.danilah.asocsolitair.debug.rc'
+ACTIVITY = PACKAGE + '/com.danilah.asocsolitair.MainActivity'
+AD_ACTIVITY = PACKAGE + '/com.yandex.mobile.ads.common.AdActivity'
+SAVE = 'no_backup/solitaire-state-v1/asoc-solitaire.save.v1.json'
+PREFS = 'shared_prefs/solitaire_daily_notification_v1.xml'
+ROOT = Path('.recording/issue266')
+OUT = ROOT / 'android-adb'
+
+
+def adb(*args, data=None, timeout=20):
+    result = subprocess.run(['adb', *args], input=data, capture_output=True, timeout=timeout)
+    if result.returncode:
+        raise RuntimeError(f'adb {args[0]} failed: {result.stderr.decode(errors="replace").strip()}')
+    return result.stdout
+
+
+def shell(*args, data=None):
+    return adb('shell', *args, data=data).decode().strip()
+
+
+def record(stage, **details):
+    with (OUT / 'events.jsonl').open('a') as stream:
+        stream.write(json.dumps({'at': time.time(), 'stage': stage, **details}, ensure_ascii=False) + '\n')
+
+
+def focus():
+    return next((line.strip() for line in shell('dumpsys', 'window').splitlines()
+                 if 'mCurrentFocus=' in line), '')
+
+
+def snapshot(label):
+    (OUT / f'{label}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+    record(label, focus=focus(), pid=shell('pidof', PACKAGE))
+
+
+def state():
+    return json.loads(shell('run-as', PACKAGE, 'cat', SAVE))
+
+
+def progress(save):
+    return save.get('events', {}).get('treasure', {}).get('current', {})
+
+
+def reminder():
+    try:
+        raw = shell('run-as', PACKAGE, 'cat', PREFS)
+    except RuntimeError as error:
+        if 'No such file' in str(error):
+            return 0
+        raise
+    match = re.search(r'name="treasureDue" value="(\d+)"', raw)
+    return int(match[1]) if match else 0
+
+
+def wait_for(probe, description, timeout=15):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        result = probe()
+        if result:
+            return result
+        time.sleep(.35)
+    raise AssertionError(description)
+
+
+def tree(label):
+    path = '/sdcard/solitaire-treasure-a11y.xml'
+    shell('rm', '-f', path)
+    shell('uiautomator', 'dump', path)
+    raw = shell('cat', path)
+    (OUT / f'{label}.xml').write_text(raw)
+    return ET.fromstring(raw)
+
+
+def bounds(node):
+    return tuple(map(int, re.findall(r'\d+', node.get('bounds', ''))))
+
+
+def point(node):
+    x1, y1, x2, y2 = bounds(node)
+    return ((x1 + x2) // 2, (y1 + y2) // 2)
+
+
+def label_for(node):
+    return (node.get('text', ''), node.get('content-desc', ''), node.get('resource-id', ''))
+
+
+def controls(root, pattern):
+    parents = {child: parent for parent in root.iter() for child in parent}
+    candidates = {}
+    for node in root.iter('node'):
+        if not any(re.search(pattern, label, re.I) for label in label_for(node)):
+            continue
+        control = node
+        while control is not None and control.tag == 'node':
+            box = bounds(control)
+            if (control.get('clickable') == 'true' and control.get('enabled') == 'true'
+                    and len(box) == 4 and box[2] > box[0] and box[3] > box[1]):
+                candidates[point(control)] = control
+                break
+            control = parents.get(control)
+    return list(candidates.values())
+
+
+def tap_control(control, label, expected_focus):
+    window = focus()
+    assert expected_focus in window, f'{label}: unexpected window {window}'
+    x, y = point(control)
+    pid = shell('pidof', PACKAGE)
+    record('actual Android touch', label=label, bounds=bounds(control), focus=window, pid=pid)
+    shell('input', 'tap', str(x), str(y))
+    time.sleep(.5)
+
+
+def control(pattern, label, expected_focus=ACTIVITY, timeout=15):
+    def locate():
+        if expected_focus not in focus():
+            return None
+        matches = controls(tree(label), pattern)
+        assert len(matches) <= 1, f'{label}: ambiguous native controls'
+        return matches
+
+    node, = wait_for(locate, f'{label}: native control absent', timeout)
+    tap_control(node, label, expected_focus)
+
+
+def assert_payout(before, after, reward):
+    for resource in ('coins', 'hints', 'undos', 'jokers'):
+        actual = after['profile'][resource] - before['profile'][resource]
+        assert actual == reward.get(resource, 0), (resource, actual, reward)
+
+
+def sdk_chrome(root, window):
+    # Reuse the signed replay's guards for the two observed anonymous demo controls.
+    nodes = []
+
+    def visit(node, path):
+        x1, y1, x2, y2 = bounds(node)
+        nodes.append({
+            'path': path, 'bounds': {'x': x1, 'y': y1, 'width': x2 - x1, 'height': y2 - y1},
+            'enabled': node.get('enabled') == 'true', 'originalClickable': node.get('clickable') == 'true',
+            'text': node.get('text'), 'desc': node.get('content-desc'), 'res': node.get('resource-id'),
+        })
+        for index, child in enumerate(node.findall('node')):
+            visit(child, f'{path}.{index}')
+
+    visit(root.find('node'), '0')
+    runner = '''
+import { readFileSync } from 'node:fs';
+import { observedDemoChrome, observedDemoVideoAdvance } from './tools/qa/pf253-native-controls.mjs';
+const { nodes, window, pkg } = JSON.parse(readFileSync(0));
+for (const select of [observedDemoChrome, observedDemoVideoAdvance]) {
+  try { console.log(JSON.stringify(select(nodes, window, pkg))); break; }
+  catch { /* Wait for a known and unambiguous SDK control. */ }
+}
+'''
+    result = subprocess.run(['node', '--input-type=module', '-e', runner],
+                            input=json.dumps({'nodes': nodes, 'window': window, 'pkg': PACKAGE}),
+                            text=True, capture_output=True, check=True, timeout=10)
+    if not result.stdout:
+        return None
+    hit = json.loads(result.stdout)
+    b = hit['bounds']
+    return ET.Element('node', bounds=f'[{b["x"]},{b["y"]}][{b["x"] + b["width"]},{b["y"] + b["height"]}]')
+
+
+def run(log):
+    def sdk_events():
+        return re.findall(r'\brewarded treasure-step (\w+)', log.read_text(errors='replace'))
+
+    raw = (ROOT / 'native-fixture.json').read_bytes()
+    assert shell('getprop', 'ro.kernel.qemu') == '1', 'Fixture requires an emulator'
+    shell('am', 'force-stop', PACKAGE)
+    shell('run-as', PACKAGE, 'mkdir', '-p', str(Path(SAVE).parent))
+    shell(f"run-as {PACKAGE} sh -c 'cat > {SAVE}'", data=raw)
+    assert shell('run-as', PACKAGE, 'cat', SAVE) == raw.decode()
+    record('canonical L16 fixture installed', sha256=hashlib.sha256(raw).hexdigest())
+    shell('pm', 'grant', PACKAGE, 'android.permission.POST_NOTIFICATIONS')
+    shell('am', 'start', '-W', '-n', ACTIVITY)
+
+    def ready():
+        window = focus()
+        if 'ImmersiveModeConfirmation' in window:
+            matches = controls(tree('system-immersive-help'), r'^Got it$')
+            if len(matches) == 1:
+                tap_control(matches[0], 'Android immersive help', 'ImmersiveModeConfirmation')
+        return ACTIVITY in window
+
+    wait_for(ready, 'Game window did not open', 45)
+    snapshot('a-control-home-before')
+    time.sleep(2)
+    snapshot('a-control-home-after')
+    intro = r'^Посмотреть путь$|(?:^|/)treasure-intro-open$'
+    if not controls(tree('a-starting-surface'), intro):
+        control(r'^Играть(?:\s|$)|(?:^|/)home-play$', 'a-play-control')
+        control(r'^Настройки$|(?:^|/)menu$', 'a-open-pause')
+        control(r'^Главное меню$|(?:^|/)levels-open$', 'a-return-home')
+    snapshot('b-first-intro')
+    control(intro, 'b-open-treasure')
+    start = wait_for(lambda: progress(state()).get('start') and progress(state()), 'No durable period')
+    assert start['step'] == start['gift'] == 0
+    map_tree = tree('b-opened-map')
+    assert any('Путь сокровищ' in label_for(node) for node in map_tree.iter('node')), 'Map heading absent'
+    snapshot('b-map')
+    assert reminder() == 0
+
+    control(r'^Назад$|^‹$', 'c-close-map')
+    control(r'^Настройки$|(?:^|/)menu$', 'c-open-settings')
+    control(r'^Напоминать о Пути сокровищ$', 'c-enable-treasure-reminder')
+    due = start['end'] - 86400000
+    wait_for(lambda: reminder() == due, 'No native reminder at T−24h')
+    record('native reminder scheduled', due=due)
+    (OUT / 'alarm-scheduled.txt').write_text(shell('dumpsys', 'alarm'))
+    control(r'^Готово$|^Продолжить$|(?:^|/)settings-done$', 'c-close-settings')
+    control(r'^Путь сокровищ(?:\s|$)|(?:^|/)shortcut-treasure$', 'c-open-shortcut')
+
+    def free_step(index):
+        before = state()
+        control(r'^Забрать\s*·|(?:^|/)treasure-claim$', f'd-step-{index}')
+        after = wait_for(
+            lambda: value if progress(value := state()).get('step') == index else None,
+            f'No durable S{index}')
+        assert_payout(before, after, start['config']['steps'][index - 1]['reward'])
+        return after
+
+    first = free_step(1)
+    wait_for(lambda: reminder() == 0, 'Ad-only step left the native reminder scheduled')
+    record('free reward and native reminder cancellation', step=1)
+    control(r'^▶?\s*Видео\s*·|(?:^|/)treasure-claim$', 'e-open-video', timeout=100)
+    wait_for(lambda: 'show' in sdk_events(), 'SDK did not show', 35)
+    wait_for(lambda: 'earned' in sdk_events(), 'SDK did not report earned', 95)
+
+    def dismiss_video():
+        window = focus()
+        if AD_ACTIVITY not in window:
+            return ACTIVITY in window and 'dismiss' in sdk_events()
+        root = tree('e-sdk-controls')
+        matches = controls(root, r'^(?:close|skip|закрыть|пропустить)$|/(?:close(?:_button|_with_padding)?|skip|button_close)$')
+        assert len(matches) <= 1, 'Ambiguous labelled SDK controls'
+        hit = matches[0] if matches else sdk_chrome(root, window)
+        if hit is not None:
+            tap_control(hit, 'SDK close or skip', AD_ACTIVITY)
+            time.sleep(2)
+        return False
+
+    wait_for(dismiss_video, 'No SDK terminal callback and return of game focus', 120)
+    assert 'impression' in sdk_events()
+    second = wait_for(lambda: value if progress(value := state()).get('step') == 2 else None,
+                      'No durable rewarded S2')
+    assert_payout(first, second, start['config']['steps'][1]['reward'])
+    assert len(second['platform']['receipts']) == len(first['platform']['receipts']) + 1
+    record('earned receipt saved', receipt=second['platform']['receipts'][-1], sdk=sdk_events())
+    third = free_step(3)
+    assert progress(third)['progress'] == 4
+    control(r'^Открыть сундук$|(?:^|/)treasure-claim$', 'f-open-first-chest')
+    final = wait_for(lambda: value if progress(value := state()).get('gift') == 1 else None, 'No durable G1')
+    assert progress(final)['progress'] == 0
+    assert_payout(third, final, start['config']['gifts'][0]['reward'])
+    snapshot('f-first-chest')
+    shell('am', 'force-stop', PACKAGE)
+    shell('am', 'start', '-W', '-n', ACTIVITY)
+    wait_for(ready, 'Game window did not restart', 45)
+    restored = state()
+    assert restored['profile'] == final['profile'], 'The reward balance changed on restart'
+    assert restored['events']['treasure'] == final['events']['treasure'], 'Treasure rights changed on restart'
+    assert restored['platform']['receipts'] == final['platform']['receipts'], 'Reward receipt changed on restart'
+    record('PASS native map, reminder, S1, S2, S3, chest and reload')
+
+
+if __name__ == '__main__':
+    OUT.mkdir(parents=True, exist_ok=True)
+    log = OUT / 'logcat.txt'
+    with log.open('wb') as stream, subprocess.Popen(
+            ['adb', 'logcat', '-T', '1', '-v', 'epoch', 'SolitaireAds:D', 'AndroidRuntime:E', '*:S'],
+            stdout=stream, stderr=subprocess.STDOUT) as recorder:
+        try:
+            run(log)
+        except Exception as error:
+            record('FAIL', error=str(error))
+            (OUT / 'adb-devices.txt').write_bytes(adb('devices', '-l'))
+            try:
+                snapshot('failure')
+            except (RuntimeError, subprocess.TimeoutExpired) as capture_error:
+                record('failure capture unavailable', error=str(capture_error))
+            raise
+        finally:
+            recorder.terminate()

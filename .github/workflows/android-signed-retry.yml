@@ -30,7 +30,21 @@ concurrency:
   group: signed-android-${{ github.repository }}-${{ github.ref_name }}-${{ inputs.scenario || 'branch' }}
   cancel-in-progress: true
 jobs:
+  treasure-proof:
+    if: github.ref_name == 'qa/android-retry/treasure-r3-proof'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Validate the exact r3 proof and adoption ledger
+        run: |
+          node --test tests/infrastructure/treasure-r3-proof.test.mjs
+          node tools/qa/verify-porting-ledger.mjs
   replay:
+    if: github.ref_name != 'qa/android-retry/treasure-r3-proof'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:

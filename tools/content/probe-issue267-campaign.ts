@@ -167,7 +167,7 @@ function choicesAndRecovery(deal: Deal, witness: readonly BoardCommand[], cost: 
       remaining: final.movesLeft, recovery: recovery?.status, recoveredReserve: independent?.reserve };
   });
   const mistakes = missedWaste.flatMap(({ index, phase }) => (['standard', 'challenge'] as const).map(profile => {
-    const trial = { ...exact, initial: { ...exact.initial, movesLeft: cost + campaignReserve(cost, deal.difficultyTier!, profile) } };
+    const trial: Deal = { ...exact, initial: { ...exact.initial, movesLeft: cost + campaignReserve(cost, deal.difficultyTier!, profile) } };
     let position = trial.initial;
     for (const step of [...witness.slice(0, index), { type: 'draw' as const }]) {
       const result = applyBoard(position, step, trial);

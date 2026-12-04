@@ -31,10 +31,11 @@ jobs:
       - run: node tools/qa/verify-porting-ledger.mjs
       - run: npx vitest run tests/unit/release-ad-cadence-210.test.ts tests/unit/campaign-advertising.test.ts tests/unit/interstitial-reservation.test.ts
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - id: chromium
+        run: npx playwright install --with-deps chromium
       - run: npx playwright test tests/browser/hitapps-rules4.spec.ts --project=phone -g 'finished campaign'
       - name: Check the curriculum path in the actual victory shell
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         env:
           VITE_HITAPPS_FIXTURES: '1'
         run: |

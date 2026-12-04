@@ -66,3 +66,8 @@ const comparison = other && {
 writeFileSync(output, JSON.stringify({ campaign, campaignPlan, daily, comparison }, null, 2) + '\n');
 console.log('Issue 267 issuance:', campaign.length, 'campaign first clears;', daily.length, 'Daily dates;',
   comparison ? `${comparison.campaign.length} campaign and ${comparison.daily.length} calendar differences` : 'recorded as the control');
+
+if (process.argv.includes('--require-match')) {
+  assert(comparison, 'A recorded counterpart is required for issuance acceptance');
+  assert.equal(comparison.campaign.length + comparison.daily.length, 0, 'Candidate and production gameplay differ');
+}

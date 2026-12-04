@@ -106,6 +106,9 @@ export interface TreasurePeriod extends TreasureWindow {
 export interface TreasureProgress {
   current?: TreasurePeriod;
   archive: readonly ArchivedTreasureRight[];
+  introSeen?: boolean;
+  opened?: boolean;
+  reminders?: boolean;
 }
 
 interface TreasureGiftRight {
@@ -120,6 +123,55 @@ type ArchivedTreasureRight = TreasureGiftRight | {
   reward: Readonly<EventReward>;
   giftOnEarn?: TreasureGiftRight;
 };
+
+const token = (value: unknown): value is string => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value);
+const weekStart = (value: number) => validTime(value) && (value - TREASURE_EPOCH) % TREASURE_WEEK_MS === 0;
+const validOrigin = (origin: TreasureOrigin) => Boolean(origin && weekStart(origin.start) && positiveSafe(origin.version) && token(origin.item));
+const validReward = (reward: EventReward) => Boolean(reward && Object.entries(reward).length &&
+  Object.entries(reward).every(([key, amount]) => rewardKeys.some(resource => resource === key) && positiveSafe(amount)));
+
+export function validTreasureProgress(value: TreasureProgress): boolean {
+  if (!value || !Array.isArray(value.archive) || [value.introSeen, value.opened, value.reminders].some(flag =>
+    flag !== undefined && typeof flag !== 'boolean')) return false;
+  const period = value.current;
+  if (period) {
+    if (!weekStart(period.start) || period.end !== period.start + TREASURE_WEEK_MS || !validTreasureConfig(period.config) ||
+        !Number.isInteger(period.step) || period.step < 0 || period.step > period.config.steps.length ||
+        !Number.isInteger(period.gift) || period.gift < 0 || period.gift > period.config.gifts.length) return false;
+    const total = period.config.steps.slice(0, period.step).reduce((balance, step) => balance + step.gain, 0);
+    const deducted = period.config.gifts.slice(0, period.gift).reduce((balance, gift) => balance + gift.target, 0);
+    const target = period.config.gifts[period.gift]?.target ?? 0;
+    if (!Number.isSafeInteger(total) || !Number.isSafeInteger(deducted) ||
+        total - deducted !== period.progress || period.progress < 0 || period.progress > target) return false;
+    const next = period.config.steps[period.step];
+    if (period.pending && (!validOrigin(period.pending) || !token(period.pending.opportunity) ||
+        next?.kind !== 'rewarded' || target === period.progress || !sameOrigin(period.pending, originFor(period, next.id)))) return false;
+  }
+  const periods = new Set<number>();
+  const opportunities = new Set(period?.pending ? [period.pending.opportunity] : []);
+  for (const right of value.archive) {
+    if (!right || (right.kind !== 'gift' && right.kind !== 'rewarded') || !validReward(right.reward)) return false;
+    const origin = right.kind === 'gift' ? right.origin : right.request;
+    if (!validOrigin(origin) || periods.has(origin.start) || (period && origin.start >= period.start)) return false;
+    periods.add(origin.start);
+    if (right.kind === 'rewarded') {
+      if (!token(right.request.opportunity) || opportunities.has(right.request.opportunity)) return false;
+      opportunities.add(right.request.opportunity);
+      const gift = right.giftOnEarn;
+      if (gift && (gift.kind !== 'gift' || !validOrigin(gift.origin) || !validReward(gift.reward) ||
+          gift.origin.start !== origin.start || gift.origin.version !== origin.version)) return false;
+    }
+  }
+  return true;
+}
+
+export function treasureRequest(progress: TreasureProgress, opportunity: string): TreasureRequest | undefined {
+  const pending = progress.current?.pending;
+  if (pending?.opportunity === opportunity) return pending;
+  for (const right of progress.archive) {
+    if (right.kind === 'rewarded' && right.request.opportunity === opportunity) return right.request;
+  }
+}
 
 export type TreasureAction =
   | { kind: 'free' | 'rewarded'; origin: TreasureOrigin; reward: Readonly<EventReward> }
@@ -163,7 +215,7 @@ export function observeTreasure(progress: TreasureProgress, now: number, highWat
   if (!progress.current && !eligible) return progress;
   const right = progress.current && archiveRight(progress.current);
   const archive = right ? [...progress.archive, right] : progress.archive;
-  return { archive, current: eligible ? { ...window, config: structuredClone(window.config), step: 0, gift: 0, progress: 0 } : undefined };
+  return { ...progress, archive, current: eligible ? { ...window, config: structuredClone(window.config), step: 0, gift: 0, progress: 0 } : undefined };
 }
 
 export function treasureAction(period: TreasurePeriod, now: number, highWater: number): TreasureAction | undefined {
@@ -178,7 +230,7 @@ export function treasureAction(period: TreasurePeriod, now: number, highWater: n
 export function requestTreasureAd(progress: TreasureProgress, origin: TreasureOrigin, opportunity: string, now: number,
   highWater: number): TreasureProgress {
   const period = progress.current;
-  if (!period || !opportunity) return progress;
+  if (!period || !token(opportunity) || treasureRequest(progress, opportunity)) return progress;
   const action = treasureAction(period, now, highWater);
   if (action?.kind !== 'rewarded' || !sameOrigin(origin, action.origin)) return progress;
   return { ...progress, current: { ...period, pending: { ...action.origin, opportunity } } };

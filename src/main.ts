@@ -2796,7 +2796,8 @@ try {
             const oldDirector = next.campaignDirector ?? startCampaignDirector();
             const director = updateCampaignDirector(oldDirector, {
               level: deal.campaignLevel, firstClear: true, mode: 'campaign', tier: deal.difficultyTier ?? 'normal',
-              guided: Boolean(deal.training) || counts.partial, actualLosses: next.attempt.director?.restarts ?? 0,
+              guided: Boolean(deal.training || deal.curriculumLesson) || counts.partial,
+              actualLosses: next.attempt.director?.previousLosses ?? 0,
               appliedContinue: Boolean(next.attempt.continued), appliedHelpers: counts.helpers,
               plannedReserve: deal.plannedReserve, remainingMoves: next.attempt.board.movesLeft ?? -1,
             });

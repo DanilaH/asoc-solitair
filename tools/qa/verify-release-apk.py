@@ -1,4 +1,5 @@
 import hashlib
+import re
 import json
 from pathlib import Path
 import sys
@@ -16,6 +17,10 @@ gameplay = profile.get("gameplayPolicy")
 if (gameplay is None or gameplay.get("version") != "prerelease267-v1"
         or gameplay.get("start") != 1 or gameplay.get("campaign") != 200 or gameplay.get("daily") != 400):
     raise ValueError("Expected the accepted issue 267 gameplay policy")
+hybrid = gameplay.get("hybridBank") or {}
+if (hybrid.get("version") != "hybrid267-r1" or not isinstance(hybrid.get("levels"), int)
+        or not 1 <= hybrid["levels"] <= 200 or not re.fullmatch(r"[a-f0-9]{64}", hybrid.get("sha256", ""))):
+    raise ValueError("Missing the admitted hybrid campaign bank")
 if profile["apkVariant"] == "release" and profile["sdkMode"] == "live":
     if gameplay.get("candidateIdentity") != "production":
         raise ValueError("Store build must use the production channel of the accepted gameplay policy")

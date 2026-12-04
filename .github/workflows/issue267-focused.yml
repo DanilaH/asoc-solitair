@@ -67,21 +67,22 @@ jobs:
         env:
           MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
           ASOC_KIT_OFFLINE_CACHE: '1'
-      - run: npx vitest run tests/unit/campaign-curriculum.test.ts tests/unit/campaign-director-267.test.ts
+      - run: npx vitest run tests/unit/campaign-curriculum.test.ts tests/unit/campaign-director-267.test.ts tests/unit/issue267-bank.test.ts
       - name: Probe long geometries with the Rules4 engine and independent oracle
+        if: ${{ contains(github.event.head_commit.message, '[issue267-authoring]') }}
         run: |
           mkdir -p .recording/issue267
           npx vite build --ssr tools/content/probe-issue267-campaign.ts --outDir .authoring/issue267-campaign
           node .authoring/issue267-campaign/probe-issue267-campaign.js .recording/issue267/campaign-feasibility.json .recording/issue267/geometry-drafts.json
           jq -r '.cases[] | [.id, .total, .stock, ([.attempts[] | select(.status == "CERTIFIED_ROUTE")] | length)] | @tsv' .recording/issue267/campaign-feasibility.json
       - name: Author special-rule lesson and practice drafts at the planned levels
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[issue267-authoring]') }}
         run: |
           mkdir -p .recording/issue267
           npx vite build --ssr tools/content/author-issue267-lessons.ts --outDir .authoring/issue267-lessons
           node .authoring/issue267-lessons/author-issue267-lessons.js .recording/issue267/lesson-drafts.json
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && contains(github.event.head_commit.message, '[issue267-authoring]') }}
         with:
           name: issue267-campaign-feasibility
           path: .recording/issue267/

@@ -55,6 +55,11 @@ const [, versionCode] = gradle.match(/versionCode (\d+)/);
 const [, androidVersion] = gradle.match(/versionName "([^"]+)"/);
 if (pkg.version !== androidVersion) throw Error('Web/Android version mismatch');
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const hybridBank = new URL('src/content/issue267-bank/', root);
+const hybridFiles = (await readdir(hybridBank)).filter(name => /^\d+\.json$/.test(name)).sort();
+if (!campaignPlaytest && hybridFiles.length === 0) throw Error('Missing issue 267 campaign bank');
+const hybridHash = createHash('sha256');
+for (const name of hybridFiles) hybridHash.update(name).update('\0').update(await readFile(new URL(name, hybridBank)));
 
 const manifest = {
   version: 1, commit, gameVersion: pkg.version, androidVersionCode: Number(versionCode),
@@ -70,6 +75,7 @@ const manifest = {
   packageId: apkVariant === 'debug' ? appId + suffix + (issuancePolicy==='rc255-v1'?'.rc':campaignPlaytest === 'azur21-v1' ? '.azur' : campaignPlaytest === 'hybrid21-v1' ? '.hybrid' : '') : appId,
   ...(!campaignPlaytest?{gameplayPolicy:{version:'prerelease267-v1',start:1,campaign:200,daily:400,
     candidateIdentity:issuancePolicy??'production',
+    hybridBank: { version: 'hybrid267-r1', levels: hybridFiles.length, sha256: hybridHash.digest('hex') },
     earlyTopics:{version:'heritage-v1',levels:[6,7,10,13],certificatesSha256:
       createHash('sha256').update(await readFile(new URL('src/content/heritage-certificates.json',root))).digest('hex')},
     diverseTopics:{version:'topics260-v1',first:6,last:30,certificatesSha256:

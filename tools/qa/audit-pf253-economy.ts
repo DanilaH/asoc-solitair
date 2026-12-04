@@ -36,6 +36,8 @@ import { claimDailyBonus, openDailyBonusRound, revealDailyBonusCard } from '../.
 import { grantShuffleIntro } from '../../src/domain/shuffle-progression';
 import { claimWinStreak } from '../../src/domain/events/win-streak';
 import { COLLECTION_PRICES, collectionView, recordCollectionWin, settleCollection } from '../../src/domain/events/collection';
+import { TREASURE_EPOCH, treasureAction } from '../../src/domain/events/treasure';
+import { claimTreasureOnSave, discardTreasureOnSave, observeTreasureSave, reserveTreasureOnSave } from '../../src/domain/events/treasure-settlement';
 import { recordFreeCampaignClear } from '../../src/domain/commerce/storefront';
 import { switchMode } from '../../src/domain/sessions';
 import { restoreCampaignStock, restoreQuote } from '../../src/domain/campaign-recovery';
@@ -64,6 +66,16 @@ const lastLevel=process.env.R255_STUDY==='1'?200:101;
 const pace=process.argv[6]??'regular';assert(['regular','rare'].includes(pace));
 const entryMode=process.argv[7]??'played-prefix';assert(['played-prefix','test-checkpoint'].includes(entryMode));
 const collectionPolicy=process.env.A235_COLLECTION_POLICY;
+const treasurePolicy=process.env.TREASURE_R3_POLICY;
+const calendarPace=process.env.TREASURE_R3_PACE??'regular';
+const calendarDays=Number(process.env.TREASURE_R3_DAYS??84);
+const partialTreasureViews=Number(process.env.TREASURE_R3_PARTIAL_VIEWS??2);
+if(treasurePolicy){
+  assert(collectionPolicy && ['off','free','partial','full','no-fill','wallet'].includes(treasurePolicy));
+  assert(['fast','regular','slow','low-play','postgame'].includes(calendarPace));
+  assert(Number.isSafeInteger(calendarDays)&&calendarDays>=7&&calendarDays<=366);
+  assert(partialTreasureViews===1||partialTreasureViews===2);
+}
 if(collectionPolicy) {
   assert(['none','partial','immediate'].includes(collectionPolicy));
   assert(releaseCandidate255&&playerPolicy&&lastLevel===200&&slope===5&&entryMode==='played-prefix');
@@ -71,13 +83,14 @@ if(collectionPolicy) {
 }
 // Research-only injection into existing dispatch parameter, preserving M1 offer identity in this model.
 const victory={...M1_VICTORY,coinsPerRemainingMove:slope};
-const outDir=collectionPolicy?`.recording/issue235/economy/${supply}-${collectionPolicy}`:process.env.R255_STUDY==='1'?`.recording/issue255/economy/${family}-${channel}-${supply}-s${slope}-${pace}-${entryMode}`:
+const outDir=treasurePolicy?`.recording/issue266/economy/${calendarPace}-${calendarDays}-${supply}-${collectionPolicy}-${treasurePolicy}`:
+ collectionPolicy?`.recording/issue235/economy/${supply}-${collectionPolicy}`:process.env.R255_STUDY==='1'?`.recording/issue255/economy/${family}-${channel}-${supply}-s${slope}-${pace}-${entryMode}`:
  `.recording/issue253/economy/r${playtestReserve}-${playerPolicy?'player':'normative'}/${family}-${channel}-${supply}-s${slope}-${pace}-${entryMode}`;
 const prefixDir=process.env.R255_STUDY==='1'?`.recording/issue255/economy-prefix-${family}`:'.recording/issue253/economy-prefix';mkdirSync(prefixDir,{recursive:true});
 const prefixFile=`${prefixDir}/${channel}-${supply}-v2.json`;
 mkdirSync(outDir,{recursive:true});
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
-const start=Date.UTC(2026,10,28,12),DAY=86400000;
+const DAY=86400000,start=treasurePolicy?TREASURE_EPOCH+12*60*60*1000:Date.UTC(2026,10,28,12);
 const stats:Record<string,number>={};
 const money:Record<string,number>={};
 const grantSources:Record<string,number>={};
@@ -172,6 +185,53 @@ function modeledFill(label:string){
   if(shown){bump('hypothetical-shown:'+label);platformState(save).lastFullscreenAt=now;now+=25000;}
   else{bump('hypothetical-no-fill:'+label);retryAfter=now+30000;}
   return shown;
+}
+const earnedTreasureByWeek=new Map<number,number>();
+const treasureSupply={coins:0,hints:0,undos:0,jokers:0};
+let walletControlDay=-1;
+function collectTreasure(){
+  if(!treasurePolicy||treasurePolicy==='off')return;
+  if(treasurePolicy==='wallet'){
+    if(dayIndex!==walletControlDay&&completedLevels(save)>=15){
+      walletControlDay=dayIndex;
+      rewardedOffer('shop-free-coins');
+    }
+    return;
+  }
+  const level=completedLevels(save);
+  if(level<15)return;
+  while(true){
+    const period=observeTreasureSave(save,now)?.current;
+    const action=period&&treasureAction(period,now,save.events?.clocks.local??0);
+    if(!action)break;
+    const before=save.profile.coins;
+    if(action.kind==='rewarded'){
+      if(treasurePolicy==='free'||now<retryAfter||
+        (treasurePolicy==='partial'&&(earnedTreasureByWeek.get(action.origin.start)??0)>=partialTreasureViews))break;
+      const opportunity=id('treasure'), placement='treasure-step';
+      assert(reserveTreasureOnSave(save,action.origin,opportunity,now));
+      bump('ad-request:'+placement);
+      if(treasurePolicy==='no-fill'){
+        bump('hypothetical-no-fill:'+placement);
+        assert(discardTreasureOnSave(save,opportunity));
+        retryAfter=now+30000;
+        break;
+      }
+      bump('hypothetical-shown:'+placement);
+      platformState(save).lastFullscreenAt=now;
+      now+=25000;
+      bump('hypothetical-earned:'+placement);
+      assert.equal(applyReceipt(save,{schema:1,id:id('treasure-earned'),attempt:opportunity,opportunity,
+        dealId:current.id,mode:'campaign',placement},{offerNow:now,deal:current}),'applied');
+      bump('committed:'+placement);
+      earnedTreasureByWeek.set(action.origin.start,(earnedTreasureByWeek.get(action.origin.start)??0)+1);
+    }else{
+      assert(claimTreasureOnSave(save,action.origin,now));
+      bump('treasure:'+action.kind);
+    }
+    account('treasure',before);
+    for(const key of Object.keys(treasureSupply) as (keyof typeof treasureSupply)[]) treasureSupply[key]+=action.reward[key]??0;
+  }
 }
 function rewardedOffer(kind:OfferPlacement){
   if(!voluntary||now<retryAfter)return false;
@@ -449,9 +509,18 @@ if(entryMode==='test-checkpoint'){
 }
 for(let level=firstLevel;level<=lastLevel;level++){
   levelInProgress=level;
-  if(level>=81&&pace==='rare'){nextDay();nextDay();nextDay();}else if(dayWins>=3)nextDay();
+  if(treasurePolicy){
+    const period=calendarPace==='low-play'?7:1;
+    const perDay=calendarPace==='fast'||calendarPace==='postgame'?8:
+      calendarPace==='low-play'&&level<=15?15:calendarPace==='slow'||calendarPace==='low-play'?1:3;
+    if(dayWins>=perDay){
+      if(dayIndex+period>=calendarDays)break;
+      for(let day=0;day<period;day++)nextDay();
+    }
+  }else if(level>=81&&pace==='rare'){nextDay();nextDay();nextDay();}else if(dayWins>=3)nextDay();
   dailySession();
   collectFree();collectBonus();collectTasks();
+  collectTreasure();
   const wallet=save.profile.coins, actions=stats['campaign-actions']??0;
   const prePenalty=futureDifficultyPenalty(save);
   startLevel(level);
@@ -474,6 +543,7 @@ for(let level=firstLevel;level<=lastLevel;level++){
   assert.equal(save.attempt.board.phase,'won');assert.equal(completedLevels(save),level);
   collectGallery(level);
   claimStreak();collectTasks();
+  collectTreasure();
   if(voluntary&&level>=16&&save.profile.coins<600){
     const offer=selectedWinMultiplier(save,current);if(offer)rewardedOffer(offer);
   }
@@ -497,17 +567,28 @@ for(let level=firstLevel;level<=lastLevel;level++){
       retryWins:stats['retry-policy-wins']??0,scriptedRescues:stats['scripted-rescues']??0,penalty:futureDifficultyPenalty(save)}));
   }
 }
-assert(checkpoint);
-if(collectionPolicy==='immediate'){
+if(treasurePolicy&&completedLevels(save)===200){
+  while(dayIndex+7<calendarDays){
+    for(let day=0;day<7;day++)nextDay();
+    dailySession();collectTreasure();
+  }
+}
+if(!treasurePolicy)assert(checkpoint);
+if(collectionPolicy==='immediate'&&completedLevels(save)===200){
   assert.equal(money.collection,5500);assert.equal(stats['collection:hints'],11);
   assert.equal(stats['collection:fragments'],198);assert.equal(stats['collection:claim:final'],1);
 }
 if(collectionPolicy==='none')assert.equal(money.collection,undefined);
 const lateRows=rows.filter(r=>Number(r.level)>=81);
-assert.equal(new Set(lateRows.map(r=>r.initialGeometry)).size,lastLevel-80,'nonrepeating first issuance');
+assert.equal(new Set(lateRows.map(r=>r.initialGeometry)).size,treasurePolicy?lateRows.length:lastLevel-80,'nonrepeating first issuance');
 const diff=(a:Record<string,number>,b:Record<string,number>)=>Object.fromEntries([...new Set([...Object.keys(a),...Object.keys(b)])].map(k=>[k,(a[k]??0)-(b[k]??0)]));
 const result={head,reserve:releaseCandidate255?15:playtestReserve,playerPolicy,scriptedRescues:process.env.R255_STUDY==='1'?'Scripted certified fresh routes, excluded from policy wins and UI/human proof':'Historical engine certificates; never counted as first-policy wins or UI proof',family,channel,supply,slope,pace,entryMode,grantSources,model:process.env.R255_STUDY==='1'?'actual-domain fixed engineering policy across L1–200; identical supply scenarios; family-specific cached prefix, actual payout5; not human play or real SDK fill':'actual-domain, fixed engineering policy; scripted rescues separate; shared cached M1 L1–80 prefix or separate fresh test checkpoint; slope counterfactual only L81–101',levels:completedLevels(save),wallet:save.profile.coins,minWallet,minWalletLate,days:dayIndex+1,
-  stats,money,checkpoint,late:{levels:lastLevel-80,distinctLayouts:new Set(lateRows.map(r=>r.initialGeometry)).size,distinctPopulations:new Set(lateRows.map(r=>r.initialPopulation)).size,netCoins:save.profile.coins-checkpoint.wallet,stats:diff(stats,checkpoint.stats),money:diff(money,checkpoint.money)},
+  stats,money,checkpoint,late:{levels:lateRows.length,distinctLayouts:new Set(lateRows.map(r=>r.initialGeometry)).size,distinctPopulations:new Set(lateRows.map(r=>r.initialPopulation)).size,
+    ...(checkpoint&&{netCoins:save.profile.coins-checkpoint.wallet,stats:diff(stats,checkpoint.stats),money:diff(money,checkpoint.money)})},
   inventory:{hint:save.profile.hints,undo:save.profile.undos,joker:save.profile.jokers,shuffle:save.dailyTasks?.inventory.shuffles??0},
-  counterfactual: slope===2 || pace==='rare',...(collectionPolicy&&{collectionPolicy})};
+  counterfactual: slope===2 || pace==='rare',...(collectionPolicy&&{collectionPolicy}),
+  ...(treasurePolicy&&{calendarDays,calendarPace,treasurePolicy,treasureSupply,
+    ...(treasurePolicy==='partial'&&{partialTreasureViews}),
+    helperSensitivity:[0,.5,.75,1].map(utility=>({utility,faceValue:treasureSupply.coins+utility*
+      (treasureSupply.hints*M1.helperPrices.hint+treasureSupply.undos*M1.helperPrices.undo+treasureSupply.jokers*M1.helperPrices.joker)}))})};
 writeFileSync(outDir+'/summary.json',JSON.stringify(result,null,2));console.log('PLAYTEST246_ECONOMY_SUMMARY '+JSON.stringify(result));

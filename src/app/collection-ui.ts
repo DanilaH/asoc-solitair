@@ -48,6 +48,9 @@ export function configureCollectionHome() {
   list.hidden = true;
   for (const id of ['daily-bonus-open', 'daily-tasks-open', 'win-cycle-open', 'campaign-liveops-open', 'campaign-monthly-bonus'])
     list.append(element(id));
+  const treasure = button('events-treasure', 'collection-panel-button', 'Путь сокровищ');
+  treasure.hidden = true;
+  list.append(treasure);
   const eventTitle = make('h2', '', 'События');
   const inbox = button('events-inbox', 'collection-panel-button', 'Центр наград');
   const listButton = button('events-view-all', 'collection-panel-button', 'Все события и задания');
@@ -134,10 +137,11 @@ export function configureCollectionHome() {
     }
   }
   select('home');
-  return { select, update, get tab() { return tab; }, root, list, buttons, tabIds };
+  return { select, update, get tab() { return tab; }, root, list, buttons, tabIds, treasure };
 }
 
-export function collectionShortcuts(save: Save, awards: number, todayUnplayed: boolean, view: ReturnType<typeof collectionView>): Shortcut[] {
+export function collectionShortcuts(save: Save, awards: number, todayUnplayed: boolean, view: ReturnType<typeof collectionView>,
+    treasureAvailable = false): Shortcut[] {
   const visible = collectionVisible(save);
   const ready = view.readyToSpend || Boolean(view.claim);
   const candidates: Record<typeof firstShortcutKeys[number], Shortcut | undefined> = {
@@ -149,6 +153,7 @@ export function collectionShortcuts(save: Save, awards: number, todayUnplayed: b
   const result = firstShortcutKeys.flatMap(key => candidates[key] ? [candidates[key]!] : []);
   if (visible && !ready && view.state?.pictures.length === 0 && view.mask === 0)
     result.push({ id: 'picture', label: 'Альбом', icon: 'album' });
+  if (treasureAvailable) result.push({ id: 'treasure', label: 'Сокровища', icon: 'gift' });
   return result;
 }
 

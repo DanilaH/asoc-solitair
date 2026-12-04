@@ -9,8 +9,9 @@ import { CONTENT8_PREVIEW, type ContinueVideoQuote, type Deal, type PlatformStat
 import { recordCampaignOutcome } from './difficulty';
 import { bonusKindFor, bonusPlacements, openBonusSlot, type BonusPlacement } from './bonus-slots';
 import { requiresContinueProof, verifiesContinue, type ContinueProof } from './continuation';
+import { settleTreasureOnSave } from './events/treasure-settlement';
 
-export type RewardPlacement = 'hint' | 'undo' | 'continue' | 'ads-break' | 'coffee-break' | 'life-refill' | BonusPlacement | OfferPlacement;
+export type RewardPlacement = 'hint' | 'undo' | 'continue' | 'ads-break' | 'coffee-break' | 'life-refill' | 'treasure-step' | BonusPlacement | OfferPlacement;
 export interface EarnedReceipt { schema: 1; id: string; attempt: string; dealId: string; mode: 'campaign' | 'daily'; placement: RewardPlacement; opportunity?: string }
 export type AdPlacement = RewardPlacement | CampaignInterstitialPlacement;
 export interface FullscreenShown extends Omit<EarnedReceipt, 'placement'> {
@@ -31,9 +32,10 @@ function parseAdIdentity(value: unknown, interstitial: boolean): Omit<EarnedRece
   if (r.schema !== 1 || typeof r.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(r.id) ||
     typeof r.attempt !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(r.attempt) ||
     !validAdDealId(r.dealId) ||
-    (!['hint', 'undo', 'continue', 'ads-break', 'coffee-break', 'life-refill', ...Object.values(bonusPlacements)].includes(String(r.placement)) && !isOfferPlacement(placement) && !campaignAd) ||
+    (!['hint', 'undo', 'continue', 'ads-break', 'coffee-break', 'life-refill', 'treasure-step', ...Object.values(bonusPlacements)].includes(placement) && !isOfferPlacement(placement) && !campaignAd) ||
     !['campaign', 'daily'].includes(String(r.mode)) ||
-    ((campaignAd || r.placement === 'ads-break' && !interstitial || r.placement === 'coffee-break' || r.placement === 'life-refill' || bonusKindFor(String(r.placement)) || isOfferPlacement(String(r.placement))) && r.mode !== 'campaign')) throw Error('Invalid receipt');
+    ((campaignAd || placement === 'ads-break' && !interstitial || placement === 'coffee-break' || placement === 'life-refill' ||
+      placement === 'treasure-step' || bonusKindFor(placement) || isOfferPlacement(placement)) && r.mode !== 'campaign')) throw Error('Invalid receipt');
   return { schema: 1, id: r.id, attempt: r.attempt, dealId: r.dealId, placement: r.placement as AdPlacement, mode: r.mode as EarnedReceipt['mode'],
     ...(typeof r.opportunity === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(r.opportunity) ? { opportunity: r.opportunity } : {}) };
 }
@@ -81,7 +83,11 @@ export function applyReceipt(save: Save, receipt: EarnedReceipt, options?: {
   const state = platformState(save);
   if (state.receipts.includes(receipt.id)) return 'already-applied';
   if (receipt.placement === 'ads-break') return 'already-applied';
-  if (receipt.placement === 'coffee-break') settleCoffee(save, receipt.attempt, receipt.dealId);
+  if (receipt.placement === 'treasure-step') {
+    if (receipt.mode !== 'campaign' || receipt.opportunity !== receipt.attempt) return 'already-applied';
+    if (options?.offerNow === undefined) throw Error('Срок награды не определён');
+    if (!settleTreasureOnSave(save, receipt.attempt, options.offerNow)) return 'already-applied';
+  } else if (receipt.placement === 'coffee-break') settleCoffee(save, receipt.attempt, receipt.dealId);
   else if (receipt.placement === 'continue') {
     if (state.continuedAttempts.includes(receipt.attempt)) {
       if (options?.unrestrictedVideo) return 'already-applied';

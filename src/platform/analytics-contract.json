@@ -366,7 +366,11 @@
       "elapsedMs": "?number",
       "receiptId": "?token",
       "transactionId": "?token",
-      "targetLevel": "?number"
+      "targetLevel": "?number",
+      "periodId": "?token",
+      "configVersion": "?number",
+      "stepKind": "?token",
+      "stepIndex": "?number"
     },
     "ad_offer": {
       "placement": [
@@ -465,15 +469,24 @@
         "started",
         "completed",
         "claimed",
-        "selected"
+        "selected",
+        "exposed",
+        "ready",
+        "advanced",
+        "expired"
       ],
       "itemId": "token",
-      "transactionId": "?token"
+      "transactionId": "?token",
+      "periodId": "?token",
+      "configVersion": "?number",
+      "stepKind": "?token",
+      "stepIndex": "?number"
     },
     "engagement_event": {
       "feature": [
         "reminder",
-        "review"
+        "review",
+        "treasure"
       ],
       "action": "token",
       "result": "?token"

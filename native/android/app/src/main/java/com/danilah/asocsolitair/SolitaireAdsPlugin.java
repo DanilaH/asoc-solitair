@@ -344,6 +344,7 @@ public class SolitaireAdsPlugin extends Plugin {
         boolean campaignInterstitial = campaignExtra && (placement.equals("menu") || placement.equals("level-start") ||
             placement.equals("level-end") || placement.equals("theme"));
         boolean rewardPlacement = ((testMode || BuildConfig.CAMPAIGN_LIVES_ADS_APPROVED) && mode.equals("campaign") && placement.equals("life-refill")) || (campaignExtra && placement.equals("coffee-break")) || offerAllowed || placement.equals("hint") || placement.equals("undo") || placement.equals("continue") ||
+            (testMode && mode.equals("campaign") && placement.equals("treasure-step")) ||
             (mode.equals("campaign") && (placement.equals("bonus-foundation") || placement.equals("bonus-tableau")));
         if ((!kind.equals("interstitial") && !kind.equals("rewarded")) ||
             !attempt.matches("[a-zA-Z0-9_-]{1,100}") || !dealId.matches("[a-zA-Z0-9_-]{1,160}") || (!mode.equals("campaign") && !mode.equals("daily")) ||

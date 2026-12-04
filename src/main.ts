@@ -68,6 +68,9 @@ import { isBoundCard } from './domain/bound-cards';
 import { collectedGold, goldenRewardKey } from './domain/golden-cards';
 import { TASKS_PREVIEW, acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, taskRewardState, recordTaskSignal, releaseTasks, shouldScheduleTasks, updatePreviewTasks, type TaskSignal } from './domain/events/daily-tasks';
 import { PICTURE_PREVIEW, PICTURE_PRICES, PICTURE_TITLE, claimPicture, observePictureClock, openPictureEvent, pictureClosed, pictureTokens, recordPictureWin, revealPicturePart } from './domain/events/picture';
+import { observeTreasure, treasureAction, treasureRequest, type TreasureAction, type TreasureOrigin } from './domain/events/treasure';
+import { claimTreasureOnSave, discardTreasureOnSave, observeTreasureSave, reserveTreasureOnSave } from './domain/events/treasure-settlement';
+import { createTreasureUi, treasureRewardText } from './app/treasure-ui';
 import { SHOP_FREE_COINS, SHOP_VIDEO_COINS, REWARD_OFFER_PREVIEW, COIN_WALLET_LEVEL, canClaimShopCoins, claimShopCoins, definitionCount, isOfferPlacement, offerLabels, offerQuote, offerShowContext, prepareRewardOffer, retireUnrewardedOffer, selectedWinMultiplier, revealRelatedWord, type OfferPlacement, type WinOffer } from './domain/reward-offers';
 import { openingShuffleProof } from './domain/shuffle-intro-proof';
 import { canShuffle, commitShuffle, prepareShuffleBoard, type ShuffleRequest } from './domain/proof-shuffle';
@@ -96,6 +99,7 @@ import './release255.css';
 import './heritage.css';
 import './playtest260.css';
 import './collection.css';
+import './treasure.css';
 import {configureReleasePanels,syncCoinPanels} from './app/release-panels';
 import { finishStartup, showStartupFailure } from './app/startup';
 import { casualIcon, configureCasualDialogs, configureCasualHome, markVideoAction, prizeIcon, prizeToken, progressTrack, taskProgressBaseline, winStamps } from './app/casual-ui';
@@ -1007,6 +1011,13 @@ try {
     if (dailyModeAvailable(save) && await engagement.takeDailyEntry(allowed) && allowed()) {
       trackProduct('engagement_event', { feature: 'reminder', action: 'notification_open' });
       await activateMode('daily');
+    } else if (treasureUi && await engagement.takeTreasureEntry(allowed) && allowed()) {
+      showingTreasureIntro = true;
+      try {
+        if (screen !== 'home') goHome();
+        trackProduct('engagement_event', { feature: 'treasure', action: 'notification_open' });
+        await openTreasure();
+      } finally { showingTreasureIntro = false; }
     }
   }
 
@@ -1025,7 +1036,8 @@ try {
     const source = findDeal(receipt.dealId);
     const attemptId = isOfferPlacement(receipt.placement) ? offerShowContext(state, receipt)?.attemptId :
       receipt.placement === 'life-refill' ? (state.campaignLives?.pending?.id === receipt.attempt ?
-        state.campaignLives.pending.attemptId : undefined) : receipt.attempt;
+        state.campaignLives.pending.attemptId : undefined) :
+      receipt.placement === 'treasure-step' ? campaignAttempt(state)?.id : receipt.attempt;
     const attempt = [state.attempt, ...Object.values(state.parked ?? {})].find(row =>
       row?.id === attemptId && row?.dealId === receipt.dealId && (row.daily ? 'daily' : 'campaign') === receipt.mode);
     if (attempt) return productContext(state, attempt, source);
@@ -1058,7 +1070,9 @@ try {
   }
   async function showTrackedAd(request: AdRequest, offer?: AdOfferObservation) {
     const opportunity = request.opportunity ?? offer?.id ?? crypto.randomUUID();
-    const context = productContext(save);
+    const treasure = request.placement === 'treasure-step' && save.events?.treasure ? treasureRequest(save.events.treasure, opportunity) : undefined;
+    const context: ProductParams = { ...(treasure ? receiptContext(save, request) : productContext(save)),
+      ...(treasure && treasureDimensions(treasure, 'rewarded')) };
     if (transitionAd?.placement === request.placement) context.targetLevel = transitionAd.level;
     adContexts.set(opportunity, context);
     if (adContexts.size > 64) adContexts.delete(adContexts.keys().next().value!);
@@ -1110,6 +1124,205 @@ try {
   function returnToInbox() {
     return () => openCollectionDetails(inboxFromResult);
   }
+  const treasureUi = collectionHome && createTreasureUi();
+  const treasureReminder = treasureUi && document.createElement('label');
+  const treasureReminderInput = treasureReminder && document.createElement('input');
+  let treasureSelected: TreasureOrigin | undefined, treasureReturn: (() => void) | undefined;
+  let treasureNotice = '', treasureFlight: string | undefined, showingTreasureIntro = false;
+  const treasurePreview = (now: number) => observeTreasure(save.events?.treasure ?? { archive: [] }, now,
+    save.events?.clocks.local ?? 0, completedLevels(save));
+  const sameTreasure = (a: TreasureOrigin, b: TreasureOrigin) => a.start === b.start && a.version === b.version && a.item === b.item;
+  function pendingTreasureOpportunity() {
+    const progress = save.events?.treasure;
+    const archived = progress?.archive.find(right => right.kind === 'rewarded');
+    return progress?.current?.pending?.opportunity ?? (archived?.kind === 'rewarded' ? archived.request.opportunity : undefined);
+  }
+  function reminderTreasureState(state: Save) {
+    const treasure = state.events?.treasure, current = treasure?.current;
+    return treasure?.reminders && current ? `${current.start}:${current.step}:${current.gift}:${current.progress}:${Boolean(current.pending)}` : '';
+  }
+  function unlockedTreasureActions(now: number): TreasureAction[] {
+    if (!treasureUi) return [];
+    const progress = treasurePreview(now);
+    const ready = progress.current && treasureAction(progress.current, now, save.events?.clocks.local ?? 0);
+    return [...progress.archive.filter(right => right.kind === 'gift'), ...(ready && ready.kind !== 'rewarded' ? [ready] : [])];
+  }
+  const treasureAdReady = () => testSdk() && ads.status.rewarded && ads.status.rewardedLoaded !== false;
+  function currentTreasure(now = Date.now()) {
+    const progress = treasurePreview(now);
+    const archived = treasureSelected && progress.archive.find(right => right.kind === 'gift' && sameTreasure(right.origin, treasureSelected!));
+    const action = archived?.kind === 'gift' ? archived : !treasureSelected && progress.current
+      ? treasureAction(progress.current, now, save.events?.clocks.local ?? 0) : undefined;
+    return { period: progress.current, action, archived: Boolean(treasureSelected) };
+  }
+  function renderTreasure() {
+    if (!treasureUi?.dialog.open) return;
+    const now = Date.now(), view = currentTreasure(now);
+    treasureUi.render(view.period, view.action, view.archived, {
+      now, pending: Boolean(treasureFlight || !view.archived && view.period?.pending), playable: treasureAdReady(), message: treasureNotice,
+    });
+  }
+  function treasureDimensions(origin: TreasureOrigin, stepKind?: TreasureAction['kind']) {
+    const stepIndex = /[sg](\d+)$/.exec(origin.item);
+    return { periodId: new Date(origin.start).toISOString().slice(0, 10), configVersion: origin.version,
+      ...(stepKind && { stepKind }), ...(stepIndex && { stepIndex: Number(stepIndex[1]) }) };
+  }
+  function treasureParams(origin: TreasureOrigin, stepKind?: TreasureAction['kind']) {
+    return { feature: 'treasure', itemId: origin.item, ...treasureDimensions(origin, stepKind) };
+  }
+  function recordTreasureTransitions(before: Save, after: Save) {
+    const previous = before.events?.treasure, updated = after.events?.treasure;
+    if (!updated) return;
+    const oldPeriod = previous?.current, newPeriod = updated.current;
+    const emit = (action: string, origin: TreasureOrigin, kind?: TreasureAction['kind']) =>
+      productCommit(after, 'meta_event', { ...treasureParams(origin, kind), action }, `treasure:${action}:${origin.start}:${origin.item}`);
+    if (oldPeriod && oldPeriod.start !== newPeriod?.start) emit('expired',
+      { start: oldPeriod.start, version: oldPeriod.config.version, item: oldPeriod.config.id });
+    if (newPeriod) {
+      const origin = { start: newPeriod.start, version: newPeriod.config.version, item: newPeriod.config.id };
+      if (oldPeriod?.start !== newPeriod.start) emit('started', origin);
+      const at = after.events?.clocks.local ?? newPeriod.start;
+      const current = treasureAction(newPeriod, at, at);
+      const prev = oldPeriod && treasureAction(oldPeriod, at, at);
+      if (current && (!prev || !sameTreasure(current.origin, prev.origin))) {
+        emit(current.kind === 'gift' ? 'ready' : 'advanced', current.origin, current.kind);
+      } else if (!current && !newPeriod.pending && newPeriod.gift === newPeriod.config.gifts.length &&
+          (oldPeriod?.start !== newPeriod.start || oldPeriod.gift !== newPeriod.gift)) emit('completed', origin);
+    }
+    for (const right of updated.archive) {
+      if (right.kind === 'gift' && !previous?.archive.some(old => old.kind === 'gift' && sameTreasure(old.origin, right.origin)))
+        emit('ready', right.origin, 'gift');
+    }
+  }
+  async function openTreasure(back?: () => void, archive?: TreasureOrigin) {
+    if (!treasureUi || !ready || saving || serviceBusy || store.needsRecovery || screen !== 'home') return;
+    try {
+      const opened = await write((next, _grants, now) => {
+        const progress = observeTreasureSave(next, now);
+        if (!progress || !(archive ? progress.archive.some(right => right.kind === 'gift' && sameTreasure(right.origin, archive)) : progress.current)) return false;
+        progress.opened = progress.introSeen = true;
+        const start = archive?.start ?? progress.current!.start;
+        productCommit(next, 'meta_event', { feature: 'treasure', action: 'opened', itemId: 'treasure',
+          configVersion: archive?.version ?? progress.current!.config.version, periodId: new Date(start).toISOString().slice(0, 10) },
+        `treasure:opened:${start}:${next.revision + 1}`);
+        return true;
+      });
+      if (!opened || !alive || screen !== 'home') return;
+      treasureSelected = archive;
+      treasureReturn = back;
+      treasureNotice = '';
+      openDialog('#treasure-path', false, back);
+      renderTreasure();
+    } catch { message('Не удалось открыть Путь сокровищ. Попробуйте ещё раз.', true); }
+  }
+  async function maybeTreasureIntro() {
+    const safe = () => Boolean(treasureUi && ready && alive && screen === 'home' && !saving && !serviceBusy &&
+      !store.needsRecovery && !document.hidden && document.hasFocus() && !dialogs.some(dialog => dialog.open));
+    if (!safe() || showingTreasureIntro || treasurePreview(Date.now()).introSeen || !treasurePreview(Date.now()).current) return;
+    showingTreasureIntro = true;
+    try {
+      const expose = await write((next, _grants, now) => {
+        const progress = observeTreasureSave(next, now);
+        if (!progress?.current || progress.introSeen) return false;
+        progress.introSeen = true;
+        productCommit(next, 'meta_event', { feature: 'treasure', action: 'exposed', itemId: 'intro',
+          periodId: new Date(progress.current.start).toISOString().slice(0, 10), configVersion: progress.current.config.version }, 'treasure:intro');
+        return true;
+      });
+      if (expose && safe()) openDialog('#treasure-intro');
+    } catch { /* A failed write leaves the introduction eligible. */ }
+    finally { showingTreasureIntro = false; }
+  }
+  if (treasureUi && collectionHome) {
+    collectionHome.treasure.addEventListener('click', () => void openTreasure(), domOptions);
+    $('#treasure-intro-open').addEventListener('click', () => void openTreasure(), domOptions);
+    treasureUi.button.addEventListener('click', async () => {
+      if (saving || serviceBusy || store.needsRecovery || treasureFlight) return;
+      const { action, archived } = currentTreasure();
+      if (!action) { dismissDialog(treasureUi.dialog); return; }
+      if (action.kind === 'rewarded' && !treasureAdReady()) return;
+      const item = action.origin.item;
+      treasureNotice = '';
+      if (action.kind !== 'rewarded') {
+        try {
+          const grant = await write((next, _grants, now) => {
+            const result = claimTreasureOnSave(next, action.origin, now);
+            if (result) productCommit(next, 'meta_event', { ...treasureParams(result.origin, action.kind), action: 'claimed',
+              transactionId: `${result.origin.start}:${item}` }, `treasure:claimed:${result.origin.start}:${item}`);
+            return result;
+          }, economy(action.kind === 'gift' ? 'treasure_chest' : 'treasure_free'));
+          if (grant) {
+            runtime.play(action.kind === 'gift' ? 'larets-grand' : 'larets-save', 'ui');
+            runtime.pulse(action.kind === 'gift' ? 'complete' : 'button');
+            if (archived) dismissDialog(treasureUi.dialog);
+            else {
+              treasureNotice = treasureRewardText(grant.reward);
+              renderTreasure();
+              treasureUi.celebrate(item, action.kind === 'gift');
+            }
+          }
+        } catch { treasureNotice = 'Не удалось сохранить награду. Попробуйте ещё раз.'; renderTreasure(); }
+        return;
+      }
+      serviceBusy = true;
+      const opportunity = crypto.randomUUID();
+      const activeDeal = campaignAttempt(save)?.dealId ?? deal.id;
+      const back = treasureReturn;
+      let resume = false;
+      try {
+        if (!await ads.canAuthorizeOffer()) { treasureNotice = 'Проверяем предыдущий показ'; return; }
+        treasureFlight = opportunity;
+        const reserved = await write((next, _grants, now) => reserveTreasureOnSave(next, action.origin, opportunity, now));
+        if (!reserved || !alive || screen !== 'home') return;
+        resume = true;
+        closeDialogs();
+        runtime.activity.setBlocked('screen', false);
+        const result = await showTrackedAd({ kind: 'rewarded', placement: 'treasure-step', attempt: opportunity,
+          dealId: activeDeal, mode: 'campaign', opportunity });
+        if (result.terminalNoReward) {
+          await write(next => discardTreasureOnSave(next, opportunity));
+          treasureNotice = result.shown ? 'Видео закрыто · награды нет' : 'Видео недоступно. Попробуйте позже.';
+        }
+      } catch { treasureNotice = 'Не удалось завершить проверку. Попробуйте ещё раз.'; }
+      finally {
+        treasureFlight = undefined;
+        serviceBusy = false;
+        if (screen === 'home') runtime.activity.setBlocked('screen', true);
+        if (resume && alive && screen === 'home' && !document.hidden && document.hasFocus() && !dialogs.some(dialog => dialog.open))
+          openDialog('#treasure-path', false, back);
+        renderTreasure();
+      }
+    }, domOptions);
+    const timer = setInterval(() => {
+      if (treasureUi.dialog.open && !saving && !treasureFlight) renderTreasure();
+    }, 60_000);
+    abort.signal.addEventListener('abort', () => clearInterval(timer), { once: true });
+  }
+  if (treasureReminder && treasureReminderInput) {
+    treasureReminder.className = 'setting';
+    treasureReminder.hidden = true;
+    treasureReminderInput.type = 'checkbox';
+    treasureReminder.append(Object.assign(document.createElement('span'), { textContent: 'Напоминать о Пути сокровищ' }), treasureReminderInput);
+    $('#pause-options').append(treasureReminder);
+    treasureReminderInput.addEventListener('change', async () => {
+      const enabled = treasureReminderInput.checked;
+      try {
+        await write((next, _grants, now) => {
+          const progress = observeTreasureSave(next, now);
+          if (!progress?.current) return;
+          progress.reminders = enabled;
+          productCommit(next, 'engagement_event', { feature: 'treasure', action: enabled ? 'reminder_enabled' : 'reminder_disabled' },
+            `treasure:reminder:${next.revision + 1}`);
+        });
+        if (enabled && !await engagement.syncNotificationPermission())
+          message('Уведомления отключены на устройстве. Разрешите их в настройках Android.');
+      } catch {
+        treasureReminderInput.checked = Boolean(save.events?.treasure?.reminders);
+        message('Не удалось сохранить настройку. Попробуйте ещё раз.', true);
+      }
+    }, domOptions);
+  }
+
   function openCollectionDetails(result = false) {
     inboxFromResult = result;
     const copy = $('#collection-details-copy');
@@ -1126,6 +1339,15 @@ try {
     const claim = $('#collection-inbox-collection');
     claim.hidden = result || !state.collection;
     if (state.collection) claim.textContent = { picture: 'Готовая картина', album: 'Готовый альбом', final: 'Суперфинал коллекции' }[state.collection.kind];
+    const treasureInbox = $('#collection-inbox-treasure');
+    treasureInbox.hidden = result || !state.treasure.length;
+    treasureInbox.replaceChildren(...(result ? [] : state.treasure.map(action => {
+      const archived = action.origin.start !== treasurePreview(Date.now()).current?.start;
+      const label = archived ? 'Сундук прошлой недели' : action.kind === 'gift' ? 'Сундук Пути сокровищ' : 'Дар Пути сокровищ';
+      const button = Object.assign(document.createElement('button'), { type: 'button', className: 'secondary', textContent: label });
+      button.addEventListener('click', () => void openTreasure(returnToInbox(), archived ? action.origin : undefined), domOptions);
+      return button;
+    })));
     $('#collection-inbox-apply').hidden = !result || $('#unlock-reward').hidden;
     openDialog('#collection-details', false, result ? () => outcome() : undefined);
   }
@@ -1175,12 +1397,13 @@ try {
       if (id === 'shortcut-rewards') openCollectionDetails();
       if (id === 'shortcut-picture') openCollectionAlbum();
       if (id === 'shortcut-daily') $('#daily-play').click();
+      if (id === 'shortcut-treasure') void openTreasure();
     }, domOptions);
     $('#collection-album').addEventListener('close', () => {
       if (!$<HTMLDialogElement>('#collection-album').open) albumUi.reset();
     }, domOptions);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) for (const dialog of ['#collection-album', '#result']) {
+      if (document.hidden) for (const dialog of ['#collection-album', '#result', '#treasure-path']) {
         $(dialog).getAnimations({ subtree: true }).forEach(a => a.cancel());
         $(dialog).querySelectorAll('[data-collection-motion], .collection-fly').forEach(node => {
           if (node.classList.contains('collection-fly')) node.remove();
@@ -1233,7 +1456,8 @@ try {
         (value.dailyReminder?.enabled !== save.dailyReminder?.enabled ||
         (value.dailyReminder?.enabled && (value.dailyReminder.time !== save.dailyReminder?.time ||
           dailyModeAvailable(value) !== dailyModeAvailable(save) ||
-          value.meta?.dailyDates.at(-1) !== save.meta?.dailyDates.at(-1))))) scheduleReminderSync();
+          value.meta?.dailyDates.at(-1) !== save.meta?.dailyDates.at(-1))) ||
+         reminderTreasureState(value) !== reminderTreasureState(save))) scheduleReminderSync();
     const recoverResultTransition = transitionPresentation && resultSheet.open && save.attempt.board.phase === 'won';
     save = value; deal = findDeal(value.attempt.dealId)!;
     committed.notify();
@@ -1410,6 +1634,7 @@ try {
         if (next.attempt.id === before.attempt.id && rejectedTotal > (next.attempt.telemetry?.counts?.rejected ?? 0))
           attemptCounts(next.attempt).rejected = rejectedTotal;
         recordProductTransaction(before, next, operation, grants);
+        recordTreasureTransitions(before, next);
         confirmation = { state: next, grants };
         return value;
       });
@@ -1434,8 +1659,13 @@ try {
   let lifeVideoInFlight: string | undefined;
   const ads = createAds({
     pendingLife: () => lifeVideoInFlight ? undefined : save.campaignLives?.pending,
-    pendingOffer: () => save.rewardOffers?.pending.find(offer => offer.attemptId !== undefined)?.id,
-    async retireOffer(id) { await store.mutate(next => retireUnrewardedOffer(next, id)); },
+    pendingOffer: () => save.rewardOffers?.pending.find(offer => offer.attemptId !== undefined)?.id ??
+      (treasureFlight ? undefined : pendingTreasureOpportunity()),
+    async retireOffer(id) {
+      await store.mutate(next => {
+        if (!discardTreasureOnSave(next, id)) retireUnrewardedOffer(next, id);
+      });
+    },
     async retireLife(request) {
       if (lifeVideoInFlight || !matchesLifeVideo(save, request.id, request.dealId)) return;
       await store.mutate(next => {
@@ -1445,6 +1675,14 @@ try {
     activity: runtime.activity,
     async beforeShow(request) {
       await store.mutate(next => {
+        if (request.placement === 'treasure-step') {
+          const period = next.events?.treasure?.current, now = Date.now();
+          if (!testSdk() || !treasureUi || screen !== 'home' || request.kind !== 'rewarded' || request.mode !== 'campaign' ||
+              request.dealId !== campaignAttempt(next)?.dealId || request.attempt !== request.opportunity ||
+              period?.pending?.opportunity !== request.attempt || now < period.start || now >= period.end ||
+              now < (next.events?.clocks.local ?? 0)) throw Error('Шаг Пути сокровищ изменился');
+          return;
+        }
         if (request.placement === 'life-refill') {
           if (!LIVES_PREVIEW || !livesVideoApproved() || request.kind !== 'rewarded' || request.mode !== 'campaign' ||
               !matchesLifeVideo(next, request.attempt, request.dealId)) throw Error('Восстановление жизни недоступно');
@@ -1495,10 +1733,12 @@ try {
       const shownDeal = findDeal(shown.dealId);
       if (!shownDeal) throw Error('Unknown fullscreen deal');
       const applied = applyFullscreenShown(next, shown, shownDeal.campaignLevel, casual ? shownDeal : undefined);
+      const treasure = shown.placement === 'treasure-step' && next.events?.treasure
+        ? treasureRequest(next.events.treasure, shown.attempt) : undefined;
       if (applied === 'applied') stageProduct(next, 'ad_funnel', receiptContext(store.state, shown), {
         format: shown.kind, phase: 'display_committed', placement: shown.placement,
         reason: 'native_journal', opportunity: shown.opportunity ?? 'unknown', sdkMode: ads.status.mode,
-        receiptId: shown.id,
+        receiptId: shown.id, ...(treasure && treasureDimensions(treasure, 'rewarded')),
       }, 'ad-display:' + shown.id);
       return applied;
     }),
@@ -1511,6 +1751,8 @@ try {
         const context = receiptContext(before, receipt);
         const slotKind = bonusKindFor(placement), beforeSlots = slotKind ? bonusSlotCreditCount(next, slotKind) : 0;
         const beforeCoins = next.profile.coins, hadExtra = next.attempt.continued;
+        const treasure = placement === 'treasure-step' && before.events?.treasure
+          ? treasureRequest(before.events.treasure, receipt.attempt) : undefined;
         const applied = applyReceipt(next, receipt, {
           offerNow: Date.now(),
           deal: findDeal(receipt.dealId), onBonusUnlocked: () => { openedBonus = true; }, continueProof: continueCheck.proof, unrestrictedVideo: casual,
@@ -1534,7 +1776,13 @@ try {
             placement === 'hint' ? 'hints' : placement === 'undo' ? 'undos' :
             placement === 'life-refill' ? 'lives' : 'coins';
           const primary = rows.filter(row => row.resource === mainResource).reduce((total, row) => total + Number(row.delta), 0);
-          const amount = primary || Number(openedBonus || creditedBonus || themeGranted || placement === 'life-refill' && granted);
+          const amount = primary || (treasure ? rows.reduce((total, row) => total + Number(row.delta), 0) :
+            Number(openedBonus || creditedBonus || themeGranted || placement === 'life-refill' && granted));
+          if (treasure) {
+            stageProduct(next, 'meta_event', context, { ...treasureParams(treasure, 'rewarded'), action: 'claimed',
+              transactionId: receipt.id }, 'treasure-receipt:' + receipt.id);
+            recordTreasureTransitions(before, next);
+          }
           if (granted && amount > 0) stageProduct(next, 'reward_granted', context,
             { reason: 'rewarded_' + placement, amount }, 'ad:' + receipt.id);
           rows.forEach((row, index) => stageProduct(next, 'resource_changed', context, row, 'ad-resource:' + receipt.id + ':' + index));
@@ -1542,6 +1790,7 @@ try {
             format: 'rewarded', phase: granted ? 'grant' : 'receipt_reconciled', placement,
             reason: granted ? 'receipt_committed' : 'no_effect', opportunity: receipt.opportunity ?? 'unknown',
             sdkMode: ads.status.mode, receiptId: receipt.id, transactionId: receipt.id,
+            ...(treasure && treasureDimensions(treasure, 'rewarded')),
           }, 'ad-grant:' + receipt.id);
           if (openedBonus || resumed) {
             const appliedAttempt = [next.attempt, ...Object.values(next.parked ?? {})].find(row => row?.id === receipt.attempt);
@@ -1553,6 +1802,12 @@ try {
         return applied;
       });
       if (result === 'applied' && creditedBonus) message('Заработанный слот сохранён. Откройте подходящий «+» на поле, чтобы применить его.');
+      if (result === 'applied' && placement === 'treasure-step' && (treasureFlight === receipt.attempt || treasureUi?.dialog.open)) {
+        treasureNotice = 'Награда сохранена';
+        runtime.play('larets-save', 'ui');
+        runtime.pulse('button');
+        renderTreasure();
+      }
       if (result === 'applied') {
         const adEvent = { kind: 'rewarded' as const, phase: granted ? 'grant' : 'receipt_reconciled', placement, opportunity: receipt.opportunity };
         reportAd(adEvent);
@@ -1568,6 +1823,9 @@ try {
         $('#ad-diagnostics').hidden = false;
       }
       renderLives(); renderHud(); updateBanner();
+      renderTreasure();
+      if (!treasureFlight && screen === 'home' && pendingTreasureOpportunity())
+        void ads.canAuthorizeOffer().then(() => renderTreasure());
       if (ads.status.rewardedLoaded) for (const status of document.querySelectorAll<HTMLElement>('[data-ad-readiness]:not([hidden])')) {
         status.textContent = 'Видео готово. Нажмите ещё раз, чтобы посмотреть.';
       }
@@ -1595,7 +1853,7 @@ try {
   if (ads.bridge) banner = new NativeBanner(ads.bridge, $('#banner-slot'));
   committed.notify();
   void engagement.recoverReview();
-  if (save.dailyReminder?.enabled) void engagement.syncNotificationPermission();
+  if (save.dailyReminder?.enabled || save.events?.treasure?.reminders) void engagement.syncNotificationPermission();
   $('#daily-reminder-consent').addEventListener('click', () => { void answerReminder(true); }, domOptions);
   $('#daily-reminder-decline').addEventListener('click', () => { void answerReminder(false); }, domOptions);
   $('#ad-diagnostics').addEventListener('click', async () => {
@@ -3342,7 +3600,8 @@ try {
     const cycle = streakStatus(save).ready;
     const legacy = legacyLiveOpsRewards(save).length;
     const collection = collectionHome ? collectionView(save).claim : undefined;
-    return { bonus, tasks, cycle, legacy, collection, total: bonus + tasks + cycle + legacy + Number(Boolean(collection)) };
+    const treasure = unlockedTreasureActions(now);
+    return { bonus, tasks, cycle, legacy, collection, treasure, total: bonus + tasks + cycle + legacy + Number(Boolean(collection)) + treasure.length };
   }
 
   function renderHome() {
@@ -3396,8 +3655,17 @@ try {
       const dailyReady = dailyModeAvailable(save) && !save.meta?.dailyDates.includes(day) &&
         !(currentDaily?.daily?.dayId === day && currentDaily.telemetry?.started);
       const view = collectionView(save);
-      collectionHome.update(collectionShortcuts(save, readyAwards().total, dailyReady, view), collectionVisible(save),
+      const period = treasurePreview(Date.now()).current;
+      if (treasureReminder && treasureReminderInput) {
+        treasureReminder.hidden = !period || !engagement.available;
+        treasureReminderInput.checked = Boolean(save.events?.treasure?.reminders);
+      }
+      collectionHome.treasure.hidden = !period;
+      collectionHome.treasure.toggleAttribute('data-new', Boolean(period && !save.events?.treasure?.opened));
+      const treasureAvailable = Boolean(period && (period.step < period.config.steps.length || period.gift < period.config.gifts.length));
+      collectionHome.update(collectionShortcuts(save, readyAwards().total, dailyReady, view, treasureAvailable), collectionVisible(save),
         view.readyToSpend || Boolean(view.claim), view.album?.title);
+      renderTreasure();
     }
     if (sequentialCampaign) return;
     const focusId = campaign?.id ?? 'new';
@@ -3537,6 +3805,7 @@ try {
     clearPraise(); clearTimeout(outcomeTimer); clearTimeout(guideTimer); setInspect(false); closeDialogs();
     screen = 'home'; runtime.activity.setBlocked('screen', true); $('#play-screen').hidden = true; $('#home').hidden = false;
     renderHud(); renderHome(); updateBanner(); promptForReminder();
+    void maybeTreasureIntro();
   }
   async function activateMode(mode: 'campaign' | 'daily', oldDaily = false, replaceConfirmed = false) {
     if (!ready || saving || serviceBusy || store.needsRecovery) return;
@@ -3725,7 +3994,7 @@ try {
         $('#app').dataset.presentedDeal = renderedDealId;
         if (holdingResult()) clearDialogs();
         startup.mark('renderer');
-        requestAnimationFrame(() => { void openReminderEntry(); });
+        requestAnimationFrame(() => { void openReminderEntry().then(maybeTreasureIntro); });
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (!alive || startup.has('paint')) return;
           startup.mark('paint');
@@ -3798,7 +4067,7 @@ try {
     wasBackground = background;
     if (resumed) {
       committed.resume();
-      if (save.dailyReminder?.enabled) void engagement.syncNotificationPermission();
+      if (save.dailyReminder?.enabled || save.events?.treasure?.reminders) void engagement.syncNotificationPermission();
       void openReminderEntry().then(promptForReminder);
       if (!saving && (dailyBonusEnabled || freeSeasonalTrack)) void write(next => syncRetention(next, Date.now())).catch(() => undefined);
       if (dailyBonusEnabled) renderDailyBonus();
@@ -4930,6 +5199,9 @@ try {
     if (!alive || !ready) return;
     void openReminderEntry();
     const now = Date.now();
+    const previousTreasure = save.events?.treasure;
+    if (previousTreasure?.reminders && !saving && !serviceBusy && treasurePreview(now) !== previousTreasure)
+      void write((next, _grants, at) => observeTreasureSave(next, at)).catch(() => undefined);
     if (dailyBonusEnabled && !saving && !serviceBusy && dailyTasksAvailable(save) && shouldScheduleTasks(save, now))
       void write(next => syncRetention(next, now)).catch(() => undefined);
     renderHome();

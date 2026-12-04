@@ -1,4 +1,5 @@
 import type { CollectionLedger } from './collection';
+import type { TreasureProgress } from './treasure';
 import { campaignId } from '../progression';
 import type { Deal, Save } from '../types';
 
@@ -29,6 +30,7 @@ export interface EventLedger {
   clocks: { local?: number; server?: number };
   events: EventRecord[];
   collections?: CollectionLedger;
+  treasure?: TreasureProgress;
 }
 
 const keyText = (value: unknown): value is string => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value);
@@ -149,9 +151,15 @@ export function claimMilestone(save: Save, key: string, id: string): boolean {
   const event = save.events?.events.find(record => eventKey(record.definition) === key);
   const award = event?.definition.milestones.find(item => item.id === id);
   if (!event || !award || event.claimed.includes(id) || award.threshold > event.wins.length) return false;
-  const grants = Object.entries(award.reward) as [EventResource, number][];
-  if (grants.some(([resource, amount]) => !natural(save.profile[resource] + amount))) return false;
-  for (const [resource, amount] of grants) save.profile[resource] += amount;
+  if (!creditEventReward(save, award.reward)) return false;
   event.claimed.push(id);
+  return true;
+}
+
+export function creditEventReward(save: Save, reward: Readonly<EventReward>): boolean {
+  const grants = Object.entries(reward) as [EventResource, number][];
+  if (grants.some(([resource, amount]) => !resources.includes(resource) || !natural(amount) ||
+    amount < 1 || !natural(save.profile[resource] + amount))) return false;
+  for (const [resource, amount] of grants) save.profile[resource] += amount;
   return true;
 }

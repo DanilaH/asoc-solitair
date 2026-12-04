@@ -43,6 +43,19 @@ it('accounts for multi-resource awards and splits the actual paid components wit
   expect(resourceChanges(before, before, 'same', 'combo_pending', 'earned')).toEqual([]);
 });
 
+it('retains bounded Treasure period and step dimensions through the committed journal', () => {
+  const save = newSave(), base = context(save);
+  const dimensions = { periodId: '2026-11-30', configVersion: 3, stepKind: 'rewarded', stepIndex: 2 };
+  stageProduct(save, 'meta_event', base, { feature: 'treasure', action: 'claimed', itemId: 'coins-s2',
+    transactionId: 'receipt-266', ...dimensions }, 'treasure:claim:receipt-266');
+  stageProduct(save, 'ad_funnel', base, { format: 'rewarded', phase: 'grant', placement: 'treasure-step',
+    reason: 'receipt_committed', opportunity: 'opportunity-266', sdkMode: 'test', receiptId: 'receipt-266', ...dimensions },
+  'treasure:grant:receipt-266');
+  expect(readAnalyticsJournal(save.analyticsJournal)?.pending.map(row => row.id))
+    .toEqual(['treasure:claim:receipt-266', 'treasure:grant:receipt-266']);
+  expect(validEvent('engagement_event', { ...base, feature: 'treasure', action: 'reminder_enabled' })).toBe(true);
+});
+
 it('keeps accounting rows ahead of a burst of optional milestones and exposes drops', () => {
   const save = newSave(), base = context(save);
   stageProduct(save, 'level_win', base,

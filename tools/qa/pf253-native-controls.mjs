@@ -34,6 +34,40 @@ export function observedDemoChrome(nodes,focus,pkg){
   observation:'Anonymous enabled demo SDK chrome button; actual Skip observed in dcd artifact15325474164 and c541 page2 artifact15326299980. Live tree/window/image retained; no creative/CTA selection.'};
 }
 
+/** The Azur replay's frame and live tree showed a separate next-page control
+ * against the right edge of the native video, below the demo chrome. */
+export function observedDemoVideoAdvance(nodes,focus,pkg){
+ if(!focus.includes(pkg+'/com.yandex.mobile.ads.common.AdActivity'))throw Error('Not the actual demo SDK activity');
+ const screen=nodes[0]?.bounds;
+ if(!screen?.width||!screen.height)throw Error('No actual SDK root bounds');
+ const byPath=new Map(nodes.map(node=>[node.path,node]));
+ const under=(node,parent)=>node.path.startsWith(parent.path+'.');
+ const page=nodes.find(node=>node.desc==='pageIndex: 1');
+ if(!page||!nodes.some(node=>under(node,page)&&/\[DEMO AD\]/i.test(node.text??'')))throw Error('Demo video page one is absent');
+ const mute=nodes.find(node=>node.enabled&&under(node,page)&&node.res===pkg+':id/video_mute_control');
+ if(!mute)throw Error('Native SDK video is absent');
+ const edge=screen.x+screen.width;
+ const controls=nodes.filter(node=>{
+  const box=node.bounds;
+  if(!node.enabled||!node.originalClickable||node.text?.trim()||node.desc||node.res||!box||!under(node,page)||
+   box.width<screen.width*.06||box.width>screen.width*.085||Math.abs(box.width-box.height)>8)return false;
+  const rail=byPath.get(node.path.slice(0,node.path.lastIndexOf('.')));
+  if(!rail?.bounds)return false;
+  const video=byPath.get(rail.path.slice(0,rail.path.lastIndexOf('.')));
+  if(!video?.bounds)return false;
+  const videoParent=video.path.slice(0,video.path.lastIndexOf('.'));
+  const muteLayer=byPath.get(mute.path.split('.').slice(0,video.path.split('.').length).join('.'));
+  if(!muteLayer?.bounds||!muteLayer.path.startsWith(videoParent+'.')||
+   !['x','y','width','height'].every(key=>muteLayer.bounds[key]===video.bounds[key]))return false;
+  const frame=video.bounds,track=rail.bounds;
+  return frame.width>screen.width*.95&&frame.width/frame.height>1.65&&frame.width/frame.height<1.9&&
+   track.width<screen.width*.1&&track.x+track.width>=edge-4&&track.y===frame.y&&
+   box.x+box.width>=edge-4&&box.y>=frame.y+frame.height*.15&&box.y+box.height<=frame.y+frame.height*.43;
+ });
+ if(controls.length!==1)throw Error('Expected one observed demo video advance control');
+ return {...controls[0],observation:'Native right-edge video advance observed in Azur artifact15821755843, tree28 and failure-device.png'};
+}
+
 export async function driverProtocol(port,timeout=15000){
  const socket=net.createConnection({host:'127.0.0.1',port}),pending=new Map();let bytes=Buffer.alloc(0),sequence=0;
  const rejectAll=error=>{for(const p of pending.values()){clearTimeout(p.timer);p.reject(error);}pending.clear();};
@@ -110,6 +144,7 @@ export async function nativeControls(pkg,out,record){
    async info(selector){
     const nodes=cached&&Date.now()-at<1500?cached:await snapshot();
     if(selector.observedDemoChrome)return observedDemoChrome(nodes,nodes[0].focusedWindow,pkg);
+    if(selector.observedDemoVideoAdvance)return observedDemoVideoAdvance(nodes,nodes[0].focusedWindow,pkg);
     const match=(value,pattern)=>{if(pattern===undefined)return true;if(pattern instanceof RegExp){pattern.lastIndex=0;return pattern.test(value??'');}return value===pattern;};
     const found=nodes.find(n=>n.pkg===selector.pkg&&n.enabled&&n.bounds?.width>0&&n.bounds?.height>0&&
      (selector.clickable===undefined||n.clickable===selector.clickable)&&match(n.desc,selector.desc)&&match(n.res,selector.res)&&match(n.text,selector.text));

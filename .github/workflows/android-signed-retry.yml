@@ -34,11 +34,6 @@ jobs:
     if: github.ref_name == 'qa/android-retry/treasure-rc'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      VITE_ASOC_PROFILE: c8-release-v1
-      VITE_ASOC_ISSUANCE: rc255-v1
-      ASOC_AD_MODE: disabled
-      ASOC_ISSUE266: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,7 +52,13 @@ jobs:
       - run: node tools/qa/verify-porting-ledger.mjs
       - run: npx vitest run tests/unit/treasure-settlement.test.ts tests/unit/collection-235.test.ts tests/unit/platform.test.ts tests/unit/issue264-analytics.test.ts
       - run: npx playwright install chromium
-      - run: npm run build && npx playwright test tests/browser/treasure-266.spec.ts --workers=1
+      - name: Exercise the current release profile in Chromium
+        env:
+          VITE_ASOC_PROFILE: c8-release-v1
+          VITE_ASOC_ISSUANCE: rc255-v1
+          ASOC_AD_MODE: disabled
+          ASOC_ISSUE266: '1'
+        run: npm run build && npx playwright test tests/browser/treasure-266.spec.ts --workers=1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -181,6 +182,72 @@ jobs:
             dist/release-manifest.json
             apk-signature.txt
             apk-sha256.txt
+  treasure-native:
+    if: github.ref_name == 'qa/android-retry/treasure-rc'
+    needs: treasure-sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_ISSUANCE: rc255-v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-treasure-rc84
+          path: .recording/issue266/candidate
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;36.0.0
+          log-accepted-android-sdk-licenses: false
+      - name: Verify the exact signed RC again and build the canonical L16 fixture
+        run: |
+          (cd .recording/issue266/candidate && sha256sum -c apk-sha256.txt)
+          npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue266/fixture-ssr
+          node .recording/issue266/fixture-ssr/treasure-native-fixture.js
+          npx playwright install android
+      - name: Boot the same Android 14 configuration as the accepted RC
+        run: |
+          sdkmanager emulator 'system-images;android-34;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/treasure-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name treasure --path "$ANDROID_AVD_HOME/treasure.avd" --device pixel_7 --package 'system-images;android-34;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd treasure -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue266/emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+      - name: Record real controls, reward settlement and notification scheduling
+        run: |
+          root=.recording/issue266/candidate
+          apk="$root/native/android/app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
+          export ASOC_QA_APK_COMMIT="$(jq -er .commit "$root/dist/release-manifest.json")"
+          adb install "$apk"
+          node tools/qa/treasure-native.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: treasure-actual-android
+          path: |
+            .recording/issue266/android/
+            .recording/issue266/emulator.log
+          include-hidden-files: true
   replay:
     if: github.ref_name != 'qa/android-retry/treasure-rc'
     runs-on: ubuntu-24.04

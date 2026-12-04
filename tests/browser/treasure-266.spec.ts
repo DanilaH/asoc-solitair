@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { archivedCampaignCore, campaignDeals, campaignIssuance, findDeal } from '../../src/content/campaign';
-import { release255Core } from '../../src/content/release255';
-import { profileAt } from '../fixtures/functional-audit-225';
+import { treasureFixture } from '../fixtures/treasure-266';
 import type { Save } from '../../src/domain/types';
 
 test.skip(process.env.ASOC_ISSUE266 !== '1', 'Run on the ordinary RC profile');
@@ -9,10 +7,7 @@ test.use({ video: 'on' });
 const key = 'asoc-solitaire.save.v1';
 
 test('intro, map and reward inbox share the same durable free right', async ({ page }) => {
-  const entry = release255Core(16, archivedCampaignCore(16)).byLevel.get(16)!.find(row => row.penalty === 0)!;
-  const deal = findDeal(entry.deal.id + '-m1')!;
-  const save = profileAt(deal, 'issue266-browser');
-  save.attempt.issuance = campaignIssuance(save, campaignDeals[15], deal);
+  const save = treasureFixture();
   await page.clock.setFixedTime(new Date('2026-11-30T12:00:00Z'));
   await page.addInitScript(({ saveKey, value }) => {
     if (!localStorage.getItem(saveKey)) localStorage.setItem(saveKey, JSON.stringify(value));

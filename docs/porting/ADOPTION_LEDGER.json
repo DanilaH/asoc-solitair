@@ -1066,9 +1066,9 @@
     },
     {
       "id": "hitapps-endless-treasure",
-      "status": "EVIDENCE_GAP",
-      "currentImplementation": "Изолированное ядро r3 для #266 в src/domain/events/treasure.ts. Восемь проверок покрывают три цепочки, ротацию, сундуки, выплаты по прежним периодам и хранение только невыданных прав в архиве. В игровом приложении событие пока недоступно. См. docs/qa/issue266/TREASURE_R3_CHECKPOINT_2026-12-04.md.",
-      "nextAction": "Завершить техническую приёмку #235. Подключить ядро к SaveStore, нативному журналу рекламы, центру наград, входам v3.2, расписанию уведомлений и Committed Analytics. Проверить общую экономику и подписанный Android. Paid, Lives, двухнедельное расписание и альтернативные варианты остаются в дорожной карте P32; фактические параметры оригинала неизвестны.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "В RC code84 подключён «Путь сокровищ» r3 с тремя недельными цепочками, картой v3.2, двумя сундуками, центром наград, сохранением прав, тестовым SDK, Committed Analytics и отдельным opt-in уведомлений. См. docs/qa/issue266/DELIVERY_2026-12-04.md.",
+      "nextAction": "Завершить приёмку на Android и проверить облачную аналитику в разрешённой конфигурации. Paid, Lives, двухнедельное расписание и альтернативные варианты остаются в дорожной карте P32. Фактические параметры оригинала неизвестны.",
       "stage": "F3",
       "reason": "Bounded native kernels and detailed static lifecycle recovered; full original transaction/config parity remains open. Not a blocker to own adaptation."
     },

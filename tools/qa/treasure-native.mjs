@@ -3,7 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { adb, installNativeFixture } from './native-canonical-fixture.mjs';
-import { androidWebView } from './pf253-android-webview.mjs';
+import { androidWebView, dismissImmersiveHelp } from './pf253-android-webview.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
 const out = '.recording/issue266/android';
@@ -64,6 +64,24 @@ const screenshot = label => writeFileSync(out + '/' + label + '.png',
   execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 16 * 1024 * 1024, timeout: 15000 }));
 async function connect() {
   adb('shell', 'monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1');
+  let readySince = 0;
+  await until(async () => {
+    const window = focus();
+    if (window?.includes('ImmersiveModeConfirmation')) {
+      readySince = 0;
+      await dismissImmersiveHelp(out, record);
+      return false;
+    }
+    if (!window?.includes(pkg + '/com.danilah.asocsolitair.MainActivity')) {
+      readySince = 0;
+      return false;
+    }
+    let pid;
+    try { pid = adb('shell', 'pidof', pkg); } catch { return false; }
+    if (!/^\d+$/.test(pid) || !adb('shell', 'cat', '/proc/net/unix').includes('@webview_devtools_remote_' + pid)) return false;
+    readySince ||= Date.now();
+    return Date.now() - readySince >= 1500;
+  }, 60000, 'Game focus and WebView socket did not become ready after SystemUI');
   browser = await androidWebView(pkg, record, { outDir: out, nativeControls: true });
   page = browser.contexts().flatMap(context => context.pages()).find(view => /^https?:\/\/localhost/.test(view.url()));
   assert(page);

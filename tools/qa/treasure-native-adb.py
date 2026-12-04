@@ -30,8 +30,10 @@ def shell(*args, data=None):
 
 
 def record(stage, **details):
+    entry = json.dumps({'at': time.time(), 'stage': stage, **details}, ensure_ascii=False)
+    print(entry, flush=True)
     with (OUT / 'events.jsonl').open('a') as stream:
-        stream.write(json.dumps({'at': time.time(), 'stage': stage, **details}, ensure_ascii=False) + '\n')
+        stream.write(entry + '\n')
 
 
 def focus():
@@ -41,7 +43,7 @@ def focus():
 
 def snapshot(label):
     (OUT / f'{label}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
-    record(label, focus=focus(), pid=shell('pidof', PACKAGE))
+    record(label, focus=focus(), pid=shell(f'pidof {PACKAGE} || true'))
 
 
 def state():
@@ -75,8 +77,17 @@ def wait_for(probe, description, timeout=15):
 
 def tree(label):
     path = '/sdcard/solitaire-treasure-a11y.xml'
-    shell('rm', '-f', path)
-    shell('uiautomator', 'dump', path)
+    for _ in range(3):
+        shell('rm', '-f', path)
+        dump = subprocess.run(['adb', 'shell', 'uiautomator', 'dump', path],
+                              capture_output=True, text=True, check=True, timeout=20)
+        diagnostics = (dump.stderr + '\n' + dump.stdout).strip()
+        if shell('test -s ' + path + ' && echo ready || echo unavailable') == 'ready':
+            break
+        record('accessibility tree not ready', context=label, diagnostics=diagnostics, focus=focus())
+        time.sleep(1)
+    else:
+        raise AssertionError(f'{label}: no accessibility snapshot from Android')
     raw = shell('cat', path)
     (OUT / f'{label}.xml').write_text(raw)
     return ET.fromstring(raw)
@@ -186,6 +197,24 @@ def run(log):
     assert shell('run-as', PACKAGE, 'cat', SAVE) == raw.decode()
     record('canonical L16 fixture installed', sha256=hashlib.sha256(raw).hexdigest())
     shell('pm', 'grant', PACKAGE, 'android.permission.POST_NOTIFICATIONS')
+    # Avoid the emulator-only first-boot SystemUI education window masking the launcher ANR.
+    shell('settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed')
+
+    def release_launcher_anr():
+        window = focus()
+        if not re.search(r'Application (?:Error|Not Responding)|\bANR\b', window, re.I):
+            return False
+        launcher = 'com.google.android.apps.nexuslauncher'
+        last_anr = shell('dumpsys', 'activity', 'lastanr')
+        if launcher in window or ('Pixel Launcher' in window and launcher in last_anr):
+            snapshot('a-observed-launcher-anr')
+            (OUT / 'launcher-anr.txt').write_text(last_anr)
+            shell('am', 'force-stop', launcher)
+            record('released observed Pixel Launcher ANR', focus=window)
+            return True
+        return False
+
+    release_launcher_anr()
     shell('am', 'start', '-W', '-n', ACTIVITY)
 
     def ready():
@@ -194,11 +223,14 @@ def run(log):
             matches = controls(tree('system-immersive-help'), r'^Got it$')
             if len(matches) == 1:
                 tap_control(matches[0], 'Android immersive help', 'ImmersiveModeConfirmation')
+        elif ACTIVITY not in window and release_launcher_anr():
+            shell('am', 'start', '-W', '-n', ACTIVITY)
         return ACTIVITY in window
 
     wait_for(ready, 'Game window did not open', 45)
     snapshot('a-control-home-before')
     time.sleep(2)
+    wait_for(ready, 'Game window lost focus at boot', 45)
     snapshot('a-control-home-after')
     intro = r'^Посмотреть путь$|(?:^|/)treasure-intro-open$'
     if not controls(tree('a-starting-surface'), intro):

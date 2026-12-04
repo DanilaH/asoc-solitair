@@ -81,7 +81,7 @@ test('earned gift survives rotation and migrated eligibility, then disappears af
   const later = start + TREASURE_WEEK_MS;
   const expired = observeTreasure(JSON.parse(JSON.stringify(state)), later, later, 14);
   assert.equal(expired.current, undefined);
-  assert.equal(expired.archive.length, 1);
+  assert.deepEqual(expired.archive, [{ kind: 'gift', origin: gift, reward: { coins: 100 } }]);
   const claim = claimTreasure(expired, gift, later, later);
   assert.deepEqual(claim.reward, { coins: 100 });
   assert.deepEqual(claim.progress.archive, []);
@@ -101,6 +101,8 @@ test('late earned receipt pays frozen old step, never advances the new week or r
 
   const later = start + TREASURE_WEEK_MS;
   const rotated = observeTreasure(JSON.parse(JSON.stringify(pending)), later, later, 15);
+  assert.deepEqual(rotated.archive.map(({ kind, request, reward }) => ({ kind, request, reward })),
+    [{ kind: 'rewarded', request: receipt, reward: { coins: 300 } }]);
   const expiredFree = { ...action.origin, item: 'coins-s3' };
   assert.equal(claimTreasure(rotated, expiredFree, later, later), undefined);
   const settled = settleEarnedTreasureAd(rotated, receipt);
@@ -113,6 +115,27 @@ test('late earned receipt pays frozen old step, never advances the new week or r
   assert.equal(failed.current.step, 1);
   assert.equal(failed.current.progress, 1);
   assert.equal(treasureAction(failed.current, start, start).kind, 'rewarded');
+});
+
+test('an archived step that earns a chest leaves only the unclaimed chest right', () => {
+  const start = TREASURE_EPOCH;
+  const original = observeTreasure(empty, start, start, 15);
+  const config = structuredClone(original.current.config);
+  config.gifts[0].target = 3;
+  config.gifts[1].target = 7;
+  assert(validTreasureConfig(config));
+  let state = { ...original, current: { ...original.current, config } };
+  state = claimTreasure(state, treasureAction(state.current, start, start).origin, start, start).progress;
+  const receipt = { ...treasureAction(state.current, start, start).origin, opportunity: 'earns-old-chest' };
+  state = requestTreasureAd(state, receipt, receipt.opportunity, start, start);
+  const later = start + TREASURE_WEEK_MS;
+  const rotated = observeTreasure(state, later, later, 15);
+  const settled = settleEarnedTreasureAd(rotated, receipt);
+  assert.deepEqual(settled.reward, { coins: 300 });
+  const gift = { start, version: config.version, item: 'coins-g1' };
+  assert.deepEqual(settled.progress.archive, [{ kind: 'gift', origin: gift, reward: { coins: 100 } }]);
+  assert.equal(settleEarnedTreasureAd(settled.progress, receipt), undefined);
+  assert.deepEqual(claimTreasure(settled.progress, gift, later, later).progress.archive, []);
 });
 
 test('config rejects unreachable chests, unknown resources, duplicates and overflow', () => {

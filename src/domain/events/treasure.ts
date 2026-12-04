@@ -105,12 +105,25 @@ export interface TreasurePeriod extends TreasureWindow {
 
 export interface TreasureProgress {
   current?: TreasurePeriod;
-  archive: readonly TreasurePeriod[];
+  archive: readonly ArchivedTreasureRight[];
 }
+
+interface TreasureGiftRight {
+  kind: 'gift';
+  origin: TreasureOrigin;
+  reward: Readonly<EventReward>;
+}
+
+type ArchivedTreasureRight = TreasureGiftRight | {
+  kind: 'rewarded';
+  request: TreasureRequest;
+  reward: Readonly<EventReward>;
+  giftOnEarn?: TreasureGiftRight;
+};
 
 export type TreasureAction =
   | { kind: 'free' | 'rewarded'; origin: TreasureOrigin; reward: Readonly<EventReward> }
-  | { kind: 'gift'; origin: TreasureOrigin; reward: Readonly<EventReward> };
+  | TreasureGiftRight;
 
 export interface TreasureSettlement {
   progress: TreasureProgress;
@@ -122,14 +135,23 @@ const originFor = (period: TreasurePeriod, item: string): TreasureOrigin =>
   ({ start: period.start, version: period.config.version, item });
 const sameOrigin = (left: TreasureOrigin, right: TreasureOrigin) =>
   left.start === right.start && left.version === right.version && left.item === right.item;
+const sameRequest = (left: TreasureRequest | undefined, right: TreasureRequest) =>
+  left !== undefined && left.opportunity === right.opportunity && sameOrigin(left, right);
 
-function readyGift(period: TreasurePeriod) {
+function readyGift(period: TreasurePeriod): TreasureGiftRight | undefined {
   const gift = period.config.gifts[period.gift];
-  return gift && period.progress === gift.target ? gift : undefined;
+  if (gift && period.progress === gift.target) {
+    return { kind: 'gift', origin: originFor(period, gift.id), reward: gift.reward };
+  }
 }
 
-function outstanding(period: TreasurePeriod): boolean {
-  return Boolean(readyGift(period) || period.pending);
+function archiveRight(period: TreasurePeriod): ArchivedTreasureRight | undefined {
+  const gift = readyGift(period);
+  if (gift) return gift;
+  const step = period.config.steps[period.step];
+  if (period.pending && step?.kind === 'rewarded' && sameOrigin(period.pending, originFor(period, step.id))) {
+    return { kind: 'rewarded', request: period.pending, reward: step.reward, giftOnEarn: readyGift(settleStep(period)) };
+  }
 }
 
 // The caller supplies the shared event clock's persisted high-water mark.
@@ -139,13 +161,14 @@ export function observeTreasure(progress: TreasureProgress, now: number, highWat
   if (!window || (progress.current && progress.current.start >= window.start)) return progress;
   const eligible = Number.isSafeInteger(campaignWins) && campaignWins >= TREASURE_UNLOCK_WINS;
   if (!progress.current && !eligible) return progress;
-  const archive = progress.current && outstanding(progress.current) ? [...progress.archive, progress.current] : progress.archive;
+  const right = progress.current && archiveRight(progress.current);
+  const archive = right ? [...progress.archive, right] : progress.archive;
   return { archive, current: eligible ? { ...window, config: structuredClone(window.config), step: 0, gift: 0, progress: 0 } : undefined };
 }
 
 export function treasureAction(period: TreasurePeriod, now: number, highWater: number): TreasureAction | undefined {
   const gift = readyGift(period);
-  if (gift) return { kind: 'gift', origin: originFor(period, gift.id), reward: gift.reward };
+  if (gift) return gift;
   const next = period.config.steps[period.step];
   if (!next || period.pending || !validTime(now) || !validTime(highWater) ||
       now < highWater || now < period.start || now >= period.end) return;
@@ -161,11 +184,8 @@ export function requestTreasureAd(progress: TreasureProgress, origin: TreasureOr
   return { ...progress, current: { ...period, pending: { ...action.origin, opportunity } } };
 }
 
-function updatePeriod(progress: TreasureProgress, period: TreasurePeriod, update: TreasurePeriod): TreasureProgress {
-  if (progress.current === period) return { ...progress, current: update };
-  return { ...progress, archive: outstanding(update)
-    ? progress.archive.map(row => row === period ? update : row)
-    : progress.archive.filter(row => row !== period) };
+function removeArchiveRight(progress: TreasureProgress, right: ArchivedTreasureRight): TreasureProgress {
+  return { ...progress, archive: progress.archive.filter(row => row !== right) };
 }
 
 function settleStep(period: TreasurePeriod): TreasurePeriod {
@@ -173,28 +193,42 @@ function settleStep(period: TreasurePeriod): TreasurePeriod {
 }
 
 export function claimTreasure(progress: TreasureProgress, origin: TreasureOrigin, now: number, highWater: number): TreasureSettlement | undefined {
-  const period = [progress.current, ...progress.archive].find(row => row?.start === origin.start);
-  if (!period) return;
+  const period = progress.current;
+  if (period?.start !== origin.start) {
+    const right = progress.archive.find(row => row.kind === 'gift' && sameOrigin(row.origin, origin));
+    if (right?.kind === 'gift') return { progress: removeArchiveRight(progress, right), origin: right.origin, reward: right.reward };
+    return;
+  }
   const action = treasureAction(period, now, highWater);
   if (!action || !sameOrigin(action.origin, origin) || action.kind === 'rewarded') return;
-  if (action.kind === 'free' && period !== progress.current) return;
-  const result = action.kind === 'gift' ? { ...period, progress: 0, gift: period.gift + 1 } : settleStep(period);
-  return { progress: updatePeriod(progress, period, result), origin: action.origin, reward: action.reward };
+  const current = action.kind === 'gift' ? { ...period, progress: 0, gift: period.gift + 1 } : settleStep(period);
+  return { progress: { ...progress, current }, origin: action.origin, reward: action.reward };
 }
 
 // Only the existing native journal may construct an earned receipt for this command.
-export function settleEarnedTreasureAd(progress: TreasureProgress, receipt: TreasureOrigin & { opportunity: string }): TreasureSettlement | undefined {
-  const period = [progress.current, ...progress.archive].find(row => row?.start === receipt.start);
-  if (!period?.pending || !sameOrigin(period.pending, receipt) || period.pending.opportunity !== receipt.opportunity) return;
+export function settleEarnedTreasureAd(progress: TreasureProgress, receipt: TreasureRequest): TreasureSettlement | undefined {
+  const period = progress.current;
+  if (period?.start !== receipt.start) {
+    const right = progress.archive.find(row => row.kind === 'rewarded' && sameRequest(row.request, receipt));
+    if (right?.kind !== 'rewarded') return;
+    const settled = removeArchiveRight(progress, right);
+    const { start, version, item } = right.request;
+    return { progress: right.giftOnEarn ? { ...settled, archive: [...settled.archive, right.giftOnEarn] } : settled,
+      origin: { start, version, item }, reward: right.reward };
+  }
+  if (!sameRequest(period.pending, receipt)) return;
   const step = period.config.steps[period.step];
   if (step?.kind !== 'rewarded' || !sameOrigin(originFor(period, step.id), receipt)) return;
   const origin = originFor(period, step.id);
-  return { progress: updatePeriod(progress, period, settleStep(period)), origin, reward: step.reward };
+  return { progress: { ...progress, current: settleStep(period) }, origin, reward: step.reward };
 }
 
 // A definitive SDK no-earn outcome is distinct from an elapsed callback wait.
-export function discardUnfulfilledTreasureRequest(progress: TreasureProgress, request: TreasureOrigin & { opportunity: string }): TreasureProgress {
-  const period = [progress.current, ...progress.archive].find(row => row?.start === request.start);
-  if (!period?.pending || !sameOrigin(period.pending, request) || period.pending.opportunity !== request.opportunity) return progress;
-  return updatePeriod(progress, period, { ...period, pending: undefined });
+export function discardUnfulfilledTreasureRequest(progress: TreasureProgress, request: TreasureRequest): TreasureProgress {
+  const period = progress.current;
+  if (period?.start === request.start && sameRequest(period.pending, request)) {
+    return { ...progress, current: { ...period, pending: undefined } };
+  }
+  const right = progress.archive.find(row => row.kind === 'rewarded' && sameRequest(row.request, request));
+  return right ? removeArchiveRight(progress, right) : progress;
 }

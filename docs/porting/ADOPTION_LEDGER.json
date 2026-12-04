@@ -1067,8 +1067,8 @@
     {
       "id": "hitapps-endless-treasure",
       "status": "EVIDENCE_GAP",
-      "currentImplementation": "P32 isolated offline prototype in tools/content/region-event-trials.ts; not production runtime. Latest developer baseline PR216 89feea96.",
-      "nextAction": "Implement configured Free/RV/Paid chain, separate resource milestone progress/pending claim, event rotation, persisted period. IAP gated; overflow and full settlement parity open. Locally actionable; docs/porting/HITAPPS_META_REWARDS_TZ_2026-11-27.md; original device/remote values not verified.",
+      "currentImplementation": "Изолированное ядро r3 для #266 в src/domain/events/treasure.ts. Семь проверок покрывают три цепочки, ротацию, сундуки и выплату по прежнему периоду. В игровом приложении событие пока недоступно. См. docs/qa/issue266/TREASURE_R3_CHECKPOINT_2026-12-04.md.",
+      "nextAction": "Завершить техническую приёмку #235. Подключить ядро к SaveStore, нативному журналу рекламы, центру наград, входам v3.2, расписанию уведомлений и Committed Analytics. Проверить общую экономику и подписанный Android. Paid, Lives, двухнедельное расписание и альтернативные варианты остаются в дорожной карте P32; фактические параметры оригинала неизвестны.",
       "stage": "F3",
       "reason": "Bounded native kernels and detailed static lifecycle recovered; full original transaction/config parity remains open. Not a blocker to own adaptation."
     },

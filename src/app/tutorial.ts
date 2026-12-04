@@ -1,7 +1,7 @@
 import {orderedCategory} from '../domain/ordered-category';
 import { applyBoard, boardKey, isLocked, legalCommands, sameBoardCommand, sourceCards } from '../domain/engine';
 import { knownContinuation } from '../domain/solver';
-import { completedLevels, freeHintDemo, freeUndoPractice, markTutorial, seenTutorial } from '../domain/progression';
+import { completedLevels, freeHintDemo, freeJokerPractice, freeUndoPractice, markTutorial, seenTutorial } from '../domain/progression';
 import { bonusKinds, bonusOffer, pilesFor } from '../domain/bonus-slots';
 import type { Board, BoardCommand, Command, Deal, GameEvent, Save } from '../domain/types';
 import { authoredLessonAction, hasReleaseLesson, isLessonBoardCommand, lessonMarker, releaseLessonStep, usesAuthoredLesson } from './c8-tutorial';
@@ -248,9 +248,9 @@ function openingLesson(save: Save, deal: Deal): Guidance | undefined {
       }
       if (seen('undo-used')) break;
       if (!save.attempt.undo.length) return guide('Сделайте показанный ход.', () => true);
-      return button(save.profile.undos
-        ? 'Нажмите «Отмена», чтобы вернуть ход. Расходуется 1 отмена.'
-        : 'Нажмите «Отмена», чтобы вернуть ход. Учебное действие бесплатно.', 'undo', 'undo');
+      return button(freeUndoPractice(save, deal)
+        ? 'Нажмите «Отмена», чтобы вернуть ход. Учебное действие бесплатно.'
+        : 'Нажмите «Отмена», чтобы вернуть ход. Расходуется 1 отмена.', 'undo', 'undo');
     case 'planning': {
       if (seen('learn:slots') && seen('learn:buffer') && seen('learn:recycle')) break;
       const action = step();
@@ -273,7 +273,9 @@ function openingLesson(save: Save, deal: Deal): Guidance | undefined {
         const action = legalCommands(board, deal).find(usesJoker);
         if (action) return { copy: 'Положите карту или группу на Джокера.', action, accepts: usesJoker };
       } else if (!save.attempt.jokerUsed && board.tableau.some(column => column.length)) {
-        return button('Нажмите «Джокер» и выберите непустой столбец.', 'joker', 'place-joker');
+        return button(freeJokerPractice(save, deal)
+          ? 'Нажмите «Джокер» и выберите непустой столбец. Первый раз бесплатно.'
+          : 'Нажмите «Джокер» и выберите непустой столбец.', 'joker', 'place-joker');
       }
       break;
     }
@@ -322,7 +324,7 @@ function coreOpeningLesson(save: Save, deal: Deal): Guidance | undefined {
     if (pending('learn:stock')) return guide('Коснитесь колоды, чтобы открыть карту.', action => action.type === 'draw');
   }
   if (level <= 2 && pending('learn:waste')) return guide('Перенесите открытую карту из сброса.', action => action.type === 'transfer' && action.from.kind === 'waste');
-  if (level === 3 || level === 4) {
+  if ((deal.curriculum === CAMPAIGN_CURRICULUM && deal.training) || level === 3 || level === 4) {
     const cue = openingLesson(save, deal);
     return cue && { ...cue, accepts: undefined };
   }

@@ -42,7 +42,7 @@ export function issuanceDetails(attempt: Attempt, deal: Deal, reason: 'first' | 
     ...(issuance && { baseId: issuance.baseId, source: issuance.source }),
     ...(base !== undefined && base !== null && { baseBudget: base }),
     ...(effective !== null && { effectiveBudget: effective }),
-    ...(deal.adaptive ? { adaptation: deal.adaptive.direction } : base !== null && base !== undefined && effective !== base ?
+    ...(deal.campaignProfile ? { adaptation: deal.campaignProfile } : deal.adaptive ? { adaptation: deal.adaptive.direction } : base !== null && base !== undefined && effective !== base ?
       { adaptation: 'budget_adjusted' } : {}),
     ...(attempt.director && { attemptIndex: attempt.director.restarts + 1 }),
   };

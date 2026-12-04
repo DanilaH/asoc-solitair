@@ -34,7 +34,9 @@ const entries = (issue267Rows as readonly SourceRoute[]).flatMap(row => {
   const foundation = available('foundationSlot') && [3, 4].includes(row.deal.initial.foundations.length);
   const tableau = available('tableauSlot') && [3, 4].includes(row.deal.initial.tableau.length);
   const randomJoker = available('randomJoker');
-  return Object.entries(row.variants).map(([profile, proof]) => {
+  return (['standard', 'support', 'challenge'] as const).flatMap(profile => {
+    const proof = row.variants[profile];
+    if (!proof) return [];
     const deal: Deal = {
       ...row.deal,
       id: `campaign-ha4-${level}-${row.seed}-hybrid267-r1-${profile}`,
@@ -43,6 +45,7 @@ const entries = (issue267Rows as readonly SourceRoute[]).flatMap(row => {
       editorialStatus: 'issue267-certified-hybrid-r1',
       initial: { ...row.deal.initial, movesLeft: proof.budget },
       plannedReserve: proof.reserve,
+      ...(row.variants.support && { campaignProfile: profile }),
       bonusSlots: foundation || tableau ? {
         ...(foundation && { foundation: { coins: M1.upperSlot } }),
         ...(tableau && { tableau: { coins: M1.lowerSlot } }),

@@ -12,6 +12,7 @@ import type { CampaignLives } from './campaign-lives';
 import type { StoreProgress } from './commerce/storefront';
 import type { CampaignAdsState } from './campaign-advertising';
 import type { CampaignDirectorState } from './campaign-director';
+import type { CampaignDifficultyProfile } from './campaign-reserve';
 import type { CAMPAIGN_CURRICULUM, CurriculumRule } from './campaign-curriculum';
 import type { DailyTaskJournal } from './events/daily-tasks';
 import type { PictureState } from './events/picture';
@@ -60,6 +61,7 @@ export interface Deal {
   curriculum?: typeof CAMPAIGN_CURRICULUM;
   curriculumLesson?: { rule: CurriculumRule; focusIndex: number };
   plannedReserve?: number;
+  campaignProfile?: CampaignDifficultyProfile;
   tags?: string[];
   lock?: { version?: 2; column: number; requiredKeys: string[] };
   frozen?: { version: 1; layers: Readonly<Record<string, number>> };

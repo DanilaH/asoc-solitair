@@ -11,6 +11,7 @@ import { playerActionAllowed } from '../../src/domain/player-actions';
 import { campaignId } from '../../src/domain/progression';
 import { platformState } from '../../src/domain/services';
 import { decodeSave } from '../../src/platform/storage';
+import { issuanceDetails } from '../../src/platform/product-analytics';
 import { authoringHash } from '../../tools/content/hitapps-authoring';
 import { certifySourceRoute } from '../../tools/content/hitapps-source-pipeline';
 
@@ -31,8 +32,7 @@ describe.skipIf(!acceptedGameplay267)('issued hybrid campaign', () => {
       expect(certifySourceRoute(deal, deal.winningPath, proof.reserve)).toMatchObject({
         cost: row.cost, reserve: proof.reserve, routeHash: proof.routeHash, traceHash: proof.traceHash,
       });
-      if (!row.rule) expect(proof.reserve).toBe(campaignReserve(row.cost, deal.difficultyTier!,
-        profile as Parameters<typeof campaignReserve>[2]));
+      if (deal.campaignProfile) expect(proof.reserve).toBe(campaignReserve(row.cost, deal.difficultyTier!, profile));
       let board = deal.initial;
       let focus = -1;
       for (const [index, action] of deal.winningPath.entries()) {
@@ -86,6 +86,7 @@ describe.skipIf(!acceptedGameplay267)('issued hybrid campaign', () => {
     expect(next.initial.stock).toHaveLength(80);
     expect(next.initial.tableau).not.toEqual(first.initial.tableau);
     expect(next.plannedReserve!).toBeGreaterThan(first.plannedReserve!);
+    expect(issuanceDetails(freshSave(next, 'xl-support').attempt, next, 'retry').adaptation).toBe('support');
     const lesson = playerAt(80);
     lesson.save.campaignDirector = save.campaignDirector;
     expect(selectCampaignDeal(lesson.save, lesson.base).curriculumLesson?.rule).toBe('hammer');

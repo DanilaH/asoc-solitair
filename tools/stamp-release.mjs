@@ -12,6 +12,8 @@ if (process.env.VITE_ASOC_PROFILE !== profile.id) throw Error('Unknown product p
 
 const sdkMode = process.env.ASOC_AD_MODE ?? 'disabled';
 const apkVariant = process.env.ASOC_APK_VARIANT ?? 'web';
+const archivedGameplay = process.env.VITE_ASOC_ARCHIVE_267 === '1';
+if (archivedGameplay && (apkVariant !== 'web' || sdkMode !== 'disabled')) throw Error('The code84 gameplay archive is for web regression only');
 const campaignPlaytest = process.env.VITE_ASOC_CAMPAIGN_PLAYTEST;
 const playtestReserve = Number(process.env.VITE_ASOC_PLAYTEST_RESERVE ?? 25);
 const issuancePolicy=process.env.VITE_ASOC_ISSUANCE;
@@ -73,7 +75,7 @@ const manifest = {
     impressionRevenue: sdkMode === 'live' && process.env.ASOC_OWNER_ADS_READY === '1',
   },
   packageId: apkVariant === 'debug' ? appId + suffix + (issuancePolicy==='rc255-v1'?'.rc':campaignPlaytest === 'azur21-v1' ? '.azur' : campaignPlaytest === 'hybrid21-v1' ? '.hybrid' : '') : appId,
-  ...(!campaignPlaytest?{gameplayPolicy:{version:'prerelease267-v1',start:1,campaign:200,daily:400,
+  ...(!campaignPlaytest&&!archivedGameplay?{gameplayPolicy:{version:'prerelease267-v1',start:1,campaign:200,daily:400,
     candidateIdentity:issuancePolicy??'production',
     hybridBank: { version: 'hybrid267-r1', levels: hybridFiles.length, sha256: hybridHash.digest('hex') },
     earlyTopics:{version:'heritage-v1',levels:[6,7,10,13],certificatesSha256:

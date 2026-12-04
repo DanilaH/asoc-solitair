@@ -4,7 +4,7 @@ import { dailyRecipes } from './campaign-meta-recipes';
 import { campaignFeatureAvailable } from '../domain/campaign-curriculum';
 import { semanticDailySet } from './meta253-semantic';
 import {semantic255} from './semantic255';
-import {acceptedGameplay267} from '../config/release-candidate';
+import {acceptedGameplay267, archiveGameplay267, releaseCandidate255} from '../config/release-candidate';
 import records from './daily-pool.json' with { type: 'json' };
 import { cardsFor, type TopicSelection } from './topics';
 import { dayNumber } from '../domain/meta';
@@ -35,7 +35,7 @@ function curriculumDailyFallback(dayId: string, index: number): Deal {
 /** Used only for a new date. An already started or parked attempt resolves its saved ID. */
 export function dailyForCurriculum(dayId: string, firstClears: number): Deal {
   const ordinal = dailyOrdinal(dayId);
-  if (CAMPAIGN_META && ordinal >= 0) {
+  if (!archiveGameplay267 && CAMPAIGN_META && ordinal >= 0) {
     const index = ordinal % DAILY_CALENDAR.count;
     const feature = dailyRecipes[index].feature;
     if (feature === 'ordered' && !campaignFeatureAvailable('ordered', firstClears) ||
@@ -51,7 +51,7 @@ export function dailyForDay(dayId: string, version?: number): Deal {
   if(version===undefined||version===4){
     const sourceVersion=CAMPAIGN_META&&ordinal>=0?semanticDailySet(ordinal%DAILY_CALENDAR.count)?3:DAILY_CALENDAR.version:DAILY_CONTENT_VERSION;
     const source=dailyForDay(dayId,sourceVersion);
-    if((acceptedGameplay267||version===4)&&ordinal>=0){
+    if((acceptedGameplay267||releaseCandidate255||version===4)&&ordinal>=0){
       const next=semantic255(source,ordinal%DAILY_CALENDAR.count);
       if(next!==source)return {...next,id:`daily-v4-${dayId}`,version:next.version+1,
         daily:{dayId,contentVersion:4,poolId:source.daily!.poolId}};

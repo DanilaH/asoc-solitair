@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lesson } from '../../src/app/tutorial';
 import { introDeal } from '../../src/content/intro';
 import { dispatch, freshSave } from '../../src/domain/engine';
 import { campaignId, dailyTasksAvailable, helperUnlocked, RELEASE_UNLOCK } from '../../src/domain/progression';
@@ -29,6 +30,16 @@ describe('issue 267 curriculum and reserve candidates', () => {
     expect(helperUnlocked(l8.save, 'undo', l8.deal)).toBe(true);
     expect(helperUnlocked(l8.save, 'joker', l8.deal)).toBe(false);
     expect(helperUnlocked(l13.save, 'joker', l13.deal)).toBe(true);
+    l8.save.attempt = freshSave(l8.deal, 'issued-undo').attempt;
+    l8.save.profile.undos = 3;
+    const firstAction = lesson(l8.save, l8.deal)?.action;
+    expect(firstAction).toBeDefined();
+    const played = dispatch(l8.save, firstAction!, l8.deal);
+    expect(played.accepted).toBe(true);
+    expect(lesson(played.next, l8.deal)).toMatchObject({ attention: 'undo', copy: expect.stringContaining('бесплатно') });
+    expect(dispatch(played.next, { type: 'undo' }, l8.deal).next.profile.undos).toBe(3);
+    l13.save.attempt = freshSave(l13.deal, 'issued-joker').attempt;
+    expect(lesson(l13.save, l13.deal)).toMatchObject({ attention: 'joker', copy: expect.stringContaining('бесплатно') });
 
     const l17 = issued(17), l18 = issued(18), l21 = issued(21);
     expect(RELEASE_UNLOCK).toEqual({ bonus: 4, combo: 5, foundation: 18, daily: 6, tasks: 19, tableau: 22, recovery: 36 });

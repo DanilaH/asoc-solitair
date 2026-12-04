@@ -30,6 +30,15 @@ jobs:
           ASOC_KIT_OFFLINE_CACHE: '1'
       - run: npm run typecheck
       - run: node tools/qa/verify-porting-ledger.mjs
+      - name: Verify the code84 migration and historical preservation fixtures
+        env:
+          VITE_ASOC_ISSUANCE: rc255-v1
+        run: |
+          git fetch --no-tags --depth=1 origin f1ffac26501e9a848a7e3a20e19d9c574ba6f706
+          git fetch --no-tags --depth=1 origin 8f18e4b3b6cae708e076e4c81bd24199cb65b784
+          node tools/qa/verify-release255-contract.mjs
+          npx vite build --ssr tools/qa/release255-native-fixtures.ts --outDir .recording/issue267-native-fixtures
+          node .recording/issue267-native-fixtures/release255-native-fixtures.js
       - run: npx vitest run tests/unit/release-ad-cadence-210.test.ts tests/unit/campaign-advertising.test.ts tests/unit/interstitial-reservation.test.ts
       - run: npm run build
       - id: chromium

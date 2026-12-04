@@ -75,7 +75,10 @@ export function release267Core(level:number,ordinary:Bank):Bank {
    ...(entry.deal.issuance255?{issuance255:{...entry.deal.issuance255,policy:ACCEPTED_GAMEPLAY_267}}:{})};
   byId.set(deal.id,{...entry,deal});
  }
- byLevel.set(level,(source.byLevel.get(level)??[]).map(entry=>byId.get(issue267DealId(entry.deal.id))!));
+ const issued=(source.byLevel.get(level)??[]).map(entry=>byId.get(issue267DealId(entry.deal.id))!);
+ const lessonEligible=level===18?issued.filter(entry=>entry.deal.bonusSlots?.foundation)
+  :level===22?issued.filter(entry=>entry.deal.bonusSlots?.tableau):issued;
+ byLevel.set(level,lessonEligible.length?lessonEligible:issued);
  if(!byLevel.get(level)?.length||byLevel.get(level)!.some(entry=>!entry))throw Error('Incomplete #267 seed set L'+level);
  const result={byId,byLevel};issue267Cache.set(level,result);
  if(issue267Cache.size>4)issue267Cache.delete(issue267Cache.keys().next().value!);return result;

@@ -7,6 +7,7 @@ import { localDay } from '../../src/domain/meta';
 import { switchMode } from '../../src/domain/sessions';
 import { applyBoard, dispatch, freshSave, sourceCards } from '../../src/domain/engine';
 import { campaignId } from '../../src/domain/progression';
+import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import type { BoardCommand, Deal, Save } from '../../src/domain/types';
 import { boardFrame, layout } from '../../src/game/layout';
 import { read } from './wallet-fixture';
@@ -324,6 +325,7 @@ test('the curriculum path shows the last earned milestone with reduced motion', 
     row.deal.campaignLevel === 79)!.deal;
   const save = profile(deal, 'curriculum-reduced-motion-final');
   save.platform!.completedCampaign = Array.from({ length: 78 }, (_, index) => campaignId(index + 1));
+  observeTreasureSave(save, Date.now())!.introSeen = true;
   for (const action of deal.winningPath.slice(0, -1)) {
     const next = applyBoard(save.attempt.board, action, deal);
     if (typeof next === 'string') throw Error(next);

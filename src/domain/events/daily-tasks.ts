@@ -391,7 +391,7 @@ export function m2WeekRows(day: number, dailyOnly: boolean, capacity?: TaskBoard
     ['CompleteLevels', 1],
     ['CollectThemes', groups],
     ['ExecuteMoves', actions],
-    draws ? ['DrawCards', draws] : ['DailyLogin', 1],
+    draws ? (['DrawCards', draws] as const) : (['DailyLogin', 1] as const),
   ] as const;
   return goals.map(([kind, target], index) => ({
     id: `m2-task-${day + 1}-${index + 1}`, kind, target,

@@ -266,6 +266,36 @@ test('the finished campaign points to the calendar when today has already been c
   expect((await read(page)).attempt.id).toBe(save.attempt.id);
 });
 
+test('the curriculum path stays in the victory hero with Next reachable', async ({ page }, info) => {
+  test.skip(!fixtureBuild, 'Requires the separate curriculum fixture');
+  const deal = [...hitappsR4Deals()].find(row => row.record.use === 'campaign' &&
+    row.deal.campaignLevel === 23 && row.penalty === 0)!.deal;
+  let save = profile(deal, 'issue267-unlock-path');
+  save.events = { schema: 1, clocks: {}, events: [], treasure: { archive: [], introSeen: true } };
+  save.platform!.completedCampaign = Array.from({ length: 22 }, (_, index) => campaignId(index + 1));
+  for (const action of deal.winningPath) {
+    const step = dispatch(save, action, deal);
+    expect(step.accepted).toBe(true);
+    save = step.next;
+  }
+  await launch(page, save);
+  await expect(page.locator('#home #home-unlock-track')).toBeHidden();
+  await visitHomeControl(page, '#home-play');
+  await page.locator('#home-play').tap();
+  const path = page.locator('#curriculum-victory');
+  const next = page.locator('#next-level');
+  await expect(path).toBeVisible();
+  await expect(path).toContainText('Ключи и замки');
+  await expect(path).toContainText('Побед до открытия: 1');
+  await expect(next).toBeVisible();
+  await expect(next).toBeEnabled();
+  const heading = await page.locator('#result-title').boundingBox();
+  const track = await path.boundingBox(), cta = await next.boundingBox();
+  expect(track!.y).toBeGreaterThanOrEqual(heading!.y + heading!.height - 1);
+  expect(track!.y + track!.height).toBeLessThan(cta!.y);
+  await page.screenshot({ path: info.outputPath('actual-larets-curriculum.png'), scale: 'css' });
+});
+
 test('the exact replay still keeps the same Rules4 layout and only charges one life', async ({ page }) => {
   test.skip(!fixtureBuild, 'Requires the separate fixture web build');
   const { deal } = [...hitappsR4Deals()].find(row => row.record.use === 'campaign' && row.penalty === 0 && row.deal.campaignLevel === 31)!;

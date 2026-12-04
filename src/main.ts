@@ -48,7 +48,9 @@ import { newPlaytestCheckpoint } from './app/playtest-checkpoint';
 import { availableHintCharges, stagedHint } from './domain/hint-rights';
 import { beginDeal } from './domain/campaign';
 import { canSwitchCardLanguage, localizedCampaignDeal, LOCALE_PREVIEW } from './content/campaign-v8-locale';
-import { dailyForDay } from './content/daily';
+import { createCurriculumVictory } from './app/curriculum-victory';
+import { CAMPAIGN_CURRICULUM } from './domain/campaign-curriculum';
+import { dailyForCurriculum } from './content/daily';
 import { switchMode } from './domain/sessions';
 import { cosmeticUnlocked, currentDailyStreak, dailyRewardEligible, localDay } from './domain/meta';
 import { WalletPresentation } from './app/wallet-presentation';
@@ -570,7 +572,8 @@ try {
   }
   let rewardClaim: { attemptId: string; nextLabel: string; flying: boolean } | undefined;
   let rewardClaimTimer: ReturnType<typeof setTimeout> | undefined;
-  let unlockVictory: { attempt: string; features: ReturnType<typeof unlockedBetween>; previous: ReturnType<typeof unlockTrack> } | undefined;
+  const curriculumVictory = createCurriculumVictory($('#curriculum-victory'));
+  let unlockVictory: { attempt: string; previousClears: number; features: ReturnType<typeof unlockedBetween>; previous: ReturnType<typeof unlockTrack> } | undefined;
   function renderUnlockTrack(element: HTMLElement, features = unlockTrack(save).features, justUnlocked = false) {
     const { progress, goal } = unlockTrack(save);
     element.hidden = false;
@@ -1414,6 +1417,10 @@ try {
     }, domOptions);
   }
   const resultSheet = $<HTMLDialogElement>('#result');
+  resultSheet.addEventListener('close', curriculumVictory.finish, domOptions);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) curriculumVictory.finish();
+  }, domOptions);
   const holdingResult = () => resultSheet.hasAttribute('data-board-handoff');
   const setInput = () => scene?.setEnabled(screen === 'game' && ready && $('#app').dataset.presentedDeal === save.attempt.dealId &&
     !holdingResult() && !saving && !runtime.activity.isBlocked() && !store.needsRecovery);
@@ -2630,9 +2637,14 @@ try {
     $('#result-home').hidden = casual && won || daily || deal.campaignLevel === CAMPAIGN_LENGTH;
     if (!holdingResult()) openDialog('#result', true);
     if (collectionHome && won && freshResult && !reducedMotion() && !document.hidden) runtime.play('larets-latch', 'ui');
+    const newCurriculum = Boolean(collectionHome && won && !daily &&
+      (deal.curriculum === CAMPAIGN_CURRICULUM || HITAPPS_FIXTURE_UI));
+    const clearedBefore = freshResult && unlockVictory?.attempt === save.attempt.id ? unlockVictory.previousClears : undefined;
+    curriculumVictory.render(newCurriculum ? completedLevels(save) : undefined, clearedBefore,
+      newCurriculum && freshResult && !reducedMotion() && !document.hidden);
     const unlock = $('#result-unlock-track');
     unlock.hidden = true;
-    if (casual && won && !daily) {
+    if (casual && won && !daily && !newCurriculum) {
       const opened = freshResult && unlockVictory?.attempt === save.attempt.id ? unlockVictory : undefined;
       renderUnlockTrack(unlock, opened?.features.length ? opened.features : undefined, Boolean(opened?.features.length));
       if (opened && !reducedMotion()) {
@@ -2805,7 +2817,7 @@ try {
       if (started) offerFact({ trigger: OfferTrigger.LevelStarted, key: 'start' });
       if (finished && deal.campaignLevel !== undefined && save.attempt.board.phase === 'won') {
         if (casual && completedLevels(save) > completedLevels(saveBefore))
-          unlockVictory = { attempt: save.attempt.id, features: unlockedBetween(saveBefore, save), previous: unlockTrack(saveBefore) };
+          unlockVictory = { attempt: save.attempt.id, previousClears: completedLevels(saveBefore), features: unlockedBetween(saveBefore, save), previous: unlockTrack(saveBefore) };
         offerFact({ trigger: OfferTrigger.LevelCompleted, completedLevel: deal.campaignLevel, key: 'win' });
       } else if (finished && save.attempt.board.phase === 'exhausted') {
         offerFact({ trigger: OfferTrigger.LevelFailed, key: 'failure' });
@@ -3832,7 +3844,7 @@ try {
     const previousDaily = dailyAttempt(save);
     const today = localDay();
     const target = mode === 'daily'
-      ? previousDaily && (oldDaily || (previousDaily.daily?.dayId ?? '') >= today) ? findDeal(previousDaily.dealId)! : dailyForDay(today)
+      ? previousDaily && (oldDaily || (previousDaily.daily?.dayId ?? '') >= today) ? findDeal(previousDaily.dealId)! : dailyForCurriculum(today, completedLevels(save))
       : campaignAttempt(save) ? findDeal(campaignAttempt(save)!.dealId)! : campaignDeals[0];
     const previousTarget = mode === 'daily' ? previousDaily : campaignAttempt(save);
     if (mode === 'daily' && !oldDaily && !replaceConfirmed && previousDaily?.daily?.dayId !== target.daily?.dayId && previousDaily?.board.phase === 'playing' && previousDaily.telemetry?.started) { openDialog('#replace-daily'); return; }

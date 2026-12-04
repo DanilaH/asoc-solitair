@@ -11,6 +11,7 @@ import type { LavaRun } from './events/campaign-liveops';
 import type { CampaignLives } from './campaign-lives';
 import type { StoreProgress } from './commerce/storefront';
 import type { CampaignAdsState } from './campaign-advertising';
+import type { CAMPAIGN_CURRICULUM } from './campaign-curriculum';
 import type { DailyTaskJournal } from './events/daily-tasks';
 import type { PictureState } from './events/picture';
 import type { EventLedger } from './events/ledger';
@@ -55,6 +56,7 @@ export interface Deal {
   /** Frozen pre-v3 witness, only used when continuing an existing v2 attempt. */
   legacyWinningPath?: BoardCommand[];
   campaignLevel?: number;
+  curriculum?: typeof CAMPAIGN_CURRICULUM;
   tags?: string[];
   lock?: { version?: 2; column: number; requiredKeys: string[] };
   frozen?: { version: 1; layers: Readonly<Record<string, number>> };

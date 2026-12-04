@@ -33,6 +33,13 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test tests/browser/hitapps-rules4.spec.ts --project=phone -g 'finished campaign'
+      - name: Check the curriculum path in the actual victory shell
+        if: ${{ !cancelled() }}
+        env:
+          VITE_HITAPPS_FIXTURES: '1'
+        run: |
+          npm run build
+          npx playwright test tests/browser/hitapps-rules4.spec.ts -g 'curriculum path' --output=test-results/curriculum
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -73,8 +80,8 @@ jobs:
           retention-days: 14
       - name: Replay weekly reachability and frozen payouts on actual boards
         if: ${{ !cancelled() }}
-        run: npx vitest run tests/unit/issue267-retention.test.ts
-      - name: Compare M1 and M2 on the same production-domain no-ad scenario
+        run: npx vitest run tests/unit/issue267-retention.test.ts tests/unit/issue267-daily-fallback.test.ts
+      - name: Compare M1 and M2 on the same production-domain scenario without voluntary ads
         if: ${{ !cancelled() }}
         env:
           VITE_ASOC_ISSUANCE: rc255-v1

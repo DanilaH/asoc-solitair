@@ -110,11 +110,14 @@ try {
     await intro.waitFor({ timeout: 15000 });
     record('Intro on first safe Home navigation');
   }
-  await startRecording();
+  if (process.env.ASOC_TREASURE_RECORD === '1') await startRecording();
+  screenshot('treasure-intro');
   await nativeTap(page, '#treasure-intro-open');
   await page.locator('#treasure-path[open]').waitFor();
   const initial = await saved(), initialPeriod = initial.events.treasure.current;
   assert.equal(await page.locator('.treasure-stop').count(), 9);
+  record('Treasure map opened on Android', { week: initialPeriod.start });
+  screenshot('treasure-start');
   await nativeTap(page, '#treasure-path [data-close]');
   await nativeTap(page, '#menu');
   if (!await page.locator('#pause-options').evaluate(el => el.open)) await nativeTap(page, '#pause-options summary');
@@ -143,6 +146,7 @@ try {
       assert.equal(after.profile[resource] - before.profile[resource], reward[resource] ?? 0);
   };
   checkReward(prior, earned, initialPeriod.config.steps[1].reward);
+  record('Rewarded receipt committed', { receipt: earned.platform.receipts.at(-1) });
   await page.locator('#treasure-path[open]').waitFor();
   await nativeTap(page, claim);
   await until(async () => (await saved()).events.treasure.current.step === 3, 10000, 'S3 was not committed');

@@ -110,8 +110,8 @@ jobs:
             adb shell getprop ro.build.fingerprint
             adb shell getprop ro.build.version.sdk
             adb shell dumpsys webviewupdate
-            "$ANDROID_HOME/emulator/emulator" -version
-          } > "$QA_EVIDENCE/android-environment.txt" 2>&1
+            sed -n '/^Pkg.Revision=/p' "$ANDROID_HOME/emulator/source.properties"
+          } > "$QA_EVIDENCE/android-environment.txt" 2>&1 || true
       - name: Run the selected scenario on the verified APK
         env:
           QA_SCENARIO: ${{ steps.request.outputs.scenario }}

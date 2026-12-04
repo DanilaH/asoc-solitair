@@ -250,8 +250,22 @@ def run(log):
     wait_for(ready, 'Game window lost focus at boot', 45)
     snapshot('a-control-home-after')
     intro = r'^Посмотреть путь$|(?:^|/)treasure-intro-open$'
-    if not controls(tree('a-starting-surface'), intro):
-        control(r'^Играть(?:\s|$)|(?:^|/)home-play$', 'a-play-control')
+    play = r'^Играть(?:\s|$)|(?:^|/)home-play$'
+
+    def startup_controls():
+        root = tree('a-starting-surface')
+        intro_controls = controls(root, intro)
+        if intro_controls:
+            return 'intro', intro_controls
+        play_controls = controls(root, play)
+        if play_controls:
+            return 'play', play_controls
+        return None
+
+    stage, opening = wait_for(startup_controls, 'No interactive intro or playable Home in Android', 25)
+    assert len(opening) == 1, 'Startup action in Android is ambiguous'
+    if stage == 'play':
+        tap_control(opening[0], 'a-play-control', ACTIVITY)
         control(r'^Настройки$|(?:^|/)menu$', 'a-open-pause')
         control(r'^Главное меню$|(?:^|/)levels-open$', 'a-return-home')
     snapshot('b-first-intro')

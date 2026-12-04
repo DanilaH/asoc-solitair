@@ -93,7 +93,23 @@ try {
   assert.equal(manifest.androidVersionCode, 84);
   assert.equal(manifest.sdkMode, 'test');
   assert.equal(alarm(), 0);
-  await page.locator('#treasure-intro[open]').waitFor();
+  const intro = page.locator('#treasure-intro[open]');
+  record('Startup surface', await page.evaluate(() => ({
+    focused: document.hasFocus(), visible: !document.hidden, home: !document.querySelector('#home').hidden,
+    dialog: document.querySelector('dialog[open]')?.id,
+  })));
+  if (!await intro.waitFor({ timeout: 7000 }).then(() => true).catch(() => false)) {
+    const boot = await saved();
+    assert(!boot.events?.treasure?.introSeen, 'Intro was saved without an observable presentation');
+    // System immersive guidance may overlap the cold-start Home. Enter Home
+    // through normal game navigation once the Android window is available.
+    if (await page.locator('#home-play').isVisible()) await nativeTap(page, '#home-play');
+    await page.waitForSelector('#game-root[data-dealing="0"]');
+    await nativeTap(page, '#menu');
+    await nativeTap(page, '#levels-open');
+    await intro.waitFor({ timeout: 15000 });
+    record('Intro on first safe Home navigation');
+  }
   await startRecording();
   await nativeTap(page, '#treasure-intro-open');
   await page.locator('#treasure-path[open]').waitFor();
@@ -151,8 +167,10 @@ try {
   assert.deepEqual(restored.platform.receipts, afterGift.platform.receipts);
   record('Restart retained grants and consumed rights');
 } catch (error) {
-  record('failure', { why: String(error), focus: focus() });
-  screenshot('failure');
+  let currentFocus;
+  try { currentFocus = focus(); } catch { /* Preserve the original failure if adb also went offline. */ }
+  record('failure', { why: String(error), focus: currentFocus });
+  try { screenshot('failure'); } catch { /* The system transport may be unavailable. */ }
   process.exitCode = 1;
 } finally {
   if (recorderPid && recorder.exitCode === null) {

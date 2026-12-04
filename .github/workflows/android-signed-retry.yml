@@ -183,8 +183,7 @@ jobs:
             apk-signature.txt
             apk-sha256.txt
   treasure-native:
-    if: github.ref_name == 'qa/android-retry/treasure-rc'
-    needs: treasure-sign
+    if: github.ref_name == 'qa/android-retry/treasure-rc-device'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -206,6 +205,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: signed-treasure-rc84
+          run-id: '47310230414'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: .recording/issue266/candidate
       - uses: android-actions/setup-android@v3
         with:
@@ -213,7 +214,7 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - name: Verify the exact signed RC again and build the canonical L16 fixture
         run: |
-          (cd .recording/issue266/candidate && sha256sum -c apk-sha256.txt)
+          (cd .recording/issue266/candidate && grep -F 'b9935b416d4cfac98b07bfc4d1d66f98169941d04876072415eba33b1efda056' apk-sha256.txt && sha256sum -c apk-sha256.txt)
           npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue266/fixture-ssr
           node .recording/issue266/fixture-ssr/treasure-native-fixture.js
           npx playwright install android
@@ -249,7 +250,7 @@ jobs:
             .recording/issue266/emulator.log
           include-hidden-files: true
   replay:
-    if: github.ref_name != 'qa/android-retry/treasure-rc'
+    if: github.ref_name != 'qa/android-retry/treasure-rc' && github.ref_name != 'qa/android-retry/treasure-rc-device'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:

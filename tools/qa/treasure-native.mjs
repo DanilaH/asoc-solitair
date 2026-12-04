@@ -3,7 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { adb, installNativeFixture } from './native-canonical-fixture.mjs';
-import { androidWebView, nativeTap } from './pf253-android-webview.mjs';
+import { androidWebView } from './pf253-android-webview.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
 const out = '.recording/issue266/android';
@@ -35,6 +35,25 @@ const native = (plugin, method, args = {}) => page.evaluate(({ plugin, method, a
 const saved = async () => JSON.parse((await native('SolitaireStorage', 'get', { key: 'asoc-solitaire.save.v1' })).value);
 const phase = (offset, step) => new RegExp('\\brewarded treasure-step ' + step + '(?:\\s|$)').test(logs.slice(offset));
 const focus = () => adb('shell', 'dumpsys', 'window').split('\n').find(row => row.includes('mCurrentFocus='))?.trim();
+async function nativeTap(page, target) {
+  const locator = typeof target === 'string' ? page.locator(target) : target;
+  await locator.waitFor({ state: 'visible', timeout: 12000 });
+  assert(await locator.isEnabled(), 'Actual Android target was disabled');
+  await locator.scrollIntoViewIfNeeded();
+  const point = await locator.evaluate(element => {
+    const r = element.getBoundingClientRect();
+    const x = r.x + r.width / 2, y = r.y + r.height / 2;
+    return { x, y, viewport: innerWidth, hit: element.contains(document.elementFromPoint(x, y)) };
+  });
+  assert(point.hit && point.viewport > 0, 'Android target center is obstructed');
+  const geometry = await native('SolitaireWindow', 'insets');
+  const scale = geometry.webWidth / point.viewport;
+  assert(Number.isFinite(scale) && scale > 0);
+  assert(focus()?.includes(pkg + '/com.danilah.asocsolitair.MainActivity'), 'Android game window lost focus before touch');
+  const x = Math.round(geometry.webX + scale * point.x), y = Math.round(geometry.webY + scale * point.y);
+  record('Android touch', { target: typeof target === 'string' ? target : 'labelled control', x, y });
+  adb('shell', 'input', 'tap', String(x), String(y));
+}
 const alarm = () => {
   try { return Number(adb('shell', 'run-as', pkg, 'cat', prefs).match(/name="treasureDue" value="(\d+)"/)?.[1] ?? 0); }
   catch { return 0; }

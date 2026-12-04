@@ -70,8 +70,14 @@ jobs:
         run: |
           mkdir -p .recording/issue267
           npx vite build --ssr tools/content/probe-issue267-campaign.ts --outDir .authoring/issue267-campaign
-          node .authoring/issue267-campaign/probe-issue267-campaign.js .recording/issue267/campaign-feasibility.json
+          node .authoring/issue267-campaign/probe-issue267-campaign.js .recording/issue267/campaign-feasibility.json .recording/issue267/geometry-drafts.json
           jq -r '.cases[] | [.id, .total, .stock, ([.attempts[] | select(.status == "CERTIFIED_ROUTE")] | length)] | @tsv' .recording/issue267/campaign-feasibility.json
+      - name: Author special-rule lesson and practice drafts at the planned levels
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p .recording/issue267
+          npx vite build --ssr tools/content/author-issue267-lessons.ts --outDir .authoring/issue267-lessons
+          node .authoring/issue267-lessons/author-issue267-lessons.js .recording/issue267/lesson-drafts.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

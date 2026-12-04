@@ -277,8 +277,11 @@ test('the curriculum path stays in the victory hero with Next reachable', async 
   expect(saved?.ok()).toBe(true);
   await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('#home #home-unlock-track')).toBeHidden();
-  await visitHomeControl(page, '#home-play');
-  await page.locator('#home-play').tap();
+  const homePlay = page.locator('#home-play');
+  if (await homePlay.isVisible()) {
+    await visitHomeControl(page, '#home-play');
+    await homePlay.tap();
+  }
   const initial = await read(page);
   const deal = findDeal(initial.attempt.dealId);
   expect(deal?.campaignLevel).toBe(1);

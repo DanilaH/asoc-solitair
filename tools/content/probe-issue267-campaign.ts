@@ -120,13 +120,17 @@ function choicesAndRecovery(deal: Deal, witness: readonly BoardCommand[], cost: 
   const standard = cost + campaignReserve(cost, deal.difficultyTier ?? 'normal', 'standard');
   const exact: Deal = { ...deal, winningPath: [...witness], initial: { ...deal.initial, movesLeft: standard } };
   let board = exact.initial;
+  const missedWaste: { index: number; phase: string }[] = [];
   const choices = new Map<string, { phase: string; step: number; action: BoardCommand; visited: number;
     status: 'FOUND' | 'UNKNOWN'; remaining?: number }>();
   for (const [step, action] of witness.entries()) {
     const phase = step < witness.length / 3 ? 'early' : step < 2 * witness.length / 3 ? 'middle' : 'late';
     const advanced = applyBoard(board, action, exact);
     assert(typeof advanced !== 'string' && playerActionAllowed(board, exact, action));
-    for (const alternative of legalCommands(board, exact)) {
+    const legal = legalCommands(board, exact);
+    if (!missedWaste.some(item => item.phase === phase) && action.type === 'transfer' &&
+        action.from.kind === 'waste' && legal.some(move => move.type === 'draw')) missedWaste.push({ index: step, phase });
+    for (const alternative of legal) {
       if (!playerActionAllowed(board, exact, alternative)) continue;
       if (action.type === 'transfer' && alternative.type === 'transfer' && action.to.kind === alternative.to.kind &&
           action.from.kind === alternative.from.kind && action.from.index === alternative.from.index) continue;
@@ -162,9 +166,34 @@ function choicesAndRecovery(deal: Deal, witness: readonly BoardCommand[], cost: 
     return { strategy, actualPhase: final.phase, status: behavior.status, spent: behavior.steps,
       remaining: final.movesLeft, recovery: recovery?.status, recoveredReserve: independent?.reserve };
   });
-  return { choices: [...choices.values()], outcomes };
+  const mistakes = missedWaste.flatMap(({ index, phase }) => (['standard', 'challenge'] as const).map(profile => {
+    const trial = { ...exact, initial: { ...exact.initial, movesLeft: cost + campaignReserve(cost, deal.difficultyTier!, profile) } };
+    let position = trial.initial;
+    for (const step of [...witness.slice(0, index), { type: 'draw' as const }]) {
+      const result = applyBoard(position, step, trial);
+      assert(typeof result !== 'string');
+      position = result.board;
+    }
+    const reaction = runSourceBot({ ...trial, initial: position }, 'Priority', 500,
+      (input, move) => playerActionAllowed(input, trial, move));
+    for (const action of reaction.path) {
+      const result = applyBoard(position, action, trial);
+      assert(typeof result !== 'string');
+      position = result.board;
+    }
+    const missed = { id: 'issue267-natural-mistake', dealId: trial.id, board: position };
+    const recovery = position.phase === 'exhausted' ? findContinue(missed, trial, 300, performance.now() + 800) : undefined;
+    const proof = recovery?.status === 'PROVEN_RECOVERABLE'
+      ? certifySourceRoute({ ...trial, initial: { ...position, phase: 'playing', movesLeft: 10 } }, recovery.path)
+      : undefined;
+    if (recovery?.status === 'PROVEN_RECOVERABLE') assert(proof);
+    return { index, phase, profile, budget: trial.initial.movesLeft, afterMistake: position.phase,
+      remaining: position.movesLeft, recovery: recovery?.status, recoveredReserve: proof?.reserve };
+  }));
+  return { choices: [...choices.values()], outcomes, mistakes };
 }
 
+const generated: { id: string; status: 'independent-witness'; deal: Deal }[] = [];
 const cases = sizes.map((shape, shapeIndex) => {
   let explored = false;
   const attempts = Array.from({ length: attemptsPerShape + 1 }, (_, offset) => {
@@ -192,6 +221,13 @@ const cases = sizes.map((shape, shapeIndex) => {
       assert(measured && measured.reserve === reserve);
       return { profile, budget, reserve, routeHash: measured.routeHash, traceHash: measured.traceHash };
     });
+    if (shape.total <= 120) {
+      const standard = budgetProfiles.find(profile => profile.profile === 'standard')!;
+      const preview = { ...deal, id: deal.id + '-hybrid-r1-standard', plannedReserve: standard.reserve,
+        editorialStatus: 'issue267-independent-witness', winningPath: [...witness],
+        initial: { ...deal.initial, movesLeft: standard.budget } };
+      generated.push({ id: preview.id, status: 'independent-witness', deal: preview });
+    }
     const explore = !explored && layout === 'random';
     if (explore) explored = true;
     return { ...control, status: 'CERTIFIED_ROUTE', cost: proof.cost, budgetProfiles, trace: measureRoute(deal, witness),
@@ -200,9 +236,10 @@ const cases = sizes.map((shape, shapeIndex) => {
   return { ...shape, stock: shape.total - shape.depths.reduce<number>((sum, depth) => sum + depth, 0), attempts };
 });
 
-const output = process.argv[2];
+const output = process.argv[2], authoringOutput = process.argv[3];
 if (!output) throw Error('Provide an output JSON path');
 writeFileSync(output, JSON.stringify({ revision: 'issue267-offline-geometry-r1', issuance: 'not-admitted', cases }, null, 2) + '\n');
+if (authoringOutput) writeFileSync(authoringOutput, JSON.stringify({ status: 'drafts-for-review', candidates: generated }) + '\n');
 for (const shape of cases) {
   console.log(shape.id, shape.stock, 'stock,', shape.attempts.filter(row => row.status === 'CERTIFIED_ROUTE').length,
     '/', shape.attempts.length, 'independently certified routes');

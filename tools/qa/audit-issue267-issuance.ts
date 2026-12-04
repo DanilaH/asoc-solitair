@@ -4,10 +4,11 @@ import { campaignDeals, campaignIssuance, findDeal, selectCampaignDeal } from '.
 import { dailyForCurriculum } from '../../src/content/daily';
 import { DAILY_CALENDAR } from '../../src/config/campaign-meta';
 import { releaseProfile } from '../../src/config/profile';
-import { dispatch, freshSave } from '../../src/domain/engine';
+import { applyBoard, dispatch, freshSave } from '../../src/domain/engine';
 import { beginDeal } from '../../src/domain/campaign';
 import { campaignId, completedLevels } from '../../src/domain/progression';
 import { authoringHash } from '../content/hitapps-authoring';
+import { hybridLevelPlan } from '../content/campaign-hybrid-plan';
 import type { Deal } from '../../src/domain/types';
 
 assert.equal(releaseProfile?.id, 'c8-release-v1');
@@ -29,17 +30,27 @@ const campaign = campaignDeals.map((target, index) => {
   beginDeal(save, deal, 'issue267-issuance-' + (index + 1), previous && findDeal(previous.dealId));
   const passport = campaignIssuance(save, target, deal, previous);
   save.attempt.issuance = passport;
-  for (const action of deal.winningPath) {
-    const result = dispatch(save, action, deal);
-    assert(result.accepted, deal.id + ': ' + result.reason);
-    save = result.next;
+  const prefix = deal.winningPath.slice(0, -1);
+  for (const action of prefix) {
+    const result = applyBoard(save.attempt.board, action, deal);
+    assert(typeof result !== 'string', deal.id + ': ' + result);
+    save.attempt.board = result.board;
   }
+  // Issuance comparison uses an exact independently authored winning witness.
+  // Settle the actual last command so canonical first-clear rights and director
+  // history follow the normal domain path. This skips the economy of the prefix.
+  const last = deal.winningPath.at(-1);
+  assert(last);
+  const result = dispatch(save, last, deal);
+  assert(result.accepted, deal.id + ': ' + result.reason);
+  save = result.next;
   assert.equal(save.attempt.board.phase, 'won', deal.id);
   assert(save.platform?.completedCampaign.includes(campaignId(index + 1)));
   return { level: index + 1, ...signature(deal), policy: passport?.policy };
 });
 assert.equal(campaign.length, 200);
 const firstDate = Date.parse(DAILY_CALENDAR.first);
+const campaignPlan = campaign.map(row => hybridLevelPlan(row.level));
 const daily = Array.from({ length: DAILY_CALENDAR.count }, (_, index) => {
   const date = new Date(firstDate + index * 86_400_000).toISOString().slice(0, 10);
   return { date, novice: signature(dailyForCurriculum(date, 5)), graduated: signature(dailyForCurriculum(date, 200)) };
@@ -52,6 +63,6 @@ const comparison = other && {
   campaign: campaign.filter((row, i) => authoringHash(row) !== authoringHash(other.campaign[i])).map(row => row.level),
   daily: daily.filter((row, i) => authoringHash(row) !== authoringHash(other.daily[i])).map(row => row.date),
 };
-writeFileSync(output, JSON.stringify({ campaign, daily, comparison }, null, 2) + '\n');
+writeFileSync(output, JSON.stringify({ campaign, campaignPlan, daily, comparison }, null, 2) + '\n');
 console.log('Issue 267 issuance:', campaign.length, 'campaign first clears;', daily.length, 'Daily dates;',
   comparison ? `${comparison.campaign.length} campaign and ${comparison.daily.length} calendar differences` : 'recorded as the control');

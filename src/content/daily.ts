@@ -23,11 +23,11 @@ function curriculumDailyFallback(dayId: string, index: number): Deal {
   // Stable donor selection within the pinned ordinary Rules4 calendar. Move away
   // from the next and previous date so they cannot show the same card population.
   const start = (index + 137) % DAILY_CALENDAR.count;
-  const distance = Array.from({ length: DAILY_CALENDAR.count }, (_, i) => (start + i) % DAILY_CALENDAR.count)
+  const donorIndex = Array.from({ length: DAILY_CALENDAR.count }, (_, i) => (start + i) % DAILY_CALENDAR.count)
     .find(candidate => !dailyRecipes[candidate].feature && dailyRecipes[candidate].difficulty === recipe.difficulty &&
       ![1, DAILY_CALENDAR.count - 1].includes((candidate - index + DAILY_CALENDAR.count) % DAILY_CALENDAR.count));
-  if (distance === undefined) throw Error('Missing ordinary Daily fallback for ' + dayId);
-  const donor = calendarLayout(distance, dayId);
+  if (donorIndex === undefined) throw Error('Missing ordinary Daily fallback for ' + dayId);
+  const donor = calendarLayout(donorIndex, dayId);
   return { ...donor, id: `daily-v${DAILY_CURRICULUM_FALLBACK}-${dayId}`,
     version: donor.version + 1, daily: { ...donor.daily!, contentVersion: DAILY_CURRICULUM_FALLBACK } };
 }

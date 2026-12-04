@@ -2,6 +2,9 @@ import { visitHomeControl } from '../fixtures/home-controls';
 import { extendedRecords } from '../../src/content/campaign-meta-bank';
 import { expect, test, type Page } from '@playwright/test';
 import { campaignDeals, findDeal, hitappsR4Deals } from '../../src/content/campaign';
+import { dailyForDay } from '../../src/content/daily';
+import { localDay } from '../../src/domain/meta';
+import { switchMode } from '../../src/domain/sessions';
 import { dispatch, freshSave, sourceCards } from '../../src/domain/engine';
 import { campaignId } from '../../src/domain/progression';
 import type { BoardCommand, Deal, Save } from '../../src/domain/types';
@@ -210,6 +213,57 @@ test('the finished campaign keeps Daily accessible and never opens the level pic
     expect(after.profile.coins).toBe(save.profile.coins);
     await expect(page.locator('#level-picker')).toBeHidden();
   }
+});
+
+test('the finished campaign resumes the saved Daily in place', async ({ page }) => {
+  test.skip(fixtureBuild || ['227', '229', '230'].some(archive => process.env['VITE_ASOC_ARCHIVE_' + archive] === '1'), 'Requires the current ordinary release build');
+  const day = localDay();
+  const end = findDeal(extendedRecords(200)[0].deal.id + '-core-stage1-v1-m1')!;
+  let save = profile(end, 'issue267-completed-campaign');
+  save.events = { schema: 1, clocks: {}, events: [], treasure: { archive: [], introSeen: true } };
+  save.platform!.completedCampaign = Array.from({ length: 199 }, (_, index) => campaignId(index + 1));
+  for (const action of end.winningPath) {
+    const step = dispatch(save, action, end);
+    expect(step.accepted).toBe(true);
+    save = step.next;
+  }
+  const daily = dailyForDay(day);
+  const finishedCampaignId = save.attempt.id;
+  switchMode(save, 'daily', daily, 'issue267-daily-resume');
+  const first = dispatch(save, daily.winningPath[0], daily);
+  expect(first.accepted).toBe(true);
+  save = first.next;
+  save.attempt.telemetry = { started: true, finished: false, activeMs: 1234 };
+  await launch(page, save);
+  const primary = page.locator('#home-play');
+  await expect(primary).toContainText('Продолжить ежедневную раздачу');
+  await expect(page.locator('#shortcut-daily')).toHaveAttribute('data-resume', '');
+  await primary.tap();
+  await expect(page.locator('#app')).toHaveAttribute('data-presented-deal', daily.id);
+  const restored = await read(page);
+  expect(restored.attempt.id).toBe(save.attempt.id);
+  expect(restored.attempt.board).toEqual(save.attempt.board);
+  expect(restored.parked?.campaign?.id).toBe(finishedCampaignId);
+});
+
+test('the finished campaign points to the calendar when today has already been cleared', async ({ page }) => {
+  test.skip(fixtureBuild || ['227', '229', '230'].some(archive => process.env['VITE_ASOC_ARCHIVE_' + archive] === '1'), 'Requires the current ordinary release build');
+  const daily = dailyForDay(localDay());
+  let save = profile(daily, 'issue267-calendar-after-daily');
+  save.events = { schema: 1, clocks: {}, events: [], treasure: { archive: [], introSeen: true } };
+  save.platform!.completedCampaign = Array.from({ length: 200 }, (_, index) => campaignId(index + 1));
+  for (const action of daily.winningPath) {
+    const step = dispatch(save, action, daily);
+    expect(step.accepted).toBe(true);
+    save = step.next;
+  }
+  expect(save.meta?.dailyDates).toContain(daily.daily?.dayId);
+  await launch(page, save);
+  const home = page.locator('#home-play');
+  await expect(home).toContainText('Календарь раздач');
+  await home.tap();
+  await expect(page.locator('#calendar')).toBeVisible();
+  expect((await read(page)).attempt.id).toBe(save.attempt.id);
 });
 
 test('the exact replay still keeps the same Rules4 layout and only charges one life', async ({ page }) => {

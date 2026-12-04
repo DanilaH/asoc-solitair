@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
-import { content8Dealer } from '../../src/content/campaign-v8-dealer';
 import { cardsFor, topics, type TopicId } from '../../src/content/topics';
 import { applyBoard, legalCommands } from '../../src/domain/engine';
 import { campaignReserve, type CampaignDifficultyProfile } from '../../src/domain/campaign-reserve';
@@ -25,7 +24,6 @@ const attemptsPerShape = 6;
 const provisionalBudget = 480;
 
 function templateFor(shape: typeof sizes[number], offset: number): Deal {
-  const base = content8Dealer.find(deal => deal.campaignLevel === shape.level)!;
   const groupCount = Math.ceil(shape.total / 6), smallerGroups = groupCount * 6 - shape.total;
   const selections = Array.from({ length: groupCount }, (_, index) => ({
     id: topicIds[(offset * 7 + shape.level + index) % topicIds.length],
@@ -35,9 +33,9 @@ function templateFor(shape: typeof sizes[number], offset: number): Deal {
   const stock = Object.keys(cards);
   assert.equal(stock.length, shape.total);
   const tableau = shape.depths.map(depth => stock.splice(0, depth));
-  return { id: 'probe-' + shape.id, version: 1, title: base.title, cards, winningPath: [],
+  return { id: 'probe-' + shape.id, version: 1, title: 'Ассоциации', cards, winningPath: [],
     editorialStatus: 'issue267-offline-probe', campaignLevel: shape.level, difficultyTier: shape.tier,
-    initial: { ...base.initial, tableau, stock, foundations: Array.from({ length: shape.slots }, () => []),
+    initial: { rulesVersion: 3, phase: 'playing', tableau, stock, collected: [], waste: [], foundations: Array.from({ length: shape.slots }, () => []),
       faceUp: tableau.map(pile => pile.at(-1)!), movesLeft: provisionalBudget } };
 }
 

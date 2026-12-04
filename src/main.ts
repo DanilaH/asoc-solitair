@@ -1396,7 +1396,8 @@ try {
       const id = (event.target as HTMLElement).closest('button')?.id;
       if (id === 'shortcut-rewards') openCollectionDetails();
       if (id === 'shortcut-picture') openCollectionAlbum();
-      if (id === 'shortcut-daily') $('#daily-play').click();
+      if (id === 'shortcut-daily') void activateMode('daily', Boolean((event.target as HTMLElement).closest('button')?.hasAttribute('data-resume')));
+      if (id === 'shortcut-daily-bonus') $('#daily-bonus-open').click();
       if (id === 'shortcut-treasure') void openTreasure();
     }, domOptions);
     $('#collection-album').addEventListener('close', () => {
@@ -3669,8 +3670,10 @@ try {
     $<HTMLButtonElement>('#home-play').disabled = !ready || saving || serviceBusy || (campaignClosed && !continuation);
     if (collectionHome) {
       const day = localDay(), currentDaily = dailyAttempt(save);
-      const dailyReady = dailyModeAvailable(save) && !save.meta?.dailyDates.includes(day) &&
-        !(currentDaily?.daily?.dayId === day && currentDaily.telemetry?.started);
+      const unfinishedDaily = currentDaily?.board.phase === 'playing' && currentDaily.telemetry?.started;
+      const daily = !dailyModeAvailable(save) ? undefined : unfinishedDaily ? 'resume' : !save.meta?.dailyDates.includes(day) ? 'play' : undefined;
+      const bonusState = dailyBonusState(save, Date.now());
+      const bonusAction = dailyBonusEnabled && bonusState.canOpen && !bonusState.canClaim;
       const view = collectionView(save);
       const period = treasurePreview(Date.now()).current;
       if (treasureReminder && treasureReminderInput) {
@@ -3680,7 +3683,7 @@ try {
       collectionHome.treasure.hidden = !period;
       collectionHome.treasure.toggleAttribute('data-new', Boolean(period && !save.events?.treasure?.opened));
       const treasureAvailable = Boolean(period && (period.step < period.config.steps.length || period.gift < period.config.gifts.length));
-      collectionHome.update(collectionShortcuts(save, readyAwards().total, dailyReady, view, treasureAvailable), collectionVisible(save),
+      collectionHome.update(collectionShortcuts(save, readyAwards().total, daily, view, treasureAvailable, bonusAction), collectionVisible(save),
         view.readyToSpend || Boolean(view.claim), view.album?.title);
       renderTreasure();
     }

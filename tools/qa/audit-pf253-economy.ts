@@ -31,8 +31,8 @@ import { clearUndo } from '../../src/domain/history';
 import { findContinue } from '../../src/domain/continuation';
 import { applyReceipt, buyContinue, platformState, purchaseHelper, quoteContinueVideo, cancelContinueVideo } from '../../src/domain/services';
 import { claimShopCoins, offerQuote, prepareRewardOffer, retireUnrewardedOffer, selectedWinMultiplier, type OfferPlacement } from '../../src/domain/reward-offers';
-import { acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, pendingTaskRewards, recordTaskSignal, updatePreviewTasks, type TaskSignal } from '../../src/domain/events/daily-tasks';
-import { claimDailyBonus, openDailyBonusRound, revealDailyBonusCard } from '../../src/domain/events/daily-bonus';
+import { acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, pendingTaskRewards, recordTaskSignal, M2_WEEK_CATALOG, updatePreviewTasks, type TaskSignal } from '../../src/domain/events/daily-tasks';
+import { claimDailyBonus, M2_BONUS_CATALOG, openDailyBonusRound, revealDailyBonusCard } from '../../src/domain/events/daily-bonus';
 import { grantShuffleIntro } from '../../src/domain/shuffle-progression';
 import { claimWinStreak } from '../../src/domain/events/win-streak';
 import { COLLECTION_PRICES, collectionView, recordCollectionWin, settleCollection } from '../../src/domain/events/collection';
@@ -62,6 +62,10 @@ const supply=process.argv[4]??'partial';
 const slope=Number(process.argv[5]??5);
 assert(['full','partial','no-optional'].includes(supply));assert([2,5].includes(slope));
 const voluntary=channel!=='free';
+const retentionPolicy=process.env.ISSUE267_RETENTION_POLICY;
+const freeEngagement=process.env.ISSUE267_FREE_ENGAGEMENT ?? supply;
+assert(retentionPolicy===undefined||retentionPolicy==='m1'||retentionPolicy==='m2');
+assert(['full','partial','no-optional'].includes(freeEngagement));
 const lastLevel=process.env.R255_STUDY==='1'?200:101;
 const pace=process.argv[6]??'regular';assert(['regular','rare'].includes(pace));
 const entryMode=process.argv[7]??'played-prefix';assert(['played-prefix','test-checkpoint'].includes(entryMode));
@@ -79,15 +83,15 @@ if(treasurePolicy){
 if(collectionPolicy) {
   assert(['none','partial','immediate'].includes(collectionPolicy));
   assert(releaseCandidate255&&playerPolicy&&lastLevel===200&&slope===5&&entryMode==='played-prefix');
-  assert(channel===(supply==='no-optional'?'free':'rv'));
+  if(!retentionPolicy)assert(channel===(supply==='no-optional'?'free':'rv'));
 }
 // Research-only injection into existing dispatch parameter, preserving M1 offer identity in this model.
 const victory={...M1_VICTORY,coinsPerRemainingMove:slope};
-const outDir=treasurePolicy?`.recording/issue266/economy/${calendarPace}-${calendarDays}-${supply}-${collectionPolicy}-${treasurePolicy}`:
+const outDir=retentionPolicy?`.recording/issue267/economy/${retentionPolicy}-${calendarPace}-${calendarDays}-${channel}-${supply}-${freeEngagement}-${collectionPolicy}-${treasurePolicy}`:treasurePolicy?`.recording/issue266/economy/${calendarPace}-${calendarDays}-${supply}-${collectionPolicy}-${treasurePolicy}`:
  collectionPolicy?`.recording/issue235/economy/${supply}-${collectionPolicy}`:process.env.R255_STUDY==='1'?`.recording/issue255/economy/${family}-${channel}-${supply}-s${slope}-${pace}-${entryMode}`:
  `.recording/issue253/economy/r${playtestReserve}-${playerPolicy?'player':'normative'}/${family}-${channel}-${supply}-s${slope}-${pace}-${entryMode}`;
 const prefixDir=process.env.R255_STUDY==='1'?`.recording/issue255/economy-prefix-${family}`:'.recording/issue253/economy-prefix';mkdirSync(prefixDir,{recursive:true});
-const prefixFile=`${prefixDir}/${channel}-${supply}-v2.json`;
+const prefixFile=`${prefixDir}/${channel}-${supply}-v2${retentionPolicy?'-'+retentionPolicy+'-'+freeEngagement:''}.json`;
 mkdirSync(outDir,{recursive:true});
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const DAY=86400000,start=treasurePolicy?TREASURE_EPOCH+12*60*60*1000:Date.UTC(2026,10,28,12);
@@ -118,14 +122,14 @@ const account=(label:string,before:number)=>{
 };
 function syncTasks(){
   if(!dailyTasksAvailable(save))return;
-  updatePreviewTasks(save,now);recordTaskSignal(save,now,{id:'login',kind:'DailyLogin',channel:'login',amount:1});
+  updatePreviewTasks(save,now,undefined,retentionPolicy==='m2'?M2_WEEK_CATALOG:undefined);recordTaskSignal(save,now,{id:'login',kind:'DailyLogin',channel:'login',amount:1});
   grantShuffleIntro(save);
 }
 function signal(kind:TaskSignal['kind'],channel:TaskSignal['channel'],amount=1,signalId=id('task')){
   if(dailyTasksAvailable(save)){syncTasks();recordTaskSignal(save,now,{id:signalId,kind,channel,amount});}
 }
 function collectTasks(){
-  if(supply==='no-optional'||supply==='partial'&&dayIndex%3!==0||!dailyTasksAvailable(save))return;
+  if(freeEngagement==='no-optional'||freeEngagement==='partial'&&dayIndex%3!==0||!dailyTasksAvailable(save))return;
   syncTasks();
   // Claims may unlock a milestone; scan again, never fabricate a claim.
   for(let pass=0;pass<3;pass++)for(const row of pendingTaskRewards(save)){
@@ -138,13 +142,13 @@ function collectTasks(){
   }
 }
 function collectFree(){
-  if(supply==='no-optional'||supply==='partial'&&dayIndex%2!==0)return;
+  if(freeEngagement==='no-optional'||freeEngagement==='partial'&&dayIndex%2!==0)return;
   const before=save.profile.coins;
   if(claimShopCoins(save,current,now,true)){account('free-wallet',before);signal('EarnCoins','wallet',save.profile.coins-before);}
 }
 function collectBonus(){
-  if(supply==='no-optional'||supply==='partial'&&dayIndex%2!==0)return;
-  const round=openDailyBonusRound(save,now,id('bonus'),rng(238031+dayIndex),'azur-compiled-r1');
+  if(freeEngagement==='no-optional'||freeEngagement==='partial'&&dayIndex%2!==0)return;
+  const round=openDailyBonusRound(save,now,id('bonus'),rng(238031+dayIndex),retentionPolicy==='m2'?M2_BONUS_CATALOG:'azur-compiled-r1');
   if(!round||round.claimed)return;
   for(let i=0;i<12&&round.won===undefined;i++)if(!round.revealed.includes(i))revealDailyBonusCard(save,round.roundId,i,now);
   const before=save.profile.coins;
@@ -154,7 +158,7 @@ function collectBonus(){
   }
 }
 function claimStreak(){
-  if(supply==='no-optional')return;
+  if(freeEngagement==='no-optional')return;
   const before=save.profile.coins;claimWinStreak(save,save.meta?.winStreak?.claimed??0);account('win-streak',before);
 }
 function collectGallery(level:number){
@@ -587,6 +591,7 @@ const result={head,reserve:releaseCandidate255?15:playtestReserve,playerPolicy,s
     ...(checkpoint&&{netCoins:save.profile.coins-checkpoint.wallet,stats:diff(stats,checkpoint.stats),money:diff(money,checkpoint.money)})},
   inventory:{hint:save.profile.hints,undo:save.profile.undos,joker:save.profile.jokers,shuffle:save.dailyTasks?.inventory.shuffles??0},
   counterfactual: slope===2 || pace==='rare',...(collectionPolicy&&{collectionPolicy}),
+  ...(retentionPolicy&&{retentionPolicy,freeEngagement}),
   ...(treasurePolicy&&{calendarDays,calendarPace,treasurePolicy,treasureSupply,
     ...(treasurePolicy==='partial'&&{partialTreasureViews}),
     helperSensitivity:[0,.5,.75,1].map(utility=>({utility,faceValue:treasureSupply.coins+utility*

@@ -25,7 +25,7 @@ const icon = (key: string) => {
 const url = (key: string, thumb = false) => `art/collection/${key}${thumb ? '-thumb' : ''}.webp`;
 
 type Tab = 'home' | 'events' | 'collection';
-interface Shortcut { id: string; label: string; icon: 'daily' | 'gift' | 'album'; count?: number }
+interface Shortcut { id: string; label: string; icon: 'daily' | 'gift' | 'album'; count?: number; resume?: boolean }
 const firstShortcutKeys = ['rewards', 'picture', 'daily'] as const;
 
 export function configureCollectionHome() {
@@ -46,7 +46,7 @@ export function configureCollectionHome() {
   const list = make('div', 'events-details-list');
   list.id = 'collection-events-list';
   list.hidden = true;
-  for (const id of ['daily-bonus-open', 'daily-tasks-open', 'win-cycle-open', 'campaign-liveops-open', 'campaign-monthly-bonus'])
+  for (const id of ['daily-tasks-open', 'win-cycle-open', 'campaign-liveops-open', 'campaign-monthly-bonus'])
     list.append(element(id));
   const treasure = button('events-treasure', 'collection-panel-button', 'Путь сокровищ');
   treasure.hidden = true;
@@ -56,7 +56,7 @@ export function configureCollectionHome() {
   const listButton = button('events-view-all', 'collection-panel-button', 'Все события и задания');
   listButton.setAttribute('aria-controls', list.id);
   listButton.setAttribute('aria-expanded', 'false');
-  events.append(eventTitle, daily, inbox, listButton, list, element('campaign-monthly-confirmation'));
+  events.append(eventTitle, daily, element('daily-bonus-open'), inbox, listButton, list, element('campaign-monthly-confirmation'));
   const collection = make('section', 'collection-destination collection-v5');
   collection.hidden = true;
   const heading = make('h2', '', 'Коллекция');
@@ -126,6 +126,8 @@ export function configureCollectionHome() {
         slot.classList.add('shortcut-active');
         assigned.set(data.id, item);
       }
+      item.querySelector('strong')!.textContent = data.label;
+      item.toggleAttribute('data-resume', Boolean(data.resume));
       const badge = item.querySelector('b')!;
       const count = data.count ? String(data.count) : '';
       if (badge.textContent !== count) {
@@ -140,20 +142,21 @@ export function configureCollectionHome() {
   return { select, update, get tab() { return tab; }, root, list, buttons, tabIds, treasure };
 }
 
-export function collectionShortcuts(save: Save, awards: number, todayUnplayed: boolean, view: ReturnType<typeof collectionView>,
-    treasureAvailable = false): Shortcut[] {
+export function collectionShortcuts(save: Save, awards: number, daily: 'play' | 'resume' | undefined, view: ReturnType<typeof collectionView>,
+    treasureAvailable = false, bonusAction = false): Shortcut[] {
   const visible = collectionVisible(save);
   const ready = view.readyToSpend || Boolean(view.claim);
   const candidates: Record<typeof firstShortcutKeys[number], Shortcut | undefined> = {
     rewards: awards ? { id: 'rewards', label: 'Награды', icon: 'gift', count: awards } : undefined,
     picture: visible && ready ? { id: 'picture', label: 'Альбом', icon: 'album',
       count: view.readyToSpend ? view.balance : undefined } : undefined,
-    daily: todayUnplayed ? { id: 'daily', label: 'Раздача', icon: 'daily' } : undefined,
+    daily: daily ? { id: 'daily', label: daily === 'resume' ? 'Продолжить' : 'Раздача', icon: 'daily', resume: daily === 'resume' } : undefined,
   };
   const result = firstShortcutKeys.flatMap(key => candidates[key] ? [candidates[key]!] : []);
   if (visible && !ready && view.state?.pictures.length === 0 && view.mask === 0)
     result.push({ id: 'picture', label: 'Альбом', icon: 'album' });
   if (treasureAvailable) result.push({ id: 'treasure', label: 'Сокровища', icon: 'gift' });
+  if (bonusAction && result.length < 4) result.push({ id: 'daily-bonus', label: 'Бонус дня', icon: 'gift' });
   return result;
 }
 

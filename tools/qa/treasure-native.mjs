@@ -46,11 +46,13 @@ async function nativeTap(page, target) {
     return { x, y, viewport: innerWidth, hit: element.contains(document.elementFromPoint(x, y)) };
   });
   assert(point.hit && point.viewport > 0, 'Android target center is obstructed');
-  const geometry = await native('SolitaireWindow', 'insets');
-  const scale = geometry.webWidth / point.viewport;
+  const view = await browser.nativeInfo({ pkg, res: pkg + ':id/webview' });
+  const scale = view.bounds.width / point.viewport;
   assert(Number.isFinite(scale) && scale > 0);
-  assert(focus()?.includes(pkg + '/com.danilah.asocsolitair.MainActivity'), 'Android game window lost focus before touch');
-  const x = Math.round(geometry.webX + scale * point.x), y = Math.round(geometry.webY + scale * point.y);
+  const window = focus();
+  assert(window === view.focusedWindow && window.includes(pkg + '/com.danilah.asocsolitair.MainActivity'),
+    'Android game window lost focus before touch');
+  const x = Math.round(view.bounds.x + scale * point.x), y = Math.round(view.bounds.y + scale * point.y);
   record('Android touch', { target: typeof target === 'string' ? target : 'labelled control', x, y });
   adb('shell', 'input', 'tap', String(x), String(y));
 }

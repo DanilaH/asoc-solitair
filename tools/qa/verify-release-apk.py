@@ -12,7 +12,13 @@ if (profile.get("fixtureNavigation") is not False or profile.get("archivedCampai
         or profile["policies"].get("campaignCore") != "campaign-core-stage1-v1"
         or profile["policies"].get("campaignEconomy") != "e4-m1-r1" or profile["balanceVersion"] != 4):
     raise ValueError("Expected ordinary Rules4 issuance and no fixture navigation")
+gameplay = profile.get("gameplayPolicy")
+if (gameplay is None or gameplay.get("version") != "prerelease267-v1"
+        or gameplay.get("start") != 1 or gameplay.get("campaign") != 200 or gameplay.get("daily") != 400):
+    raise ValueError("Expected the accepted issue 267 gameplay policy")
 if profile["apkVariant"] == "release" and profile["sdkMode"] == "live":
+    if gameplay.get("candidateIdentity") != "production":
+        raise ValueError("Store build must use the production channel of the accepted gameplay policy")
     if (profile["packageId"] != "com.danilah.asocsolitair"
             or profile["capabilities"]["purchases"] != "off"
             or not all(profile["sdkCapabilities"].values())):

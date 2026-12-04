@@ -42,7 +42,7 @@ import { bindCampaignCore, recordCoreRotation, selectCampaignCore } from './camp
 import { playtestLatestCore, playtestCoreById } from './campaign-playtest';
 import { semanticExtendedCore } from './meta253-semantic';
 import { campaignPlaytest, playtestReserve } from '../config/campaign-playtest';
-import {releaseCandidate255} from '../config/release-candidate';
+import {acceptedGameplay267} from '../config/release-candidate';
 import {release255Core} from './release255';
 import { heritageDeal, heritageSourceId, heritageThemes, isHeritageDealId } from './heritage';
 import heritageCertificates from './heritage-certificates.json' with { type: 'json' };
@@ -183,7 +183,7 @@ for (const { deal } of campaignCore.byId.values()) {
 }
 const recentExtended = new Map<number, ReturnType<typeof bindCampaignCore>>();
 function coreFor(level: number, allowPlaytest = true, allowSemantic = true, allowRC = true):ReturnType<typeof bindCampaignCore> {
-  if(allowRC&&releaseCandidate255)return release255Core(level,coreFor(level,false,true,false));
+  if(allowRC&&acceptedGameplay267)return release255Core(level,coreFor(level,false,true,false));
   const trial = allowPlaytest && playtestLatestCore(level);
   if (trial) return trial;
   if (level < EXTENDED_CHAPTER.first) return campaignCore;
@@ -289,7 +289,7 @@ export function selectCampaignDeal(save: Save, base: Deal, previous?: Attempt): 
     if (firstEncounter && lesson?.base.id === base.id) return lesson.deal;
     if (firstEncounter && (base.training || c8CoreTeachingLevels.has(level))) return base;
     const selected = selectCampaignCore(coreFor(level), save, base, previous, previousDeal);
-    if (!releaseCandidate255) return selected;
+    if (!acceptedGameplay267) return selected;
     const localized = earlyTopicsDeal(heritageThemes[level] ? heritageDeal(selected) : selected);
     if (localized === selected) return selected;
     const certified = coreById(localized.id);

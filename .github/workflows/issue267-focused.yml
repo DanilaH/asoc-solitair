@@ -137,7 +137,7 @@ jobs:
           VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/audit-issue267-issuance.ts --outDir .authoring/issue267-rc-issuance
           node .authoring/issue267-rc-issuance/audit-issue267-issuance.js .recording/issue267/issuance/rc255.json
           npx vite build --ssr tools/qa/audit-issue267-issuance.ts --outDir .authoring/issue267-production-issuance
-          node .authoring/issue267-production-issuance/audit-issue267-issuance.js .recording/issue267/issuance/production.json .recording/issue267/issuance/rc255.json
+          node .authoring/issue267-production-issuance/audit-issue267-issuance.js .recording/issue267/issuance/production.json .recording/issue267/issuance/rc255.json --require-match
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,3 +1,7 @@
+## Текущий предрелизный пакет · 04.12.2026
+
+[№267 · F00–F08](https://github.com/DanilaH/asoc-solitair/issues/267) начат от [подписанного code84](../qa/issue267/BASELINE.md) по решению владельца. Незавершённые нативные проверки №235 и №266 перенесены в приёмку следующего RC. Статусы исходных систем в реестре подтверждаются по результатам реализации и CI. Выпуск остаётся в №233.
+
 ## Новая консолидация · 26.11.2026
 
 Актуальная дельта: [единое ТЗ](HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md) и [исследовательские примеры](https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md). Read first after #210. Старые результаты — исторические, не повторять закрытую разработку. Отсутствие original live config не блокирует собственную versioned реализацию; physical Android/balance and actual source proof remain distinct. 

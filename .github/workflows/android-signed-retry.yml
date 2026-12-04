@@ -88,15 +88,15 @@ jobs:
           mkdir -p "$QA_EVIDENCE"
           node tools/qa/signed-android-retry.mjs verify .recording/replay-candidate .recording/replay-baseline > "$QA_EVIDENCE/replay.json"
           cat "$QA_EVIDENCE/replay.json"
-      - name: Start only the Android recorder and API36 emulator
+      - name: Start the Android recorder on API34 for cross-version diagnosis
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
           node .recording/replay-client/node_modules/playwright/cli.js install android
           ln -s "$PWD/.recording/replay-client/node_modules" node_modules
-          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          sdkmanager 'emulator' 'system-images;android-34;google_apis;x86_64'
           export ANDROID_AVD_HOME="$RUNNER_TEMP/signed-android-avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --force --name replay --path "$ANDROID_AVD_HOME/replay.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          echo no | avdmanager create avd --force --name replay --path "$ANDROID_AVD_HOME/replay.avd" --device pixel_7 --package 'system-images;android-34;google_apis;x86_64'
           sudo chmod 666 /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd replay -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$QA_EVIDENCE/emulator.log" 2>&1 &
           timeout 180 adb wait-for-device
@@ -106,6 +106,12 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
+          {
+            adb shell getprop ro.build.fingerprint
+            adb shell getprop ro.build.version.sdk
+            adb shell dumpsys webviewupdate
+            "$ANDROID_HOME/emulator/emulator" -version
+          } > "$QA_EVIDENCE/android-environment.txt" 2>&1
       - name: Run the selected scenario on the verified APK
         env:
           QA_SCENARIO: ${{ steps.request.outputs.scenario }}

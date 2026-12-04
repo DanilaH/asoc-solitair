@@ -105,6 +105,8 @@ async function finishFullscreen(kind, offset, earn = false) {
   await until(() => phase(logs.slice(offset), kind, 'show'), 30000, kind + ' actual onAdShown absent');
   const openedAt = Date.now();
   const terminalTrace = traceTerminal;
+  const frameTimes = [20_000, 75_000];
+  const sdkActivity = pkg + '/com.yandex.mobile.ads.common.AdActivity';
   let previousSample = '';
   function recordTerminal(focus, state, text) {
     const flags = Object.fromEntries(['show', 'impression', 'earned', 'dismiss', 'foreground_recovered']
@@ -131,6 +133,16 @@ async function finishFullscreen(kind, offset, earn = false) {
         return state.foreground && state.session === 'idle' && phase(text, kind, 'dismiss');
       }
       if (terminalTrace) recordTerminal(focus, undefined, text);
+      const elapsedMs = Date.now() - openedAt;
+      if (terminalTrace && focus?.includes(sdkActivity) && elapsedMs >= frameTimes[0]) {
+        const label = `${kind}-${offset}-${frameTimes.shift()}`;
+        try {
+          writeFileSync(`${out}/${label}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 5000, maxBuffer: 8 * 1024 * 1024 }));
+          record('sdk-frame-sample', { kind, label, elapsedMs, focus });
+        } catch (error) {
+          record('sdk-frame-sample-failed', { kind, label, elapsedMs, reason: String(error) });
+        }
+      }
       if ((!earn || phase(text, kind, 'earned')) && Date.now() - mostRecentControl >= 5000) {
         mostRecentControl = Date.now();
         for (const selector of [
@@ -148,7 +160,7 @@ async function finishFullscreen(kind, offset, earn = false) {
       }
       const allowReplayBack = terminalTrace && kind === 'interstitial' && phase(text, kind, 'impression');
       if (!backSent && (allowReplayBack || (earn && phase(text, kind, 'earned'))) && Date.now() - openedAt >= 90_000 &&
-          focus?.includes(pkg + '/com.yandex.mobile.ads.common.AdActivity')) {
+          focus?.includes(sdkActivity)) {
         backSent = true;
         adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
         record(earn ? 'actual-system-back-after-earned' : 'actual-system-back-after-impression', { kind });
@@ -161,6 +173,11 @@ async function finishFullscreen(kind, offset, earn = false) {
       const tracePath = out + '/' + kind + '-terminal';
       writeFileSync(tracePath + '-window.txt', adb('shell', 'dumpsys', 'window'));
       writeFileSync(tracePath + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 15000, maxBuffer: 8 * 1024 * 1024 }));
+      try {
+        writeFileSync(tracePath + '-media.txt', adb('shell', 'dumpsys', 'media.metrics'));
+      } catch (error) {
+        record('sdk-media-diagnostics-failed', { kind, reason: String(error) });
+      }
       record(kind + '-terminal-timeout', { focus, backSent, elapsedMs: Date.now() - openedAt });
     }
     throw error;

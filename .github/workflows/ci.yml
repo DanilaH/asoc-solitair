@@ -51,7 +51,7 @@ jobs:
           node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
           QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
             node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
-          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 83 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
+          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 85 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
       - name: Start Android API36 and install the recorder client
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
@@ -85,7 +85,7 @@ jobs:
           out="$QA_EVIDENCE/issue261-opening"
           mkdir -p "$out"
           adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
-          ASOC_ANALYTICS_BUILD_CODE=83 node tools/qa/issue264-analytics-capture.mjs "$out"
+          ASOC_ANALYTICS_BUILD_CODE=85 node tools/qa/issue264-analytics-capture.mjs "$out"
           cat "$out/analytics-summary.json"
       - name: Verify a signed upgrade with active and parked games, Undo and pending receipt
         if: "!cancelled()"
@@ -120,7 +120,7 @@ jobs:
       contents: read
     with:
       candidate: true
-      candidate_code: 83
+      candidate_code: 85
     secrets: inherit
   pf253-native-demo:
     needs: android
@@ -671,6 +671,7 @@ jobs:
       - name: Verify historical PR229 economy and save contracts
         env:
           VITE_ASOC_ARCHIVE_229: '1'
+          VITE_ASOC_ARCHIVE_267: '1'
         run: npm test -- --testTimeout=15000 --reporter=default --reporter=json --outputFile=.recording/mvp-unit-results.json
       - name: Verify ordinary campaign, ad accounting, E4-M1 and the functional audit
         env:
@@ -1232,7 +1233,6 @@ jobs:
           node --test tests/infrastructure/signed-android-retry.test.mjs tests/infrastructure/pf253-native-controls.test.mjs
           npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue267/treasure-ssr
           node .recording/issue267/treasure-ssr/treasure-native-fixture.js
-          npx playwright install android
       - name: Boot an Android 14 emulator and verify both signed packages
         id: prerelease-device
         run: |
@@ -1249,6 +1249,7 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
+          npx playwright install android
           old_apk=$(find .recording/issue267/code84 -name app-debug.apk -print -quit)
           new_apk=$(find .recording/issue267/candidate -name app-debug.apk -print -quit)
           test "$(sha256sum "$old_apk" | cut -d ' ' -f1)" = b9935b416d4cfac98b07bfc4d1d66f98169941d04876072415eba33b1efda056

@@ -58,6 +58,7 @@ html[data-collection][data-banner-slot] { --collection-safe-bottom: var(--dialog
   padding: 1px 0; color: #fff1ce; background: transparent; border: 0; box-shadow: none;
   pointer-events: auto; position: relative; font-size: 11px; animation: shortcut-in 220ms ease both;
 }
+.home-v5-shortcut strong { max-width: 100%; line-height: 1.05; overflow-wrap: anywhere; }
 .home-v5-shortcut img {
   width: 44px; height: 44px; padding: 7px; border-radius: 50%; transition: transform 70ms ease;
   border: 2px solid #eacf8d; background: linear-gradient(#fff6d2,#eace88); box-shadow: 0 3px 0 #927140;

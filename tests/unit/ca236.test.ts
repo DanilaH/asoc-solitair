@@ -15,6 +15,7 @@ let joker: typeof import('../../src/domain/random-joker');
 const now = Date.UTC(2026, 10, 28), day = 86_400_000;
 beforeAll(async () => {
   vi.stubEnv('VITE_ASOC_PROFILE', 'c8-release-v1');
+  vi.stubEnv('VITE_ASOC_ARCHIVE_267', '1');
   for (const key of ['VITE_ASOC_ARCHIVE_227','VITE_ASOC_ARCHIVE_229','VITE_ASOC_ARCHIVE_230']) vi.stubEnv(key, '0');
   vi.resetModules();
   [content,engine,tasks,bonus,progression,retry,storage,services,slots,joker] = await Promise.all([

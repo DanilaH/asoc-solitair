@@ -12,7 +12,9 @@ import {decodeSave} from '../../src/platform/storage';
 import {orderedFixture} from '../../tests/fixtures/release255-ordered';
 import {applyBoard} from '../../src/domain/engine';
 import {openDailyBonusRound, revealDailyBonusCard} from '../../src/domain/events/daily-bonus';
+import {observeTreasureSave} from '../../src/domain/events/treasure-settlement';
 import type {Deal} from '../../src/domain/types';
+const fixtureTime=Date.UTC(2026,11,4,12);
 const a=playtestCore(81,'azur21-v1',25)!,aEntry=a.byLevel.get(81)!.find(e=>e.penalty===0)!;
 const oldA=a.byId.get(aEntry.deal.id+'-m1')!.deal;
 const ordinary=archivedCampaignCore(81),oEntry=ordinary.byLevel.get(81)!.find(e=>e.penalty===0)!;
@@ -31,6 +33,7 @@ function canonical(deal:Deal){
 const ordinarySave=canonical(oldOrdinary),azurSave=canonical(oldA);
 const rc=release255Core(81,ordinary),rcEntry=rc.byLevel.get(81)!.find(e=>e.penalty===0)!;
 const sdkSave=canonical(rc.byId.get(rcEntry.deal.id+'-m1')!.deal);
+const sdkTreasure=observeTreasureSave(sdkSave,fixtureTime);if(sdkTreasure)sdkTreasure.introSeen=true;
 const rc6=release255Core(6,archivedCampaignCore(6));
 const rc6Entry=rc6.byLevel.get(6)!.find(e=>e.penalty===0)!;
 const heritageUpgrade=canonical(rc6.byId.get(rc6Entry.deal.id+'-m1')!.deal);
@@ -39,10 +42,11 @@ heritageUpgrade.settings.sfx=false;
 const code84Upgrade=structuredClone(heritageUpgrade);
 code84Upgrade.platform!.receipts.push('code84-settled-receipt');
 code84Upgrade.platform!.bonusSlotCredits={ version:1, foundation:1, tableau:2 };
-const bonusTime=Date.UTC(2026,11,4,12);
+const bonusTime=fixtureTime;
 const pendingBonus=openDailyBonusRound(code84Upgrade,bonusTime,'code84-bonus',()=>0,'azur-compiled-r1')!;
 for(let slot=0;slot<pendingBonus.slots.length&&pendingBonus.won===undefined;slot++)
  revealDailyBonusCard(code84Upgrade,pendingBonus.roundId,slot,bonusTime);
+const code84Treasure=observeTreasureSave(code84Upgrade,fixtureTime);if(code84Treasure)code84Treasure.introSeen=true;
 decodeSave(JSON.stringify(code84Upgrade),findDeal);
 const ordered=[2,3,4,5].map(size=>{
  const item=orderedFixture(size),save=canonical(item.deal);save.attempt.board=structuredClone(item.board);

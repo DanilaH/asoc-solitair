@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { applyBoard } from '../../src/domain/engine';
+import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import { boardFrame, CARD_H, CARD_W, layout } from '../../src/game/layout';
 import { move, read } from './wallet-fixture';
 import type { Deal, Save } from '../../src/domain/types';
@@ -14,7 +15,11 @@ function fixture(level: number) {
   return structuredClone(fixtures!.visual[level]);
 }
 async function open(page: Page, save: Save | undefined, banner = 0) {
-  if (save) await page.addInitScript(value => localStorage.setItem('asoc-solitaire.save.v1', JSON.stringify(value)), save);
+  if (save) {
+    const treasure = observeTreasureSave(save, Date.now());
+    if (treasure) treasure.introSeen = true;
+    await page.addInitScript(value => localStorage.setItem('asoc-solitaire.save.v1', JSON.stringify(value)), save);
+  }
   await page.goto('/');
   try { await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true', { timeout: 12000 }); }
   catch (error) {

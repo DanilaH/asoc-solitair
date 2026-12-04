@@ -89,6 +89,8 @@ export function createCurriculumVictory(root: HTMLElement) {
       const final = pathPart(next, clears, previousClears ?? clears, false);
       if (motion && previousClears !== undefined && clears > previousClears) final.dataset.motion = 'step';
       root.append(final);
+    } else if (earned) {
+      root.append(pathPart(old, clears, previousClears!, true));
     }
   }
   return { render, finish };

@@ -70,11 +70,13 @@ export function coffeeBlocker(save: Save, deal: Deal, now: number, launchedAt: n
   const cap = policy.maxByDifficulty[difficulty];
   if (cap !== undefined && (save.campaignAds?.coffeeDisplays?.find(row => row.attemptId === attempt.id && row.dealId === deal.id)?.count ?? 0) >= cap) return 'shown';
   if (adFree(save, now)) return 'entitlement';
-  if (now < coffeeEligibleAt(save, launchedAt, policy)) return 'cadence';
+  if (now < coffeeEligibleAt(save, deal, launchedAt, policy)) return 'cadence';
   if (!idle) return 'busy';
 }
-export function coffeeEligibleAt(save: Save, launchedAt: number, policy: CoffeePolicy = releaseAdCadence.coffee) {
-  return Math.max(launchedAt + policy.startupMs, (save.platform?.lastFullscreenAt ?? 0) + policy.spacingMs);
+export function coffeeEligibleAt(save: Save, deal: Deal, launchedAt: number, policy: CoffeePolicy = releaseAdCadence.coffee) {
+  const level = save.attempt.daily ? unlockedLevel(save) : (deal.campaignLevel ?? 0);
+  const cadence = level <= policy.earlyCampaign.throughLevel ? policy.earlyCampaign : policy;
+  return Math.max(launchedAt + cadence.startupMs, (save.platform?.lastFullscreenAt ?? 0) + cadence.spacingMs);
 }
 export const campaignInterstitialPlacements = ['menu', 'level-start', 'level-end', 'theme'] as const;
 export type CampaignInterstitialPlacement = typeof campaignInterstitialPlacements[number];

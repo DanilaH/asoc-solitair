@@ -267,7 +267,7 @@ function acquire(kind:'hint'|'undo'){
   bump('unaffordable:'+kind);return false;
 }
 function cadence(startOfLevel=false){
-  if(now<retryAfter||current.training||!current.daily&&current.campaignLevel!<=15)return;
+  if(now<retryAfter||current.training)return;
   if(current.daily&&startOfLevel)return;
   if(startOfLevel){
     if(releasePlacementEligible(save,current.campaignLevel!,'level-start',now,launchedAt)){

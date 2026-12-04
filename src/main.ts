@@ -754,7 +754,7 @@ try {
     if (!testSdk()) return;
     const now = Date.now(), lastShown = save.platform?.lastFullscreenAt ?? 0;
     const detail = { phase, reason, now, performanceAt: performance.now(), blocks: runtime.activity.getBlockReasons(), launchedAt, lastShown, elapsed: now - Math.max(launchedAt, lastShown),
-      eligibleAt: coffeeEligibleAt(save, launchedAt), attempt: opportunity?.attempt, dealId: opportunity?.dealId,
+      eligibleAt: coffeeEligibleAt(save, deal, launchedAt), attempt: opportunity?.attempt, dealId: opportunity?.dealId,
       actionRevision: opportunity?.revision, trigger: opportunity?.trigger, stage: opportunity?.stage };
     document.dispatchEvent(new CustomEvent('solitaire:coffee', { detail }));
     if (runtime.native) console.info('coffee', JSON.stringify(detail));

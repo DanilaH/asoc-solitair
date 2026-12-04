@@ -25,7 +25,7 @@ for (const mode of ['campaign', 'daily'] as const) {
     platformState(save).completedCampaign = Array.from({ length: 5 }, (_, i) => campaignId(i + 1));
     save.attempt.telemetry = { started: true, finished: false, activeMs: 0 };
     const initial = structuredClone(save.attempt.board), coins = save.profile.coins;
-    for (const [i, now] of [181_000, 361_000, 541_000].entries()) {
+    for (const [i, now] of [241_000, 481_000, 721_000].entries()) {
       expect(coffeeBlocker(save, deal, now - 1, 1_000, true, true)).toBe('cadence');
       expect(coffeeBlocker(save, deal, now, 1_000, true, false)).toBe('busy');
       expect(coffeeBlocker(save, deal, now, 1_000, true, true)).toBeUndefined();
@@ -44,6 +44,28 @@ for (const mode of ['campaign', 'daily'] as const) {
     expect(save.attempt.adBreakShown).toBeUndefined();
   });
 }
+
+it.each(['campaign', 'daily'] as const)('uses 240s through L15 and 180s from L16 for %s', (mode) => {
+  const launch = 1_000;
+  const shownAt = 310_000;
+  const daily = dailyForDay('2026-11-25');
+  for (const [level, gap] of [[3, 240_000], [15, 240_000], [16, 180_000]]) {
+    const deal = mode === 'campaign' ? content8Dealer[level - 1] : daily;
+    const save = freshSave(deal, 'coffee-cadence');
+    platformState(save).completedCampaign = Array.from({ length: level - 1 }, (_, i) => campaignId(i + 1));
+    save.attempt.telemetry = { started: true, finished: false, activeMs: 0 };
+    expect(coffeeBlocker(save, deal, launch + gap - 1, launch, true, true)).toBe('cadence');
+    expect(coffeeBlocker(save, deal, launch + gap, launch, true, true)).toBeUndefined();
+
+    const rewardVideo = parseFullscreenShown({
+      schema: 1, id: 'reward-' + level, attempt: save.attempt.id, dealId: deal.id,
+      mode, kind: 'rewarded', placement: 'hint', shownAt,
+    });
+    expect(applyFullscreenShown(save, rewardVideo, deal.campaignLevel, deal)).toBe('applied');
+    expect(coffeeBlocker(save, deal, shownAt + gap - 1, launch, true, true)).toBe('cadence');
+    expect(coffeeBlocker(save, deal, shownAt + gap, launch, true, true)).toBeUndefined();
+  }
+});
 
 it('routes AZUR placements through one clock and keeps start and end complementary', () => {
   const save = freshSave(content8Dealer[2], 'placement-r3');

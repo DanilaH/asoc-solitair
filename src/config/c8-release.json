@@ -28,6 +28,7 @@
       "banner": { "minimumLevel": 2 },
       "coffee": {
         "unlockLevel": 3, "startupMs": 180000, "spacingMs": 180000,
+        "earlyCampaign": { "throughLevel": 15, "startupMs": 240000, "spacingMs": 240000 },
         "modes": ["campaign", "daily"], "triggerMove": true, "triggerCategory": true, "triggerRecycle": true,
         "minRemainingStepsPercent": null, "maxByDifficulty": {},
         "noticeMs": 1200, "settleTimeoutMs": 2500, "ordinaryActionsAfterLesson": 2

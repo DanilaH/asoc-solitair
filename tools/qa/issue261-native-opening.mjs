@@ -104,7 +104,7 @@ async function finishFullscreen(kind, offset, earn = false) {
   let mostRecentControl = 0, backSent = false;
   await until(() => phase(logs.slice(offset), kind, 'show'), 30000, kind + ' actual onAdShown absent');
   const openedAt = Date.now();
-  const terminalTrace = traceTerminal && kind === 'rewarded';
+  const terminalTrace = traceTerminal;
   let previousSample = '';
   function recordTerminal(focus, state, text) {
     const flags = Object.fromEntries(['show', 'impression', 'earned', 'dismiss', 'foreground_recovered']
@@ -113,11 +113,13 @@ async function finishFullscreen(kind, offset, earn = false) {
     if (sample === previousSample) return;
     previousSample = sample;
     let earnedReceipt = null;
-    try {
-      const receipt = JSON.parse(adb('shell', 'run-as', pkg, 'cat', 'no_backup/solitaire-earned-v1.json'));
-      earnedReceipt = { id: receipt.id, attempt: receipt.attempt, dealId: receipt.dealId, placement: receipt.placement };
-    } catch { /* The journal can be absent before earn or after acknowledgement. */ }
-    record('rewarded-terminal-observation', { elapsedMs: Date.now() - openedAt, focus, flags, state, backSent, earnedReceipt });
+    if (earn) {
+      try {
+        const receipt = JSON.parse(adb('shell', 'run-as', pkg, 'cat', 'no_backup/solitaire-earned-v1.json'));
+        earnedReceipt = { id: receipt.id, attempt: receipt.attempt, dealId: receipt.dealId, placement: receipt.placement };
+      } catch { /* The journal can be absent before earn or after acknowledgement. */ }
+    }
+    record(kind + '-terminal-observation', { elapsedMs: Date.now() - openedAt, focus, flags, state, backSent, earnedReceipt });
   }
   try {
     await until(async () => {
@@ -144,20 +146,22 @@ async function finishFullscreen(kind, offset, earn = false) {
           break;
         }
       }
-      if (earn && !backSent && phase(text, kind, 'earned') && Date.now() - openedAt >= 90_000 &&
+      const allowReplayBack = terminalTrace && kind === 'interstitial' && phase(text, kind, 'impression');
+      if (!backSent && (allowReplayBack || (earn && phase(text, kind, 'earned'))) && Date.now() - openedAt >= 90_000 &&
           focus?.includes(pkg + '/com.yandex.mobile.ads.common.AdActivity')) {
         backSent = true;
         adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
-        record('actual-system-back-after-earned', { kind });
+        record(earn ? 'actual-system-back-after-earned' : 'actual-system-back-after-impression', { kind });
       }
       return false;
     }, 150000, kind + ' actual terminal callback or native foreground absent');
   } catch (error) {
     if (terminalTrace) {
       const focus = adb('shell', 'dumpsys', 'window').split('\n').find(row => row.includes('mCurrentFocus='))?.trim();
-      writeFileSync(out + '/rewarded-terminal-window.txt', adb('shell', 'dumpsys', 'activity', 'activities'));
-      writeFileSync(out + '/rewarded-terminal.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 15000, maxBuffer: 8 * 1024 * 1024 }));
-      record('rewarded-terminal-timeout', { focus, backSent, elapsedMs: Date.now() - openedAt });
+      const tracePath = out + '/' + kind + '-terminal';
+      writeFileSync(tracePath + '-window.txt', adb('shell', 'dumpsys', 'window'));
+      writeFileSync(tracePath + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 15000, maxBuffer: 8 * 1024 * 1024 }));
+      record(kind + '-terminal-timeout', { focus, backSent, elapsedMs: Date.now() - openedAt });
     }
     throw error;
   }

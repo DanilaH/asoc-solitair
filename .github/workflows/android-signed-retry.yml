@@ -218,14 +218,14 @@ jobs:
           npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue266/fixture-ssr
           node .recording/issue266/fixture-ssr/treasure-native-fixture.js
           python3 -m py_compile tools/qa/treasure-native-adb.py
-      - name: Boot an Android 15 comparison device
+      - name: Boot Android 15 without Vulkan to compare the map transition
         run: |
           sdkmanager emulator 'system-images;android-35;google_apis;x86_64'
           export ANDROID_AVD_HOME="$RUNNER_TEMP/treasure-avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --force --name treasure --path "$ANDROID_AVD_HOME/treasure.avd" --device pixel_7 --package 'system-images;android-35;google_apis;x86_64'
           sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -avd treasure -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue266/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd treasure -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -feature -Vulkan -memory 3072 -cores 2 > .recording/issue266/emulator.log 2>&1 &
           timeout 180 adb wait-for-device
           for i in $(seq 1 150); do
             [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
@@ -240,7 +240,14 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
           jq -e '.commit == "8f18e4b3b6cae708e076e4c81bd24199cb65b784" and .androidVersionCode == 84 and .sdkMode == "test"' "$root/dist/release-manifest.json"
           adb install "$apk"
-          python3 tools/qa/treasure-native-adb.py
+          if ! python3 tools/qa/treasure-native-adb.py; then
+            out=.recording/issue266/android-adb
+            ps -eo pid,ppid,%cpu,%mem,stat,comm | grep -E 'adb|qemu|emulator' > "$out/runner-device-processes.txt" || true
+            sudo dmesg | tail -120 > "$out/host-kernel-tail.txt" || true
+            timeout 12 adb shell dumpsys SurfaceFlinger --list > "$out/surface-layers.txt" || true
+            timeout 12 adb shell dumpsys activity lastanr > "$out/last-anr.txt" || true
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

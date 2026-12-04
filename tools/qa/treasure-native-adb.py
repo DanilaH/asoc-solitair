@@ -256,10 +256,18 @@ def run(log):
         control(r'^Главное меню$|(?:^|/)levels-open$', 'a-return-home')
     snapshot('b-first-intro')
     control(intro, 'b-open-treasure')
-    start = wait_for(lambda: progress(state()).get('start') and progress(state()), 'No durable period')
+    def opened_period():
+        save = state()
+        return progress(save) if save.get('events', {}).get('treasure', {}).get('opened') else None
+
+    start = wait_for(opened_period, 'Map opening was not committed to SaveStore')
+    record('map opening durably committed', week=start['start'])
     assert start['step'] == start['gift'] == 0
-    map_tree = tree('b-opened-map')
-    assert any('Путь сокровищ' in label_for(node) for node in map_tree.iter('node')), 'Map heading absent'
+
+    def accessible_map():
+        return any('Путь сокровищ' in label_for(node) for node in tree('b-opened-map').iter('node'))
+
+    wait_for(accessible_map, 'Map heading absent from the Android accessibility tree', 25)
     snapshot('b-map')
     assert reminder() == 0
 
@@ -271,7 +279,7 @@ def run(log):
     record('native reminder scheduled', due=due)
     (OUT / 'alarm-scheduled.txt').write_text(shell('dumpsys', 'alarm'))
     control(r'^Готово$|^Продолжить$|(?:^|/)settings-done$', 'c-close-settings')
-    control(r'^Путь сокровищ(?:\s|$)|(?:^|/)shortcut-treasure$', 'c-open-shortcut')
+    control(r'^(?:Сокровища|Путь сокровищ)(?:\s|$)|(?:^|/)shortcut-treasure$', 'c-open-shortcut')
 
     def free_step(index):
         before = state()
@@ -330,7 +338,8 @@ if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     log = OUT / 'logcat.txt'
     with log.open('wb') as stream, subprocess.Popen(
-            ['adb', 'logcat', '-T', '1', '-v', 'epoch', 'SolitaireAds:D', 'AndroidRuntime:E', '*:S'],
+            ['adb', 'logcat', '-T', '1', '-v', 'epoch', 'SolitaireAds:D', 'AndroidRuntime:E',
+             'SurfaceFlinger:W', 'chromium:W', 'OpenGLRenderer:W', 'lmkd:I', '*:S'],
             stdout=stream, stderr=subprocess.STDOUT) as recorder:
         try:
             run(log)

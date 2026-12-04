@@ -60,8 +60,18 @@ export function release267Core(level:number,ordinary:Bank):Bank {
  for(const entry of source.byId.values()){
   if(entry.deal.campaignLevel!==level)continue;
   const training=scheduledTraining.get(level)??(level===4?undefined:entry.deal.training);
-  const deal={...entry.deal,id:issue267DealId(entry.deal.id),version:entry.deal.version+1,
+  const bonusSlots={
+   ...(level>=18&&entry.deal.bonusSlots?.foundation?{foundation:entry.deal.bonusSlots.foundation}:{}),
+   ...(level>=22&&entry.deal.bonusSlots?.tableau?{tableau:entry.deal.bonusSlots.tableau}:{}),
+  };
+  const deal:Deal={...entry.deal,id:issue267DealId(entry.deal.id),version:entry.deal.version+1,
    curriculum:CAMPAIGN_CURRICULUM,training,editorialStatus:'prerelease267-curriculum-on-code84',
+   bonusSlots:Object.keys(bonusSlots).length?bonusSlots:undefined,
+   randomJokerPreview:level>=44?entry.deal.randomJokerPreview:undefined,
+   randomJokerCost:level>=44?entry.deal.randomJokerCost:undefined,
+   shufflePolicy:level>=30?entry.deal.shufflePolicy:undefined,
+   shuffleCost:level>=30?entry.deal.shuffleCost:undefined,
+   recovery:level>=36?entry.deal.recovery:undefined,
    ...(entry.deal.issuance255?{issuance255:{...entry.deal.issuance255,policy:ACCEPTED_GAMEPLAY_267}}:{})};
   byId.set(deal.id,{...entry,deal});
  }

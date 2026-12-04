@@ -13,6 +13,7 @@ import { allowsRandomJoker } from '../../src/domain/random-joker';
 import { switchMode } from '../../src/domain/sessions';
 import type { Deal } from '../../src/domain/types';
 import { decodeSave } from '../../src/platform/storage';
+import { acceptedGameplay267 } from '../../src/config/release-candidate';
 
 function profile(level: number, anchor = 'stage1-profile') {
   const base = campaignDeals[level - 1], save = freshSave(base, anchor);
@@ -83,12 +84,12 @@ describe.skipIf(!CAMPAIGN_CORE_STAGE1)('ordinary campaign core stage 1', () => {
       const deal: Deal = selectCampaignDeal(save, base);
       save.attempt = freshSave(deal, 'helpers-at-' + level).attempt;
       save.profile.coins = 500;
-      expect(helperUnlocked(save, 'joker', deal)).toBe(true);
-      expect(allowsRandomJoker(save.attempt, deal)).toBe(true);
+      expect(helperUnlocked(save, 'joker', deal)).toBe(!acceptedGameplay267 || level >= 13);
+      expect(allowsRandomJoker(save.attempt, deal)).toBe(!acceptedGameplay267 || level >= 44);
       expect(deal.extraHelpers?.randomJokerCoins).toBe(250);
       expect(canShuffle(save, deal)).toBe(false);
       expect(deal.shuffleCost).toBe('charge');
-      expect(buyUnlimitedAccess(save, deal, 'early-time', 1000)).toBe(true);
+      expect(buyUnlimitedAccess(save, deal, 'early-time', 1000)).toBe(!acceptedGameplay267 || level >= 46);
       expect(decodeSave(JSON.stringify(save), findDeal).attempt.unlimited).toEqual(save.attempt.unlimited);
     }
   });

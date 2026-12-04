@@ -33,7 +33,8 @@ export interface TaskTarget { id: string; kind: Exclude<Task, 'Unknown'>; target
 export interface TaskSignal { id: string; kind: Exclude<Task, 'Unknown'>; channel: Channel; amount: number; attemptId?: string }
 interface DayTask extends TaskTarget { progress: number; claimed?: true }
 interface WeekMilestone { id: string; medals: number; prize: TaskPrize; bundle?: TaskPrize[]; chest?: TaskPrize }
-type Catalog = 'c8-task-base-r1' | 'azur-compiled-r1' | typeof M1_RETENTION.id;
+export const M2_WEEK_CATALOG = 'azur-m2-week-r1';
+type Catalog = 'c8-task-base-r1' | 'azur-compiled-r1' | typeof M1_RETENTION.id | typeof M2_WEEK_CATALOG;
 interface Week {
   startUtc: string;
   catalog?: Catalog;
@@ -131,7 +132,7 @@ export function validDailyTasks(state: DailyTaskJournal): boolean {
       .every(([key, prize]) => token(key) && state.inventory.chestKeys.includes(key) && validWeeklyChest(prize))) &&
     Array.isArray(state.weeks) && new Set(state.weeks.map(week => week.startUtc)).size === state.weeks.length &&
     state.weeks.every(week => week && realDate(week.startUtc) && week.startUtc === weekOf(week.startUtc) &&
-      (week.catalog === undefined || ['c8-task-base-r1', 'azur-compiled-r1', M1_RETENTION.id].includes(week.catalog)) &&
+      (week.catalog === undefined || ['c8-task-base-r1', 'azur-compiled-r1', M1_RETENTION.id, M2_WEEK_CATALOG].includes(week.catalog)) &&
       natural(week.totalMedals) && uniqueTokens(week.claimedMilestones) && Array.isArray(week.milestones) &&
       week.milestones.every(validMilestone) && new Set(week.milestones.map(item => item.id)).size === week.milestones.length &&
       week.claimedMilestones.every(id => week.milestones.some(item => item.id === id && item.medals <= week.totalMedals)) && Array.isArray(week.days) &&
@@ -372,6 +373,34 @@ export function m1WeekRows(day: number): TaskTarget[] {
   }));
 }
 
+interface TaskBoardCapacity { groups: number; actions: number; draws: number }
+
+export function taskBoardCapacity(deal: Deal): TaskBoardCapacity {
+  return {
+    groups: Object.values(deal.cards).filter(card => card.leader).length,
+    actions: deal.winningPath.length,
+    draws: Math.min(deal.initial.stock.length, deal.winningPath.filter(action => action.type === 'draw').length),
+  };
+}
+
+export function m2WeekRows(day: number, dailyOnly: boolean, capacity?: TaskBoardCapacity): TaskTarget[] {
+  const groups = Math.max(1, Math.min(dailyOnly ? 4 : 5, capacity?.groups ?? Infinity));
+  const actions = Math.max(1, Math.min(30, capacity?.actions ?? Infinity));
+  const draws = Math.min(9, capacity?.draws ?? Infinity);
+  const goals = [
+    ['CompleteLevels', 1],
+    ['CollectThemes', groups],
+    ['ExecuteMoves', actions],
+    draws ? (['DrawCards', draws] as const) : (['DailyLogin', 1] as const),
+  ] as const;
+  return goals.map(([kind, target], index) => ({
+    id: `m2-task-${day + 1}-${index + 1}`, kind, target,
+    prize: { kind: 'Medals', quantity: [20, 45, day < 3 ? 50 : 55, 55][index] },
+    ...(index === 1 && (day === 0 || day === 2 || day === 4) ? { bonus: { kind: 'MoveHint', quantity: 1 } } :
+      index === 2 && (day === 3 || day === 5) ? { bonus: { kind: 'Undo', quantity: 1 } } : {}),
+  }));
+}
+
 function m1WeekMilestones(save: Save, at: number): WeekMilestone[] {
   const stages = M1_RETENTION.milestones;
   const kinds = completedLevels(save) < CAMPAIGN_LENGTH ? chestKinds : chestKinds.slice(0, -1);
@@ -383,15 +412,22 @@ function m1WeekMilestones(save: Save, at: number): WeekMilestone[] {
   }));
 }
 
-export function updatePreviewTasks(save: Save, now: number, useSourceCatalog = sourceTasks): void {
+export function updatePreviewTasks(save: Save, now: number, useSourceCatalog = sourceTasks,
+    commercialCatalog: typeof M1_RETENTION.id | typeof M2_WEEK_CATALOG = M1_RETENTION.id, capacity?: TaskBoardCapacity): void {
   const utc = utcKey(now);
   if (!utc) return;
   const day = new Date(now).getUTCDay();
   const weekStart = weekOf(utc);
   const existing = save.dailyTasks?.weeks.find(week => week.startUtc === weekStart);
   const catalog = CAMPAIGN_META
-    ? existing ? existing.catalog ?? 'c8-task-base-r1' : M1_RETENTION.id
+    ? existing ? existing.catalog ?? 'c8-task-base-r1' : commercialCatalog
     : useSourceCatalog ? existing?.catalog ?? 'azur-compiled-r1' : 'c8-task-base-r1';
+  if (catalog === M2_WEEK_CATALOG) {
+    const dayIndex = (day + 6) % 7;
+    const finished = completedLevels(save) === CAMPAIGN_LENGTH;
+    scheduleTasks(save, now, m2WeekRows(dayIndex, finished, capacity), m1WeekMilestones(save, parseUtc(weekStart)), catalog);
+    return;
+  }
   if (catalog === M1_RETENTION.id) {
     scheduleTasks(save, now, m1WeekRows((day + 6) % 7), m1WeekMilestones(save, parseUtc(weekStart)), catalog);
     return;

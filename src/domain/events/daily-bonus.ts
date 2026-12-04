@@ -1,4 +1,5 @@
-import { RELEASE_UNLOCK, unlockedLevel } from '../progression';
+import { CAMPAIGN_LENGTH, RELEASE_UNLOCK, completedLevels, unlockedLevel } from '../progression';
+import { campaignFeatureAvailable } from '../campaign-curriculum';
 import { hasFutureShuffleUse } from '../shuffle-progression';
 import type { Save } from '../types';
 import { grantEventPrize, type TaskPrize } from './daily-tasks';
@@ -17,6 +18,12 @@ export const AZUR_BONUS_POOL: readonly WeightedPrize[] = [
   ]),
   { kind: 'Joker', quantity: 1, weight: 5 },
 ];
+export const M2_BONUS_CATALOG = 'azur-m2-bonus-r1';
+const M2_BONUS_POOL: readonly WeightedPrize[] = AZUR_BONUS_POOL.map(prize => ({
+  ...prize,
+  quantity: prize.kind === 'Coins' ? prize.quantity / 2 : prize.kind === 'Joker' ? 1 : Math.ceil(prize.quantity / 2),
+}));
+
 const offlinePool: readonly WeightedPrize[] = [
   { kind: 'Coins', quantity: 10, weight: 10 }, { kind: 'Coins', quantity: 20, weight: 7 },
   { kind: 'MoveHint', quantity: 1, weight: 7 }, { kind: 'Undo', quantity: 1, weight: 10 },
@@ -27,12 +34,27 @@ export interface DailyBonus {
   version: 1;
   day: number;
   roundId: string;
-  catalog: 'offline-r1' | 'azur-compiled-r1';
+  catalog: 'offline-r1' | 'azur-compiled-r1' | typeof M2_BONUS_CATALOG;
   columns: TaskPrize[];
   slots: number[];
   revealed: number[];
   won?: number;
   claimed?: true;
+}
+
+const pools: Record<DailyBonus['catalog'], readonly WeightedPrize[]> = {
+  'offline-r1': offlinePool,
+  'azur-compiled-r1': AZUR_BONUS_POOL,
+  [M2_BONUS_CATALOG]: M2_BONUS_POOL,
+};
+const curriculumGate = { MoveHint: 'hint', Undo: 'undo', Definition: 'definition', Joker: 'joker', Shuffle: 'shuffle' } as const;
+
+function usablePrize(save: Save, prize: WeightedPrize, catalog: DailyBonus['catalog'], clears: number) {
+  if (catalog !== M2_BONUS_CATALOG) return prize.kind !== 'Shuffle' || hasFutureShuffleUse(save);
+  if (prize.kind === 'Coins') return true;
+  if (prize.kind === 'Shuffle' && clears >= CAMPAIGN_LENGTH) return false;
+  return Object.hasOwn(curriculumGate, prize.kind) &&
+    campaignFeatureAvailable(curriculumGate[prize.kind as keyof typeof curriculumGate], clears);
 }
 
 export interface DailyBonusState {
@@ -60,14 +82,14 @@ export function dailyBonusState(save: Save, now: number): DailyBonusState {
   const today = dayAt(now), nextResetAt = (today + 1) * DAY;
   const timed = { ...base, nextResetAt };
   if (round && round.day > today) return { ...timed, phase: 'future', availableAt: round.day * DAY };
-  if (unlockedLevel(save) < RELEASE_UNLOCK.bonus) return { ...timed, phase: 'locked' };
-  if (!round) return { ...timed, phase: 'available', canOpen: true, canStartRound: true };
-  if (round.won !== undefined && !round.claimed) {
+  if (round?.won !== undefined && !round.claimed) {
     return { ...timed, phase: 'ready', prize: { ...round.columns[round.won] }, canOpen: true, canClaim: true };
   }
+  if (round?.day === today && !round.claimed) return { ...timed, phase: 'playing', canOpen: true, canReveal: true };
+  if (unlockedLevel(save) < RELEASE_UNLOCK.bonus) return { ...timed, phase: 'locked' };
+  if (!round) return { ...timed, phase: 'available', canOpen: true, canStartRound: true };
   if (round.day < today) return { ...timed, phase: round.claimed ? 'available' : 'expired', canOpen: true, canStartRound: true };
-  if (round.claimed) return { ...timed, phase: 'claimed' };
-  return { ...timed, phase: 'playing', canOpen: true, canReveal: true };
+  return { ...timed, phase: 'claimed' };
 }
 
 const natural = (n: number) => Number.isSafeInteger(n) && n >= 0;
@@ -83,14 +105,14 @@ function winner(round: DailyBonus) {
 export function validDailyBonus(round: DailyBonus) {
   if (!round || round.version !== 1 || !natural(round.day) || typeof round.roundId !== 'string' ||
       !/^[a-zA-Z0-9_-]{1,100}$/.test(round.roundId) ||
-      !['offline-r1', 'azur-compiled-r1'].includes(round.catalog) ||
+      !Object.hasOwn(pools, round.catalog) ||
       !Array.isArray(round.columns) || round.columns.length !== 4 || !Array.isArray(round.slots) ||
       round.slots.length !== 12 || !Array.isArray(round.revealed) ||
       !round.slots.every(i => natural(i) && i < 4) ||
       ![0, 1, 2, 3].every(i => round.slots.filter(column => column === i).length === 3) ||
       new Set(round.revealed).size !== round.revealed.length ||
       !round.revealed.every(i => natural(i) && i < round.slots.length)) return false;
-  const pool = round.catalog === 'offline-r1' ? offlinePool : AZUR_BONUS_POOL;
+  const pool = pools[round.catalog];
   return round.columns.every(prize => prize && pool.some(row => row.kind === prize.kind && row.quantity === prize.quantity)) &&
     new Set(round.columns.map(conflictKey)).size === 4 && winner(round) === round.won &&
     (round.won === undefined || winner({ ...round, revealed: round.revealed.slice(0, -1) }) === undefined) &&
@@ -115,8 +137,9 @@ export function openDailyBonusRound(save: Save, now: number, roundId: string, ra
   if (state.phase === 'unavailable' || state.phase === 'locked' || state.phase === 'future') return;
   if (previous && !state.canStartRound) return previous;
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(roundId)) return;
-  const pool = (catalog === 'offline-r1' ? offlinePool : AZUR_BONUS_POOL)
-    .filter(prize => prize.kind !== 'Shuffle' || hasFutureShuffleUse(save));
+  const clears = completedLevels(save);
+  if (catalog === M2_BONUS_CATALOG && !campaignFeatureAvailable('dailyBonus', clears)) return;
+  const pool = pools[catalog].filter(prize => usablePrize(save, prize, catalog, clears));
   const columns: TaskPrize[] = [];
   for (let i = 0; i < 4; i++) {
     const eligible = pool.filter(row => !columns.some(prize => conflictKey(prize) === conflictKey(row)));

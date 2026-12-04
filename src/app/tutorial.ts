@@ -1,7 +1,7 @@
 import {orderedCategory} from '../domain/ordered-category';
-import { applyBoard, isLocked, legalCommands, sameBoardCommand, sourceCards } from '../domain/engine';
+import { applyBoard, boardKey, isLocked, legalCommands, sameBoardCommand, sourceCards } from '../domain/engine';
 import { knownContinuation } from '../domain/solver';
-import { completedLevels, freeHintDemo, freeUndoPractice, markTutorial, seenTutorial } from '../domain/progression';
+import { completedLevels, freeHintDemo, freeJokerPractice, freeUndoPractice, markTutorial, seenTutorial } from '../domain/progression';
 import { bonusKinds, bonusOffer, pilesFor } from '../domain/bonus-slots';
 import type { Board, BoardCommand, Command, Deal, GameEvent, Save } from '../domain/types';
 import { authoredLessonAction, hasReleaseLesson, isLessonBoardCommand, lessonMarker, releaseLessonStep, usesAuthoredLesson } from './c8-tutorial';
@@ -11,6 +11,7 @@ import { isPictureJoined } from '../domain/puzzle-pairs';
 import { hammerCard, matchingStock } from '../domain/starter-boosters';
 import { campaignCoreDealId } from '../config/hitapps-r4';
 import { releaseProfile } from '../config/profile';
+import { CAMPAIGN_CURRICULUM, curriculumRuleUsed, type CurriculumRule } from '../domain/campaign-curriculum';
 import { canShuffle } from '../domain/proof-shuffle';
 import { openingShuffleProof } from '../domain/shuffle-intro-proof';
 
@@ -20,6 +21,39 @@ function skillFor(board: Board, action: BoardCommand, deal: Deal): Skill {
   if (action.type !== 'transfer') return 'stock';
   return action.to.kind === 'foundation' && sourceCards(board, action.from, deal).some(id => deal.cards[id].leader) ? 'category' : 'match';
 }
+const curriculumCopy: Record<CurriculumRule, string> = {
+  keys: 'Используйте ключ, чтобы открыть карту с замком.',
+  multiKey: 'Соберите оба ключа, чтобы открыть карту с замком.',
+  ordered: 'Переносите карты этой темы по возрастанию.',
+  puzzle: 'Соедините две половинки, чтобы собрать карту.',
+  ice: 'Собирайте темы, чтобы снять лёд с карты.',
+  bound: 'Перенесите ножницы, чтобы разрезать связь между картами.',
+  gold: 'Перенесите золотую карту, пока она не поблекла.',
+  magnet: 'Подведите магнит к подходящей карте, чтобы достать её из колоды.',
+  hammer: 'Примените молоток, чтобы открыть карту под рубашкой.',
+};
+const curriculumMarker = (rule: CurriculumRule) => `curriculum-r1:${rule}`;
+const curriculumActions = new WeakMap<Deal, Map<string, BoardCommand>>();
+
+function authoredCurriculumCue(save: Save, deal: Deal): Guidance | undefined {
+  const teaching = deal.curriculumLesson;
+  if (!teaching || !deal.campaignLevel || completedLevels(save) >= deal.campaignLevel ||
+      seenTutorial(save, curriculumMarker(teaching.rule))) return;
+  let steps = curriculumActions.get(deal);
+  if (!steps) {
+    steps = new Map();
+    let board = deal.initial;
+    for (const action of deal.winningPath.slice(0, teaching.focusIndex + 1)) {
+      const result = applyBoard(board, action, deal);
+      if (typeof result === 'string') throw Error('Invalid curriculum lesson ' + deal.id);
+      steps.set(boardKey(board), action);
+      board = result.board;
+    }
+    curriculumActions.set(deal, steps);
+  }
+  return { copy: curriculumCopy[teaching.rule], action: steps.get(boardKey(save.attempt.board)), authored: true };
+}
+
 /** Called inside the accepted SaveStore transition; Undo does not erase a learned skill. */
 export function coversPlayableWaste(board: Board, action: BoardCommand, deal: Deal): boolean {
   return deal.training === 'planning' && action.type === 'draw' && board.waste.length > 0 &&
@@ -27,6 +61,8 @@ export function coversPlayableWaste(board: Board, action: BoardCommand, deal: De
 }
 
 export function recordLearning(save: Save, before: Board, action: BoardCommand, deal: Deal, events: readonly GameEvent[] = []): void {
+  if (deal.curriculumLesson && events.some(event => curriculumRuleUsed(deal.curriculumLesson!.rule, before, event)))
+    markTutorial(save, curriculumMarker(deal.curriculumLesson.rule));
   if (before.hitapps) {
     const lessons: Partial<Record<GameEvent['type'], string>> = { ice: 'frozen', cut: 'bound', assemble: 'puzzle', unlock: 'keys' };
     for (const event of events) {
@@ -118,6 +154,7 @@ export function ruleIntroMarker(rule: RuleIntro, deal: Deal): string {
 }
 const isJokerLesson = (deal: Deal) => deal.tags?.includes('joker') && deal.tags.includes('teaching');
 export function ruleIntroduction(save: Save, deal: Deal): RuleIntro | undefined {
+  if (deal.curriculum === CAMPAIGN_CURRICULUM) return;
   if (deal.daily || save.attempt.board.phase !== 'playing') return;
   const rules: RuleIntro[] = [];
   if (isJokerLesson(deal)) rules.push('joker');
@@ -211,9 +248,9 @@ function openingLesson(save: Save, deal: Deal): Guidance | undefined {
       }
       if (seen('undo-used')) break;
       if (!save.attempt.undo.length) return guide('Сделайте показанный ход.', () => true);
-      return button(save.profile.undos
-        ? 'Нажмите «Отмена», чтобы вернуть ход. Расходуется 1 отмена.'
-        : 'Нажмите «Отмена», чтобы вернуть ход. Учебное действие бесплатно.', 'undo', 'undo');
+      return button(freeUndoPractice(save, deal)
+        ? 'Нажмите «Отмена», чтобы вернуть ход. Учебное действие бесплатно.'
+        : 'Нажмите «Отмена», чтобы вернуть ход. Расходуется 1 отмена.', 'undo', 'undo');
     case 'planning': {
       if (seen('learn:slots') && seen('learn:buffer') && seen('learn:recycle')) break;
       const action = step();
@@ -236,7 +273,9 @@ function openingLesson(save: Save, deal: Deal): Guidance | undefined {
         const action = legalCommands(board, deal).find(usesJoker);
         if (action) return { copy: 'Положите карту или группу на Джокера.', action, accepts: usesJoker };
       } else if (!save.attempt.jokerUsed && board.tableau.some(column => column.length)) {
-        return button('Нажмите «Джокер» и выберите непустой столбец.', 'joker', 'place-joker');
+        return button(freeJokerPractice(save, deal)
+          ? 'Нажмите «Джокер» и выберите непустой столбец. Первый раз бесплатно.'
+          : 'Нажмите «Джокер» и выберите непустой столбец.', 'joker', 'place-joker');
       }
       break;
     }
@@ -285,7 +324,7 @@ function coreOpeningLesson(save: Save, deal: Deal): Guidance | undefined {
     if (pending('learn:stock')) return guide('Коснитесь колоды, чтобы открыть карту.', action => action.type === 'draw');
   }
   if (level <= 2 && pending('learn:waste')) return guide('Перенесите открытую карту из сброса.', action => action.type === 'transfer' && action.from.kind === 'waste');
-  if (level === 3 || level === 4) {
+  if ((deal.curriculum === CAMPAIGN_CURRICULUM && deal.training) || level === 3 || level === 4) {
     const cue = openingLesson(save, deal);
     return cue && { ...cue, accepts: undefined };
   }
@@ -296,6 +335,7 @@ function coreOpeningLesson(save: Save, deal: Deal): Guidance | undefined {
 /** Observe accepted state: teaching never moves cards or spends resources. */
 export function lesson(save: Save, deal: Deal): Guidance | undefined {
   if (save.attempt.board.phase !== 'playing') return;
+  if (deal.curriculumLesson) return authoredCurriculumCue(save, deal);
   const board = save.attempt.board;
   if (releaseProfile && hasReleaseLesson(deal)) {
     const step = releaseLessonStep(save, deal);

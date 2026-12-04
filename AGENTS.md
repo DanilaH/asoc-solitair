@@ -1,5 +1,9 @@
 # Project contract
 
+## Current scoped assignment · issue267 · 4 December 2026
+
+Implement the complete [F00–F08 contract](https://github.com/DanilaH/asoc-solitair/issues/267) over signed code84. The owner authorized development with the outstanding native scenarios carried into the next RC. Use the [baseline and acceptance record](docs/qa/issue267/BASELINE.md). Preserve #235/#266 state and rewards, approved victory UX v3.1, Treasure r3/v3.2, immutable historical deals and all source coverage. Use project CI for focused checks and one full regression on the stabilized candidate. Deliver one signed L1 RC. IAP and live ads stay disabled. Publication belongs to #233.
+
 ## Current scoped assignment · issue235 · 2 December 2026
 
 Implement the complete [N00–N09 handoff](docs/porting/P27_FULL_COLLECTION_UX_FEEL_TZ_2026-12-02.md) on reconciled code75/#264 product HEAD: Home v5, full victory v8, album click, all 11 albums / 45 artworks and compatible recurring event lifecycle. Owner UX direction approved; art examples and prototype fixtures are not production. Read [P27 art guide](docs/art/P27_COLLECTION_ART_GUIDE.md) and [Meta Feature UX Preproduction at kit 80569b4](https://github.com/DanilaH/mini-games-kit/blob/80569b47871b21cd8c1eecef3b9b86be7f647aee/docs/visual-preproduction/META_FEATURE_UX_PREPRODUCTION.md). Preserve previous actual product contracts, all existing paths, runtime pin and ledger115/38/15/9. No live ads, credentials, IAP, publishing, or unrelated redesign; project CI only. New owner direction supersedes older release-focus scope only for this package. Exact native/physical/art gates remain open until evidence. See #235.

@@ -11,6 +11,9 @@ import type { LavaRun } from './events/campaign-liveops';
 import type { CampaignLives } from './campaign-lives';
 import type { StoreProgress } from './commerce/storefront';
 import type { CampaignAdsState } from './campaign-advertising';
+import type { CampaignDirectorState } from './campaign-director';
+import type { CampaignDifficultyProfile } from './campaign-reserve';
+import type { CAMPAIGN_CURRICULUM, CurriculumRule } from './campaign-curriculum';
 import type { DailyTaskJournal } from './events/daily-tasks';
 import type { PictureState } from './events/picture';
 import type { EventLedger } from './events/ledger';
@@ -55,6 +58,10 @@ export interface Deal {
   /** Frozen pre-v3 witness, only used when continuing an existing v2 attempt. */
   legacyWinningPath?: BoardCommand[];
   campaignLevel?: number;
+  curriculum?: typeof CAMPAIGN_CURRICULUM;
+  curriculumLesson?: { rule: CurriculumRule; focusIndex: number };
+  plannedReserve?: number;
+  campaignProfile?: CampaignDifficultyProfile;
   tags?: string[];
   lock?: { version?: 2; column: number; requiredKeys: string[] };
   frozen?: { version: 1; layers: Readonly<Record<string, number>> };
@@ -80,7 +87,7 @@ export interface Deal {
   hitapps?: HitappsDealRules;
   /** Versioned own semantics; card IDs remain opaque so physical seed geometry is unchanged. */
   orderedSequences?: Readonly<Record<string,{registryId:string;members:readonly {cardId:string;memberId:string;value:number}[]}>>;
-  issuance255?: {policy:'rc255-v1';sourceId:string;baseBudget:number|null;baselineBudget:number|null;
+  issuance255?: {policy:'rc255-v1'|'prerelease267-v1';sourceId:string;baseBudget:number|null;baselineBudget:number|null;
     setId:string;C:number;cost:number;routeHash:string;inputHash:string;archiveInputHash:string;exception?:string};
 }
 export interface CampaignOutcome {
@@ -179,6 +186,7 @@ export interface Save {
   platform?: PlatformState;
   campaign?: { version: 1; tutorials: string[] };
   difficultyHistory?: CampaignOutcome[];
+  campaignDirector?: CampaignDirectorState;
   equality?: EqualityIssuanceState;
   difficultyPenalty?: number;
   sourceDifficultyHistory?: CampaignOutcome[];

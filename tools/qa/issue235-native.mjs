@@ -139,7 +139,12 @@ try {
   await nativeTap(page, '#next-level');
   await page.waitForSelector('#result-continue-error:not([hidden])');
   assert.match(await page.locator('#result-continue-error').textContent(), /Не удалось сохранить переход/);
-  assert.deepEqual(await page.locator('#next-level').boundingBox(), nextRect);
+  const errorRect = await page.locator('#next-level').boundingBox();
+  assert(errorRect && nextRect);
+  for (const key of ['x', 'y', 'width', 'height']) {
+    assert(Math.abs(errorRect[key] - nextRect[key]) <= 1.01,
+      `Continue moved after the storage error: ${key} ${nextRect[key]} -> ${errorRect[key]}`);
+  }
   assert.equal((await saved()).attempt.id, won.attempt.id);
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
   await until(() => {

@@ -32,7 +32,8 @@ export function quoteLayoutRetry(save: Save): AdaptiveRetryQuote | undefined {
   const current = findDeal(previous.dealId), level = current?.campaignLevel;
   if (!current || level === undefined || !campaignDeals[level - 1]) return;
   const selected = selectRetryLayout(save, campaignDeals[level - 1], current);
-  if (selected) return { attemptId: previous.id, dealId: current.id, level, selected, changesLayout: true };
+  if (selected) return { attemptId: previous.id, dealId: current.id, level, selected,
+    changesLayout: layoutFingerprint(current) !== layoutFingerprint(selected) };
 }
 
 /** Invoke inside SaveStore.mutate: loss debit, history and new passport settle together. */

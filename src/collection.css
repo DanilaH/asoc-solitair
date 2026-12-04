@@ -58,6 +58,7 @@ html[data-collection][data-banner-slot] { --collection-safe-bottom: var(--dialog
   padding: 1px 0; color: #fff1ce; background: transparent; border: 0; box-shadow: none;
   pointer-events: auto; position: relative; font-size: 11px; animation: shortcut-in 220ms ease both;
 }
+.home-v5-shortcut strong { max-width: 100%; line-height: 1.05; overflow-wrap: anywhere; }
 .home-v5-shortcut img {
   width: 44px; height: 44px; padding: 7px; border-radius: 50%; transition: transform 70ms ease;
   border: 2px solid #eacf8d; background: linear-gradient(#fff6d2,#eace88); box-shadow: 0 3px 0 #927140;
@@ -258,4 +259,100 @@ html[data-collection] dialog#result[data-larets] #result-save-retry:not([hidden]
 }
 :root[data-reduced=true] :is(.home-v5-shortcut,.collection-destination,.collection-window,#result[data-larets],#result[data-larets] *,[data-collection-motion]) {
   animation: none !important; transition: none !important;
+}
+
+/* Approved v3.1 victory path. The existing chest, reward panel and Next keep their owners. */
+#curriculum-victory {
+  --curriculum-icon: 64px;
+  z-index: 1;
+  width: min(310px, 90%);
+  min-height: var(--curriculum-icon);
+  flex: none;
+  margin: 0 auto 4px;
+  pointer-events: none;
+}
+#result[data-larets]:has(#curriculum-victory:not([hidden])) .result-star {
+  margin-top: min(5cqh, 20px);
+}
+.curriculum-path {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--curriculum-icon);
+  grid-template-areas: 'title icon' 'line icon' 'caption icon';
+  gap: 2px 12px;
+  align-items: center;
+  text-align: left;
+}
+#result[data-larets]:has(#curriculum-victory:not([hidden])) #larets-details {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.curriculum-title {
+  grid-area: title;
+  color: #fff0ce;
+  font: 700 1.06rem/1.12 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.curriculum-caption { grid-area: caption; color: #cadbc7; font-size: .8rem; font-weight: 600; line-height: 1.12; }
+.curriculum-icon {
+  grid-area: icon;
+  width: var(--curriculum-icon);
+  height: var(--curriculum-icon);
+  object-fit: contain;
+  filter: saturate(.43) brightness(.84) drop-shadow(0 2px 2px #0a3037a6);
+}
+.curriculum-path[data-near] .curriculum-icon { filter: saturate(.62) brightness(.93) drop-shadow(0 2px 2px #0a3037a6); }
+.curriculum-path[data-near] .curriculum-caption, .curriculum-path[data-earned] :is(.curriculum-title,.curriculum-caption) { color: #ffe0a0; }
+.curriculum-path[data-earned] .curriculum-icon { filter: drop-shadow(0 2px 2px #0a3037a6); }
+.curriculum-line {
+  grid-area: line;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 12px;
+}
+.curriculum-line::before, .curriculum-line::after {
+  content: '';
+  z-index: -1;
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  translate: 0 -50%;
+  height: 2px;
+  border-radius: 3px;
+}
+.curriculum-line::before { right: 3px; background: #b4ad8350; }
+.curriculum-line::after { width: calc((100% - 6px) * var(--progress)); background: #dfbd77; }
+.curriculum-line i {
+  flex: 0 0 auto;
+  width: clamp(4px, 1.6vw, 7px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #bbbc9b99;
+  background: #1e5559;
+}
+.curriculum-line i[data-filled] { background: #f4d089; border-color: #f4d089; }
+.curriculum-line i[data-destination] { rotate: 45deg; border-radius: 1px; border-color: #e4c07b; }
+.curriculum-path[data-motion] .curriculum-line::after { animation: curriculum-fill 220ms 300ms ease-out both; }
+.curriculum-path[data-motion] .curriculum-line [data-fresh] { animation: curriculum-bead 140ms 480ms ease-out both; }
+.curriculum-path[data-motion=earned] .curriculum-icon { animation: curriculum-color 220ms 880ms ease-out both; }
+.curriculum-path[data-motion=earned] .curriculum-caption { animation: curriculum-copy 130ms 1100ms ease-out both; }
+.curriculum-path[data-motion=earned] .curriculum-line::before { animation: curriculum-sweep 260ms 620ms ease-out both; }
+@keyframes curriculum-fill {
+  from { width: calc((100% - 6px) * var(--previous)); }
+  to { width: calc((100% - 6px) * var(--progress)); }
+}
+@keyframes curriculum-bead { from { scale: .7; } 65% { scale: 1.6; } to { scale: 1; } }
+@keyframes curriculum-sweep { 45% { box-shadow: 0 0 9px 2px #dfbd77; } }
+@keyframes curriculum-color {
+  from { filter: saturate(.62) brightness(.93); }
+  to { filter: drop-shadow(0 2px 2px #0a3037a6); }
+}
+@keyframes curriculum-copy { from { opacity: 0; } to { opacity: 1; } }
+@media (max-height: 660px) { #curriculum-victory { --curriculum-icon: 52px; } }
+@media (max-height: 520px) {
+  #curriculum-victory { --curriculum-icon: 43px; width: min(255px, 90%); }
+  .curriculum-title { font-size: .96rem; }
 }

@@ -1,4 +1,5 @@
 import hashlib
+import re
 import json
 from pathlib import Path
 import sys
@@ -12,7 +13,25 @@ if (profile.get("fixtureNavigation") is not False or profile.get("archivedCampai
         or profile["policies"].get("campaignCore") != "campaign-core-stage1-v1"
         or profile["policies"].get("campaignEconomy") != "e4-m1-r1" or profile["balanceVersion"] != 4):
     raise ValueError("Expected ordinary Rules4 issuance and no fixture navigation")
+gameplay = profile.get("gameplayPolicy")
+playtest = profile.get("campaignPlaytest")
+if playtest:
+    campaign_profile = playtest.get("profile")
+    suffix = {"azur21-v1": ".azur", "hybrid21-v1": ".hybrid"}.get(campaign_profile)
+    if (gameplay is not None or suffix is None or profile["apkVariant"] != "debug"
+            or profile["sdkMode"] == "live" or profile.get("packageId") != "com.danilah.asocsolitair.debug" + suffix):
+        raise ValueError("Expected an isolated historical campaign playtest")
+else:
+    if (gameplay is None or gameplay.get("version") != "prerelease267-v1"
+            or gameplay.get("start") != 1 or gameplay.get("campaign") != 200 or gameplay.get("daily") != 400):
+        raise ValueError("Expected the accepted issue 267 gameplay policy")
+    hybrid = gameplay.get("hybridBank") or {}
+    if (hybrid.get("version") != "hybrid267-r1" or not isinstance(hybrid.get("levels"), int)
+            or not 1 <= hybrid["levels"] <= 200 or not re.fullmatch(r"[a-f0-9]{64}", hybrid.get("sha256", ""))):
+        raise ValueError("Missing the admitted hybrid campaign bank")
 if profile["apkVariant"] == "release" and profile["sdkMode"] == "live":
+    if gameplay.get("candidateIdentity") != "production":
+        raise ValueError("Store build must use the production channel of the accepted gameplay policy")
     if (profile["packageId"] != "com.danilah.asocsolitair"
             or profile["capabilities"]["purchases"] != "off"
             or not all(profile["sdkCapabilities"].values())):

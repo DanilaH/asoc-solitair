@@ -12,6 +12,8 @@ import {installNativeWindow} from './platform/window';
 import privacyPolicy from './app/privacy.html?raw';
 import { CAMPAIGN_META } from './config/campaign-meta';
 import { M1_RETENTION } from './config/retention-m1';
+import { acceptedGameplay267, archiveGameplay267 } from './config/release-candidate';
+import { scheduleCampaignTaskDay } from './app/campaign-task-day';
 import { claimWinStreak, stagedStreak, streakStatus } from './domain/events/win-streak';
 import { E4_M1, M1, M1_ID } from './config/economy';
 import { ordinaryProgress } from './domain/ordinary-progress';
@@ -19,7 +21,7 @@ import { createProductOfferAdapter, noUsefulMoveFact, startOfferSession, type Co
 import { OfferTrigger } from './domain/commerce/offer-campaigns';
 import { createRecoveryClock } from './platform/recovery-clock';
 import { COMBO_STAGES } from './domain/events/combo';
-import { claimDailyBonus, dailyBonusState, openDailyBonusRound, revealDailyBonusCard } from './domain/events/daily-bonus';
+import { claimDailyBonus, dailyBonusState, M2_BONUS_CATALOG, openDailyBonusRound, revealDailyBonusCard } from './domain/events/daily-bonus';
 import { grantShuffleIntro, hasFutureShuffleUse, SHUFFLE_LEVELS } from './domain/shuffle-progression';
 import { commitAdaptiveRetry, quoteAdaptiveRetry, quoteLayoutRetry } from './app/campaign-retry';
 import { releaseProfile } from './config/profile';
@@ -28,7 +30,7 @@ import { OFFER_CAMPAIGNS_PREVIEW } from './domain/commerce/offer-campaigns';
 import { mountOfferCampaignPreview } from './app/offer-campaign-preview';
 import { authorizeLifeVideo, cancelLifeVideo, LIVEOPS_PREVIEW, LIVES_PREVIEW, LIVES_RULES, matchesLifeVideo, mayStartCampaignAttempt, refillCampaignLife, refreshCampaignLives } from './domain/campaign-lives';
 import { claimLegacyLiveOpsReward, legacyLiveOpsRewards, liveOpsDefinitions, liveOpsTitles, recordLiveOpsWin, recordSourceGoldRush, type LiveOpsSource } from './domain/events/campaign-liveops';
-import { availableEvents, claimMilestone, eventKey, type EventReward } from './domain/events/ledger';
+import { availableEvents, claimMilestone, eventKey, settledFirstWin, type EventReward } from './domain/events/ledger';
 import { createStorefront } from './platform/storefront';
 import { claimShopProgress, freeCampaignBonusState, PASS_GOAL, PIGGY_LIMIT, productLabels, recordFreeCampaignClear, recordStoreClear, settleFreeCampaignBonus, showProductGoods, storefrontView, STOREFRONT_PREVIEW, type FreeCampaignBonusGrant } from './domain/commerce/storefront';
 import { CAMPAIGN_PRODUCTS } from './domain/commerce/catalog';
@@ -42,13 +44,16 @@ import { getBackingStoreSize, getRenderPixelRatio } from '@danilah/mini-games-ki
 import { destroyRenderer } from '@danilah/mini-games-kit/phaser';
 import { installTouchActivation } from '@danilah/mini-games-kit/feel';
 import { campaignIssuance, campaignDeals, campaignLevelPreview, campaignRedeal, findDeal, hitappsR4Deals, isCurrentCampaignDeal, selectCampaignDeal } from './content/campaign';
-import { CAMPAIGN_LENGTH, HELPER_UNLOCK, RELEASE_UNLOCK, dailyTasksAvailable, dailyModeAvailable, campaignId, completedLevels, unlockedLevel, helperUnlocked, freeHintDemo, freeJokerPractice, freeUndoPractice, markTutorial, seenTutorial } from './domain/progression';
+import { CAMPAIGN_LENGTH, helperUnlockLevel, dailyTasksAvailable, dailyModeAvailable, campaignId, completedLevels, unlockedLevel, helperUnlocked, freeHintDemo, freeJokerPractice, freeUndoPractice, markTutorial, seenTutorial } from './domain/progression';
 import { campaignPlaytest, playtestLabel } from './config/campaign-playtest';
 import { newPlaytestCheckpoint } from './app/playtest-checkpoint';
 import { availableHintCharges, stagedHint } from './domain/hint-rights';
 import { beginDeal } from './domain/campaign';
 import { canSwitchCardLanguage, localizedCampaignDeal, LOCALE_PREVIEW } from './content/campaign-v8-locale';
-import { dailyForDay } from './content/daily';
+import { createCurriculumVictory } from './app/curriculum-victory';
+import { CAMPAIGN_CURRICULUM } from './domain/campaign-curriculum';
+import { startCampaignDirector, updateCampaignDirector } from './domain/campaign-director';
+import { dailyForCurriculum } from './content/daily';
 import { switchMode } from './domain/sessions';
 import { cosmeticUnlocked, currentDailyStreak, dailyRewardEligible, localDay } from './domain/meta';
 import { WalletPresentation } from './app/wallet-presentation';
@@ -66,7 +71,7 @@ import { AZUR_VICTORY_DEFAULTS, AZUR_VICTORY_QA, AZUR_VICTORY_SAVE_KEY, quoteVic
 import { frozenLayers } from './domain/frozen-cards';
 import { isBoundCard } from './domain/bound-cards';
 import { collectedGold, goldenRewardKey } from './domain/golden-cards';
-import { TASKS_PREVIEW, acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, taskRewardState, recordTaskSignal, releaseTasks, shouldScheduleTasks, updatePreviewTasks, type TaskSignal } from './domain/events/daily-tasks';
+import { TASKS_PREVIEW, M2_WEEK_CATALOG, acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, taskRewardState, recordTaskSignal, releaseTasks, shouldScheduleTasks, updatePreviewTasks, type TaskSignal } from './domain/events/daily-tasks';
 import { PICTURE_PREVIEW, PICTURE_PRICES, PICTURE_TITLE, claimPicture, observePictureClock, openPictureEvent, pictureClosed, pictureTokens, recordPictureWin, revealPicturePart } from './domain/events/picture';
 import { observeTreasure, treasureAction, treasureRequest, type TreasureAction, type TreasureOrigin } from './domain/events/treasure';
 import { claimTreasureOnSave, discardTreasureOnSave, observeTreasureSave, reserveTreasureOnSave } from './domain/events/treasure-settlement';
@@ -465,6 +470,9 @@ try {
   }
   const sourceDailyTasks = import.meta.env.VITE_CONTENT8_DAILY_TASKS === 'source';
   const dailyBonusEnabled = releaseTasks || sourceDailyTasks;
+  const useM2 = acceptedGameplay267 && E4_M1;
+  const dailyBonusCatalog = useM2 ? M2_BONUS_CATALOG : E4_M1 || sourceDailyTasks ? 'azur-compiled-r1' : 'offline-r1';
+  const scheduleTaskDay = (next: Save, now: number) => useM2 ? scheduleCampaignTaskDay(next, now) : updatePreviewTasks(next, now);
   if (!casual) for (const id of ['shop-claim-status', 'shop-free-claim', 'shop-video-claim', 'shop-video-status']) {
     $('#helpers .sheet-body').append($(`#${id}`));
   }
@@ -481,7 +489,7 @@ try {
   function syncRetention(next: Save, now: number) {
     if (!(releaseTasks || sourceDailyTasks)) return;
     if (dailyTasksAvailable(next)) {
-      updatePreviewTasks(next, now);
+      scheduleTaskDay(next, now);
       recordTaskSignal(next, now, { id: 'login', kind: 'DailyLogin', channel: 'login', amount: 1 });
     }
     if (releaseTasks) grantShuffleIntro(next);
@@ -570,7 +578,8 @@ try {
   }
   let rewardClaim: { attemptId: string; nextLabel: string; flying: boolean } | undefined;
   let rewardClaimTimer: ReturnType<typeof setTimeout> | undefined;
-  let unlockVictory: { attempt: string; features: ReturnType<typeof unlockedBetween>; previous: ReturnType<typeof unlockTrack> } | undefined;
+  const curriculumVictory = createCurriculumVictory($('#curriculum-victory'));
+  let unlockVictory: { attempt: string; previousClears: number; features: ReturnType<typeof unlockedBetween>; previous: ReturnType<typeof unlockTrack> } | undefined;
   function renderUnlockTrack(element: HTMLElement, features = unlockTrack(save).features, justUnlocked = false) {
     const { progress, goal } = unlockTrack(save);
     element.hidden = false;
@@ -754,7 +763,7 @@ try {
     if (!testSdk()) return;
     const now = Date.now(), lastShown = save.platform?.lastFullscreenAt ?? 0;
     const detail = { phase, reason, now, performanceAt: performance.now(), blocks: runtime.activity.getBlockReasons(), launchedAt, lastShown, elapsed: now - Math.max(launchedAt, lastShown),
-      eligibleAt: coffeeEligibleAt(save, launchedAt), attempt: opportunity?.attempt, dealId: opportunity?.dealId,
+      eligibleAt: coffeeEligibleAt(save, deal, launchedAt), attempt: opportunity?.attempt, dealId: opportunity?.dealId,
       actionRevision: opportunity?.revision, trigger: opportunity?.trigger, stage: opportunity?.stage };
     document.dispatchEvent(new CustomEvent('solitaire:coffee', { detail }));
     if (runtime.native) console.info('coffee', JSON.stringify(detail));
@@ -1216,6 +1225,10 @@ try {
     } catch { message('Не удалось открыть Путь сокровищ. Попробуйте ещё раз.', true); }
   }
   async function maybeTreasureIntro() {
+    // Historical offline browser matrices exercise their original entry paths.
+    // Treasure remains available there, but its one-time overlay must not
+    // intercept unrelated archived touch scenarios.
+    if (archiveGameplay267) return;
     const safe = () => Boolean(treasureUi && ready && alive && screen === 'home' && !saving && !serviceBusy &&
       !store.needsRecovery && !document.hidden && document.hasFocus() && !dialogs.some(dialog => dialog.open));
     if (!safe() || showingTreasureIntro || treasurePreview(Date.now()).introSeen || !treasurePreview(Date.now()).current) return;
@@ -1396,7 +1409,8 @@ try {
       const id = (event.target as HTMLElement).closest('button')?.id;
       if (id === 'shortcut-rewards') openCollectionDetails();
       if (id === 'shortcut-picture') openCollectionAlbum();
-      if (id === 'shortcut-daily') $('#daily-play').click();
+      if (id === 'shortcut-daily') void activateMode('daily', Boolean((event.target as HTMLElement).closest('button')?.hasAttribute('data-resume')));
+      if (id === 'shortcut-daily-bonus') $('#daily-bonus-open').click();
       if (id === 'shortcut-treasure') void openTreasure();
     }, domOptions);
     $('#collection-album').addEventListener('close', () => {
@@ -1413,6 +1427,10 @@ try {
     }, domOptions);
   }
   const resultSheet = $<HTMLDialogElement>('#result');
+  resultSheet.addEventListener('close', curriculumVictory.finish, domOptions);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) curriculumVictory.finish();
+  }, domOptions);
   const holdingResult = () => resultSheet.hasAttribute('data-board-handoff');
   const setInput = () => scene?.setEnabled(screen === 'game' && ready && $('#app').dataset.presentedDeal === save.attempt.dealId &&
     !holdingResult() && !saving && !runtime.activity.isBlocked() && !store.needsRecovery);
@@ -2420,11 +2438,11 @@ try {
         usable: playing && helperUnlocked(save, 'hint', deal) && (availableHintCharges(save)>0 || Boolean(repeatHint())),
         condition: save.profile.hints>0 && availableHintCharges(save)===0 ? 'Ожидает применения в другой партии'
           : repeatHint() ? 'Примените показанный ход'
-          : helperUnlocked(save, 'hint', deal) ? 'Показывают ход на поле' : `С уровня ${HELPER_UNLOCK.hint}` },
+          : helperUnlocked(save, 'hint', deal) ? 'Показывают ход на поле' : `С уровня ${helperUnlockLevel('hint', deal)}` },
       { icon: 'undo', name: 'Отмены', count: save.profile.undos, source: 'Награды и монеты', usable: save.attempt.board.phase !== 'won' && helperUnlocked(save, 'undo', deal) && Boolean(save.attempt.undo.length),
-        condition: !helperUnlocked(save, 'undo', deal) ? `С уровня ${HELPER_UNLOCK.undo}` : 'После первого хода' },
+        condition: !helperUnlocked(save, 'undo', deal) ? `С уровня ${helperUnlockLevel('undo', deal)}` : 'После первого хода' },
       { icon: 'joker', name: 'Ручные Джокеры', count: save.profile.jokers, source: 'Награды и монеты', usable: playing && helperUnlocked(save, 'joker', deal) && !save.attempt.jokerUsed,
-        condition: helperUnlocked(save, 'joker', deal) ? 'Один на раздачу' : `С уровня ${HELPER_UNLOCK.joker}` },
+        condition: helperUnlocked(save, 'joker', deal) ? 'Один на раздачу' : `С уровня ${helperUnlockLevel('joker', deal)}` },
       { icon: 'book', name: 'Объяснения', count: definitionCount(save), source: 'Бонус дня и задания', usable: playing,
         condition: 'Через кнопку «Слова»' },
       { icon: 'shuffle', name: 'Перемешать', count: save.dailyTasks?.inventory.shuffles ?? 0, source: 'Награды', usable: playing && canShuffle(save, deal),
@@ -2537,7 +2555,7 @@ try {
     const daily = Boolean(save.attempt.daily), payout = save.attempt.payout;
     const freshResult = freshFeelWin === save.attempt.id;
     $('#result').dataset.rewardPhase = casual && !E4_M1 && won && freshResult ? 'claim' : 'claimed';
-    $('#result-copy').textContent = won ? daily ? payout?.length ? 'Ежедневный уровень пройден. Награда уже на вашем счёте.' : 'Тренировка завершена. Награда за эту дату уже получена или её день закончился.' : (deal.campaignLevel === CAMPAIGN_LENGTH ? `Все ${CAMPAIGN_LENGTH} уровней пройдены. Любую раздачу можно сыграть ещё раз.` : '') : '';
+    $('#result-copy').textContent = won ? daily ? payout?.length ? 'Ежедневный уровень пройден. Награда уже на вашем счёте.' : 'Тренировка завершена. Награда за эту дату уже получена или её день закончился.' : (deal.campaignLevel === CAMPAIGN_LENGTH ? `Все ${CAMPAIGN_LENGTH} уровней пройдены.` : '') : '';
     if (casual && won) {
       $('#result-copy').textContent = daily ? payout?.length ? 'Ежедневная раздача пройдена' : 'Тренировка завершена'
         : deal.campaignLevel === CAMPAIGN_LENGTH ? 'Последняя раздача пройдена' : '';
@@ -2629,9 +2647,14 @@ try {
     $('#result-home').hidden = casual && won || daily || deal.campaignLevel === CAMPAIGN_LENGTH;
     if (!holdingResult()) openDialog('#result', true);
     if (collectionHome && won && freshResult && !reducedMotion() && !document.hidden) runtime.play('larets-latch', 'ui');
+    const newCurriculum = Boolean(collectionHome && won && !daily &&
+      (deal.curriculum === CAMPAIGN_CURRICULUM || HITAPPS_FIXTURE_UI));
+    const clearedBefore = freshResult && unlockVictory?.attempt === save.attempt.id ? unlockVictory.previousClears : undefined;
+    curriculumVictory.render(newCurriculum ? completedLevels(save) : undefined, clearedBefore,
+      newCurriculum && freshResult && !reducedMotion() && !document.hidden);
     const unlock = $('#result-unlock-track');
     unlock.hidden = true;
-    if (casual && won && !daily) {
+    if (casual && won && !daily && !newCurriculum) {
       const opened = freshResult && unlockVictory?.attempt === save.attempt.id ? unlockVictory : undefined;
       renderUnlockTrack(unlock, opened?.features.length ? opened.features : undefined, Boolean(opened?.features.length));
       if (opened && !reducedMotion()) {
@@ -2723,7 +2746,7 @@ try {
         if (result.accepted && (TASKS_PREVIEW || result.next.dailyTasks)) {
           syncRetention(result.next, now);
           if (result.next.dailyTasks) {
-            if (TASKS_PREVIEW && dailyTasksAvailable(result.next)) updatePreviewTasks(result.next, now);
+            if (TASKS_PREVIEW && dailyTasksAvailable(result.next)) scheduleTaskDay(result.next, now);
             for (const signal of acceptedTaskSignals(next, result, cmd, deal)) recordTaskSignal(result.next, now, signal);
           }
         }
@@ -2777,6 +2800,18 @@ try {
             const charged = updated.hints < old.hints || updated.undos < old.undos || updated.jokers < old.jokers;
             productCommit(next, 'helper_used', { helper: used, method: charged ? 'earned' : 'free' }, `helper:${tx}`);
           }
+          if (deal.curriculum === CAMPAIGN_CURRICULUM && deal.campaignLevel !== undefined && deal.plannedReserve !== undefined &&
+              settledFirstWin(store.state, next, deal)?.mode === 'campaign') {
+            const oldDirector = next.campaignDirector ?? startCampaignDirector();
+            const director = updateCampaignDirector(oldDirector, {
+              level: deal.campaignLevel, firstClear: true, mode: 'campaign', tier: deal.difficultyTier ?? 'normal',
+              guided: Boolean(deal.training || deal.curriculumLesson) || counts.partial,
+              actualLosses: next.attempt.director?.previousLosses ?? 0,
+              appliedContinue: Boolean(next.attempt.continued), appliedHelpers: counts.helpers,
+              plannedReserve: deal.plannedReserve, remainingMoves: next.attempt.board.movesLeft ?? -1,
+            });
+            if (director !== oldDirector) next.campaignDirector = director;
+          }
           if (daily && result.events.some(e => e.type === 'meta-reward' && e.reason === 'daily_completion'))
             productCommit(next, 'daily_completion', {}, `daily-win:${daily.dayId}`);
           if (finished) stageExperience(next);
@@ -2804,7 +2839,7 @@ try {
       if (started) offerFact({ trigger: OfferTrigger.LevelStarted, key: 'start' });
       if (finished && deal.campaignLevel !== undefined && save.attempt.board.phase === 'won') {
         if (casual && completedLevels(save) > completedLevels(saveBefore))
-          unlockVictory = { attempt: save.attempt.id, features: unlockedBetween(saveBefore, save), previous: unlockTrack(saveBefore) };
+          unlockVictory = { attempt: save.attempt.id, previousClears: completedLevels(saveBefore), features: unlockedBetween(saveBefore, save), previous: unlockTrack(saveBefore) };
         offerFact({ trigger: OfferTrigger.LevelCompleted, completedLevel: deal.campaignLevel, key: 'win' });
       } else if (finished && save.attempt.board.phase === 'exhausted') {
         offerFact({ trigger: OfferTrigger.LevelFailed, key: 'failure' });
@@ -2939,7 +2974,7 @@ try {
     const now = Date.now();
     syncRetention(next, now);
     if (!next.dailyTasks || !dailyTasksAvailable(next)) return;
-    if (TASKS_PREVIEW) updatePreviewTasks(next, now);
+    if (TASKS_PREVIEW) scheduleTaskDay(next, now);
     recordTaskSignal(next, now, { id, kind, channel, amount });
   }
   function logTaskContinue(next: Save, moved: boolean) {
@@ -3152,7 +3187,7 @@ try {
       const status = claimed ? 'Получено' : ready ? 'Забрать' : 'Закрыто';
       claim.dataset.weekClaim = claimed ? 'claimed' : ready ? 'ready' : 'locked';
       claim.disabled = busy || !ready;
-      if (casual && week.catalog === M1_RETENTION.id) {
+      if (casual && (week.catalog === M1_RETENTION.id || week.catalog === M2_WEEK_CATALOG)) {
         claim.setAttribute('aria-label', `${entry.medals} мед. · ${rewards} · ${status}`);
         const description = document.createElement('span');
         const threshold = document.createElement('strong'); threshold.textContent = entry.medals + ' мед.';
@@ -3172,7 +3207,7 @@ try {
     }) : []));
     const weekDetails = $<HTMLDetailsElement>('#daily-tasks-week-details');
     weekDetails.hidden = !multiWeek;
-    if (week?.catalog !== M1_RETENTION.id) weekDetails.open = true;
+    if (week?.catalog !== M1_RETENTION.id && week?.catalog !== M2_WEEK_CATALOG) weekDetails.open = true;
     const readyMilestone = $<HTMLButtonElement>('#daily-tasks-ready-milestone');
     const firstReady = milestones.querySelector<HTMLButtonElement>('button[data-week-claim=ready]');
     readyMilestone.hidden = !firstReady;
@@ -3220,13 +3255,13 @@ try {
   function bonusClaimMessage(prize: { kind: string; quantity: number }) {
     const helper = ({ MoveHint: 'hint', Undo: 'undo', Joker: 'joker' } as const)[prize.kind as 'MoveHint'|'Undo'|'Joker'];
     const locked = helper && !helperUnlocked(save, helper, deal);
-    return 'Получено: ' + prizeLabel(prize) + (locked ? '. В запасе: ' + save.profile[{ hint: 'hints', undo: 'undos', joker: 'jokers' }[helper] as 'hints'|'undos'|'jokers'] + '. Откроется на уровне ' + HELPER_UNLOCK[helper] + '.'
+    return 'Получено: ' + prizeLabel(prize) + (locked ? '. В запасе: ' + save.profile[{ hint: 'hints', undo: 'undos', joker: 'jokers' }[helper] as 'hints'|'undos'|'jokers'] + '. Откроется на уровне ' + helperUnlockLevel(helper, deal) + '.'
       : prize.kind === 'Coins' ? '. Монеты в кошельке.' : '. Заряд в запасе помощников.');
   }
   function renderDailyBonus() {
     const state = dailyBonusState(save, Date.now());
     const entry = $('#daily-bonus-open');
-    entry.hidden = !dailyBonusEnabled || unlockedLevel(save) < RELEASE_UNLOCK.bonus;
+    entry.hidden = !dailyBonusEnabled || state.phase === 'locked';
     entry.dataset.rewardReady = String(state.canClaim);
     $('#daily-bonus-home-status').textContent = bonusStatusText();
     if (!$<HTMLDialogElement>('#daily-bonus-dialog').open) return;
@@ -3604,6 +3639,15 @@ try {
     return { bonus, tasks, cycle, legacy, collection, treasure, total: bonus + tasks + cycle + legacy + Number(Boolean(collection)) + treasure.length };
   }
 
+  function postCampaignAction() {
+    if (!collectionHome || !sequentialCampaign || import.meta.env.VITE_ASOC_ARCHIVE_230 === '1' ||
+        completedLevels(save) < CAMPAIGN_LENGTH || campaignAttempt(save)?.board.phase === 'playing' ||
+        (!save.attempt.daily && !outcomeViewed) || !dailyModeAvailable(save)) return;
+    const daily = dailyAttempt(save);
+    if (daily?.board.phase === 'playing' && daily.telemetry?.started) return 'resume-daily';
+    return save.meta?.dailyDates.includes(localDay()) ? 'calendar' : 'play-daily';
+  }
+
   function renderHome() {
     renderLives();
     const monthly = freeCampaignBonusState(save, Date.now());
@@ -3633,7 +3677,7 @@ try {
       ? `${playtestLabel} · глава 81–101`
       : `Пройдено ${completed} из ${CAMPAIGN_LENGTH}`;
     $('#campaign-done').hidden = completed < CAMPAIGN_LENGTH;
-    $('#campaign-done').textContent = `Все ${CAMPAIGN_LENGTH} уровней пройдены. Любую раздачу можно сыграть ещё раз.`;
+    $('#campaign-done').textContent = `Все ${CAMPAIGN_LENGTH} уровней пройдены.`;
     const label = current ? (campaignDeal?.campaignLevel ? `${campaign?.telemetry?.started ? 'Продолжить' : 'Играть'} · уровень ${campaignDeal.campaignLevel}` : 'Продолжить пробную раздачу')
       : campaign && (!outcomeViewed || save.attempt.daily) ? (campaignDeal?.campaignLevel ? `Результат · уровень ${campaignDeal.campaignLevel}` : 'Результат пробной раздачи') : completed === CAMPAIGN_LENGTH ? 'Выбрать уровень' : `Играть · уровень ${unlocked}`;
     const parts = label.split(' · ');
@@ -3642,18 +3686,28 @@ try {
     const homeDifficulty = setDifficulty($('#home-play'), current ? homeDeal : campaignLevelPreview(homeDeal));
     const finished = casual && !current && completed === CAMPAIGN_LENGTH;
     const campaignClosed = sequentialCampaign && finished && (!campaign || outcomeViewed);
-    const level = Object.assign(document.createElement('small'), { textContent: campaignClosed ? `Все ${CAMPAIGN_LENGTH} уровней` : parts[1] ?? (completed === CAMPAIGN_LENGTH ? 'Кампания пройдена' : 'Кампания') });
-    if (homeDifficulty) {
+    const continuation = postCampaignAction();
+    const detail = continuation === 'calendar' ? 'Следующая раздача завтра'
+      : continuation || campaignClosed ? `Кампания пройдена · ${CAMPAIGN_LENGTH} уровней`
+      : parts[1] ?? (completed === CAMPAIGN_LENGTH ? 'Кампания пройдена' : 'Кампания');
+    const level = Object.assign(document.createElement('small'), { textContent: detail });
+    if (homeDifficulty && !continuation) {
       if (casual) level.append(difficultyBadge(homeDeal));
       else level.textContent += ' · ' + homeDifficulty;
     }
     if (casual) renderUnlockTrack($('#home-unlock-track'));
-    $('#home-play').replaceChildren(document.createTextNode(campaignClosed ? 'Кампания пройдена' : finished && !outcomeViewed ? 'Итоги' : parts[0]), level);
-    $<HTMLButtonElement>('#home-play').disabled = !ready || saving || serviceBusy || campaignClosed;
+    const primary = continuation === 'resume-daily' ? 'Продолжить ежедневную раздачу'
+      : continuation === 'play-daily' ? 'Ежедневная раздача'
+      : continuation === 'calendar' ? 'Календарь раздач'
+      : campaignClosed ? 'Кампания пройдена' : finished && !outcomeViewed ? 'Итоги' : parts[0];
+    $('#home-play').replaceChildren(document.createTextNode(primary), level);
+    $<HTMLButtonElement>('#home-play').disabled = !ready || saving || serviceBusy || (campaignClosed && !continuation);
     if (collectionHome) {
       const day = localDay(), currentDaily = dailyAttempt(save);
-      const dailyReady = dailyModeAvailable(save) && !save.meta?.dailyDates.includes(day) &&
-        !(currentDaily?.daily?.dayId === day && currentDaily.telemetry?.started);
+      const unfinishedDaily = currentDaily?.board.phase === 'playing' && currentDaily.telemetry?.started;
+      const daily = !dailyModeAvailable(save) ? undefined : unfinishedDaily ? 'resume' : !save.meta?.dailyDates.includes(day) ? 'play' : undefined;
+      const bonusState = dailyBonusState(save, Date.now());
+      const bonusAction = dailyBonusEnabled && bonusState.canOpen && !bonusState.canClaim;
       const view = collectionView(save);
       const period = treasurePreview(Date.now()).current;
       if (treasureReminder && treasureReminderInput) {
@@ -3663,7 +3717,7 @@ try {
       collectionHome.treasure.hidden = !period;
       collectionHome.treasure.toggleAttribute('data-new', Boolean(period && !save.events?.treasure?.opened));
       const treasureAvailable = Boolean(period && (period.step < period.config.steps.length || period.gift < period.config.gifts.length));
-      collectionHome.update(collectionShortcuts(save, readyAwards().total, dailyReady, view, treasureAvailable), collectionVisible(save),
+      collectionHome.update(collectionShortcuts(save, readyAwards().total, daily, view, treasureAvailable, bonusAction), collectionVisible(save),
         view.readyToSpend || Boolean(view.claim), view.album?.title);
       renderTreasure();
     }
@@ -3812,7 +3866,7 @@ try {
     const previousDaily = dailyAttempt(save);
     const today = localDay();
     const target = mode === 'daily'
-      ? previousDaily && (oldDaily || (previousDaily.daily?.dayId ?? '') >= today) ? findDeal(previousDaily.dealId)! : dailyForDay(today)
+      ? previousDaily && (oldDaily || (previousDaily.daily?.dayId ?? '') >= today) ? findDeal(previousDaily.dealId)! : dailyForCurriculum(today, completedLevels(save))
       : campaignAttempt(save) ? findDeal(campaignAttempt(save)!.dealId)! : campaignDeals[0];
     const previousTarget = mode === 'daily' ? previousDaily : campaignAttempt(save);
     if (mode === 'daily' && !oldDaily && !replaceConfirmed && previousDaily?.daily?.dayId !== target.daily?.dayId && previousDaily?.board.phase === 'playing' && previousDaily.telemetry?.started) { openDialog('#replace-daily'); return; }
@@ -4148,6 +4202,9 @@ try {
     if (dialog?.open) dismissDialog(dialog);
   }, domOptions));
   $('#home-play').addEventListener('click', () => {
+    const continuation = postCampaignAction();
+    if (continuation === 'calendar') { openDialog('#calendar'); renderMeta(save, saving); return; }
+    if (continuation) { void activateMode('daily', continuation === 'resume-daily'); return; }
     if (save.attempt.daily) { void activateMode('campaign'); return; }
     if (save.attempt.board.phase === 'playing' || !outcomeViewed) showGame();
     else if (completedLevels(save) === CAMPAIGN_LENGTH) { if (!sequentialCampaign) openDialog('#level-picker'); }
@@ -4216,7 +4273,7 @@ try {
         const round = await write(next => {
           const now = Date.now();
           syncRetention(next, now);
-          return openDailyBonusRound(next, now, crypto.randomUUID(), randomJokerColumn, E4_M1 || sourceDailyTasks ? 'azur-compiled-r1' : 'offline-r1');
+          return openDailyBonusRound(next, now, crypto.randomUUID(), randomJokerColumn, dailyBonusCatalog);
         });
         if (round || save.dailyBonus) {
           if (fromHelpers) openChildDialog('#daily-bonus-dialog', '#helpers', $('#context-bonus-open'));
@@ -4231,7 +4288,7 @@ try {
     $('#daily-bonus-new').addEventListener('click', async () => {
       if (saving || serviceBusy || !dailyBonusState(save, Date.now()).canStartRound) return;
       try {
-        await write(next => openDailyBonusRound(next, Date.now(), crypto.randomUUID(), randomJokerColumn, E4_M1 || sourceDailyTasks ? 'azur-compiled-r1' : 'offline-r1'));
+        await write(next => openDailyBonusRound(next, Date.now(), crypto.randomUUID(), randomJokerColumn, dailyBonusCatalog));
       } catch { message('Не удалось открыть бонус дня.', true); }
     }, domOptions);
     $('#daily-bonus-claim').addEventListener('click', async () => {
@@ -4285,7 +4342,7 @@ try {
       try {
         await write(next => {
           const now = Date.now();
-          updatePreviewTasks(next, now);
+          scheduleTaskDay(next, now);
           logTaskAction(next, 'DailyLogin', 'login');
         });
         openDialog('#daily-tasks-dialog', false, back);

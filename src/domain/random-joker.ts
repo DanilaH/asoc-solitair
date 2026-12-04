@@ -6,12 +6,15 @@ import { playerActionAllowed } from './player-actions';
 import { LEGACY_OWNER_PREVIEW } from './types';
 import { migrateRandomJokerRights, randomJokerCount, unusedRandomJoker } from './random-joker-rights';
 export { randomJokerCount } from './random-joker-rights';
+import { CAMPAIGN_CURRICULUM, campaignFeatureAvailable } from './campaign-curriculum';
 import type { Attempt, BoardCommand, Deal, Save } from './types';
 
 export const RANDOM_JOKER_PREVIEW = LEGACY_OWNER_PREVIEW === 'random-joker';
 
 export function allowsRandomJoker(attempt: Attempt, deal: Deal) {
-  return deal.randomJokerPreview === 1 && attempt.dealId === deal.id && !attempt.daily &&
+  const curriculumReady=deal.curriculum!==CAMPAIGN_CURRICULUM||
+    campaignFeatureAvailable('randomJoker',(deal.campaignLevel??0)-1);
+  return curriculumReady&&deal.randomJokerPreview === 1 && attempt.dealId === deal.id && !attempt.daily &&
     !attempt.randomJokerUsed && !attempt.board.joker &&
     boardRules(attempt.board) >= 3 && attempt.board.phase === 'playing' && randomJokerColumns(attempt, deal).length > 0;
 }

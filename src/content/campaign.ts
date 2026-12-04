@@ -42,8 +42,9 @@ import { bindCampaignCore, recordCoreRotation, selectCampaignCore } from './camp
 import { playtestLatestCore, playtestCoreById } from './campaign-playtest';
 import { semanticExtendedCore } from './meta253-semantic';
 import { campaignPlaytest, playtestReserve } from '../config/campaign-playtest';
-import {releaseCandidate255} from '../config/release-candidate';
-import {release255Core} from './release255';
+import {acceptedGameplay267, releaseCandidate255} from '../config/release-candidate';
+import {release255Core,release267Core} from './release255';
+import { findIssue267AuthoredDeal, issue267AuthoredPassport, selectIssue267AuthoredDeal } from './issue267-bank';
 import { heritageDeal, heritageSourceId, heritageThemes, isHeritageDealId } from './heritage';
 import heritageCertificates from './heritage-certificates.json' with { type: 'json' };
 import { earlyTopicsDeal, earlyTopicsSourceId, isEarlyTopicsDeal } from './early-topics260';
@@ -183,6 +184,7 @@ for (const { deal } of campaignCore.byId.values()) {
 }
 const recentExtended = new Map<number, ReturnType<typeof bindCampaignCore>>();
 function coreFor(level: number, allowPlaytest = true, allowSemantic = true, allowRC = true):ReturnType<typeof bindCampaignCore> {
+  if(allowRC&&acceptedGameplay267)return release267Core(level,coreFor(level,false,true,false));
   if(allowRC&&releaseCandidate255)return release255Core(level,coreFor(level,false,true,false));
   const trial = allowPlaytest && playtestLatestCore(level);
   if (trial) return trial;
@@ -209,7 +211,7 @@ function coreById(id: string): CampaignCoreLayout | undefined {
     const cached = earlyTopicsLayouts.get(id);
     if (cached) return cached;
     const source = coreById(earlyTopicsSourceId(id));
-    const hash = earlyTopicsHashes[id];
+    const hash = earlyTopicsHashes[id] ?? earlyTopicsHashes[id.replace('-prerelease267-v1', '-rc255-v1')];
     if (!source || !hash) return;
     const deal = earlyTopicsDeal(source.deal);
     if (deal.id !== id) return;
@@ -221,7 +223,7 @@ function coreById(id: string): CampaignCoreLayout | undefined {
     const cached = heritageLayouts.get(id);
     if (cached) return cached;
     const source = coreById(heritageSourceId(id));
-    const hash = heritageHashes[id];
+    const hash = heritageHashes[id] ?? heritageHashes[id.replace('-prerelease267-v1', '-rc255-v1')];
     if (!source || !hash || !source.deal.issuance255) return;
     const deal = heritageDeal(source.deal);
     if (deal.id !== id) return;
@@ -233,6 +235,12 @@ function coreById(id: string): CampaignCoreLayout | undefined {
     const level=Number(/^campaign-ha4-(\d+)-/.exec(id)?.[1]);
     if(Number.isSafeInteger(level)&&level>=6&&level<=200)
       return release255Core(level,coreFor(level,false,true,false)).byId.get(id);
+    return;
+  }
+  if(id.includes('-prerelease267-v1')){
+    const level=Number(/^campaign-ha4-(\d+)-/.exec(id)?.[1]);
+    if(Number.isSafeInteger(level)&&level>=1&&level<=200)
+      return release267Core(level,coreFor(level,false,true,false)).byId.get(id);
     return;
   }
   const trial = playtestCoreById(id);
@@ -252,10 +260,12 @@ export const hitappsR4Deals = () => hitappsR4Bank.values();
 export const campaignCoreDeals = () => Array.from(campaignCore.byId.values()).filter(entry => !entry.deal.id.endsWith('-m1')).values();
 export const campaignLevelPreview = (deal: Deal | undefined) => CAMPAIGN_CORE_STAGE1 && deal && (deal.campaignLevel ?? 0) <= 15
   ? campaignCore.byLevel.get(deal.campaignLevel!)?.[0]?.deal ?? deal : deal;
-export const findDeal = (id: string) => all.get(id) ?? coreById(id)?.deal ?? findDaily(id);
+export const findDeal = (id: string) => all.get(id) ?? findIssue267AuthoredDeal(id) ?? coreById(id)?.deal ?? findDaily(id);
 /** Includes every campaign definition that can be restored from a saved Deal ID. */
 export const savedDealDefinitions = () => all.values();
 export function isCurrentCampaignDeal(dealId: string, base: Deal): boolean {
+  const authored = findIssue267AuthoredDeal(dealId);
+  if (authored) return authored.campaignLevel === base.campaignLevel;
   const r4 = coreById(dealId) ?? hitappsR4Bank.get(dealId);
   if (r4) return r4.deal.campaignLevel === base.campaignLevel;
   dealId = bonusOrigin.get(dealId) ?? dealId;
@@ -283,13 +293,18 @@ export function selectCampaignDeal(save: Save, base: Deal, previous?: Attempt): 
   if (CAMPAIGN_CORE_STAGE1 && level <= CAMPAIGN_LENGTH && (level < EXTENDED_CHAPTER.first || CAMPAIGN_META)) {
     // Rotation compares the physical layout of the prior attempt to the source bank.
     const previousDeal = previous && findDeal(heritageSourceId(earlyTopicsSourceId(previous.dealId)));
+    if (acceptedGameplay267) {
+      const authored = selectIssue267AuthoredDeal(save, level, previous, previousDeal);
+      if (authored) return authored;
+    }
     const firstEncounter = level > 15 && previousDeal?.campaignLevel !== level &&
       !save.platform?.completedCampaign.includes(campaignId(level));
     // The archived exact demos contain commands whose target positions are part of the lesson.
-    if (firstEncounter && lesson?.base.id === base.id) return lesson.deal;
-    if (firstEncounter && (base.training || c8CoreTeachingLevels.has(level))) return base;
+    const hasVersionedSlotLesson = acceptedGameplay267 && (level === 18 || level === 22);
+    if (firstEncounter && !hasVersionedSlotLesson && lesson?.base.id === base.id) return lesson.deal;
+    if (firstEncounter && !hasVersionedSlotLesson && (base.training || c8CoreTeachingLevels.has(level))) return base;
     const selected = selectCampaignCore(coreFor(level), save, base, previous, previousDeal);
-    if (!releaseCandidate255) return selected;
+    if (!acceptedGameplay267 && !releaseCandidate255) return selected;
     const localized = earlyTopicsDeal(heritageThemes[level] ? heritageDeal(selected) : selected);
     if (localized === selected) return selected;
     const certified = coreById(localized.id);
@@ -330,6 +345,8 @@ const directorRecordsById = new Map(hitappsDirectorRecords.map(record => [record
 
 export function campaignIssuance(save: Save, target: Deal, selected: Deal, previous?: Attempt): CampaignIssuance | undefined {
   if (!releaseProfile || selected.campaignLevel === undefined) return;
+  const authored = issue267AuthoredPassport(selected, target, releaseProfile.id, campaignCorePolicy, previous);
+  if (authored) return authored;
   const core = coreById(selected.id);
   if (core) return { version: 1, profile: releaseProfile.id, policy: campaignCorePolicy, baseId: core.record.baseId,
     dealId: selected.id, baseBudget: selected.issuance255?selected.issuance255.baseBudget:core.record.deal.initial.movesLeft,
@@ -383,6 +400,8 @@ export function selectRetryLayout(save: Save, base: Deal, current: Deal): Deal |
   if (CAMPAIGN_CORE_STAGE1 && level <= CAMPAIGN_LENGTH && (level < EXTENDED_CHAPTER.first || CAMPAIGN_META)) {
     if (level === 1 || hitappsR4Bank.get(current.id)?.record.use === 'feature-check') return;
     const next = selectCampaignDeal(save, base, save.attempt);
+    if (findIssue267AuthoredDeal(next.id) && save.attempt.board.phase === 'exhausted' &&
+        (next.initial.movesLeft ?? 0) > (current.initial.movesLeft ?? 0)) return next;
     return layoutFingerprint(next) !== layoutFingerprint(current) ? next : undefined;
   }
   const mastered = save.platform?.completedCampaign.includes(campaignId(level));

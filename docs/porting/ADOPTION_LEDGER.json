@@ -1,5 +1,34 @@
 {
   "schema": "consumer-adoption-ledger-v1",
+  "prerelease267": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/267",
+    "base": "8f18e4b3b6cae708e076e4c81bd24199cb65b784",
+    "implementationBranch": "feat/267-prerelease",
+    "evidence": "docs/qa/issue267/BASELINE.md",
+    "implementationHead": "76dd7ff23034ca637b5f77b22df24157fce7fb8a",
+    "focusedRun": "https://github.com/DanilaH/asoc-solitair/actions/runs/47417470086",
+    "fullRun": "https://github.com/DanilaH/asoc-solitair/actions/runs/47417477951",
+    "hybridBankEvidence": "https://github.com/DanilaH/asoc-solitair/actions/runs/47397619071/artifacts/15873702573",
+    "signedRc": {
+      "artifact": "https://github.com/DanilaH/asoc-solitair/actions/runs/47417477951/artifacts/15885334842",
+      "artifactId": 15885334842,
+      "version": "0.22.5",
+      "androidVersionCode": 85,
+      "packageId": "com.danilah.asocsolitair.debug.rc",
+      "apkSha256": "728af014df341d6ddb4445a86361811df513f6b267156b3d32cb3fe2f1c95d1c",
+      "zipSha256": "ca0dae5e01bb196b74b58d5644cf9de4622b9b28de91b613bbb33e4b45502cb9",
+      "certificateSha256": "0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e",
+      "sdkMode": "test",
+      "purchases": "off"
+    },
+    "acceptance": "ENGINEERING_VERIFIED_SIGNED_CODE85_NATIVE_EMULATOR_BLOCKERS_RECORDED",
+    "remainingAcceptance": [
+      "physical Android feel and long-deal playtest",
+      "Treasure rewarded and notification recorder after BLOCKED_DEVICE",
+      "live advertising and store signing in issue 233"
+    ],
+    "releaseIssue": 233
+  },
   "infrastructure261": {
     "issue": "https://github.com/DanilaH/asoc-solitair/issues/261",
     "base": "b4ecac9292197c0044dcf518cf8ae2d78f9387d0",
@@ -322,7 +351,7 @@
       "id": "hitapps-stock-dealer",
       "status": "IMPLEMENTED_UNVERIFIED",
       "currentImplementation": "The Rules4 candidate consumes the reused EmbeddedRandom stream for ten destination passes and staged layout, records phase receipts, and publishes independently replayed own deals. The candidate offers different Rules4 layouts at all levels 16–80 under all three supported budgets after the preserved teaching encounters.",
-      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "nextAction": "Issue #267 issues certified support/standard/challenge variants on eight hybrid levels and retains fixed curriculum lessons. Expand actual profile coverage, measure helper use and recovery, and verify signed Android and physical calibration. See docs/qa/issue267/BASELINE.md.",
       "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/166",
       "stage": "B1",
       "evidenceRef": "docs/qa/content-v8/HITAPPS_GENERATION_ACCEPTANCE_2026-11-22.md",
@@ -374,7 +403,7 @@
       "id": "hitapps-dynamic-difficulty",
       "status": "IMPLEMENTED_UNVERIFIED",
       "currentImplementation": "Ordinary C8 retains its ten-outcome policy. Rules4 issuance reads the same durable source slot history and selects independently certified budget variants without changing an active attempt. CA-02 now carries cumulative level losses, all restarts and the source difficulty slot through voluntary new-layout retry as well as fixed/exhausted retry. New-level reset and the existing ten-outcome thresholds are unchanged. See docs/qa/CA236_CORE_META.md.",
-      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "nextAction": "Issue #267 issues certified support/standard/challenge variants on the new hybrid bank. Expand actual profile coverage, measure helper use and recovery, and verify signed Android and physical calibration. See docs/qa/issue267/BASELINE.md.",
       "stage": "B2",
       "evidenceRef": "docs/qa/CA236_CORE_META.md",
       "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/170",
@@ -463,7 +492,7 @@
     {
       "id": "hitapps-adbreak",
       "status": "ROADMAPPED",
-      "currentImplementation": "Issue #210 uses one repeatable AdsBreak/Coffee placement in campaign and eligible Daily in the C8 SDK test build. It checks the saved board and shared fullscreen clock at a safe boundary. Remaining move percentage and difficulty caps are optional config; active source values are unknown. See docs/porting/P21_AD_PLACEMENTS.md. Device impression and ILRD are open. 27 Nov source delta (baseline PR216): Payer RV override is not an interstitial cap; preserve current AdsBreak/Coffee policy.",
+      "currentImplementation": "Issue #210 uses one repeatable AdsBreak/Coffee placement in campaign and eligible Daily in the C8 SDK test build. It checks the saved board and shared fullscreen clock at a safe boundary. Remaining move percentage and difficulty caps are optional config; active source values are unknown. See docs/porting/P21_AD_PLACEMENTS.md. Device impression and ILRD are open. 27 Nov source delta (baseline PR216): Payer RV override is not an interstitial cap; preserve current AdsBreak/Coffee policy. #267 implements a product cadence of 240s at L3–15 and 180s from L16 on the existing actual-shown clock. Daily uses unlocked campaign level. See docs/qa/issue267/BASELINE.md for the package and still-open checks.",
       "nextAction": "Prototype in-level configurable opportunities/cooldowns with valid SDK impression attribution Current E1/E2 source→product audit: docs/qa/content-v8/E1_E2_MONETIZATION_SOURCE_AND_AD_CADENCE_2026-11-21.md. Current source does not prove the in-level live placement; issue #80 prevents treating attempted show as actual display. Apply docs/porting/HITAPPS_COMMERCE_TZ_2026-11-27.md; static source plus own-model evidence, original live/device/receipt gaps remain; no IAP activation.",
       "stage": "E2"
     },
@@ -784,7 +813,7 @@
       "id": "azur-daily-bonus",
       "status": "IMPLEMENTED_UNVERIFIED",
       "currentImplementation": "MVP U1 uses one shared Daily Bonus lifecycle for Home, Helpers, dialog, reveal and claim. The own UTC-day four-prize/12-card first-triple round remains persisted and separate from Daily Level/Tasks. An unfinished old round becomes expired and requires an explicit new round; old won prizes remain claimable without replacement, future-dated saves remain guarded, and the next current round is an explicit action after an old claim. C2 changes only new-draw Shuffle eligibility; existing frozen prizes survive. C8 issue 205 presents existing card backs, reveals only committed prizes, and shows per-prize matches and saved claim availability. Ordinary releaseTasks enables DailyBonus; main.ts opens offline-r1 rounds; separate azur-compiled-r1 source catalog retained. Ref PR203/PR204 and current PR208.",
-      "nextAction": "Complete device lifecycle, claim/no-repeat and UI acceptance. Compare original helper unlocks, server day, shared RNG order and actual rewards; preserve R3 source scope. Candidate-weight math is not real win odds.",
+      "nextAction": "Issue #267 uses the M2 pool for newly generated rounds and preserves saved prizes. Replay a signed upgrade during an open round and after a pending claim, then verify device lifecycle and actual reward discovery. See docs/qa/issue267/BASELINE.md.",
       "stage": "F1",
       "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
       "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",

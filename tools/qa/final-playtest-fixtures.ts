@@ -27,7 +27,7 @@ function state(level: number, phase: 'playing' | 'won' | 'exhausted' = 'playing'
   return { save, deal };
 }
 
-const home = Object.fromEntries([1, 2, 5, 6, 7, 10, 100].map(level => [level, state(level).save]));
+const home = Object.fromEntries([1, 2, 5, 6, 7, 10, 22, 100].map(level => [level, state(level).save]));
 const cases = { home, ordinary: state(2, 'won').save, interstitial: state(6, 'won').save,
   rewarded: state(7, 'won').save, defeat: state(7, 'exhausted').save };
 mkdirSync('.recording/final-playtest', { recursive: true });

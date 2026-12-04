@@ -2,8 +2,12 @@ import { visitHomeControl } from '../fixtures/home-controls';
 import { extendedRecords } from '../../src/content/campaign-meta-bank';
 import { expect, test, type Page } from '@playwright/test';
 import { campaignDeals, findDeal, hitappsR4Deals } from '../../src/content/campaign';
-import { dispatch, freshSave, sourceCards } from '../../src/domain/engine';
+import { dailyForDay } from '../../src/content/daily';
+import { localDay } from '../../src/domain/meta';
+import { switchMode } from '../../src/domain/sessions';
+import { applyBoard, dispatch, freshSave, sourceCards } from '../../src/domain/engine';
 import { campaignId } from '../../src/domain/progression';
+import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import type { BoardCommand, Deal, Save } from '../../src/domain/types';
 import { boardFrame, layout } from '../../src/game/layout';
 import { read } from './wallet-fixture';
@@ -43,7 +47,14 @@ async function touch(page: Page, deal: Deal, command: BoardCommand) {
     await tap(point);
     await tap(tiles.targets.find(tile => tile.location.kind === command.to.kind && tile.location.index === command.to.index)!);
   }
-  await expect.poll(async () => (await read(page)).attempt.board.movesLeft).toBe(board.movesLeft! - 1);
+  if (board.movesLeft === null) {
+    await expect.poll(async () => (await read(page)).revision).toBeGreaterThan(save.revision);
+  } else await expect.poll(async () => (await read(page)).attempt.board.movesLeft).toBe(board.movesLeft - 1);
+  // The durable command lands before the visible stock animation releases its
+  // real touch guard (280 ms for draw, 370 ms for recycle). Do not synthesize
+  // the next player input while that native-equivalent guard is still active.
+  if (command.type === 'draw') await page.waitForTimeout(300);
+  if (command.type === 'recycle') await page.waitForTimeout(390);
 }
 
 test('a signed-candidate deal restores the same layout and Undo across reload', async ({ page }, info) => {
@@ -172,6 +183,7 @@ test('the finished campaign keeps Daily accessible and never opens the level pic
   const deal = archived ? [...hitappsR4Deals()].find(row => row.record.use === 'campaign' && row.penalty === 0 && row.deal.campaignLevel === 80)!.deal
     : findDeal(extendedRecords(200)[0].deal.id + '-core-stage1-v1-m1')!;
   let save = profile(deal, 'hitapps-production-completed');
+  save.events = { schema: 1, clocks: {}, events: [], treasure: { archive: [], introSeen: true } };
   save.platform!.completedCampaign = Array.from({ length: deal.campaignLevel! - 1 }, (_, index) => campaignId(index + 1));
   for (const action of deal.winningPath) {
     const step = dispatch(save, action, deal);
@@ -188,14 +200,155 @@ test('the finished campaign keeps Daily accessible and never opens the level pic
   if (await next.isVisible()) await next.tap();
   const home = page.locator('#home-play');
   await expect(home).toContainText('Кампания пройдена');
-  await expect(home).toBeDisabled();
+  if (archived) await expect(home).toBeDisabled();
+  else {
+    await expect(home).toBeEnabled();
+    await expect(home).toContainText('Ежедневная раздача');
+  }
   await visitHomeControl(page, '#daily-play');
   await expect(page.locator('#daily-play')).toBeVisible();
   await expect(page.locator('#level-picker')).toBeHidden();
   await expect(page.locator('#level-picker-open')).toBeHidden();
   await expect(page.locator('#level-grid button')).toHaveCount(0);
   expect((await read(page)).attempt.id).toBe(save.attempt.id);
+  await visitHomeControl(page, '#home-play');
   await page.screenshot({ path: info.outputPath('completed-campaign.png'), scale: 'css' });
+  if (!archived) {
+    await home.tap();
+    await expect.poll(async () => Boolean((await read(page)).attempt.daily)).toBe(true);
+    const after = await read(page);
+    expect(after.parked?.campaign?.id).toBe(save.attempt.id);
+    expect(after.profile.coins).toBe(save.profile.coins);
+    await expect(page.locator('#level-picker')).toBeHidden();
+  }
+});
+
+test('the finished campaign resumes the saved Daily in place', async ({ page }) => {
+  test.skip(fixtureBuild || ['227', '229', '230'].some(archive => process.env['VITE_ASOC_ARCHIVE_' + archive] === '1'), 'Requires the current ordinary release build');
+  const day = localDay();
+  const end = findDeal(extendedRecords(200)[0].deal.id + '-core-stage1-v1-m1')!;
+  let save = profile(end, 'issue267-completed-campaign');
+  save.events = { schema: 1, clocks: {}, events: [], treasure: { archive: [], introSeen: true } };
+  save.platform!.completedCampaign = Array.from({ length: 199 }, (_, index) => campaignId(index + 1));
+  for (const action of end.winningPath) {
+    const step = dispatch(save, action, end);
+    expect(step.accepted).toBe(true);
+    save = step.next;
+  }
+  const daily = dailyForDay(day);
+  const finishedCampaignId = save.attempt.id;
+  switchMode(save, 'daily', daily, 'issue267-daily-resume');
+  const first = dispatch(save, daily.winningPath[0], daily);
+  expect(first.accepted).toBe(true);
+  save = first.next;
+  save.attempt.telemetry = { started: true, finished: false, activeMs: 1234 };
+  await launch(page, save);
+  const primary = page.locator('#home-play');
+  await expect(primary).toContainText('Продолжить ежедневную раздачу');
+  await expect(page.locator('#shortcut-daily')).toHaveAttribute('data-resume', '');
+  await primary.tap();
+  await expect(page.locator('#app')).toHaveAttribute('data-presented-deal', daily.id);
+  const restored = await read(page);
+  expect(restored.attempt.id).toBe(save.attempt.id);
+  expect(restored.attempt.board).toEqual(save.attempt.board);
+  expect(restored.parked?.campaign?.id).toBe(finishedCampaignId);
+});
+
+test('the finished campaign points to the calendar when today has already been cleared', async ({ page }) => {
+  test.skip(fixtureBuild || ['227', '229', '230'].some(archive => process.env['VITE_ASOC_ARCHIVE_' + archive] === '1'), 'Requires the current ordinary release build');
+  const daily = dailyForDay(localDay());
+  let save = profile(daily, 'issue267-calendar-after-daily');
+  save.events = { schema: 1, clocks: {}, events: [], treasure: { archive: [], introSeen: true } };
+  save.platform!.completedCampaign = Array.from({ length: 200 }, (_, index) => campaignId(index + 1));
+  for (const action of daily.winningPath) {
+    const step = dispatch(save, action, daily, daily.daily!.dayId);
+    expect(step.accepted).toBe(true);
+    save = step.next;
+  }
+  expect(save.meta?.dailyDates).toContain(daily.daily?.dayId);
+  await launch(page, save);
+  const home = page.locator('#home-play');
+  await expect(home).toContainText('Календарь раздач');
+  await home.tap();
+  await expect(page.locator('#calendar')).toBeVisible();
+  expect((await read(page)).attempt.id).toBe(save.attempt.id);
+});
+
+test('the curriculum path stays in the victory hero with Next reachable', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  test.skip(!fixtureBuild, 'Requires the separate curriculum fixture');
+  page.on('console', message => {
+    if (message.type() === 'error') console.log('Curriculum fixture:', message.text());
+  });
+  const saved = await page.goto('/');
+  expect(saved?.ok()).toBe(true);
+  await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#home #home-unlock-track')).toBeHidden();
+  const homePlay = page.locator('#home-play');
+  if (await homePlay.isVisible()) {
+    await visitHomeControl(page, '#home-play');
+    await homePlay.tap();
+  }
+  const initial = await read(page);
+  const deal = findDeal(initial.attempt.dealId);
+  expect(deal?.campaignLevel).toBe(1);
+  await expect(page.locator('#app')).toHaveAttribute('data-presented-deal', initial.attempt.dealId);
+  await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
+  for (const action of deal!.winningPath) await touch(page, deal!, action);
+  const path = page.locator('#curriculum-victory');
+  const next = page.locator('#next-level');
+  await expect(path).toBeVisible();
+  await expect(path).toContainText('Подсказка');
+  await expect(path).toContainText('Побед до открытия: 1');
+  await expect(next).toBeVisible();
+  await expect(next).toBeEnabled();
+  const heading = await page.locator('#result-title').boundingBox();
+  const track = await path.boundingBox(), cta = await next.boundingBox();
+  expect(track!.y).toBeGreaterThanOrEqual(heading!.y + heading!.height - 1);
+  expect(track!.y + track!.height).toBeLessThan(cta!.y);
+  await page.screenshot({ path: info.outputPath('actual-larets-curriculum.png'), scale: 'css' });
+
+  await next.tap();
+  await expect.poll(async () => findDeal((await read(page)).attempt.dealId)?.campaignLevel).toBe(2);
+  const second = findDeal((await read(page)).attempt.dealId)!;
+  await expect(page.locator('#app')).toHaveAttribute('data-presented-deal', second.id);
+  await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
+  for (const action of second.winningPath) await touch(page, second, action);
+  const earned = path.locator('[data-motion="earned"]');
+  await expect(earned).toBeVisible();
+  await expect(earned).toContainText('Подсказка');
+  await expect(next).toBeEnabled();
+  const nextBounds = await next.boundingBox();
+  await page.touchscreen.tap(nextBounds!.x + nextBounds!.width / 2, nextBounds!.y + nextBounds!.height / 2);
+  await expect.poll(async () => findDeal((await read(page)).attempt.dealId)?.campaignLevel).toBe(3);
+  await expect(page.locator('#result')).toBeHidden();
+});
+
+test('the curriculum path shows the last earned milestone with reduced motion', async ({ page }, info) => {
+  test.skip(!fixtureBuild, 'Requires the separate curriculum fixture');
+  const deal = [...hitappsR4Deals()].find(row => row.record.use === 'campaign' && row.penalty === 0 &&
+    row.deal.campaignLevel === 79)!.deal;
+  const save = profile(deal, 'curriculum-reduced-motion-final');
+  save.platform!.completedCampaign = Array.from({ length: 78 }, (_, index) => campaignId(index + 1));
+  observeTreasureSave(save, Date.now())!.introSeen = true;
+  for (const action of deal.winningPath.slice(0, -1)) {
+    const next = applyBoard(save.attempt.board, action, deal);
+    if (typeof next === 'string') throw Error(next);
+    save.attempt.board = next.board;
+  }
+  await launch(page, save);
+  const homePlay = page.locator('#home-play');
+  if (await homePlay.isVisible()) {
+    await visitHomeControl(page, '#home-play');
+    await homePlay.tap();
+  }
+  await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
+  await touch(page, deal, deal.winningPath.at(-1)!);
+  const path = page.locator('#curriculum-victory');
+  await expect(path.locator('[data-earned]')).toContainText('Молоток');
+  await expect(path.locator('[data-motion]')).toHaveCount(0);
+  await expect(page.locator('#next-level')).toBeEnabled();
+  await page.screenshot({ path: info.outputPath('curriculum-final-reduced-motion.png'), scale: 'css' });
 });
 
 test('the exact replay still keeps the same Rules4 layout and only charges one life', async ({ page }) => {

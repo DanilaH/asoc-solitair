@@ -8,6 +8,7 @@ import { playtestCore } from '../../src/content/campaign-playtest';
 import { dailyForDay } from '../../src/content/daily';
 import { openDailyBonusRound } from '../../src/domain/events/daily-bonus';
 import { m1WeekRows,scheduleTasks } from '../../src/domain/events/daily-tasks';
+import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import { addWinStreakProgress } from '../../src/domain/events/win-streak';
 import { profileAt,play } from '../fixtures/functional-audit-225';
 import { applyBoard, dispatch, sourceCards } from '../../src/domain/engine';
@@ -48,6 +49,7 @@ function sample(d:Deal,reduce=false){
   s.dailyTasks!.weeks[0].totalMedals=1000;
   s.dailyTasks!.inventory.shuffles=2;
   s.dailyTasks!.inventory.definitions=2;
+  const treasure=observeTreasureSave(s,now);if(treasure)treasure.introSeen=true;
   return s;
 }
 async function load(page:Page,s:Save,banner=0){

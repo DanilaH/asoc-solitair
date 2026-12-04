@@ -12,6 +12,8 @@ if (process.env.VITE_ASOC_PROFILE !== profile.id) throw Error('Unknown product p
 
 const sdkMode = process.env.ASOC_AD_MODE ?? 'disabled';
 const apkVariant = process.env.ASOC_APK_VARIANT ?? 'web';
+const archivedGameplay = process.env.VITE_ASOC_ARCHIVE_267 === '1';
+if (archivedGameplay && (apkVariant !== 'web' || sdkMode !== 'disabled')) throw Error('The code84 gameplay archive is for web regression only');
 const campaignPlaytest = process.env.VITE_ASOC_CAMPAIGN_PLAYTEST;
 const playtestReserve = Number(process.env.VITE_ASOC_PLAYTEST_RESERVE ?? 25);
 const issuancePolicy=process.env.VITE_ASOC_ISSUANCE;
@@ -55,6 +57,11 @@ const [, versionCode] = gradle.match(/versionCode (\d+)/);
 const [, androidVersion] = gradle.match(/versionName "([^"]+)"/);
 if (pkg.version !== androidVersion) throw Error('Web/Android version mismatch');
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const hybridBank = new URL('src/content/issue267-bank/', root);
+const hybridFiles = (await readdir(hybridBank)).filter(name => /^\d+\.json$/.test(name)).sort();
+if (!campaignPlaytest && hybridFiles.length === 0) throw Error('Missing issue 267 campaign bank');
+const hybridHash = createHash('sha256');
+for (const name of hybridFiles) hybridHash.update(name).update('\0').update(await readFile(new URL(name, hybridBank)));
 
 const manifest = {
   version: 1, commit, gameVersion: pkg.version, androidVersionCode: Number(versionCode),
@@ -68,6 +75,15 @@ const manifest = {
     impressionRevenue: sdkMode === 'live' && process.env.ASOC_OWNER_ADS_READY === '1',
   },
   packageId: apkVariant === 'debug' ? appId + suffix + (issuancePolicy==='rc255-v1'?'.rc':campaignPlaytest === 'azur21-v1' ? '.azur' : campaignPlaytest === 'hybrid21-v1' ? '.hybrid' : '') : appId,
+  ...(!campaignPlaytest&&!archivedGameplay?{gameplayPolicy:{version:'prerelease267-v1',start:1,campaign:200,daily:400,
+    candidateIdentity:issuancePolicy??'production',
+    hybridBank: { version: 'hybrid267-r1', levels: hybridFiles.length, sha256: hybridHash.digest('hex') },
+    earlyTopics:{version:'heritage-v1',levels:[6,7,10,13],certificatesSha256:
+      createHash('sha256').update(await readFile(new URL('src/content/heritage-certificates.json',root))).digest('hex')},
+    diverseTopics:{version:'topics260-v1',first:6,last:30,certificatesSha256:
+      createHash('sha256').update(await readFile(new URL('src/content/early-topics260-certificates.json',root))).digest('hex')},
+    budgetFormula:'min(Bcurrent,C+max(12,ceil(.15*C)))',
+    admissionSha256:createHash('sha256').update(await readFile(new URL('src/content/release255-admission.ts',root))).digest('hex')}}:{}),
   ...(issuancePolicy?{issuancePolicy:{version:issuancePolicy,start:1,checkpoint:false,campaign:200,daily:400,
     azur:{first:81,last:101,reserve:15},
     earlyTopics:{version:'heritage-v1',levels:[6,7,10,13],certificatesSha256:

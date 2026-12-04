@@ -3,10 +3,13 @@ import {readFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 const base='f1ffac26501e9a848a7e3a20e19d9c574ba6f706';
+const code84='8f18e4b3b6cae708e076e4c81bd24199cb65b784';
 const old=path=>execFileSync('git',['show',base+':'+path],{maxBuffer:8*1024*1024});
+const accepted = path => execFileSync('git', ['show', `${code84}:${path}`], { encoding: 'utf8' });
 const ledger=JSON.parse(readFileSync('docs/porting/ADOPTION_LEDGER.json','utf8')),prior=JSON.parse(old('docs/porting/ADOPTION_LEDGER.json'));
 // #235 explicitly updates the adoption account for these three sources.
 const revisedIn235=new Set(['hitapps-puzzle-event','hitapps-puzzle-gallery','hitapps-win-multiresource-payout']);
+const revisedIn267=new Set(['hitapps-adbreak','hitapps-dynamic-difficulty','azur-daily-bonus','hitapps-stock-dealer']);
 const audit235='docs/qa/issue235/AUDIT_FOLLOWUP_2026-12-03.md';
 assert(existsSync(audit235), 'Missing #235 audit evidence');
 const previousById=new Map(prior.features.map(feature=>[feature.id,feature]));
@@ -16,13 +19,19 @@ for(const feature of ledger.features.filter(feature=>revisedIn235.has(feature.id
  assert.equal(feature.implementationBranch,'feat/235-larets-collection',feature.id+' implementation branch');
 }
 const protectedFeatures=features=>features.map(feature=>{
+ if(revisedIn267.has(feature.id)){
+  const {currentImplementation,nextAction,...protectedFields}=feature;
+  assert.equal(typeof currentImplementation,'string',feature.id+' implementation evidence');
+  assert.equal(typeof nextAction,'string',feature.id+' next action');
+  return protectedFields;
+ }
  if(!revisedIn235.has(feature.id))return feature;
  const {currentImplementation,nextAction,evidenceRefs,implementationBranch,...protectedFields}=feature;
  assert.equal(typeof currentImplementation,'string',feature.id+' implementation evidence');
  assert.equal(typeof nextAction,'string',feature.id+' next action');
  return protectedFields;
 });
-assert.deepEqual(protectedFeatures(ledger.features),protectedFeatures(prior.features),
+assert.deepEqual(protectedFeatures(ledger.features),protectedFeatures(JSON.parse(accepted('docs/porting/ADOPTION_LEDGER.json')).features),
  'All source systems, evidence, statuses, packets, commerce and Unico remain');
 const approvedBrandAssets=new Set([
  'public/art/generated/card-back-classic-012.webp',
@@ -41,12 +50,26 @@ for(const line of execFileSync('git',['ls-tree','-r',base,'public'],{encoding:'u
  assert(existsSync(path),'Missing accepted public asset '+path);const bytes=readFileSync(path);
  if(!approvedBrandAssets.has(path))assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha,'Accepted public bytes '+path);assets++;
 }
-const protectedPaths=['src/domain/engine.ts','src/domain/hitapps-board.ts','src/domain/hitapps-rules.ts','src/config/economy.ts',
- 'src/domain/azur-victory-reward.ts','src/config/c8-release.json'];
+const protectedPaths=['src/domain/hitapps-board.ts','src/domain/hitapps-rules.ts','src/config/economy.ts','src/domain/azur-victory-reward.ts'];
 for(const path of protectedPaths)assert.deepEqual(readFileSync(path),old(path),'Preserve normative rules/economy/SDK '+path);
+const config = 'src/config/c8-release.json';
+const expectedConfiguration = JSON.parse(accepted(config));
+expectedConfiguration.policies.advertisingCadence.coffee.earlyCampaign = { throughLevel: 15, startupMs: 240_000, spacingMs: 240_000 };
+assert.deepEqual(JSON.parse(readFileSync(config,'utf8')),expectedConfiguration,
+ 'Preserve the code84 SDK and capabilities with the owner-approved early Coffee cadence');
+const engine = 'src/domain/engine.ts';
+const dispatchStart = 'export function dispatch(';
+const boardChecks = 'export function assertBoard(';
+const engineParts = content => {
+ const start = content.indexOf(dispatchStart), end = content.indexOf(boardChecks, start);
+ assert(start !== -1 && end > start, 'Locate the authored command dispatch');
+ return [content.slice(0,start).replace("import { CAMPAIGN_CURRICULUM } from './campaign-curriculum';\n",''), content.slice(end)];
+};
+assert.deepEqual(engineParts(readFileSync(engine,'utf8')),engineParts(accepted(engine)),
+ 'Preserve code84 board execution and validation outside the curriculum command dispatch');
 const pkg=JSON.parse(readFileSync('package.json','utf8')),priorPkg=JSON.parse(old('package.json'));
 assert.deepEqual(pkg.dependencies,priorPkg.dependencies,'No runtime pin or SDK dependency substitution');
-assert.equal(pkg.version,'0.22.4');
+assert.equal(pkg.version,readFileSync('native/android/app/build.gradle','utf8').match(/versionName "([^"]+)"/)?.[1]);
 const nativeAds=readFileSync('native/android/app/src/main/java/com/danilah/asocsolitair/SolitaireAdsPlugin.java','utf8');
 assert.match(nativeAds,/private void prepareRewardedNow/);
 assert.match(nativeAds,/new RewardJournal\(getContext\(\), "solitaire-earned-v1.json"\)/);

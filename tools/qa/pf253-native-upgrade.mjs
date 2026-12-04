@@ -46,7 +46,7 @@ try{
   let receipt;
   if(pendingUpgrade){
     adb('shell','am','force-stop',pkg);
-    receipt={schema:1,id:'upgrade65-pending-receipt',placement:'hint',attempt:before.attempt.id,dealId:before.attempt.dealId,mode:'campaign'};
+    receipt={schema:1,id:`upgrade${oldVersion}-pending-receipt`,placement:'hint',attempt:before.attempt.id,dealId:before.attempt.dealId,mode:'campaign'};
     execFileSync('adb',['shell',`run-as ${pkg} sh -c 'cat > no_backup/solitaire-earned-v1.json'`],{
       input:JSON.stringify(receipt),timeout:30000,
     });
@@ -67,12 +67,18 @@ try{
   for(const key of ['board','undo','issuance','stockRestores','stockRestoreUndo'])assert.deepEqual(after.attempt[key],before.attempt[key],key+' survives native APK upgrade');
   assert.deepEqual(after.profile,receipt?{...before.profile,hints:before.profile.hints+2}:before.profile);assert.deepEqual(after.parked,before.parked);assert.deepEqual(after.settings,before.settings);
   const version=adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1];assert(Number(version)>oldVersion);
-  if(upgradeCase==='heritage'){
+  if(upgradeCase==='heritage'||upgradeCase==='code84'){
     for(const key of ['completedCampaign','continuedAttempts'])assert.deepEqual(after.platform?.[key],before.platform?.[key],key+' survives native APK upgrade');
     if(!receipt)assert.deepEqual(after.platform?.receipts,before.platform?.receipts);
     else assert.deepEqual(after.platform?.receipts.filter(id=>id!==receipt.id),before.platform?.receipts??[]);
     const manifest=await page.evaluate(()=>fetch('/release-manifest.json').then(r=>r.json()));
     assert.equal(manifest.issuancePolicy.earlyTopics.version,'heritage-v1');
+    if(upgradeCase==='code84'){
+      assert.deepEqual(after.platform?.bonusSlotCredits,before.platform?.bonusSlotCredits);
+      assert.deepEqual(after.dailyBonus,before.dailyBonus);
+      assert.equal(manifest.gameplayPolicy.version,'prerelease267-v1');
+      assert.equal(manifest.gameplayPolicy.hybridBank.version,'hybrid267-r1');
+    }
   }
   event('upgrade-PASS',{versionCode:Number(version),sameAttempt:true,sameDeal:true,sameBoard:true,sameUndo:true,sameProfile:true,sameParked:true,sameSettings:true,earnedPendingGrant:receipt?2:0});
   if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');await nativeTap(page,'#undo');

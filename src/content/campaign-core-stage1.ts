@@ -13,6 +13,7 @@ type Bank = ReturnType<typeof bindHitappsBank>;
 type Candidate = Bank extends Map<string, infer Entry> ? Entry : never;
 type Layout = Candidate & { geometryId: string; geometry: string };
 type Rotation = NonNullable<CampaignIssuance['rotation']>;
+type RotatingDeal = Pick<Layout, 'deal' | 'geometry' | 'geometryId'>;
 
 // These commercial terms and rules belong to the version in the issued Deal ID.
 const helpers = { version: 1, randomJokerCoins: 250, unlimitedCoins: 120, unlimitedMs: 60000 } as const;
@@ -71,18 +72,30 @@ function seededRank(value: string): number {
   return hash >>> 0;
 }
 
-function previousRotation(entry: Layout, previous: Attempt | undefined): Rotation {
+function previousRotation(entry: Pick<RotatingDeal, 'deal'>, previous: Attempt | undefined): Rotation {
   const stored = previous?.issuance?.policy === campaignCorePolicy && previous.issuance.rotation;
   return stored && stored.level === entry.deal.campaignLevel ? stored : {
     level: entry.deal.campaignLevel!, seed: seededRank(previous?.id ?? 'first'), used: [],
   };
 }
 
-export function recordCoreRotation(entry: Layout, previous: Attempt | undefined): Rotation {
+export function recordCoreRotation(entry: Pick<RotatingDeal, 'deal' | 'geometryId'>, previous: Attempt | undefined): Rotation {
   const prior = previousRotation(entry, previous);
   // When a cycle finishes, start a new history from this issuance.
   const used = prior.used.includes(entry.geometryId) ? [] : prior.used.slice(-15);
   return { ...prior, used: [...used, entry.geometryId] };
+}
+
+export function rotationCandidates<T extends RotatingDeal>(matching: readonly T[], previous?: Attempt, previousDeal?: Deal): T[] {
+  const rotation = previousRotation(matching[0], previous);
+  const currentGeometry = previousDeal?.campaignLevel === matching[0].deal.campaignLevel && previousDeal
+    ? hitappsGeometry(previousDeal) : undefined;
+  const alternates = matching.filter(entry => entry.geometry !== currentGeometry);
+  const distinct = alternates.length ? alternates : matching;
+  const unseen = distinct.filter(entry => !rotation.used.includes(entry.geometryId));
+  return [...(unseen.length ? unseen : distinct)].sort((a, b) =>
+    seededRank(`${rotation.seed}:${a.geometryId}`) - seededRank(`${rotation.seed}:${b.geometryId}`) ||
+    a.geometryId.localeCompare(b.geometryId));
 }
 
 export function selectCampaignCore(bank: ReturnType<typeof bindCampaignCore>, save: Save, base: Deal,
@@ -91,12 +104,7 @@ export function selectCampaignCore(bank: ReturnType<typeof bindCampaignCore>, sa
   const matching = entries.filter(({ deal }) => level <= 15 || level >= EXTENDED_CHAPTER.first ||
     (deal.difficultyTier === base.difficultyTier && sameHitappsMechanics(deal, base)));
   if (!matching.length) throw Error(`No certified Rules4 campaign layout for level ${level}`);
-  const rotation = previousRotation(matching[0], previous);
-  const currentGeometry = previousDeal?.campaignLevel === level ? hitappsGeometry(previousDeal) : undefined;
-  const alternates = matching.filter(entry => entry.geometry !== currentGeometry);
-  const distinct = alternates.length ? alternates : matching;
-  const unseen = distinct.filter(entry => !rotation.used.includes(entry.geometryId));
-  const pool = unseen.length ? unseen : distinct;
+  const pool = rotationCandidates(matching, previous, previousDeal);
   const penalty = level < 11 ? 0 : futureDifficultyPenalty(save);
   const budget = matching[0].deal.initial.movesLeft;
   const easy = previous?.board.phase === 'exhausted' && previousDeal?.campaignLevel === level && budget !== null
@@ -112,8 +120,7 @@ export function selectCampaignCore(bank: ReturnType<typeof bindCampaignCore>, sa
       const relief = Number(a.record.cost > easy) - Number(b.record.cost > easy) || a.record.cost - b.record.cost;
       if (relief) return relief;
     }
-    return seededRank(`${rotation.seed}:${a.geometryId}`) - seededRank(`${rotation.seed}:${b.geometryId}`) ||
-      a.geometryId.localeCompare(b.geometryId);
+    return 0;
   });
   const selected = pool[0].deal;
   return E4_M1 ? bank.byId.get(selected.id + '-m1')!.deal : selected;

@@ -9,6 +9,7 @@ export const releasePanels=[
  ['switch-level','C','qa'],['calendar','C','active'],['appearance','C','active'],['cycle-info','B','active'],
  ['restart-confirm','C','active'],['replace-daily','C','active'],['picture-dialog','B','retained'],
  ['collection-album','B','active'],['collection-gallery','C','active'],['collection-details','B','active'],
+ ['treasure-path','B','active'],['treasure-intro','B','active'],
  ['daily-bonus-dialog','B','active'],['daily-tasks-dialog','B','active'],['privacy-dialog','C','active'],['daily-reminder-dialog','C','active'],
 ] as const;
 const heroes:Record<string,string>={

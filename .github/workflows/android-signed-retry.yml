@@ -33,7 +33,7 @@ jobs:
   treasure-storage:
     if: github.ref_name == 'qa/android-retry/treasure-r3-storage'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,6 +50,20 @@ jobs:
       - run: npm run typecheck
       - run: node --test tests/infrastructure/treasure-r3-proof.test.mjs
       - run: npx vitest run tests/unit/treasure-settlement.test.ts tests/unit/collection-235.test.ts tests/unit/platform.test.ts
+      - run: npx playwright install chromium
+      - name: Exercise the Treasure screen and physical target sizes in Chromium
+        env:
+          VITE_ASOC_ISSUANCE: rc255-v1
+          ASOC_ISSUE266: '1'
+        run: |
+          npm run build
+          npx playwright test tests/browser/treasure-266.spec.ts --workers=1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: treasure-browser-evidence
+          path: test-results/
+          retention-days: 14
   replay:
     if: github.ref_name != 'qa/android-retry/treasure-r3-storage'
     runs-on: ubuntu-24.04

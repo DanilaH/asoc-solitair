@@ -93,9 +93,21 @@
   <div id="collection-gallery-page"></div>
   <div class="collection-window-actions" id="collection-gallery-pages"><button type="button" id="collection-page-prev" aria-label="Предыдущий альбом">‹</button><span id="collection-page-status"></span><button type="button" id="collection-page-next" aria-label="Следующий альбом">›</button></div>
 </dialog>
+<dialog id="treasure-path" class="collection-window treasure-path" aria-labelledby="treasure-title">
+  <header class="collection-window-header"><button type="button" data-close aria-label="Назад">‹</button><h2 id="treasure-title">Путь сокровищ</h2></header>
+  <div class="treasure-topline"><strong id="treasure-week"></strong><time id="treasure-timer"></time></div>
+  <div class="treasure-board" id="treasure-board"></div>
+  <p class="treasure-status" id="treasure-status" role="status"></p>
+  <button type="button" id="treasure-claim" class="primary treasure-claim"></button>
+</dialog>
+<dialog id="treasure-intro" class="sheet" aria-labelledby="treasure-intro-title">
+  <div class="sheet-heading"><button type="button" class="close" data-close aria-label="Закрыть">×</button><h2 id="treasure-intro-title">Путь сокровищ открыт</h2></div>
+  <div class="sheet-body"><p>Забирайте дары и открывайте сундуки. Некоторые шаги можно пройти за видео. Каждый понедельник открывается новый путь.</p></div>
+  <div class="sheet-actions"><button type="button" id="treasure-intro-open" class="primary">Посмотреть путь</button><button type="button" data-close class="secondary">Позже</button></div>
+</dialog>
 <dialog id="collection-details" class="sheet" aria-labelledby="collection-details-title">
   <div class="sheet-heading"><button type="button" class="close" data-close aria-label="Назад">×</button><h2 id="collection-details-title">Награды и прогресс</h2></div>
-  <div class="sheet-body"><div id="collection-details-copy"></div><button type="button" id="collection-inbox-collection" class="secondary" hidden>Награда коллекции</button></div>
+  <div class="sheet-body"><div id="collection-details-copy"></div><button type="button" id="collection-inbox-collection" class="secondary" hidden>Награда коллекции</button><div id="collection-inbox-treasure" hidden></div></div>
   <div class="sheet-actions"><button type="button" id="collection-inbox-bonus" class="secondary" hidden>Бонус дня</button><button type="button" id="collection-inbox-tasks" class="secondary" hidden>Задания и награды</button><button type="button" id="collection-inbox-cycle" class="secondary" hidden>Пять побед</button><button type="button" id="collection-inbox-liveops" class="secondary" hidden>Сохранённые награды</button><button type="button" id="collection-inbox-apply" class="secondary" hidden>Примерить</button><button type="button" data-close class="primary">Готово</button></div>
 </dialog>
 <dialog id="bonus-offer" class="sheet" aria-labelledby="bonus-title">

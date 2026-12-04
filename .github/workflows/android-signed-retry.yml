@@ -218,12 +218,12 @@ jobs:
           npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue266/fixture-ssr
           node .recording/issue266/fixture-ssr/treasure-native-fixture.js
           npx playwright install android
-      - name: Boot the same Android 14 configuration as the accepted RC
+      - name: Boot an Android 15 comparison device
         run: |
-          sdkmanager emulator 'system-images;android-34;google_apis;x86_64'
+          sdkmanager emulator 'system-images;android-35;google_apis;x86_64'
           export ANDROID_AVD_HOME="$RUNNER_TEMP/treasure-avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --force --name treasure --path "$ANDROID_AVD_HOME/treasure.avd" --device pixel_7 --package 'system-images;android-34;google_apis;x86_64'
+          echo no | avdmanager create avd --force --name treasure --path "$ANDROID_AVD_HOME/treasure.avd" --device pixel_7 --package 'system-images;android-35;google_apis;x86_64'
           sudo chmod 666 /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd treasure -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue266/emulator.log 2>&1 &
           timeout 180 adb wait-for-device

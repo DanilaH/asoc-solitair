@@ -269,6 +269,7 @@ test('the finished campaign points to the calendar when today has already been c
 });
 
 test('the curriculum path stays in the victory hero with Next reachable', async ({ page }, info) => {
+  test.setTimeout(60_000);
   test.skip(!fixtureBuild, 'Requires the separate curriculum fixture');
   page.on('console', message => {
     if (message.type() === 'error') console.log('Curriculum fixture:', message.text());

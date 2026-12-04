@@ -9,6 +9,7 @@ import { playerActionAllowed } from '../../src/domain/player-actions';
 import type { BoardCommand, Deal, DifficultyTier } from '../../src/domain/types';
 import { emptyFeatures, prepareSourceInput, sourceCardOrder } from './hitapps-source-authoring';
 import { runSourceBot } from './hitapps-source-bot';
+import { EmbeddedRandom } from './plain-dealer';
 import { certifySourceRoute } from './hitapps-source-pipeline';
 
 const sizes = [
@@ -48,8 +49,7 @@ function templateFor(shape: typeof sizes[number], offset: number): Deal {
 
 /** A constructive control. Mix each theme across table and stock, preserving a known
  * top-to-bottom dependency order. This establishes size feasibility independently of seed yield. */
-function structuredControl(template: Deal, depths: readonly number[]): Deal {
-  const stream = sourceCardOrder(template);
+function structuredControl(template: Deal, depths: readonly number[], stream = sourceCardOrder(template)): Deal {
   const tableau = depths.map(() => [] as string[]), stock: string[] = [];
   let next = 0;
   for (const [index, id] of stream.entries()) {
@@ -68,6 +68,34 @@ function structuredControl(template: Deal, depths: readonly number[]): Deal {
     }
   }
   return { ...template, initial: { ...template.initial, tableau, stock, faceUp: tableau.map(pile => pile.at(-1)!) } };
+}
+
+function interleaveTopics(template: Deal, window: number, seed: number) {
+  const cards = Object.values(template.cards);
+  const byTopic = cards.filter(card => card.leader).map(leader => ({
+    leader: leader.id, words: cards.filter(card => card.category === leader.id && !card.leader).map(card => card.id),
+  }));
+  const rng = new EmbeddedRandom(seed);
+  const arranged: string[] = [];
+  for (let offset = 0; offset < byTopic.length; offset += window) {
+    const group = byTopic.slice(offset, offset + window);
+    for (let i = group.length - 1; i > 0; i--) {
+      const j = rng.next(i + 1);
+      [group[i], group[j]] = [group[j], group[i]];
+    }
+    const pending: string[] = [];
+    for (const theme of group) {
+      arranged.push(theme.leader);
+      if (theme.words.length) arranged.push(theme.words.shift()!);
+      pending.push(...theme.words);
+    }
+    for (let i = pending.length - 1; i > 0; i--) {
+      const j = rng.next(i + 1);
+      [pending[i], pending[j]] = [pending[j], pending[i]];
+    }
+    arranged.push(...pending);
+  }
+  return arranged;
 }
 
 function structuredWitness(deal: Deal): BoardCommand[] | undefined {
@@ -196,12 +224,15 @@ function choicesAndRecovery(deal: Deal, witness: readonly BoardCommand[], cost: 
 const generated: { id: string; status: 'independent-witness'; deal: Deal }[] = [];
 const cases = sizes.map((shape, shapeIndex) => {
   let explored = false;
-  const attempts = Array.from({ length: attemptsPerShape + 1 }, (_, offset) => {
+  const interleaves = shape.total === 120 ? 3 : 0;
+  const attempts = Array.from({ length: attemptsPerShape + 1 + interleaves }, (_, offset) => {
     const fixture = templateFor(shape, offset);
-    const layout = offset === 0 ? 'fixed' : 'random';
-    const template = layout === 'fixed' ? structuredControl(fixture, shape.depths) : fixture;
     const seed = 2670000 + shapeIndex * 100 + offset;
-    const input = prepareSourceInput(template, { version: 'hitapps-input-v2', layout, stable: true,
+    const layout = offset === 0 ? 'fixed' : offset <= attemptsPerShape ? 'random' : 'interleaved';
+    const template = layout === 'fixed' ? structuredControl(fixture, shape.depths)
+      : layout === 'random' ? fixture
+        : structuredControl(fixture, shape.depths, interleaveTopics(fixture, offset - attemptsPerShape + 2, seed));
+    const input = prepareSourceInput(template, { version: 'hitapps-input-v2', layout: layout === 'random' ? 'random' : 'fixed', stable: true,
       levelPenalty: 0, cardOrder: sourceCardOrder(template), features: emptyFeatures }, provisionalBudget);
     const { deal } = input.prepare(seed, 'None', () => { throw Error('The explicit seed must be used'); }).finish();
     assert.equal(deal.initial.stock.length + deal.initial.tableau.flat().length, shape.total);
@@ -209,7 +240,14 @@ const cases = sizes.map((shape, shapeIndex) => {
     const routes = (['Priority', 'Equality'] as const).map(strategy => runSourceBot(deal, strategy));
     const preferred = routes.filter(candidate => candidate.status === 'WON').sort((a, b) => a.steps - b.steps)[0];
     const witness = layout === 'fixed' ? structuredWitness(deal) ?? preferred?.path : preferred?.path;
+    const labels = new Set<string>(), collisions = new Set<string>();
+    for (const card of Object.values(deal.cards)) {
+      const normalized = card.text.normalize('NFC').toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
+      if (labels.has(normalized)) collisions.add(normalized);
+      labels.add(normalized);
+    }
     const control = { seed, layout, id: deal.id, stock: deal.initial.stock.length, tableau: deal.initial.tableau.map(pile => pile.length),
+      semanticCollisions: [...collisions],
       bots: routes.map(({ policyId, status, steps }) => ({ policyId, status, steps })) };
     if (!witness) return { ...control, status: 'UNKNOWN' };
     const proof = certifySourceRoute(deal, witness);
@@ -221,7 +259,7 @@ const cases = sizes.map((shape, shapeIndex) => {
       assert(measured && measured.reserve === reserve);
       return { profile, budget, reserve, routeHash: measured.routeHash, traceHash: measured.traceHash };
     });
-    if (shape.total <= 120) {
+    if (shape.total <= 120 && collisions.size === 0) {
       const standard = budgetProfiles.find(profile => profile.profile === 'standard')!;
       const preview = { ...deal, id: deal.id + '-hybrid-r1-standard', plannedReserve: standard.reserve,
         editorialStatus: 'issue267-independent-witness', winningPath: [...witness],

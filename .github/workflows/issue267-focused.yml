@@ -6,7 +6,8 @@ permissions:
   contents: read
 concurrency:
   group: issue267-focused-${{ github.repository }}-${{ github.ref_name }}
-  cancel-in-progress: true
+  # Preserve a valuable independent run when its successor needs a different focused check.
+  cancel-in-progress: ${{ !contains(github.event.head_commit.message, '[finish-current-checks]') }}
 jobs:
   advertising-and-post-campaign:
     runs-on: ubuntu-24.04

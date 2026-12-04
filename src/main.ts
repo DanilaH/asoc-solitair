@@ -2537,7 +2537,7 @@ try {
     const daily = Boolean(save.attempt.daily), payout = save.attempt.payout;
     const freshResult = freshFeelWin === save.attempt.id;
     $('#result').dataset.rewardPhase = casual && !E4_M1 && won && freshResult ? 'claim' : 'claimed';
-    $('#result-copy').textContent = won ? daily ? payout?.length ? 'Ежедневный уровень пройден. Награда уже на вашем счёте.' : 'Тренировка завершена. Награда за эту дату уже получена или её день закончился.' : (deal.campaignLevel === CAMPAIGN_LENGTH ? `Все ${CAMPAIGN_LENGTH} уровней пройдены. Любую раздачу можно сыграть ещё раз.` : '') : '';
+    $('#result-copy').textContent = won ? daily ? payout?.length ? 'Ежедневный уровень пройден. Награда уже на вашем счёте.' : 'Тренировка завершена. Награда за эту дату уже получена или её день закончился.' : (deal.campaignLevel === CAMPAIGN_LENGTH ? `Все ${CAMPAIGN_LENGTH} уровней пройдены.` : '') : '';
     if (casual && won) {
       $('#result-copy').textContent = daily ? payout?.length ? 'Ежедневная раздача пройдена' : 'Тренировка завершена'
         : deal.campaignLevel === CAMPAIGN_LENGTH ? 'Последняя раздача пройдена' : '';
@@ -3604,6 +3604,15 @@ try {
     return { bonus, tasks, cycle, legacy, collection, treasure, total: bonus + tasks + cycle + legacy + Number(Boolean(collection)) + treasure.length };
   }
 
+  function postCampaignAction() {
+    if (!collectionHome || !sequentialCampaign || import.meta.env.VITE_ASOC_ARCHIVE_230 === '1' ||
+        completedLevels(save) < CAMPAIGN_LENGTH || campaignAttempt(save)?.board.phase === 'playing' ||
+        (!save.attempt.daily && !outcomeViewed) || !dailyModeAvailable(save)) return;
+    const daily = dailyAttempt(save);
+    if (daily?.board.phase === 'playing' && daily.telemetry?.started) return 'resume-daily';
+    return save.meta?.dailyDates.includes(localDay()) ? 'calendar' : 'play-daily';
+  }
+
   function renderHome() {
     renderLives();
     const monthly = freeCampaignBonusState(save, Date.now());
@@ -3633,7 +3642,7 @@ try {
       ? `${playtestLabel} · глава 81–101`
       : `Пройдено ${completed} из ${CAMPAIGN_LENGTH}`;
     $('#campaign-done').hidden = completed < CAMPAIGN_LENGTH;
-    $('#campaign-done').textContent = `Все ${CAMPAIGN_LENGTH} уровней пройдены. Любую раздачу можно сыграть ещё раз.`;
+    $('#campaign-done').textContent = `Все ${CAMPAIGN_LENGTH} уровней пройдены.`;
     const label = current ? (campaignDeal?.campaignLevel ? `${campaign?.telemetry?.started ? 'Продолжить' : 'Играть'} · уровень ${campaignDeal.campaignLevel}` : 'Продолжить пробную раздачу')
       : campaign && (!outcomeViewed || save.attempt.daily) ? (campaignDeal?.campaignLevel ? `Результат · уровень ${campaignDeal.campaignLevel}` : 'Результат пробной раздачи') : completed === CAMPAIGN_LENGTH ? 'Выбрать уровень' : `Играть · уровень ${unlocked}`;
     const parts = label.split(' · ');
@@ -3642,14 +3651,22 @@ try {
     const homeDifficulty = setDifficulty($('#home-play'), current ? homeDeal : campaignLevelPreview(homeDeal));
     const finished = casual && !current && completed === CAMPAIGN_LENGTH;
     const campaignClosed = sequentialCampaign && finished && (!campaign || outcomeViewed);
-    const level = Object.assign(document.createElement('small'), { textContent: campaignClosed ? `Все ${CAMPAIGN_LENGTH} уровней` : parts[1] ?? (completed === CAMPAIGN_LENGTH ? 'Кампания пройдена' : 'Кампания') });
-    if (homeDifficulty) {
+    const continuation = postCampaignAction();
+    const detail = continuation === 'calendar' ? 'Следующая раздача завтра'
+      : continuation || campaignClosed ? `Кампания пройдена · ${CAMPAIGN_LENGTH} уровней`
+      : parts[1] ?? (completed === CAMPAIGN_LENGTH ? 'Кампания пройдена' : 'Кампания');
+    const level = Object.assign(document.createElement('small'), { textContent: detail });
+    if (homeDifficulty && !continuation) {
       if (casual) level.append(difficultyBadge(homeDeal));
       else level.textContent += ' · ' + homeDifficulty;
     }
     if (casual) renderUnlockTrack($('#home-unlock-track'));
-    $('#home-play').replaceChildren(document.createTextNode(campaignClosed ? 'Кампания пройдена' : finished && !outcomeViewed ? 'Итоги' : parts[0]), level);
-    $<HTMLButtonElement>('#home-play').disabled = !ready || saving || serviceBusy || campaignClosed;
+    const primary = continuation === 'resume-daily' ? 'Продолжить ежедневную раздачу'
+      : continuation === 'play-daily' ? 'Ежедневная раздача'
+      : continuation === 'calendar' ? 'Календарь раздач'
+      : campaignClosed ? 'Кампания пройдена' : finished && !outcomeViewed ? 'Итоги' : parts[0];
+    $('#home-play').replaceChildren(document.createTextNode(primary), level);
+    $<HTMLButtonElement>('#home-play').disabled = !ready || saving || serviceBusy || (campaignClosed && !continuation);
     if (collectionHome) {
       const day = localDay(), currentDaily = dailyAttempt(save);
       const dailyReady = dailyModeAvailable(save) && !save.meta?.dailyDates.includes(day) &&
@@ -4148,6 +4165,9 @@ try {
     if (dialog?.open) dismissDialog(dialog);
   }, domOptions));
   $('#home-play').addEventListener('click', () => {
+    const continuation = postCampaignAction();
+    if (continuation === 'calendar') { openDialog('#calendar'); renderMeta(save, saving); return; }
+    if (continuation) { void activateMode('daily', continuation === 'resume-daily'); return; }
     if (save.attempt.daily) { void activateMode('campaign'); return; }
     if (save.attempt.board.phase === 'playing' || !outcomeViewed) showGame();
     else if (completedLevels(save) === CAMPAIGN_LENGTH) { if (!sequentialCampaign) openDialog('#level-picker'); }

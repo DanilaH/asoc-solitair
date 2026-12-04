@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { campaignDeals } from '../../src/content/campaign';
 import { dailyForDay } from '../../src/content/daily';
 import { content8Dealer } from '../../src/content/campaign-v8-dealer';
 import { coffeeBlocker, releaseLevelAdEligible, releasePlacementEligible, releaseAdCadence, validCampaignAds } from '../../src/domain/campaign-advertising';
@@ -50,7 +51,7 @@ it.each(['campaign', 'daily'] as const)('uses 240s through L15 and 180s from L16
   const shownAt = 310_000;
   const daily = dailyForDay('2026-11-25');
   for (const [level, gap] of [[3, 240_000], [15, 240_000], [16, 180_000]]) {
-    const deal = mode === 'campaign' ? content8Dealer[level - 1] : daily;
+    const deal = mode === 'campaign' ? campaignDeals.find(entry => entry.campaignLevel === level)! : daily;
     const save = freshSave(deal, 'coffee-cadence');
     platformState(save).completedCampaign = Array.from({ length: level - 1 }, (_, i) => campaignId(i + 1));
     save.attempt.telemetry = { started: true, finished: false, activeMs: 0 };

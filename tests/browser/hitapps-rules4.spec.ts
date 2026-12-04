@@ -172,6 +172,7 @@ test('the finished campaign keeps Daily accessible and never opens the level pic
   const deal = archived ? [...hitappsR4Deals()].find(row => row.record.use === 'campaign' && row.penalty === 0 && row.deal.campaignLevel === 80)!.deal
     : findDeal(extendedRecords(200)[0].deal.id + '-core-stage1-v1-m1')!;
   let save = profile(deal, 'hitapps-production-completed');
+  save.events = { schema: 1, clocks: {}, events: [], treasure: { archive: [], introSeen: true } };
   save.platform!.completedCampaign = Array.from({ length: deal.campaignLevel! - 1 }, (_, index) => campaignId(index + 1));
   for (const action of deal.winningPath) {
     const step = dispatch(save, action, deal);
@@ -188,14 +189,27 @@ test('the finished campaign keeps Daily accessible and never opens the level pic
   if (await next.isVisible()) await next.tap();
   const home = page.locator('#home-play');
   await expect(home).toContainText('Кампания пройдена');
-  await expect(home).toBeDisabled();
+  if (archived) await expect(home).toBeDisabled();
+  else {
+    await expect(home).toBeEnabled();
+    await expect(home).toContainText('Ежедневная раздача');
+  }
   await visitHomeControl(page, '#daily-play');
   await expect(page.locator('#daily-play')).toBeVisible();
   await expect(page.locator('#level-picker')).toBeHidden();
   await expect(page.locator('#level-picker-open')).toBeHidden();
   await expect(page.locator('#level-grid button')).toHaveCount(0);
   expect((await read(page)).attempt.id).toBe(save.attempt.id);
+  await visitHomeControl(page, '#home-play');
   await page.screenshot({ path: info.outputPath('completed-campaign.png'), scale: 'css' });
+  if (!archived) {
+    await home.tap();
+    await expect.poll(async () => Boolean((await read(page)).attempt.daily)).toBe(true);
+    const after = await read(page);
+    expect(after.parked?.campaign?.id).toBe(save.attempt.id);
+    expect(after.profile.coins).toBe(save.profile.coins);
+    await expect(page.locator('#level-picker')).toBeHidden();
+  }
 });
 
 test('the exact replay still keeps the same Rules4 layout and only charges one life', async ({ page }) => {

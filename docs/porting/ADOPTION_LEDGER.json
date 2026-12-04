@@ -7,6 +7,7 @@
     "evidence": "docs/qa/issue267/BASELINE.md",
     "implementationHead": "e74c830afad0a3e63537fa4ab2a15d05ae9c6e5f",
     "focusedRun": "https://github.com/DanilaH/asoc-solitair/actions/runs/47390329130",
+    "hybridBankEvidence": "https://github.com/DanilaH/asoc-solitair/actions/runs/47397619071/artifacts/15873702573",
     "acceptance": "CAMPAIGN_ISSUANCE_ECONOMY_NATIVE_AND_SIGNED_RC_PENDING"
   },
   "infrastructure261": {
@@ -331,7 +332,7 @@
       "id": "hitapps-stock-dealer",
       "status": "IMPLEMENTED_UNVERIFIED",
       "currentImplementation": "The Rules4 candidate consumes the reused EmbeddedRandom stream for ten destination passes and staged layout, records phase receipts, and publishes independently replayed own deals. The candidate offers different Rules4 layouts at all levels 16–80 under all three supported budgets after the preserved teaching encounters.",
-      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "nextAction": "Issue #267 issues certified support/standard/challenge variants on eight hybrid levels and retains fixed curriculum lessons. Expand actual profile coverage, measure helper use and recovery, and verify signed Android and physical calibration. See docs/qa/issue267/BASELINE.md.",
       "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/166",
       "stage": "B1",
       "evidenceRef": "docs/qa/content-v8/HITAPPS_GENERATION_ACCEPTANCE_2026-11-22.md",

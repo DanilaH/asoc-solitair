@@ -31,7 +31,8 @@ import { clearUndo } from '../../src/domain/history';
 import { findContinue } from '../../src/domain/continuation';
 import { applyReceipt, buyContinue, platformState, purchaseHelper, quoteContinueVideo, cancelContinueVideo } from '../../src/domain/services';
 import { claimShopCoins, offerQuote, prepareRewardOffer, retireUnrewardedOffer, selectedWinMultiplier, type OfferPlacement } from '../../src/domain/reward-offers';
-import { acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, pendingTaskRewards, recordTaskSignal, M2_WEEK_CATALOG, shouldScheduleTasks, taskBoardCapacity, updatePreviewTasks, type TaskSignal } from '../../src/domain/events/daily-tasks';
+import { acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, pendingTaskRewards, recordTaskSignal, updatePreviewTasks, type TaskSignal } from '../../src/domain/events/daily-tasks';
+import { scheduleCampaignTaskDay } from '../../src/app/campaign-task-day';
 import { claimDailyBonus, M2_BONUS_CATALOG, openDailyBonusRound, revealDailyBonusCard } from '../../src/domain/events/daily-bonus';
 import { grantShuffleIntro } from '../../src/domain/shuffle-progression';
 import { claimWinStreak } from '../../src/domain/events/win-streak';
@@ -122,13 +123,8 @@ const account=(label:string,before:number)=>{
 };
 function syncTasks(){
   if(!dailyTasksAvailable(save))return;
-  if (retentionPolicy === 'm2') {
-    if (shouldScheduleTasks(save, now)) {
-      const level = completedLevels(save) + 1;
-      const nextBoard = level > campaignDeals.length ? dailyForDay(utc()) : selectCampaignDeal(save, campaignDeals[level - 1], save.attempt);
-      updatePreviewTasks(save, now, undefined, M2_WEEK_CATALOG, taskBoardCapacity(nextBoard));
-    }
-  } else updatePreviewTasks(save, now);
+  if (retentionPolicy === 'm2') scheduleCampaignTaskDay(save, now);
+  else updatePreviewTasks(save, now);
   recordTaskSignal(save,now,{id:'login',kind:'DailyLogin',channel:'login',amount:1});
   grantShuffleIntro(save);
 }

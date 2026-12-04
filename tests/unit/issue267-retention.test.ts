@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
+import { scheduleCampaignTaskDay } from '../../src/app/campaign-task-day';
 import { campaignDeals, selectCampaignDeal } from '../../src/content/campaign';
 import { CAMPAIGN_META } from '../../src/config/campaign-meta';
-import { dailyForDay } from '../../src/content/daily';
+import { dailyForCurriculum } from '../../src/content/daily';
 import { beginDeal } from '../../src/domain/campaign';
 import { dispatch, freshSave } from '../../src/domain/engine';
 import { M2_BONUS_CATALOG, claimDailyBonus, openDailyBonusRound, revealDailyBonusCard, validDailyBonus } from '../../src/domain/events/daily-bonus';
-import { M2_WEEK_CATALOG, acceptedTaskSignals, claimTask, claimTaskMilestone, recordTaskSignal, taskBoardCapacity, updatePreviewTasks, validDailyTasks } from '../../src/domain/events/daily-tasks';
+import { M2_WEEK_CATALOG, acceptedTaskSignals, claimTask, claimTaskMilestone, recordTaskSignal, updatePreviewTasks, validDailyTasks } from '../../src/domain/events/daily-tasks';
 import { CAMPAIGN_LENGTH, campaignId, completedLevels } from '../../src/domain/progression';
 import { platformState } from '../../src/domain/services';
 import { switchMode } from '../../src/domain/sessions';
@@ -33,6 +34,7 @@ it('uses four distinct L4 prizes and holds frozen bonus rounds through policy ch
   const m1 = openDailyBonusRound(old, monday, 'm1-existing', first, 'azur-compiled-r1')!;
   for (let i = 0; i < 12 && m1.won === undefined; i++) revealDailyBonusCard(old, m1.roundId, i, monday);
   const oldPrize = { ...m1.columns[m1.won!] };
+  old.platform!.completedCampaign = [campaignId(1)];
   expect(openDailyBonusRound(old, monday + DAY, 'new-policy', first, M2_BONUS_CATALOG)).toEqual(m1);
   expect(claimDailyBonus(old, m1.roundId, monday + DAY)).toEqual(oldPrize);
   expect(claimDailyBonus(old, m1.roundId, monday + DAY)).toBeUndefined();
@@ -52,10 +54,10 @@ it.skipIf(!CAMPAIGN_META)('retains the frozen M1 week and uses M2 for the next s
   expect(validDailyTasks(save.dailyTasks!)).toBe(true);
 });
 
-it.skipIf(!CAMPAIGN_META)('measures one natural clear per active day on issued campaign and post-L200 Daily boards', () => {
+it.skipIf(!CAMPAIGN_META)('measures one natural clear per active day on issued campaign and Daily boards', () => {
   const results = [];
-  for (const source of ['campaign', 'daily'] as const) for (let miss = 0; miss < 7; miss++) {
-    let save = initial(source === 'campaign' ? 18 : CAMPAIGN_LENGTH);
+  for (const source of ['campaign', 'early-daily', 'postgame-daily'] as const) for (let miss = 0; miss < 7; miss++) {
+    let save = initial(source === 'postgame-daily' ? CAMPAIGN_LENGTH : 18);
     const dates = [];
     let current = campaignDeals[0];
     let weekStart = '';
@@ -70,10 +72,10 @@ it.skipIf(!CAMPAIGN_META)('measures one natural clear per active day on issued c
         beginDeal(save, deal, 'm2-campaign-' + day, current);
         current = deal;
       } else {
-        current = dailyForDay(utc);
+        current = dailyForCurriculum(utc, completedLevels(save));
         switchMode(save, 'daily', current, 'm2-daily-' + day);
       }
-      updatePreviewTasks(save, now, undefined, M2_WEEK_CATALOG, taskBoardCapacity(current));
+      scheduleCampaignTaskDay(save, now);
       recordTaskSignal(save, now, { id: 'login', kind: 'DailyLogin', channel: 'login', amount: 1 });
       expect(save.dailyTasks!.weeks[0].catalog).toBe(M2_WEEK_CATALOG);
       weekStart = save.dailyTasks!.weeks[0].startUtc;
@@ -98,6 +100,6 @@ it.skipIf(!CAMPAIGN_META)('measures one natural clear per active day on issued c
     results.push({ source, miss, medals: week.totalMedals, final, dates });
   }
   console.log('M2 weekly scenarios', JSON.stringify(results.map(({ source, miss, medals, final }) => ({ source, miss, medals, final }))));
-  expect(results).toHaveLength(14);
+  expect(results).toHaveLength(21);
   expect(results.filter(result => !result.final)).toEqual([]);
 }, 45_000);

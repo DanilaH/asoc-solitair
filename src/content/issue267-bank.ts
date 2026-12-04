@@ -5,6 +5,7 @@ import type { CampaignDifficultyProfile } from '../domain/campaign-reserve';
 import type { Attempt, CampaignIssuance, Deal, Save } from '../domain/types';
 import { recordCoreRotation, rotationCandidates } from './campaign-core-stage1';
 import { hitappsGeometry } from './hitapps-r4-bank';
+import { issue267Rows } from './issue267-bank/index';
 
 interface Proof {
   budget: number;
@@ -23,10 +24,9 @@ interface SourceRoute {
   deal: Deal;
 }
 
-const rows = import.meta.glob<SourceRoute[]>('./issue267-bank/*.json', { eager: true, import: 'default' });
 const byId = new Map<string, typeof entries[number]>();
 const byLevel = new Map<number, typeof entries>();
-const entries = Object.values(rows).flat().flatMap(row => {
+const entries = (issue267Rows as readonly SourceRoute[]).flatMap(row => {
   const level = row.deal.campaignLevel!;
   const geometryId = `hybrid267-${level}-${row.seed}`;
   const geometry = hitappsGeometry(row.deal);

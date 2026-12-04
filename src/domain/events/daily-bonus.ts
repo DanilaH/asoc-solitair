@@ -82,14 +82,14 @@ export function dailyBonusState(save: Save, now: number): DailyBonusState {
   const today = dayAt(now), nextResetAt = (today + 1) * DAY;
   const timed = { ...base, nextResetAt };
   if (round && round.day > today) return { ...timed, phase: 'future', availableAt: round.day * DAY };
-  if (unlockedLevel(save) < RELEASE_UNLOCK.bonus) return { ...timed, phase: 'locked' };
-  if (!round) return { ...timed, phase: 'available', canOpen: true, canStartRound: true };
-  if (round.won !== undefined && !round.claimed) {
+  if (round?.won !== undefined && !round.claimed) {
     return { ...timed, phase: 'ready', prize: { ...round.columns[round.won] }, canOpen: true, canClaim: true };
   }
+  if (round?.day === today && !round.claimed) return { ...timed, phase: 'playing', canOpen: true, canReveal: true };
+  if (unlockedLevel(save) < RELEASE_UNLOCK.bonus) return { ...timed, phase: 'locked' };
+  if (!round) return { ...timed, phase: 'available', canOpen: true, canStartRound: true };
   if (round.day < today) return { ...timed, phase: round.claimed ? 'available' : 'expired', canOpen: true, canStartRound: true };
-  if (round.claimed) return { ...timed, phase: 'claimed' };
-  return { ...timed, phase: 'playing', canOpen: true, canReveal: true };
+  return { ...timed, phase: 'claimed' };
 }
 
 const natural = (n: number) => Number.isSafeInteger(n) && n >= 0;

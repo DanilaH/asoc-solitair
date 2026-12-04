@@ -50,6 +50,11 @@ async function touch(page: Page, deal: Deal, command: BoardCommand) {
   if (board.movesLeft === null) {
     await expect.poll(async () => (await read(page)).revision).toBeGreaterThan(save.revision);
   } else await expect.poll(async () => (await read(page)).attempt.board.movesLeft).toBe(board.movesLeft - 1);
+  // The durable command lands before the visible stock animation releases its
+  // real touch guard (280 ms for draw, 370 ms for recycle). Do not synthesize
+  // the next player input while that native-equivalent guard is still active.
+  if (command.type === 'draw') await page.waitForTimeout(300);
+  if (command.type === 'recycle') await page.waitForTimeout(390);
 }
 
 test('a signed-candidate deal restores the same layout and Undo across reload', async ({ page }, info) => {

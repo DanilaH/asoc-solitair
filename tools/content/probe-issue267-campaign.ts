@@ -11,8 +11,19 @@ import { emptyFeatures, prepareSourceInput, sourceCardOrder } from './hitapps-so
 import { runSourceBot } from './hitapps-source-bot';
 import { EmbeddedRandom } from './plain-dealer';
 import { certifySourceRoute } from './hitapps-source-pipeline';
+import { hybridLevelPlan } from './campaign-hybrid-plan';
+import { issue267Rows } from '../../src/content/issue267-bank/index';
 
-const sizes = [
+interface Shape {
+  id: string;
+  level: number;
+  depths: readonly number[];
+  total: number;
+  slots: number;
+  tier: DifficultyTier;
+}
+
+const controls: readonly Shape[] = [
   { id: 'early-long-11', level: 11, depths: [4, 5, 5, 6], total: 64, slots: 3, tier: 'normal' },
   { id: 'early-long-14', level: 14, depths: [5, 5, 6, 7], total: 72, slots: 4, tier: 'hard' },
   { id: 'early-80-control', level: 17, depths: [4, 5, 5, 6, 6], total: 80, slots: 4, tier: 'normal' },
@@ -24,14 +35,26 @@ const sizes = [
   { id: 'late-long-190', level: 190, depths: [5, 6, 7, 8, 9], total: 96, slots: 4, tier: 'normal' },
   { id: 'xxl-140', level: 21, depths: [8, 9, 10, 11, 12], total: 140, slots: 4, tier: 'hard' },
   { id: 'stress-160', level: 21, depths: [10, 11, 12, 13, 14], total: 160, slots: 5, tier: 'hard' },
-] as const satisfies readonly { id: string; level: number; depths: readonly number[]; total: number; slots: number; tier: DifficultyTier }[];
+];
+
+const wave = process.argv.includes('--wave');
+const admittedLevels = new Set((issue267Rows as readonly { deal: Deal }[]).map(row => row.deal.campaignLevel));
+const sizes = !wave ? controls : Array.from({ length: 178 }, (_, index) => hybridLevelPlan(index + 23)).flatMap(plan => {
+  if (admittedLevels.has(plan.level) || plan.goal || plan.practice.length || plan.donor || plan.total[1] < 90) return [];
+  const xl = plan.total[1] >= 120;
+  const shape: Shape = {
+    id: `wave-${plan.level}`, level: plan.level, depths: xl ? [6, 7, 8, 9, 10] : [5, 6, 7, 8, 9],
+    total: xl ? 120 : 96, slots: 4, tier: plan.archetype === 'long-pressure' ? 'hard' : 'normal',
+  };
+  return [shape];
+});
 
 const profiles: CampaignDifficultyProfile[] = ['standard', 'support', 'challenge'];
 const topicIds = Object.keys(topics) as TopicId[];
 const attemptsPerShape = 6;
 const provisionalBudget = 480;
 
-function templateFor(shape: typeof sizes[number], offset: number): Deal {
+function templateFor(shape: Shape, offset: number): Deal {
   const groupCount = Math.ceil(shape.total / 6), smallerGroups = groupCount * 6 - shape.total;
   const selections = Array.from({ length: groupCount }, (_, index) => ({
     id: topicIds[(offset * 7 + shape.level + index) % topicIds.length],
@@ -224,14 +247,14 @@ function choicesAndRecovery(deal: Deal, witness: readonly BoardCommand[], cost: 
 const generated: { id: string; status: 'independent-witness'; deal: Deal }[] = [];
 const cases = sizes.map((shape, shapeIndex) => {
   let explored = false;
-  const interleaves = shape.total === 120 ? 3 : 0;
-  const attempts = Array.from({ length: attemptsPerShape + 1 + interleaves }, (_, offset) => {
+  const attempts = Array.from({ length: wave ? 7 : attemptsPerShape + 1 + (shape.total === 120 ? 3 : 0) }, (_, offset) => {
     const fixture = templateFor(shape, offset);
-    const seed = 2670000 + shapeIndex * 100 + offset;
-    const layout = offset === 0 ? 'fixed' : offset <= attemptsPerShape ? 'random' : 'interleaved';
+    const seed = wave ? 2680000 + shape.level * 100 + offset : 2670000 + shapeIndex * 100 + offset;
+    const layout = wave ? offset < 2 ? 'random' : 'interleaved'
+      : offset === 0 ? 'fixed' : offset <= attemptsPerShape ? 'random' : 'interleaved';
     const template = layout === 'fixed' ? structuredControl(fixture, shape.depths)
       : layout === 'random' ? fixture
-        : structuredControl(fixture, shape.depths, interleaveTopics(fixture, offset - attemptsPerShape + 2, seed));
+        : structuredControl(fixture, shape.depths, interleaveTopics(fixture, wave ? 3 + offset % 3 : offset - attemptsPerShape + 2, seed));
     const input = prepareSourceInput(template, { version: 'hitapps-input-v2', layout: layout === 'random' ? 'random' : 'fixed', stable: true,
       levelPenalty: 0, cardOrder: sourceCardOrder(template), features: emptyFeatures }, provisionalBudget);
     const { deal } = input.prepare(seed, 'None', () => { throw Error('The explicit seed must be used'); }).finish();
@@ -266,7 +289,7 @@ const cases = sizes.map((shape, shapeIndex) => {
         initial: { ...deal.initial, movesLeft: standard.budget } };
       generated.push({ id: preview.id, status: 'independent-witness', deal: preview });
     }
-    const explore = !explored && layout === 'random';
+    const explore = !explored && (wave ? shape.level % 5 === 0 : layout === 'random');
     if (explore) explored = true;
     return { ...control, status: 'CERTIFIED_ROUTE', cost: proof.cost, budgetProfiles, trace: measureRoute(deal, witness),
       ...(explore && { branching: choicesAndRecovery(deal, witness, proof.cost) }) };
@@ -276,7 +299,8 @@ const cases = sizes.map((shape, shapeIndex) => {
 
 const output = process.argv[2], authoringOutput = process.argv[3];
 if (!output) throw Error('Provide an output JSON path');
-writeFileSync(output, JSON.stringify({ revision: 'issue267-offline-geometry-r1', issuance: 'not-admitted', cases }, null, 2) + '\n');
+writeFileSync(output, JSON.stringify({ revision: wave ? 'issue267-offline-wave-r1' : 'issue267-offline-geometry-r1',
+  issuance: 'not-admitted', cases }, null, 2) + '\n');
 if (authoringOutput) writeFileSync(authoringOutput, JSON.stringify({ status: 'drafts-for-review', candidates: generated }) + '\n');
 for (const shape of cases) {
   console.log(shape.id, shape.stock, 'stock,', shape.attempts.filter(row => row.status === 'CERTIFIED_ROUTE').length,

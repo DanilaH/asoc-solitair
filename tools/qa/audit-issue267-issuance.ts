@@ -6,12 +6,30 @@ import { DAILY_CALENDAR } from '../../src/config/campaign-meta';
 import { releaseProfile } from '../../src/config/profile';
 import { applyBoard, dispatch, freshSave } from '../../src/domain/engine';
 import { beginDeal } from '../../src/domain/campaign';
+import { campaignFeatureAvailable, type CurriculumRule } from '../../src/domain/campaign-curriculum';
+import { Kind } from '../../src/domain/hitapps-rules';
 import { campaignId, completedLevels } from '../../src/domain/progression';
 import { authoringHash } from '../content/hitapps-authoring';
 import { hybridLevelPlan } from '../content/campaign-hybrid-plan';
 import type { Deal } from '../../src/domain/types';
 
 assert.equal(releaseProfile?.id, 'c8-release-v1');
+
+function authoredRules(deal: Deal): CurriculumRule[] {
+  const cards = Object.values(deal.initial.hitapps?.cards ?? {});
+  const rules: CurriculumRule[] = [];
+  if (deal.lock || cards.some(card => card.lock || card.key)) rules.push('keys');
+  if ((deal.lock?.requiredKeys.length ?? 0) > 1 || cards.some(card => (card.lock?.required ?? 0) > 1)) rules.push('multiKey');
+  if (Object.values(deal.cards).some(card => card.ordered) || cards.some(card => card.order > 0)) rules.push('ordered');
+  if (deal.puzzle || deal.hitapps?.assemblies.length) rules.push('puzzle');
+  if (deal.frozen || cards.some(card => card.ice > 0)) rules.push('ice');
+  if (deal.bound || cards.some(card => card.bound === 2 || card.scissors)) rules.push('bound');
+  if (deal.golden || deal.hitapps?.gold) rules.push('gold');
+  const starters = Object.values(deal.starter?.cards ?? {});
+  if (starters.includes('magnet') || cards.some(card => card.kind === Kind.magnet)) rules.push('magnet');
+  if (starters.includes('hammer') || cards.some(card => card.kind === Kind.hammer)) rules.push('hammer');
+  return rules;
+}
 
 function signature(deal: Deal) {
   return { id: deal.id, version: deal.version, training: deal.training ?? null, tier: deal.difficultyTier ?? null,
@@ -46,9 +64,15 @@ const campaign = campaignDeals.map((target, index) => {
   save = result.next;
   assert.equal(save.attempt.board.phase, 'won', deal.id);
   assert(save.platform?.completedCampaign.includes(campaignId(index + 1)));
-  return { level: index + 1, ...signature(deal), policy: passport?.policy };
+  const specials = authoredRules(deal);
+  const introducedTooEarly = specials.filter(rule => !campaignFeatureAvailable(rule, index));
+  return { level: index + 1, ...signature(deal), policy: passport?.policy, specials, introducedTooEarly,
+    total: Object.keys(deal.cards).length, lesson: deal.curriculumLesson?.rule ?? null,
+    witnessLength: deal.winningPath.length, plannedReserve: deal.plannedReserve ?? null };
 });
 assert.equal(campaign.length, 200);
+const earlyRules = campaign.filter(row => row.introducedTooEarly.length).map(({ level, id, introducedTooEarly }) => ({ level, id, introducedTooEarly }));
+console.log('Campaign rules before their lesson:', JSON.stringify(earlyRules));
 const firstDate = Date.parse(DAILY_CALENDAR.first);
 const campaignPlan = campaign.map(row => hybridLevelPlan(row.level));
 const daily = Array.from({ length: DAILY_CALENDAR.count }, (_, index) => {

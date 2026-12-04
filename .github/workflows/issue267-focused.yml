@@ -87,6 +87,23 @@ jobs:
           name: issue267-campaign-feasibility
           path: .recording/issue267/
           retention-days: 14
+      - name: Author the recurring late campaign wave
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[issue267-wave]') }}
+        run: |
+          mkdir -p .recording/issue267-wave
+          npx vite build --ssr tools/content/probe-issue267-campaign.ts --outDir .authoring/issue267-wave
+          node .authoring/issue267-wave/probe-issue267-campaign.js .recording/issue267-wave/campaign-feasibility.json .recording/issue267-wave/geometry-drafts.json --wave
+      - name: Prove the slot lesson with an ordinary win and a useful extra-space branch
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[issue267-wave]') }}
+        run: |
+          npx vite build --ssr tools/content/author-issue267-slots.ts --outDir .authoring/issue267-slots
+          node .authoring/issue267-slots/author-issue267-slots.js .recording/issue267-wave/slot-drafts.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && contains(github.event.head_commit.message, '[issue267-wave]') }}
+        with:
+          name: issue267-wave
+          path: .recording/issue267-wave/
+          retention-days: 14
       - name: Replay weekly reachability and frozen payouts on actual boards
         if: ${{ !cancelled() }}
         run: npx vitest run tests/unit/issue267-retention.test.ts tests/unit/issue267-daily-fallback.test.ts

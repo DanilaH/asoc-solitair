@@ -58,8 +58,7 @@ jobs:
         env:
           MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
           ASOC_KIT_OFFLINE_CACHE: '1'
-      - run: npx vitest run tests/unit/campaign-curriculum.test.ts
-      - run: npx vitest run tests/unit/issue267-retention.test.ts
+      - run: npx vitest run tests/unit/campaign-curriculum.test.ts tests/unit/campaign-director-267.test.ts
       - name: Probe long geometries with the Rules4 engine and independent oracle
         run: |
           mkdir -p .recording/issue267
@@ -71,4 +70,29 @@ jobs:
         with:
           name: issue267-campaign-feasibility
           path: .recording/issue267/
+          retention-days: 14
+      - name: Replay weekly reachability and frozen payouts on actual boards
+        if: ${{ !cancelled() }}
+        run: npx vitest run tests/unit/issue267-retention.test.ts
+      - name: Compare M1 and M2 on the same production-domain no-ad scenario
+        if: ${{ !cancelled() }}
+        env:
+          VITE_ASOC_ISSUANCE: rc255-v1
+          PF253_PLAYER_POLICY: '1'
+          R255_STUDY: '1'
+          TREASURE_R3_POLICY: 'off'
+          TREASURE_R3_PACE: slow
+          TREASURE_R3_DAYS: '14'
+          A235_COLLECTION_POLICY: partial
+          ISSUE267_FREE_ENGAGEMENT: full
+        run: |
+          npx vite build --ssr tools/qa/audit-pf253-economy.ts --outDir .recording/issue267-economy-ssr
+          for policy in m1 m2; do
+            ISSUE267_RETENTION_POLICY="$policy" node .recording/issue267-economy-ssr/audit-pf253-economy.js rc255-v1 free no-optional 5
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue267-economy-control
+          path: .recording/issue267/economy/
           retention-days: 14

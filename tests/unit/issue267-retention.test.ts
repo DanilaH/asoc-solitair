@@ -5,7 +5,7 @@ import { dailyForDay } from '../../src/content/daily';
 import { beginDeal } from '../../src/domain/campaign';
 import { dispatch, freshSave } from '../../src/domain/engine';
 import { M2_BONUS_CATALOG, claimDailyBonus, openDailyBonusRound, revealDailyBonusCard, validDailyBonus } from '../../src/domain/events/daily-bonus';
-import { M2_WEEK_CATALOG, acceptedTaskSignals, claimTask, claimTaskMilestone, recordTaskSignal, updatePreviewTasks, validDailyTasks } from '../../src/domain/events/daily-tasks';
+import { M2_WEEK_CATALOG, acceptedTaskSignals, claimTask, claimTaskMilestone, recordTaskSignal, taskBoardCapacity, updatePreviewTasks, validDailyTasks } from '../../src/domain/events/daily-tasks';
 import { CAMPAIGN_LENGTH, campaignId, completedLevels } from '../../src/domain/progression';
 import { platformState } from '../../src/domain/services';
 import { switchMode } from '../../src/domain/sessions';
@@ -73,11 +73,12 @@ it.skipIf(!CAMPAIGN_META)('measures one natural clear per active day on issued c
         current = dailyForDay(utc);
         switchMode(save, 'daily', current, 'm2-daily-' + day);
       }
-      updatePreviewTasks(save, now, undefined, M2_WEEK_CATALOG);
+      updatePreviewTasks(save, now, undefined, M2_WEEK_CATALOG, taskBoardCapacity(current));
+      recordTaskSignal(save, now, { id: 'login', kind: 'DailyLogin', channel: 'login', amount: 1 });
       expect(save.dailyTasks!.weeks[0].catalog).toBe(M2_WEEK_CATALOG);
       weekStart = save.dailyTasks!.weeks[0].startUtc;
       for (const action of current.winningPath) {
-        const next = dispatch(save, action, current);
+        const next = dispatch(save, action, current, utc);
         expect(next.accepted, current.id + ': ' + next.reason).toBe(true);
         for (const signal of acceptedTaskSignals(save, next, action, current)) recordTaskSignal(next.next, now, signal);
         save = next.next;
@@ -96,6 +97,7 @@ it.skipIf(!CAMPAIGN_META)('measures one natural clear per active day on issued c
     expect(validDailyTasks(save.dailyTasks!)).toBe(true);
     results.push({ source, miss, medals: week.totalMedals, final, dates });
   }
-  console.log('M2 weekly scenarios', JSON.stringify(results));
+  console.log('M2 weekly scenarios', JSON.stringify(results.map(({ source, miss, medals, final }) => ({ source, miss, medals, final }))));
   expect(results).toHaveLength(14);
-});
+  expect(results.filter(result => !result.final)).toEqual([]);
+}, 45_000);

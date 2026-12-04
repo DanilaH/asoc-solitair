@@ -253,7 +253,7 @@ test('the finished campaign points to the calendar when today has already been c
   save.events = { schema: 1, clocks: {}, events: [], treasure: { archive: [], introSeen: true } };
   save.platform!.completedCampaign = Array.from({ length: 200 }, (_, index) => campaignId(index + 1));
   for (const action of daily.winningPath) {
-    const step = dispatch(save, action, daily);
+    const step = dispatch(save, action, daily, daily.daily!.dayId);
     expect(step.accepted).toBe(true);
     save = step.next;
   }

@@ -31,7 +31,7 @@ import { clearUndo } from '../../src/domain/history';
 import { findContinue } from '../../src/domain/continuation';
 import { applyReceipt, buyContinue, platformState, purchaseHelper, quoteContinueVideo, cancelContinueVideo } from '../../src/domain/services';
 import { claimShopCoins, offerQuote, prepareRewardOffer, retireUnrewardedOffer, selectedWinMultiplier, type OfferPlacement } from '../../src/domain/reward-offers';
-import { acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, pendingTaskRewards, recordTaskSignal, M2_WEEK_CATALOG, updatePreviewTasks, type TaskSignal } from '../../src/domain/events/daily-tasks';
+import { acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, pendingTaskRewards, recordTaskSignal, M2_WEEK_CATALOG, shouldScheduleTasks, taskBoardCapacity, updatePreviewTasks, type TaskSignal } from '../../src/domain/events/daily-tasks';
 import { claimDailyBonus, M2_BONUS_CATALOG, openDailyBonusRound, revealDailyBonusCard } from '../../src/domain/events/daily-bonus';
 import { grantShuffleIntro } from '../../src/domain/shuffle-progression';
 import { claimWinStreak } from '../../src/domain/events/win-streak';
@@ -122,7 +122,14 @@ const account=(label:string,before:number)=>{
 };
 function syncTasks(){
   if(!dailyTasksAvailable(save))return;
-  updatePreviewTasks(save,now,undefined,retentionPolicy==='m2'?M2_WEEK_CATALOG:undefined);recordTaskSignal(save,now,{id:'login',kind:'DailyLogin',channel:'login',amount:1});
+  if (retentionPolicy === 'm2') {
+    if (shouldScheduleTasks(save, now)) {
+      const level = completedLevels(save) + 1;
+      const nextBoard = level > campaignDeals.length ? dailyForDay(utc()) : selectCampaignDeal(save, campaignDeals[level - 1], save.attempt);
+      updatePreviewTasks(save, now, undefined, M2_WEEK_CATALOG, taskBoardCapacity(nextBoard));
+    }
+  } else updatePreviewTasks(save, now);
+  recordTaskSignal(save,now,{id:'login',kind:'DailyLogin',channel:'login',amount:1});
   grantShuffleIntro(save);
 }
 function signal(kind:TaskSignal['kind'],channel:TaskSignal['channel'],amount=1,signalId=id('task')){
@@ -326,7 +333,7 @@ function scripted(){
 }
 function dailySession(){
   if(lastDay===dayIndex)return;lastDay=dayIndex;syncTasks();collectFree();collectBonus();collectTasks();
-  if((supply==='full'||supply==='partial'&&dayIndex%7===3)&&dailyModeAvailable(save)){
+  if((freeEngagement==='full'||freeEngagement==='partial'&&dayIndex%7===3)&&dailyModeAvailable(save)){
     const campaign=current,daily=dailyForDay(utc());
     switchMode(save,'daily',daily,id('daily'));current=daily;
     scripted();bump('daily-scripted-wins');

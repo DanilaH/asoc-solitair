@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { cardsFor, topics, type TopicId } from '../../src/content/topics';
-import { applyBoard, legalCommands } from '../../src/domain/engine';
+import { applyBoard, legalCommands, sourceCards } from '../../src/domain/engine';
 import { campaignReserve, type CampaignDifficultyProfile } from '../../src/domain/campaign-reserve';
 import type { BoardCommand, Deal, DifficultyTier } from '../../src/domain/types';
 import { emptyFeatures, prepareSourceInput, sourceCardOrder } from './hitapps-source-authoring';
@@ -39,6 +39,49 @@ function templateFor(shape: typeof sizes[number], offset: number): Deal {
       faceUp: tableau.map(pile => pile.at(-1)!), movesLeft: provisionalBudget } };
 }
 
+/** A constructive control. Mix each theme across table and stock, preserving a known
+ * top-to-bottom dependency order. This establishes size feasibility independently of seed yield. */
+function structuredControl(template: Deal, depths: readonly number[]): Deal {
+  const stream = sourceCardOrder(template);
+  const tableau = depths.map(() => [] as string[]), stock: string[] = [];
+  let next = 0;
+  for (const [index, id] of stream.entries()) {
+    const column = depths.findIndex((depth, col) => tableau[col].length < depth);
+    if (column === -1 || index % 3 !== 1 && stream.length - index > depths.reduce<number>(
+      (sum, depth, col) => sum + depth - tableau[col].length, 0)) {
+      stock.push(id);
+    } else {
+      for (let offset = 0; offset < depths.length; offset++) {
+        const candidate = (next + offset) % depths.length;
+        if (tableau[candidate].length >= depths[candidate]) continue;
+        tableau[candidate].unshift(id);
+        next = (candidate + 1) % depths.length;
+        break;
+      }
+    }
+  }
+  return { ...template, initial: { ...template.initial, tableau, stock, faceUp: tableau.map(pile => pile.at(-1)!) } };
+}
+
+function structuredWitness(deal: Deal): BoardCommand[] | undefined {
+  const themes = Object.values(deal.cards).filter(card => card.leader).map(card => card.category);
+  let board = deal.initial;
+  const path: BoardCommand[] = [];
+  for (const theme of themes) {
+    while (!board.collected.includes(theme)) {
+      const home = legalCommands(board, deal).find(action => action.type === 'transfer' && action.to.kind === 'foundation' &&
+        sourceCards(board, action.from, deal, action.root).some(id => deal.cards[id].category === theme));
+      const action = home ?? (board.stock.length ? { type: 'draw' as const } : undefined);
+      if (!action) return;
+      const step = applyBoard(board, action, deal);
+      if (typeof step === 'string') return;
+      path.push(action);
+      board = step.board;
+    }
+  }
+  return board.phase === 'won' ? path : undefined;
+}
+
 function measureRoute(deal: Deal, route: readonly BoardCommand[]) {
   let board = deal.initial, drawRun = 0, maxDrawRun = 0, draws = 0, recycle = 0, skippedWaste = 0;
   const collections: number[] = [], reveals: number[] = [];
@@ -67,29 +110,32 @@ function measureRoute(deal: Deal, route: readonly BoardCommand[]) {
 }
 
 const cases = sizes.map((shape, shapeIndex) => {
-  const attempts = Array.from({ length: attemptsPerShape }, (_, offset) => {
-    const template = templateFor(shape, offset);
+  const attempts = Array.from({ length: attemptsPerShape + 1 }, (_, offset) => {
+    const fixture = templateFor(shape, offset);
+    const layout = offset === 0 ? 'fixed' : 'random';
+    const template = layout === 'fixed' ? structuredControl(fixture, shape.depths) : fixture;
     const seed = 2670000 + shapeIndex * 100 + offset;
-    const input = prepareSourceInput(template, { version: 'hitapps-input-v2', layout: 'random', stable: true,
+    const input = prepareSourceInput(template, { version: 'hitapps-input-v2', layout, stable: true,
       levelPenalty: 0, cardOrder: sourceCardOrder(template), features: emptyFeatures }, provisionalBudget);
     const { deal } = input.prepare(seed, 'None', () => { throw Error('The explicit seed must be used'); }).finish();
     assert.equal(deal.initial.stock.length + deal.initial.tableau.flat().length, shape.total);
     assert.deepEqual(deal.initial.tableau.map(pile => pile.length), shape.depths);
     const routes = (['Priority', 'Equality'] as const).map(strategy => runSourceBot(deal, strategy));
-    const route = routes.filter(candidate => candidate.status === 'WON').sort((a, b) => a.steps - b.steps)[0];
-    const control = { seed, id: deal.id, stock: deal.initial.stock.length, tableau: deal.initial.tableau.map(pile => pile.length),
+    const preferred = routes.filter(candidate => candidate.status === 'WON').sort((a, b) => a.steps - b.steps)[0];
+    const witness = layout === 'fixed' ? structuredWitness(deal) ?? preferred?.path : preferred?.path;
+    const control = { seed, layout, id: deal.id, stock: deal.initial.stock.length, tableau: deal.initial.tableau.map(pile => pile.length),
       bots: routes.map(({ policyId, status, steps }) => ({ policyId, status, steps })) };
-    if (!route) return { ...control, status: 'UNKNOWN' };
-    const proof = certifySourceRoute(deal, route.path);
+    if (!witness) return { ...control, status: 'UNKNOWN' };
+    const proof = certifySourceRoute(deal, witness);
     assert(proof, 'The independent oracle must replay every successful candidate');
     const budgetProfiles = profiles.map(profile => {
       const reserve = campaignReserve(proof.cost, shape.tier, profile);
       const budget = proof.cost + reserve;
-      const measured = certifySourceRoute({ ...deal, initial: { ...deal.initial, movesLeft: budget } }, route.path, reserve);
+      const measured = certifySourceRoute({ ...deal, initial: { ...deal.initial, movesLeft: budget } }, witness, reserve);
       assert(measured && measured.reserve === reserve);
       return { profile, budget, reserve, routeHash: measured.routeHash, traceHash: measured.traceHash };
     });
-    return { ...control, status: 'CERTIFIED_ROUTE', cost: proof.cost, budgetProfiles, trace: measureRoute(deal, route.path) };
+    return { ...control, status: 'CERTIFIED_ROUTE', cost: proof.cost, budgetProfiles, trace: measureRoute(deal, witness) };
   });
   return { ...shape, stock: shape.total - shape.depths.reduce<number>((sum, depth) => sum + depth, 0), attempts };
 });

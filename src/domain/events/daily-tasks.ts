@@ -373,16 +373,29 @@ export function m1WeekRows(day: number): TaskTarget[] {
   }));
 }
 
-export function m2WeekRows(day: number, dailyOnly: boolean): TaskTarget[] {
+interface TaskBoardCapacity { groups: number; actions: number; draws: number }
+
+export function taskBoardCapacity(deal: Deal): TaskBoardCapacity {
+  return {
+    groups: Object.values(deal.cards).filter(card => card.leader).length,
+    actions: deal.winningPath.length,
+    draws: Math.min(deal.initial.stock.length, deal.winningPath.filter(action => action.type === 'draw').length),
+  };
+}
+
+export function m2WeekRows(day: number, dailyOnly: boolean, capacity?: TaskBoardCapacity): TaskTarget[] {
+  const groups = Math.max(1, Math.min(dailyOnly ? 4 : 5, capacity?.groups ?? Infinity));
+  const actions = Math.max(1, Math.min(30, capacity?.actions ?? Infinity));
+  const draws = Math.min(9, capacity?.draws ?? Infinity);
   const goals = [
-    ['CompleteLevels', 1, 20],
-    ['CollectThemes', dailyOnly ? 4 : 5, 45],
-    ['ExecuteMoves', 30, day < 3 ? 50 : 55],
-    ['DrawCards', 9, 55],
+    ['CompleteLevels', 1],
+    ['CollectThemes', groups],
+    ['ExecuteMoves', actions],
+    draws ? ['DrawCards', draws] : ['DailyLogin', 1],
   ] as const;
-  return goals.map(([kind, target, quantity], index) => ({
+  return goals.map(([kind, target], index) => ({
     id: `m2-task-${day + 1}-${index + 1}`, kind, target,
-    prize: { kind: 'Medals', quantity },
+    prize: { kind: 'Medals', quantity: [20, 45, day < 3 ? 50 : 55, 55][index] },
     ...(index === 1 && (day === 0 || day === 2 || day === 4) ? { bonus: { kind: 'MoveHint', quantity: 1 } } :
       index === 2 && (day === 3 || day === 5) ? { bonus: { kind: 'Undo', quantity: 1 } } : {}),
   }));
@@ -400,7 +413,7 @@ function m1WeekMilestones(save: Save, at: number): WeekMilestone[] {
 }
 
 export function updatePreviewTasks(save: Save, now: number, useSourceCatalog = sourceTasks,
-    commercialCatalog: typeof M1_RETENTION.id | typeof M2_WEEK_CATALOG = M1_RETENTION.id): void {
+    commercialCatalog: typeof M1_RETENTION.id | typeof M2_WEEK_CATALOG = M1_RETENTION.id, capacity?: TaskBoardCapacity): void {
   const utc = utcKey(now);
   if (!utc) return;
   const day = new Date(now).getUTCDay();
@@ -412,7 +425,7 @@ export function updatePreviewTasks(save: Save, now: number, useSourceCatalog = s
   if (catalog === M2_WEEK_CATALOG) {
     const dayIndex = (day + 6) % 7;
     const finished = completedLevels(save) === CAMPAIGN_LENGTH;
-    scheduleTasks(save, now, m2WeekRows(dayIndex, finished), m1WeekMilestones(save, parseUtc(weekStart)), catalog);
+    scheduleTasks(save, now, m2WeekRows(dayIndex, finished, capacity), m1WeekMilestones(save, parseUtc(weekStart)), catalog);
     return;
   }
   if (catalog === M1_RETENTION.id) {

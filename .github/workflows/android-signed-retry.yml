@@ -30,7 +30,28 @@ concurrency:
   group: signed-android-${{ github.repository }}-${{ github.ref_name }}-${{ inputs.scenario || 'branch' }}
   cancel-in-progress: true
 jobs:
+  treasure-storage:
+    if: github.ref_name == 'qa/android-retry/treasure-r3-storage'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - run: node --test tests/infrastructure/treasure-r3-proof.test.mjs
+      - run: npx vitest run tests/unit/treasure-settlement.test.ts tests/unit/collection-235.test.ts tests/unit/platform.test.ts
   replay:
+    if: github.ref_name != 'qa/android-retry/treasure-r3-storage'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:

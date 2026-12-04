@@ -52,7 +52,7 @@ export function validTreasureConfig(config: TreasureConfig): boolean {
     const entries = Object.entries(row.reward);
     if (!entries.length || entries.length > config.bundleLimit) return false;
     for (const [key, amount] of entries) {
-      if (!rewardKeys.some(resource => resource === key) || !positiveSafe(amount)) return false;
+      if (!rewardKeys.some(resource => resource === key) || typeof amount !== 'number' || !positiveSafe(amount)) return false;
       const total = (totals.get(key) ?? 0) + amount;
       if (!positiveSafe(total)) return false;
       totals.set(key, total);

@@ -72,7 +72,7 @@ try {
         {label:control.desc||control.text,resource:control.res,observation:control.observation,bounds});return;
     }
   };
-  const returned=async()=>{
+  const returned=async({probeEarly=false}={})=>{
     // The real demo provider also serves multi-page video creatives. Its
     // close control may legitimately appear after the old 35-poll window.
     // Wait on the real SDK/window, never manufacture a dismissal or click
@@ -84,7 +84,7 @@ try {
         const state=await native('fullscreenState');if(state.session==='idle'&&state.foreground)return state;
       }
       else if(Date.now()>=nextControlQuery){
-        nextControlQuery=Date.now()+5000;
+        nextControlQuery=Date.now()+(probeEarly&&Date.now()-started<10000?1000:5000);
         try{await useObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}
         // This observed multi-page creative has no accessible Close/Skip even
         // after two minutes. Try the real user's system Back once, only while
@@ -97,7 +97,7 @@ try {
           record('actual-sdk-system-Back',{focusedWindow:focus.trim(),oneRealBack:true});
         }
       }
-      await new Promise(r=>setTimeout(r,1000));
+      await new Promise(r=>setTimeout(r,probeEarly&&Date.now()-started<10000?250:1000));
     }
     deviceOnly('sdk-return-unconfirmed');throw Error('FAIL_RECORDING_CONTROLS: actual SDK return/terminal not confirmed; input remains protected');
   };
@@ -134,14 +134,16 @@ try {
   const rect=await page.locator('#game-root').boundingBox();
   const beforeAction=await saved();
   const actionLogStart=logs.length;
-  if(rect){
-    // A cold A81 uses the default right/top deck. This tap is product input.
-    await nativeTouch(page,rect.x+rect.width*.87,rect.y+rect.height*.12);
-    await page.waitForTimeout(8000);deviceOnly('interstitial-creative');
-  }
+  if(!rect)throw Error('FAIL_RECORDING_INPUT: actual board bounds are unavailable');
+  // A cold A81 uses the default right/top deck. This tap is product input.
+  await nativeTouch(page,rect.x+rect.width*.87,rect.y+rect.height*.12);
+  const showDeadline=Date.now()+30000;
+  while(Date.now()<showDeadline&&!callback(logs.slice(actionLogStart),'interstitial','show'))await page.waitForTimeout(200);
+  if(!callback(logs.slice(actionLogStart),'interstitial','show'))throw Error('INCOMPLETE_ACTUAL_SDK_ACCEPTANCE: missing interstitial shown callback');
   // Let the Coffee creative finish or expose an actual SDK close control.
   // The bounded return check already has one late Back for an unresponsive ad.
-  await returned();
+  // The previously recorded first skip was visible before the old eight-second wait ended.
+  await returned({probeEarly:true});
   for(let i=0;i<20&&!callback(logs.slice(actionLogStart),'interstitial','dismiss');i++)await page.waitForTimeout(250);
   if(!callback(logs.slice(actionLogStart),'interstitial','dismiss'))throw Error('INCOMPLETE_ACTUAL_SDK_ACCEPTANCE: missing interstitial dismiss callback');
   for(let i=0;i<20;i++){

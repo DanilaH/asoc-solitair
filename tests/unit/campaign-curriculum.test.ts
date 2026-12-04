@@ -30,12 +30,10 @@ describe('issue 267 curriculum and reserve candidates', () => {
     expect(helperUnlocked(l8.save, 'joker', l8.deal)).toBe(false);
     expect(helperUnlocked(l13.save, 'joker', l13.deal)).toBe(true);
 
-    const l17 = issued(17), l18 = issued(18), l21 = issued(21), l22 = issued(22);
+    const l17 = issued(17), l18 = issued(18), l21 = issued(21);
     expect(RELEASE_UNLOCK).toEqual({ bonus: 4, combo: 5, foundation: 18, daily: 6, tasks: 19, tableau: 22, recovery: 36 });
     expect(l17.deal.bonusSlots?.foundation).toBeUndefined();
-    expect(l18.deal.bonusSlots?.foundation).toBeDefined();
     expect(l21.deal.bonusSlots?.tableau).toBeUndefined();
-    expect(l22.deal.bonusSlots?.tableau).toBeDefined();
     expect(dailyTasksAvailable(l18.save)).toBe(false);
     expect(dailyTasksAvailable(issued(19).save)).toBe(true);
 

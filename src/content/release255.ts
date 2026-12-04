@@ -64,8 +64,10 @@ export function release267Core(level:number,ordinary:Bank):Bank {
    ...(level>=18&&entry.deal.bonusSlots?.foundation?{foundation:entry.deal.bonusSlots.foundation}:{}),
    ...(level>=22&&entry.deal.bonusSlots?.tableau?{tableau:entry.deal.bonusSlots.tableau}:{}),
   };
+  const initial={...entry.deal.initial};
+  if(level<36&&entry.deal.recovery)delete initial.recyclesLeft;
   const deal:Deal={...entry.deal,id:issue267DealId(entry.deal.id),version:entry.deal.version+1,
-   curriculum:CAMPAIGN_CURRICULUM,training,editorialStatus:'prerelease267-curriculum-on-code84',
+   curriculum:CAMPAIGN_CURRICULUM,training,initial,editorialStatus:'prerelease267-curriculum-on-code84',
    bonusSlots:Object.keys(bonusSlots).length?bonusSlots:undefined,
    randomJokerPreview:level>=44?entry.deal.randomJokerPreview:undefined,
    randomJokerCost:level>=44?entry.deal.randomJokerCost:undefined,
@@ -76,9 +78,7 @@ export function release267Core(level:number,ordinary:Bank):Bank {
   byId.set(deal.id,{...entry,deal});
  }
  const issued=(source.byLevel.get(level)??[]).map(entry=>byId.get(issue267DealId(entry.deal.id))!);
- const lessonEligible=level===18?issued.filter(entry=>entry.deal.bonusSlots?.foundation)
-  :level===22?issued.filter(entry=>entry.deal.bonusSlots?.tableau):issued;
- byLevel.set(level,lessonEligible.length?lessonEligible:issued);
+ byLevel.set(level,issued);
  if(!byLevel.get(level)?.length||byLevel.get(level)!.some(entry=>!entry))throw Error('Incomplete #267 seed set L'+level);
  const result={byId,byLevel};issue267Cache.set(level,result);
  if(issue267Cache.size>4)issue267Cache.delete(issue267Cache.keys().next().value!);return result;

@@ -18,7 +18,10 @@ test('intro, map and reward inbox share the same durable free right', async ({ p
     if (!localStorage.getItem(saveKey)) localStorage.setItem(saveKey, JSON.stringify(value));
   }, { saveKey: key, value: save });
   await page.goto('/');
-  await expect(page.locator('#app[data-ready=true]')).toBeVisible();
+  const ready = page.locator('#app[data-ready=true]'), fatal = page.locator('.fatal');
+  await ready.or(fatal).waitFor({ timeout: 25_000 });
+  expect(await fatal.locator('details p').allTextContents()).toEqual([]);
+  await expect(page.locator('#home[data-collection-shell]')).toBeVisible();
   await expect(page.locator('#treasure-intro[open]')).toBeVisible();
   await page.locator('#treasure-intro-open').tap();
   await expect(page.locator('#treasure-path[open] .treasure-stop')).toHaveCount(9);

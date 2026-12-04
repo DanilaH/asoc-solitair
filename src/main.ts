@@ -1011,6 +1011,13 @@ try {
     if (dailyModeAvailable(save) && await engagement.takeDailyEntry(allowed) && allowed()) {
       trackProduct('engagement_event', { feature: 'reminder', action: 'notification_open' });
       await activateMode('daily');
+    } else if (treasureUi && await engagement.takeTreasureEntry(allowed) && allowed()) {
+      showingTreasureIntro = true;
+      try {
+        if (screen !== 'home') goHome();
+        trackProduct('engagement_event', { feature: 'treasure', action: 'notification_open' });
+        await openTreasure();
+      } finally { showingTreasureIntro = false; }
     }
   }
 
@@ -1115,11 +1122,22 @@ try {
     return () => openCollectionDetails(inboxFromResult);
   }
   const treasureUi = collectionHome && createTreasureUi();
+  const treasureReminder = treasureUi && document.createElement('label');
+  const treasureReminderInput = treasureReminder && document.createElement('input');
   let treasureSelected: TreasureOrigin | undefined, treasureReturn: (() => void) | undefined;
   let treasureNotice = '', treasureFlight: string | undefined, showingTreasureIntro = false;
   const treasurePreview = (now: number) => observeTreasure(save.events?.treasure ?? { archive: [] }, now,
     save.events?.clocks.local ?? 0, completedLevels(save));
   const sameTreasure = (a: TreasureOrigin, b: TreasureOrigin) => a.start === b.start && a.version === b.version && a.item === b.item;
+  function pendingTreasureOpportunity() {
+    const progress = save.events?.treasure;
+    const archived = progress?.archive.find(right => right.kind === 'rewarded');
+    return progress?.current?.pending?.opportunity ?? (archived?.kind === 'rewarded' ? archived.request.opportunity : undefined);
+  }
+  function reminderTreasureState(state: Save) {
+    const treasure = state.events?.treasure, current = treasure?.current;
+    return treasure?.reminders && current ? `${current.start}:${current.step}:${current.gift}:${current.progress}:${Boolean(current.pending)}` : '';
+  }
   function unlockedTreasureActions(now: number): TreasureAction[] {
     if (!treasureUi) return [];
     const progress = treasurePreview(now);
@@ -1247,6 +1265,30 @@ try {
       if (treasureUi.dialog.open && !saving && !treasureFlight) renderTreasure();
     }, 60_000);
     abort.signal.addEventListener('abort', () => clearInterval(timer), { once: true });
+  }
+  if (treasureReminder && treasureReminderInput) {
+    treasureReminder.className = 'setting';
+    treasureReminder.hidden = true;
+    treasureReminderInput.type = 'checkbox';
+    treasureReminder.append(Object.assign(document.createElement('span'), { textContent: 'Напоминать о Пути сокровищ' }), treasureReminderInput);
+    $('#pause-options').append(treasureReminder);
+    treasureReminderInput.addEventListener('change', async () => {
+      const enabled = treasureReminderInput.checked;
+      try {
+        await write((next, _grants, now) => {
+          const progress = observeTreasureSave(next, now);
+          if (!progress?.current) return;
+          progress.reminders = enabled;
+          productCommit(next, 'engagement_event', { feature: 'treasure', action: enabled ? 'reminder_enabled' : 'reminder_disabled' },
+            `treasure:reminder:${next.revision + 1}`);
+        });
+        if (enabled && !await engagement.syncNotificationPermission())
+          message('Уведомления отключены на устройстве. Разрешите их в настройках Android.');
+      } catch {
+        treasureReminderInput.checked = Boolean(save.events?.treasure?.reminders);
+        message('Не удалось сохранить настройку. Попробуйте ещё раз.', true);
+      }
+    }, domOptions);
   }
 
   function openCollectionDetails(result = false) {
@@ -1382,7 +1424,8 @@ try {
         (value.dailyReminder?.enabled !== save.dailyReminder?.enabled ||
         (value.dailyReminder?.enabled && (value.dailyReminder.time !== save.dailyReminder?.time ||
           dailyModeAvailable(value) !== dailyModeAvailable(save) ||
-          value.meta?.dailyDates.at(-1) !== save.meta?.dailyDates.at(-1))))) scheduleReminderSync();
+          value.meta?.dailyDates.at(-1) !== save.meta?.dailyDates.at(-1))) ||
+         reminderTreasureState(value) !== reminderTreasureState(save))) scheduleReminderSync();
     const recoverResultTransition = transitionPresentation && resultSheet.open && save.attempt.board.phase === 'won';
     save = value; deal = findDeal(value.attempt.dealId)!;
     committed.notify();
@@ -1584,7 +1627,7 @@ try {
   const ads = createAds({
     pendingLife: () => lifeVideoInFlight ? undefined : save.campaignLives?.pending,
     pendingOffer: () => save.rewardOffers?.pending.find(offer => offer.attemptId !== undefined)?.id ??
-      (treasureFlight ? undefined : save.events?.treasure?.current?.pending?.opportunity),
+      (treasureFlight ? undefined : pendingTreasureOpportunity()),
     async retireOffer(id) {
       await store.mutate(next => {
         if (!discardTreasureOnSave(next, id)) retireUnrewardedOffer(next, id);
@@ -1744,7 +1787,7 @@ try {
       }
       renderLives(); renderHud(); updateBanner();
       renderTreasure();
-      if (!treasureFlight && screen === 'home' && save.events?.treasure?.current?.pending)
+      if (!treasureFlight && screen === 'home' && pendingTreasureOpportunity())
         void ads.canAuthorizeOffer().then(() => renderTreasure());
       if (ads.status.rewardedLoaded) for (const status of document.querySelectorAll<HTMLElement>('[data-ad-readiness]:not([hidden])')) {
         status.textContent = 'Видео готово. Нажмите ещё раз, чтобы посмотреть.';
@@ -1773,7 +1816,7 @@ try {
   if (ads.bridge) banner = new NativeBanner(ads.bridge, $('#banner-slot'));
   committed.notify();
   void engagement.recoverReview();
-  if (save.dailyReminder?.enabled) void engagement.syncNotificationPermission();
+  if (save.dailyReminder?.enabled || save.events?.treasure?.reminders) void engagement.syncNotificationPermission();
   $('#daily-reminder-consent').addEventListener('click', () => { void answerReminder(true); }, domOptions);
   $('#daily-reminder-decline').addEventListener('click', () => { void answerReminder(false); }, domOptions);
   $('#ad-diagnostics').addEventListener('click', async () => {
@@ -3576,6 +3619,10 @@ try {
         !(currentDaily?.daily?.dayId === day && currentDaily.telemetry?.started);
       const view = collectionView(save);
       const period = treasurePreview(Date.now()).current;
+      if (treasureReminder && treasureReminderInput) {
+        treasureReminder.hidden = !period || !engagement.available;
+        treasureReminderInput.checked = Boolean(save.events?.treasure?.reminders);
+      }
       collectionHome.treasure.hidden = !period;
       collectionHome.treasure.toggleAttribute('data-new', Boolean(period && !save.events?.treasure?.opened));
       const treasureAvailable = Boolean(period && (period.step < period.config.steps.length || period.gift < period.config.gifts.length));
@@ -3983,7 +4030,7 @@ try {
     wasBackground = background;
     if (resumed) {
       committed.resume();
-      if (save.dailyReminder?.enabled) void engagement.syncNotificationPermission();
+      if (save.dailyReminder?.enabled || save.events?.treasure?.reminders) void engagement.syncNotificationPermission();
       void openReminderEntry().then(promptForReminder);
       if (!saving && (dailyBonusEnabled || freeSeasonalTrack)) void write(next => syncRetention(next, Date.now())).catch(() => undefined);
       if (dailyBonusEnabled) renderDailyBonus();
@@ -5115,6 +5162,9 @@ try {
     if (!alive || !ready) return;
     void openReminderEntry();
     const now = Date.now();
+    const previousTreasure = save.events?.treasure;
+    if (previousTreasure?.reminders && !saving && !serviceBusy && treasurePreview(now) !== previousTreasure)
+      void write((next, _grants, at) => observeTreasureSave(next, at)).catch(() => undefined);
     if (dailyBonusEnabled && !saving && !serviceBusy && dailyTasksAvailable(save) && shouldScheduleTasks(save, now))
       void write(next => syncRetention(next, now)).catch(() => undefined);
     renderHome();

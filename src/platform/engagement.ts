@@ -16,6 +16,7 @@ interface EngagementBridge {
   notificationPermission(): Promise<NotificationResult>;
   requestNotificationPermission(): Promise<NotificationResult>;
   takeDailyEntry(): Promise<{ entry: boolean }>;
+  takeTreasureEntry?(): Promise<{ entry: boolean }>;
 }
 
 export function createEngagement(store: SaveStore, activity: GameplayActivityCoordinator, report: (reason: string) => void,
@@ -26,8 +27,10 @@ export function createEngagement(store: SaveStore, activity: GameplayActivityCoo
   const permission = singleFlight(() => native!.notificationPermission());
   const requestPermission = singleFlight(() => native!.requestNotificationPermission());
   const takeEntry = singleFlight(() => native!.takeDailyEntry());
+  const takeTreasure = singleFlight(() => native!.takeTreasureEntry!());
   let requestingPermission = false, permissionTimer: ReturnType<typeof setTimeout> | undefined;
   let active = true, checking = false, pendingEntry = false, reviewToken: string | undefined, retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let pendingTreasure = false;
   const readReview = singleFlight(() => native!.reviewState({ token: reviewToken }));
   let observedPermission: string | undefined, observedSchedule: string | undefined;
   function observeNotification(result: NotificationResult | undefined) {
@@ -121,6 +124,15 @@ export function createEngagement(store: SaveStore, activity: GameplayActivityCoo
       }), 1200).catch(() => undefined))?.entry ?? pendingEntry;
       if (!canOpen() || !pendingEntry) return false;
       pendingEntry = false;
+      return true;
+    },
+    async takeTreasureEntry(canOpen: () => boolean) {
+      if (!native?.takeTreasureEntry || !active || !canOpen()) return false;
+      if (!pendingTreasure) await withinDeadline(takeTreasure().then(result => {
+        if (result.entry) pendingTreasure = true;
+      }), 1200).catch(() => undefined);
+      if (!canOpen() || !pendingTreasure) return false;
+      pendingTreasure = false;
       return true;
     },
     async recoverReview() {

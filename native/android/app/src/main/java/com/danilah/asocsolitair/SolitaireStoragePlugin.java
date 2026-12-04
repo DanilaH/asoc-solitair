@@ -29,7 +29,8 @@ public class SolitaireStoragePlugin extends Plugin {
                 String value = null;
                 try { value = new String(file.readFully(), StandardCharsets.UTF_8); }
                 catch (IOException ignored) {}
-                result = SolitaireDailyReminder.reconcile(app, value, trigger);
+                result = SolitaireDailyReminder.isTreasureAlarm(trigger) ? "treasure_alarm" : SolitaireDailyReminder.reconcile(app, value, trigger);
+                SolitaireDailyReminder.reconcileTreasure(app, value, trigger);
             } finally { done.accept(result); }
         });
     }

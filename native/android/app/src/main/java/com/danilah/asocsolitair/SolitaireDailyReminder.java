@@ -22,16 +22,22 @@ public final class SolitaireDailyReminder extends BroadcastReceiver {
     private static final String ENTRY = "solitaire_daily_entry";
     private static final String CHANNEL = "solitaire-daily-v1";
     private static final int ID = 6701;
+    private static final String TREASURE_ACTION = "com.danilah.asocsolitair.TREASURE_ALARM";
+    private static final String TREASURE_ENTRY = "solitaire_treasure_entry";
+    private static final String TREASURE_CHANNEL = "solitaire-treasure-v1";
+    private static final int TREASURE_ID = 6702;
+    private static final long DAY = 24 * 60 * 60 * 1000L;
     private static final long WINDOW = 2 * 60 * 60 * 1000L;
     private record Reminder(String time, boolean completed) {}
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("solitaire_daily_notification_v1", Context.MODE_PRIVATE);
     }
-    static boolean allowed(Context c) {
+    static boolean allowed(Context c) { return allowed(c, CHANNEL); }
+    private static boolean allowed(Context c, String channelId) {
         if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return false;
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = manager(c).getNotificationChannel(CHANNEL);
+            NotificationChannel channel = manager(c).getNotificationChannel(channelId);
             if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
         }
         return true;
@@ -76,6 +82,9 @@ public final class SolitaireDailyReminder extends BroadcastReceiver {
             parked != null && parked.optJSONObject("daily") != null) return true;
         JSONObject schedule = save.optJSONObject("unlockSchedule");
         int required = schedule == null || schedule.optBoolean("legacyDaily") ? 2 : 5;
+        return campaignPrefix(save, required);
+    }
+    private static boolean campaignPrefix(JSONObject save, int required) {
         JSONObject platform = save.optJSONObject("platform");
         JSONArray completed = platform == null ? null : platform.optJSONArray("completedCampaign");
         if (completed == null) return false;
@@ -142,7 +151,7 @@ public final class SolitaireDailyReminder extends BroadcastReceiver {
             new NotificationChannel(CHANNEL, "Ежедневный уровень", NotificationManager.IMPORTANCE_DEFAULT));
         if (!allowed(c)) return;
         String token = UUID.randomUUID().toString();
-        if (!prefs.edit().putString("delivered", day).putString("entry", token).commit()) return;
+        if (!prefs.edit().putString("delivered", day).putString("entry", token).putLong("dailyPostedAt", System.currentTimeMillis()).commit()) return;
         Intent open = new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).putExtra(ENTRY, token)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent entry = PendingIntent.getActivity(c, ID, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -158,6 +167,80 @@ public final class SolitaireDailyReminder extends BroadcastReceiver {
         if (token == null || !token.equals(state.getString("entry", ""))) return false;
         if (!state.edit().remove("entry").commit()) return false;
         manager(c).cancel(ID);
+        return true;
+    }
+    static boolean isTreasureAlarm(Intent intent) {
+        return intent != null && TREASURE_ACTION.equals(intent.getAction());
+    }
+    private static long actionableTreasureEnd(String raw, long now) {
+        if (raw == null || !raw.contains("\"treasure\"")) return -1;
+        try {
+            JSONObject save = new JSONObject(raw);
+            if (save.optInt("schema", 0) != 1 || !campaignPrefix(save, 15)) return -1;
+            JSONObject events = save.getJSONObject("events");
+            JSONObject treasure = events.getJSONObject("treasure");
+            JSONObject current = treasure.getJSONObject("current");
+            long start = current.getLong("start"), end = current.getLong("end");
+            if (!Boolean.TRUE.equals(treasure.opt("reminders")) || now < start || now >= end || end - start != 7 * DAY ||
+                now < events.getJSONObject("clocks").optLong("local", 0) || current.optJSONObject("pending") != null) return -1;
+            JSONObject config = current.getJSONObject("config");
+            JSONObject gift = config.getJSONArray("gifts").optJSONObject(current.getInt("gift"));
+            JSONObject step = config.getJSONArray("steps").optJSONObject(current.getInt("step"));
+            if (gift != null && current.getInt("progress") == gift.getInt("target")) return end;
+            return step != null && "free".equals(step.getString("kind")) ? end : -1;
+        } catch (Exception ignored) { return -1; }
+    }
+    static void reconcileTreasure(Context c, String raw, Intent trigger) {
+        try {
+            long now = System.currentTimeMillis(), end = actionableTreasureEnd(raw, now);
+            long due = end - DAY;
+            SharedPreferences state = prefs(c);
+            AlarmManager alarms = c.getSystemService(AlarmManager.class);
+            Intent alarm = new Intent(c, SolitaireDailyReminder.class).setAction(TREASURE_ACTION);
+            if (trigger != null && !isTreasureAlarm(trigger)) state.edit().remove("treasureDue").apply();
+            if (end < 0 || !allowed(c, TREASURE_CHANNEL)) {
+                PendingIntent existing = PendingIntent.getBroadcast(c, TREASURE_ID, alarm, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                if (existing != null) { alarms.cancel(existing); existing.cancel(); }
+                state.edit().remove("treasureDue").remove("treasureEntry").remove("treasureEntryEnd").apply();
+                manager(c).cancel(TREASURE_ID);
+                return;
+            }
+            if (isTreasureAlarm(trigger) && trigger.getLongExtra("due", -1) == due) {
+                state.edit().remove("treasureDue").apply();
+                long dailyDue = state.getLong("due", 0), dailyPosted = state.getLong("dailyPostedAt", 0);
+                if (now >= due && now - due <= WINDOW && Math.abs(dailyDue - now) > WINDOW && now - dailyPosted > WINDOW &&
+                    !MainActivity.appForeground && !SolitaireEngagementPlugin.externalWindow && !SolitaireAdsPlugin.fullscreenActive &&
+                    state.getLong("treasureDelivered", 0) < end) notifyTreasure(c, state, end);
+            } else if (now < due && state.getLong("treasureDelivered", 0) < end && state.getLong("treasureDue", -1) != due) {
+                PendingIntent request = PendingIntent.getBroadcast(c, TREASURE_ID, alarm.putExtra("due", due),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, request);
+                state.edit().putLong("treasureDue", due).apply();
+            }
+        } catch (RuntimeException ignored) { /* Scheduled notifications never block saving or ordinary Daily. */ }
+    }
+    private static void notifyTreasure(Context c, SharedPreferences state, long end) {
+        if (Build.VERSION.SDK_INT >= 26) manager(c).createNotificationChannel(
+            new NotificationChannel(TREASURE_CHANNEL, "Путь сокровищ", NotificationManager.IMPORTANCE_DEFAULT));
+        if (!allowed(c, TREASURE_CHANNEL)) return;
+        String token = UUID.randomUUID().toString();
+        if (!state.edit().putLong("treasureDelivered", end).putLong("treasureEntryEnd", end).putString("treasureEntry", token).commit()) return;
+        Intent open = new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).putExtra(TREASURE_ENTRY, token)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent entry = PendingIntent.getActivity(c, TREASURE_ID, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        manager(c).notify(TREASURE_ID, new NotificationCompat.Builder(c, TREASURE_CHANNEL).setSmallIcon(R.drawable.asoc_icon_legacy)
+            .setContentTitle("Путь сокровищ").setContentText("До конца недели можно забрать готовую награду.")
+            .setContentIntent(entry).setAutoCancel(true).build());
+    }
+    static boolean takeTreasureEntry(Context c, Intent intent) {
+        if (intent == null) return false;
+        String token = intent.getStringExtra(TREASURE_ENTRY);
+        intent.removeExtra(TREASURE_ENTRY);
+        SharedPreferences state = prefs(c);
+        if (token == null || !token.equals(state.getString("treasureEntry", "")) ||
+            state.getLong("treasureEntryEnd", 0) <= System.currentTimeMillis()) return false;
+        if (!state.edit().remove("treasureEntry").remove("treasureEntryEnd").commit()) return false;
+        manager(c).cancel(TREASURE_ID);
         return true;
     }
     @Override public void onReceive(Context context, Intent intent) {

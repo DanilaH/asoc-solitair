@@ -53,6 +53,8 @@ jobs:
       - run: npx playwright install chromium
       - name: Exercise the Treasure screen and physical target sizes in Chromium
         env:
+          VITE_ASOC_PROFILE: c8-release-v1
+          ASOC_AD_MODE: disabled
           VITE_ASOC_ISSUANCE: rc255-v1
           ASOC_ISSUE266: '1'
         run: |

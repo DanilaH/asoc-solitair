@@ -184,6 +184,9 @@ public class SolitaireEngagementPlugin extends Plugin {
         MainActivity host = (MainActivity)getActivity();
         call.resolve(new JSObject().put("entry", SolitaireDailyReminder.takeEntry(getContext(), host.getIntent())));
     }); }
+    @PluginMethod public void takeTreasureEntry(PluginCall call) { handler.post(() -> {
+        call.resolve(new JSObject().put("entry", SolitaireDailyReminder.takeTreasureEntry(getContext(), getActivity().getIntent())));
+    }); }
     @Override protected void handleOnPause() {
         SolitaireStoragePlugin.reconcileReminder(getContext());
         foreground = false;

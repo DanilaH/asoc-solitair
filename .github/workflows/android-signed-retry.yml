@@ -6,7 +6,7 @@ on:
         description: Android scenario to run
         type: choice
         required: true
-        options: [window, opening, rewarded, sdk, offline, upgrade]
+        options: [window, opening, rewarded, sdk, azur-sdk, offline, upgrade]
       build_run:
         description: Run ID of the signed Android build
         type: string
@@ -57,7 +57,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ steps.request.outputs.buildRun }}
-          name: android-builds-rc255-v1
+          name: ${{ steps.request.outputs.scenario == 'azur-sdk' && 'android-builds-azur21-v1' || 'android-builds-rc255-v1' }}
           path: .recording/replay-candidate
       - uses: actions/download-artifact@v4
         if: steps.request.outputs.scenario == 'upgrade'
@@ -88,15 +88,19 @@ jobs:
           mkdir -p "$QA_EVIDENCE"
           node tools/qa/signed-android-retry.mjs verify .recording/replay-candidate .recording/replay-baseline > "$QA_EVIDENCE/replay.json"
           cat "$QA_EVIDENCE/replay.json"
-      - name: Start the Android recorder on API34 for cross-version diagnosis
+      - name: Start only the Android recorder and the selected emulator
+        env:
+          QA_SCENARIO: ${{ steps.request.outputs.scenario }}
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
           node .recording/replay-client/node_modules/playwright/cli.js install android
           ln -s "$PWD/.recording/replay-client/node_modules" node_modules
-          sdkmanager 'emulator' 'system-images;android-34;google_apis;x86_64'
+          image='system-images;android-34;google_apis;x86_64'
+          if [ "$QA_SCENARIO" = azur-sdk ]; then image='system-images;android-35;google_apis;x86_64'; fi
+          sdkmanager emulator "$image"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/signed-android-avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --force --name replay --path "$ANDROID_AVD_HOME/replay.avd" --device pixel_7 --package 'system-images;android-34;google_apis;x86_64'
+          echo no | avdmanager create avd --force --name replay --path "$ANDROID_AVD_HOME/replay.avd" --device pixel_7 --package "$image"
           sudo chmod 666 /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd replay -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$QA_EVIDENCE/emulator.log" 2>&1 &
           timeout 180 adb wait-for-device
@@ -105,6 +109,7 @@ jobs:
             sleep 2
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          if [ "$QA_SCENARIO" = azur-sdk ]; then adb shell settings put global window_animation_scale 0; fi
           adb shell input keyevent 82
           {
             adb shell getprop ro.build.fingerprint
@@ -118,6 +123,11 @@ jobs:
         run: |
           evidence="$QA_EVIDENCE/replay.json"
           export ASOC_QA_APK_COMMIT="$(jq -er '.candidate.commit' "$evidence")"
+          if [ "$QA_SCENARIO" = azur-sdk ]; then
+            adb install "$(jq -er '.candidate.apk' "$evidence")"
+            ASOC_NATIVE_PACKAGE=com.danilah.asocsolitair.debug.azur ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-azur-sdk" node tools/qa/pf253-native-demo.mjs
+            exit
+          fi
           export ASOC_NATIVE_FIXTURES="$QA_EVIDENCE/native-fixtures.json"
           cp "$(jq -er '.fixturePath' "$evidence")" "$ASOC_NATIVE_FIXTURES"
           if [ "$QA_SCENARIO" = upgrade ]; then

@@ -5,10 +5,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const scenarios = ['window', 'opening', 'rewarded', 'sdk', 'offline', 'upgrade'];
+const scenarios = ['window', 'opening', 'rewarded', 'sdk', 'azur-sdk', 'offline', 'upgrade'];
 const sha256 = /^[a-f0-9]{64}$/;
 const runId = /^[1-9][0-9]*$/;
 export const packageId = 'com.danilah.asocsolitair.debug.rc';
+const azurPackageId = 'com.danilah.asocsolitair.debug.azur';
 const rcCertificate = '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e';
 
 export function retryInputs(env) {
@@ -41,7 +42,7 @@ function artifactFile(dir, name) {
   return join(files[0].parentPath, name);
 }
 
-function verifyApk(dir, expectedSha) {
+function verifyApk(dir, expectedSha, expectedPackage = packageId) {
   const apk = artifactFile(dir, 'app-debug.apk');
   const checksum = createHash('sha256').update(readFileSync(apk)).digest('hex');
   assert.equal(checksum, expectedSha, 'Signed APK SHA-256 mismatch');
@@ -53,19 +54,27 @@ function verifyApk(dir, expectedSha) {
     { encoding: 'utf8', timeout: 15000 }));
   assert.deepEqual(manifest, JSON.parse(readFileSync(artifactFile(dir, 'release-manifest-debug.json'), 'utf8')),
     'Artifact manifest must match the signed APK manifest');
-  assert.equal(manifest.packageId, packageId);
+  assert.equal(manifest.packageId, expectedPackage);
   assert.equal(manifest.sdkMode, 'test');
   assert.equal(manifest.apkVariant, 'debug');
   assert.equal(manifest.fixtureNavigation, false);
-  assert.equal(manifest.issuancePolicy.start, 1);
-  assert.equal(manifest.issuancePolicy.checkpoint, false);
+  if (expectedPackage === azurPackageId) {
+    assert.equal(manifest.campaignPlaytest.profile, 'azur21-v1');
+    assert.equal(manifest.campaignPlaytest.first, 81);
+    assert.equal(manifest.campaignPlaytest.checkpoint, 'new-install-only');
+  } else {
+    assert.equal(manifest.issuancePolicy.start, 1);
+    assert.equal(manifest.issuancePolicy.checkpoint, false);
+  }
   assert.match(manifest.commit, /^[a-f0-9]{40}$/);
   assert(Number.isInteger(manifest.androidVersionCode));
   return { apk, checksum, cert: rcCertificate, commit: manifest.commit, code: manifest.androidVersionCode };
 }
 
 async function verifyArtifacts({ scenario, buildRun, apkSha, baselineRun, baselineSha }, candidateDir, baselineDir) {
-  const candidate = { run: buildRun, ...verifyApk(candidateDir, apkSha) };
+  const azur = scenario === 'azur-sdk';
+  const candidate = { run: buildRun, ...verifyApk(candidateDir, apkSha, azur ? azurPackageId : packageId) };
+  if (azur) return { scenario, candidate, baseline: null, route: null, fixturePath: null };
   const baseline = scenario === 'upgrade' ? { run: baselineRun, ...verifyApk(baselineDir, baselineSha) } : null;
   if (baseline) assert(candidate.code > baseline.code, 'Upgrade candidate version code must exceed the baseline');
 

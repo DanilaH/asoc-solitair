@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
-import {driverProtocol} from '../../tools/qa/pf253-native-controls.mjs';
+import {driverProtocol, observedDemoVideoAdvance} from '../../tools/qa/pf253-native-controls.mjs';
 const frame=value=>{const body=Buffer.from(JSON.stringify(value)),buffer=Buffer.alloc(4+body.length);buffer.writeUInt32BE(body.length);body.copy(buffer,4);return buffer;};
 async function fixture(t,onRequest,timeout=1000){
  const server=net.createServer(socket=>{
@@ -47,4 +47,21 @@ test('actual anonymous demo Skip selection is restricted to one native chrome ta
  assert.throws(()=>observedDemoChrome(nodes.filter(n=>!n.text?.includes('[DEMO AD]')),focus,pkg),/absent/);
  assert.throws(()=>observedDemoChrome(nodes.filter(n=>!n.path.startsWith('0.1.2')),focus,pkg),/absent/);
  assert.throws(()=>observedDemoChrome([...nodes,node('0.1.3',{x:890,y:182,width:74,height:74})],focus,pkg),/Ambiguous/);
+});
+
+test('observed right-edge control matches only the native demo video rail',()=>{
+ const pkg='com.danilah.asocsolitair.debug.azur';
+ const focus=`mCurrentFocus=Window{13101f4 u0 ${pkg}/com.yandex.mobile.ads.common.AdActivity}`;
+ const node=(path,x,y,width,height,extra={})=>({path,bounds:{x,y,width,height},enabled:true,...extra});
+ const nodes=[node('0',0,0,1080,2400),node('0.0',0,0,1080,2400,{desc:'pageIndex: 1'}),
+  node('0.0.0',58,207,261,24,{text:'[DEMO AD] РЕКЛАМА · 16+'}),node('0.0.1',0,136,1080,2201),
+  node('0.0.1.0',0,933,1079,606),node('0.0.1.0.0',26,1402,84,84,{res:pkg+':id/video_mute_control',originalClickable:true}),
+  node('0.0.1.1',0,933,1079,606),node('0.0.1.1.0',995,933,84,263),
+  node('0.0.1.1.0.0',1005,1075,74,74,{originalClickable:true}),node('0.0.1.1.0.1',1021,1085,53,53,{originalClickable:true}),
+  node('0.0.2',625,2061,392,152,{text:'Скачать',originalClickable:true})];
+ assert.equal(observedDemoVideoAdvance(nodes,focus,pkg).path,'0.0.1.1.0.0');
+ assert.throws(()=>observedDemoVideoAdvance(nodes.filter(entry=>!entry.res),focus,pkg),/video is absent/);
+ assert.throws(()=>observedDemoVideoAdvance(nodes.filter(entry=>entry.path!=='0.0.1.1.0.0'),focus,pkg),/Expected one/);
+ assert.throws(()=>observedDemoVideoAdvance([...nodes,node('0.0.1.1.0.2',1005,1085,74,74,{originalClickable:true})],focus,pkg),/Expected one/);
+ assert.throws(()=>observedDemoVideoAdvance(nodes,focus.replace(pkg,'com.example.external'),pkg),/activity/);
 });

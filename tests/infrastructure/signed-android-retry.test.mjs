@@ -67,3 +67,11 @@ test('an upgrade replay is pinned to two distinct signed APKs', () => {
   assert.throws(() => retry(upgradeRef + '/123/' + baseline), /different build runs/);
   assert.throws(() => retry(upgradeRef.replace('/upgrade/', '/offline/') + '/122/' + baseline), /Only upgrade/);
 });
+
+test('the Azur SDK replay is a single scenario pinned to its own APK', () => {
+  const scenario = 'azur-sdk', buildRun = '123', apkSha = 'b'.repeat(64);
+  const branch = { GITHUB_EVENT_NAME: 'push', GITHUB_REF_NAME: `qa/android-retry/${scenario}/${buildRun}/${apkSha}` };
+  assert.deepEqual(retryInputs(branch), { scenario, buildRun, apkSha, baselineRun: '', baselineSha: '' });
+  assert.throws(() => retryInputs({ QA_SCENARIO: scenario, QA_BUILD_RUN: buildRun, QA_APK_SHA256: apkSha,
+    QA_BASELINE_RUN: '122', QA_BASELINE_SHA256: signedApk }), /Only upgrade/);
+});

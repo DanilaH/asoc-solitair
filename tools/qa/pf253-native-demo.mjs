@@ -56,11 +56,11 @@ try {
   const saved=()=>page.evaluate(async()=>{const {value}=await window.Capacitor.nativePromise('SolitaireStorage','get',{key:'asoc-solitaire.save.v1'});return JSON.parse(value);});
   const deviceOnly=stage=>writeFileSync(out+'/'+stage+'-device.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));
   const mainFocused=()=>/mCurrentFocus=.*MainActivity/.test(adb('shell','dumpsys','window'));
-  const closeObservedSdkControl=async()=>{
+  const useObservedSdkControl=async()=>{
     // Strict Close/Skip semantics, actual SDK control IDs and observed
     // clickable ancestors; the complete live tree is retained for review.
     const closeText=/^(close|dismiss|skip|закрыть|пропустить)(\s+((the\s+)?(ad|ads|video)|рекламу|видео))?[.!]?$/i;
-    for(const role of [{desc:closeText},{text:closeText},{res:/.*(close(?:_button|_with_padding)?|skip|button_close)$/},{observedDemoChrome:true}]){
+    for(const role of [{desc:closeText},{text:closeText},{res:/.*(close(?:_button|_with_padding)?|skip|button_close)$/},{observedDemoChrome:true},{observedDemoVideoAdvance:true}]){
       let control;try{control=await browser.nativeInfo({pkg,enabled:true,clickable:true,...role});}catch(error){record('native-control-query-refused',{role:Object.keys(role)[0],reason:String(error)});continue;}
       const {bounds}=control;if(control.pkg!==pkg||!bounds||bounds.width<=0||bounds.height<=0)continue;
       const focus=adb('shell','dumpsys','window').split('\n').find(l=>l.includes('mCurrentFocus='))?.trim();
@@ -68,7 +68,8 @@ try {
       writeFileSync(out+'/sdk-close-control-'+Date.now()+'.json',JSON.stringify(control,null,2));
       deviceOnly('sdk-control-before-touch-'+Date.now());
       adb('shell','input','tap',String(Math.round(bounds.x+bounds.width/2)),String(Math.round(bounds.y+bounds.height/2)));
-      record('observed-sdk-close',{label:control.desc||control.text,resource:control.res,observation:control.observation,bounds});return;
+      record(role.observedDemoVideoAdvance?'observed-sdk-video-advance':'observed-sdk-close',
+        {label:control.desc||control.text,resource:control.res,observation:control.observation,bounds});return;
     }
   };
   const returned=async()=>{
@@ -84,7 +85,7 @@ try {
       }
       else if(Date.now()>=nextControlQuery){
         nextControlQuery=Date.now()+5000;
-        try{await closeObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}
+        try{await useObservedSdkControl();}catch(error){record('sdk-close-control-unavailable',{reason:String(error)});}
         // This observed multi-page creative has no accessible Close/Skip even
         // after two minutes. Try the real user's system Back once, only while
         // the provider Activity owns focus. SDK idle/foreground and settlement

@@ -104,6 +104,25 @@ jobs:
           for policy in m1 m2; do
             ISSUE267_RETENTION_POLICY="$policy" node .recording/issue267-economy-ssr/audit-pf253-economy.js rc255-v1 free no-optional 5
           done
+      - name: Compare M1 and M2 across postgame, no-fill and voluntary Treasure scenarios
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[issue267-economy]') }}
+        env:
+          VITE_ASOC_ISSUANCE: rc255-v1
+          PF253_PLAYER_POLICY: '1'
+          R255_STUDY: '1'
+          TREASURE_R3_DAYS: '84'
+        run: |
+          for policy in m1 m2; do
+            export ISSUE267_RETENTION_POLICY="$policy"
+            TREASURE_R3_PACE=postgame TREASURE_R3_POLICY=free A235_COLLECTION_POLICY=immediate ISSUE267_FREE_ENGAGEMENT=full \
+              node .recording/issue267-economy-ssr/audit-pf253-economy.js rc255-v1 free no-optional 5
+            TREASURE_R3_PACE=regular TREASURE_R3_POLICY=no-fill A235_COLLECTION_POLICY=partial ISSUE267_FREE_ENGAGEMENT=partial \
+              node .recording/issue267-economy-ssr/audit-pf253-economy.js rc255-v1 rv-nofill partial 5
+            for substitute in full wallet; do
+              TREASURE_R3_PACE=fast TREASURE_R3_POLICY="$substitute" A235_COLLECTION_POLICY=immediate ISSUE267_FREE_ENGAGEMENT=full \
+                node .recording/issue267-economy-ssr/audit-pf253-economy.js rc255-v1 rv full 5
+            done
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

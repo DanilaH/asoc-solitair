@@ -300,6 +300,21 @@ test('the curriculum path stays in the victory hero with Next reachable', async 
   expect(track!.y).toBeGreaterThanOrEqual(heading!.y + heading!.height - 1);
   expect(track!.y + track!.height).toBeLessThan(cta!.y);
   await page.screenshot({ path: info.outputPath('actual-larets-curriculum.png'), scale: 'css' });
+
+  await next.tap();
+  await expect.poll(async () => findDeal((await read(page)).attempt.dealId)?.campaignLevel).toBe(2);
+  const second = findDeal((await read(page)).attempt.dealId)!;
+  await expect(page.locator('#app')).toHaveAttribute('data-presented-deal', second.id);
+  await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
+  for (const action of second.winningPath) await touch(page, second, action);
+  const earned = path.locator('[data-motion="earned"]');
+  await expect(earned).toBeVisible();
+  await expect(earned).toContainText('Подсказка');
+  await expect(next).toBeEnabled();
+  const nextBounds = await next.boundingBox();
+  await page.touchscreen.tap(nextBounds!.x + nextBounds!.width / 2, nextBounds!.y + nextBounds!.height / 2);
+  await expect.poll(async () => findDeal((await read(page)).attempt.dealId)?.campaignLevel).toBe(3);
+  await expect(page.locator('#result')).toBeHidden();
 });
 
 test('the exact replay still keeps the same Rules4 layout and only charges one life', async ({ page }) => {

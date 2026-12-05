@@ -155,6 +155,7 @@ let outcomeTimer: ReturnType<typeof setTimeout> | undefined;
 let guideTimer: ReturnType<typeof setTimeout> | undefined;
 let messageTimer: ReturnType<typeof setTimeout> | undefined;
 let syncFieldNotice: (() => void) | undefined;
+let syncTeachingAffordance: (() => void) | undefined;
 let praiseAnimation: Animation | undefined;
 const actionFeedback = new Map<HTMLElement, Animation>();
 
@@ -238,6 +239,7 @@ function clearDialogs(preserveCoins = false, withExit = false) {
 function closeDialogs() {
   clearDialogs(false, true);
   runtime.activity.setBlocked('modal', false);
+  syncTeachingAffordance?.();
 }
 function openDialog(selector: string, preserveCoins = false, back?: () => void) {
   if (sequentialCampaign && selector === '#level-picker') return;
@@ -259,6 +261,7 @@ function openDialog(selector: string, preserveCoins = false, back?: () => void) 
   dialog.showModal();
   if (!casual && selector === '#result') pinLegacyResultWallet();
   runtime.activity.setBlocked('modal', true);
+  syncTeachingAffordance?.();
 }
 function openChildDialog(selector: string, parent: string, opener: HTMLElement) {
   const ancestor = returnToDialog;
@@ -1961,7 +1964,10 @@ try {
     let next: HTMLButtonElement | undefined;
     if (!activePointers.size && !document.hidden && !saving && !serviceBusy && !store.needsRecovery) {
       if (modal?.id === 'learn-rule') next = modal.querySelector<HTMLButtonElement>('button.primary[data-lesson-close]') ?? undefined;
-      else if (modal?.id === 'random-joker-warning') next = $<HTMLButtonElement>('#random-joker-confirm');
+      else if (modal?.id === 'random-joker-warning' && deal.campaignLevel === 44 && canRequestRandomJoker())
+        next = $<HTMLButtonElement>('#random-joker-confirm');
+      else if (modal?.id === 'result' && modal.dataset.won === 'false' && hasVideoContinueCredit(save))
+        next = $<HTMLButtonElement>('#result-continue');
       else if (modal?.id === 'helpers' && screen === 'game' && save.attempt.board.phase === 'playing') {
         if (deal.campaignLevel === 36 && restoreQuote(save.attempt, deal) === 0) next = $<HTMLButtonElement>('#restore-stock');
         else if (deal.campaignLevel === 44 && canRequestRandomJoker()) next = $<HTMLButtonElement>('#random-joker-open');
@@ -1995,6 +2001,7 @@ try {
     tapGuide = next;
     tapGuide?.setAttribute('data-teach-tap', '');
   }
+  syncTeachingAffordance = syncTapGuide;
   $('#helpers .sheet-body').addEventListener('scroll', syncTapGuide, { ...domOptions, passive: true });
   function fieldPriority() {
     const shown = (selector: string) => !$(selector).hidden;

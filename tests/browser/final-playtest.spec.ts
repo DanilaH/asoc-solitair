@@ -211,6 +211,8 @@ test('ready video actions and spending saved moves use distinct icons after rend
     const again = defeat.locator('#result-continue');
     await expect(again).toBeVisible();
     await expect(again.locator(':scope > .video-glyph')).toHaveCount(credits === 0 ? 1 : 0);
+    if (credits === 1) await expect(again).toHaveAttribute('data-teach-tap', '');
+    else await expect(again).not.toHaveAttribute('data-teach-tap', '');
     await defeat.screenshot({ path: `${dir}/defeat-continue-credits-${credits}.png` });
     await defeat.close();
   }

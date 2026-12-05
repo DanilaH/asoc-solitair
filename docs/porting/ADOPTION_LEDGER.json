@@ -748,8 +748,8 @@
     {
       "id": "azur-action-ftue",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "C8 release uses deal-bound action cues, saved Hint/Undo practice and distinct ordered/picture and key effects. #269 keeps the actual Phaser hand, retries after board readiness and demonstrates legal alternate steps off the author witness. See docs/qa/issue269/DELIVERY.md and the historical docs/qa/issue-210/FTUE_PRESETS.md.",
-      "nextAction": "Complete the lesson/action matrix and verify physical Android from a clean profile, with banner, accessibility and interruption evidence in docs/qa/issue269/DELIVERY.md.",
+      "currentImplementation": "C8 release uses deal-bound action cues, saved Hint/Undo practice and distinct ordered/picture and key effects. #269 / PR270 keeps the Phaser hand, retries after board readiness and demonstrates legal alternate steps off the author witness. Signed code86 passed clean Android L1, and Chromium verified the named special rules and first helper gestures. See docs/qa/issue269/DELIVERY.md and the historical docs/qa/issue-210/FTUE_PRESETS.md.",
+      "nextAction": "Complete the remaining action matrix and verify physical Android with the real banner, accessibility and interruption evidence in docs/qa/issue269/DELIVERY.md.",
       "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
       "stage": "C1",
       "evidenceRef": "docs/qa/content-v8/CORE_0.md"
@@ -1096,8 +1096,8 @@
     {
       "id": "hitapps-endless-treasure",
       "status": "EVIDENCE_GAP",
-      "currentImplementation": "Ядро r3 подключено в code84/85: SaveStore, журнал рекламы, центр наград, карта v3.2 и сохранённые права. #269 использует общий арт монет и помощников, открывает сундук после сохранённой выдачи. См. docs/qa/issue266/DELIVERY_2026-12-04.md и docs/qa/issue269/DELIVERY.md.",
-      "nextAction": "Проверить native rewarded, уведомление и возврат на точном подписанном Android после device blocker. Paid, Lives, двухнедельное расписание и альтернативные варианты остаются в дорожной карте P32; фактические параметры оригинала неизвестны.",
+      "currentImplementation": "Ядро r3 подключено в code84/85: SaveStore, журнал рекламы, центр наград, карта v3.2 и сохранённые права. #269 / PR270 использует общий арт монет и помощников, открывает сундук после сохранённой выдачи. Подписанный code86 прошёл тестовое Android видео, напоминание и повторный запуск. См. docs/qa/issue266/DELIVERY_2026-12-04.md и docs/qa/issue269/DELIVERY.md.",
+      "nextAction": "Подтвердить повторяемость rewarded и уведомлений на физическом устройстве. Paid, Lives, двухнедельное расписание и альтернативные варианты остаются в дорожной карте P32; фактические параметры оригинала неизвестны.",
       "stage": "F3",
       "reason": "Bounded native kernels and detailed static lifecycle recovered; full original transaction/config parity remains open. Not a blocker to own adaptation."
     },
@@ -1586,8 +1586,8 @@
     {
       "id": "azur-coin-flight-animator",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "src/app/wallet-presentation.ts visual coin flights with persisted-domain rewards. Отдельная метка показывает подтверждённое списание рядом с балансом. См. docs/qa/UX_WALLET_PROGRESS.md. QA ограничивает Light-intent по прилёту при отдельной настройке вибрации. См. docs/qa/AZUR_FEEL_QA.md. C8 issue 205 preserves the existing coin renderer and its committed reward triggers.",
-      "nextAction": "Verify #269 chest→reward→wallet and puzzle contacts on native viewports, withdrawals/return, audio and physical timing. Actual browser evidence in docs/qa/issue269/DELIVERY.md. Original timeout and callbacks still require separate comparison.",
+      "currentImplementation": "src/app/wallet-presentation.ts visual coin flights with persisted-domain rewards. Отдельная метка показывает подтверждённое списание рядом с балансом. См. docs/qa/UX_WALLET_PROGRESS.md и docs/qa/AZUR_FEEL_QA.md. #269 / PR270 измеряет реальные точки сундук→награда→кошелёк или пазлы на экранном результате. Контакты Chromium и Android-видео чистого L1 собраны в docs/qa/issue269/DELIVERY.md.",
+      "nextAction": "Verify puzzle contacts on physical Android, withdrawals/return, audio and physical timing. Original timeout and callbacks still require separate comparison.",
       "stage": "D2",
       "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41"
     },
@@ -1595,7 +1595,7 @@
       "id": "azur-victory-reward-sequencer",
       "status": "IMPLEMENTED_UNVERIFIED",
       "currentImplementation": "Game result/coin flight/Next staging implemented; source #131 now proves coin-landing Sound(3) → RevealNextLevelRoutine and conditional resume reveal; full timing/cancel order remains unknown. Результат отмечает прогресс цикла или серии дня из подтверждённого сохранения. См. docs/qa/UX_WALLET_PROGRESS.md. QA проверяет раздельный предпобедный бонус, получить, прилёт и Next после подтверждённого SaveStore. См. docs/qa/AZUR_FEEL_QA.md. P20/P37 изолированно проверяет источник формулы 25/50/100/200 и +5 за остаток. См. docs/qa/AZUR_VICTORY_QA.md. C8 issue 205 retains the committed result and Next sequence.",
-      "nextAction": "Finish #269 Android 1× and device review for v4.1 sequence. Browser replay of real L1 Next and two contacts is recorded in docs/qa/issue269/DELIVERY.md. Preserve skip/background/reopen and the committed wallet.",
+      "nextAction": "Finish physical device review for #269 / PR270 v4.1. Signed Android 1× L1 and measured Chromium contacts are recorded in docs/qa/issue269/DELIVERY.md. Preserve skip/background/reopen and the committed wallet.",
       "stage": "D2",
       "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
       "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-ui-feel-native/README.md",

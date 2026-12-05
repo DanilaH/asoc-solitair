@@ -23,7 +23,7 @@ export function activelyTeaching(save: Save, deal: Deal, cue = lesson(save, deal
   const level = deal.campaignLevel ?? 0;
   const special = specialRuleNote(save, deal);
   const protectOpening = campaignCoreDealId(deal.id) ? level === 1 : level > 0 && level <= 4;
-  return protectOpening && completedLevels(save) < level || Boolean(cue || ruleIntroduction(save, deal) ||
+  return protectOpening && completedLevels(save) < level || Boolean(cue && !cue.presentationOnly || ruleIntroduction(save, deal) ||
     firstBonusOffer(save, deal) || special && (special.kind !== 'golden' || !seenTutorial(save, 'learn:golden')));
 }
 

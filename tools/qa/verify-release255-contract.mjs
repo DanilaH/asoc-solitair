@@ -10,6 +10,7 @@ const ledger=JSON.parse(readFileSync('docs/porting/ADOPTION_LEDGER.json','utf8')
 // #235 explicitly updates the adoption account for these three sources.
 const revisedIn235=new Set(['hitapps-puzzle-event','hitapps-puzzle-gallery','hitapps-win-multiresource-payout']);
 const revisedIn267=new Set(['hitapps-adbreak','hitapps-dynamic-difficulty','azur-daily-bonus','hitapps-stock-dealer']);
+const revisedIn269=new Set(['azur-action-ftue','hitapps-endless-treasure','azur-coin-flight-animator','azur-victory-reward-sequencer']);
 const audit235='docs/qa/issue235/AUDIT_FOLLOWUP_2026-12-03.md';
 assert(existsSync(audit235), 'Missing #235 audit evidence');
 const previousById=new Map(prior.features.map(feature=>[feature.id,feature]));
@@ -19,7 +20,7 @@ for(const feature of ledger.features.filter(feature=>revisedIn235.has(feature.id
  assert.equal(feature.implementationBranch,'feat/235-larets-collection',feature.id+' implementation branch');
 }
 const protectedFeatures=features=>features.map(feature=>{
- if(revisedIn267.has(feature.id)){
+ if(revisedIn267.has(feature.id)||revisedIn269.has(feature.id)){
   const {currentImplementation,nextAction,...protectedFields}=feature;
   assert.equal(typeof currentImplementation,'string',feature.id+' implementation evidence');
   assert.equal(typeof nextAction,'string',feature.id+' next action');

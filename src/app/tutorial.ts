@@ -206,6 +206,7 @@ export interface Guidance {
   action?: BoardCommand;
   delay?: number;
   attention?: 'hint' | 'undo' | 'joker' | 'proof-shuffle';
+  presentationOnly?: true;
   jokerColumn?: number;
   authored?: true;
   copy?: string;
@@ -348,8 +349,12 @@ function coreOpeningLesson(save: Save, deal: Deal): Guidance | undefined {
     }
     if (pending('learn:stock')) return guide('Коснитесь колоды, чтобы открыть карту.', action => action.type === 'draw');
   }
-  if (level <= 2 && pending('learn:waste')) return guide('Перенесите открытую карту из сброса.', action => action.type === 'transfer' && action.from.kind === 'waste')
-    ?? guide('Коснитесь колоды, чтобы открыть карту.', action => action.type === 'draw');
+  if (level <= 2 && pending('learn:waste')) {
+    const waste = guide('Перенесите открытую карту из сброса.', action => action.type === 'transfer' && action.from.kind === 'waste');
+    if (waste) return waste;
+    const stock = guide('Коснитесь колоды, чтобы открыть карту.', action => action.type === 'draw');
+    if (stock) return { ...stock, presentationOnly: true };
+  }
   if ((deal.curriculum === CAMPAIGN_CURRICULUM && deal.training) || level === 3 || level === 4) {
     const cue = openingLesson(save, deal);
     return cue && { ...cue, accepts: undefined };

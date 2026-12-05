@@ -1962,6 +1962,12 @@ try {
     if (!activePointers.size && !document.hidden && !saving && !serviceBusy && !store.needsRecovery) {
       if (modal?.id === 'learn-rule') next = modal.querySelector<HTMLButtonElement>('button.primary[data-lesson-close]') ?? undefined;
       else if (modal?.id === 'random-joker-warning') next = $<HTMLButtonElement>('#random-joker-confirm');
+      else if (modal?.id === 'helpers' && screen === 'game' && save.attempt.board.phase === 'playing') {
+        if (deal.campaignLevel === 36 && restoreQuote(save.attempt, deal) === 0) next = $<HTMLButtonElement>('#restore-stock');
+        else if (deal.campaignLevel === 44 && canRequestRandomJoker()) next = $<HTMLButtonElement>('#random-joker-open');
+        else if (deal.campaignLevel === 46 && quoteUnlimitedAccess(save, deal, Date.now(), recoveryTime.read()))
+          next = $<HTMLButtonElement>('#unlimited-preview');
+      }
       else if (!modal && ready && screen === 'game' && !runtime.activity.isBlocked() && !inspectMode) {
         const priority = fieldPriority();
         if (priority === 'recovery') {
@@ -1989,6 +1995,7 @@ try {
     tapGuide = next;
     tapGuide?.setAttribute('data-teach-tap', '');
   }
+  $('#helpers .sheet-body').addEventListener('scroll', syncTapGuide, { ...domOptions, passive: true });
   function fieldPriority() {
     const shown = (selector: string) => !$(selector).hidden;
     if (shown('#recovery-clock-status') || shown('#dead-end') || shown('#stock-recovery')) return 'recovery';
@@ -4693,8 +4700,9 @@ try {
       openHelpers('hint'); return;
     }
     if (repeat) {
-      renderer.loop.wake(); scene?.hint(repeat);
       message('');
+      if (deal.training === 'hint' && currentLesson()?.action) showGuidance();
+      else { renderer.loop.wake(); scene?.hint(repeat); }
       return;
     }
     scene?.cancel(); message('');
@@ -4714,8 +4722,9 @@ try {
       if (!await execute({ type: 'hint', revision: hint.revision, action: hint.action })) return;
       activeHint = { key: boardKey(save.attempt.board), action: hint.action };
       renderHud();
-      renderer.loop.wake(); scene?.hint(hint.action);
       message('');
+      if (deal.training === 'hint' && currentLesson()?.action) showGuidance();
+      else { renderer.loop.wake(); scene?.hint(hint.action); }
     };
     hintWorker.onerror = () => { if (!alive || worker !== hintWorker) return; clearTimeout(workerDeadline); workerDeadline = undefined; pendingHint = undefined; hintWorker.terminate(); worker = undefined; message('Не удалось подготовить подсказку', true); renderHud(); };
     workerDeadline = setTimeout(() => { if (!alive || worker !== hintWorker || pendingHint?.requestId !== requestId) return; hintWorker.terminate(); worker = undefined; workerDeadline = undefined; pendingHint = undefined; message('Поиск занял слишком много времени. Подсказка не потрачена.', true); renderHud(); }, 5000);

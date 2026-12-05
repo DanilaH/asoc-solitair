@@ -473,7 +473,10 @@ html[data-reduced=true] [data-teach-tap]::after { animation: none; }
   .curriculum-title { font-size: min(.94rem,17px); }
   .curriculum-caption { font-size: min(.8rem,14px); }
   .curriculum-line { --track-thickness: 5px; --bead-size: 10px; }
-  html[data-collection] dialog#result[data-larets] .sheet-body { padding-block: 3px; }
+  html[data-collection] dialog#result[data-larets] .sheet-body { padding-block: 2px; row-gap: 2px; }
+  html[data-collection] dialog#result[data-larets] #larets-puzzles {
+    height: 44px; padding-block: 2px;
+  }
   html[data-collection] dialog#result[data-larets] #larets-details {
     height: 44px; min-height: 44px; padding-block: 2px; line-height: 1.15;
   }

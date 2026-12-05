@@ -51,6 +51,7 @@ import { availableHintCharges, stagedHint } from './domain/hint-rights';
 import { beginDeal } from './domain/campaign';
 import { canSwitchCardLanguage, localizedCampaignDeal, LOCALE_PREVIEW } from './content/campaign-v8-locale';
 import { createCurriculumVictory } from './app/curriculum-victory';
+import { createLaretsVictory, laretsOpen } from './app/larets-victory';
 import { CAMPAIGN_CURRICULUM } from './domain/campaign-curriculum';
 import { startCampaignDirector, updateCampaignDirector } from './domain/campaign-director';
 import { dailyForCurriculum } from './content/daily';
@@ -153,6 +154,7 @@ let workerDeadline: ReturnType<typeof setTimeout> | undefined;
 let outcomeTimer: ReturnType<typeof setTimeout> | undefined;
 let guideTimer: ReturnType<typeof setTimeout> | undefined;
 let messageTimer: ReturnType<typeof setTimeout> | undefined;
+let syncFieldNotice: (() => void) | undefined;
 let praiseAnimation: Animation | undefined;
 const actionFeedback = new Map<HTMLElement, Animation>();
 
@@ -190,6 +192,7 @@ const runtime = createRuntime(() => { scene?.cancel(); }, () => {
 
 let coinPresentation = 0;
 let wallet: WalletPresentation | undefined;
+let finishLaretsVictory: (() => void) | undefined;
 function restoreWallet() {
   const button = $('#wallet-open');
   button.removeAttribute('aria-disabled');
@@ -210,6 +213,7 @@ function pinLegacyResultWallet() {
   Object.assign(button.style, { position: 'fixed', left: `${bounds.x}px`, top: `${bounds.y}px`, zIndex: '102' });
 }
 function cancelCoins(settle = true) {
+  finishLaretsVictory?.();
   wallet?.cancel(settle);
   coinPresentation++;
   $('#coin-layer').getAnimations({ subtree: true }).forEach(a => a.cancel());
@@ -305,12 +309,13 @@ function clearPraise() {
   $('#feedback-row').dataset.praising = 'false';
 }
 function showPraise(text: string, combo = false) {
+  if (casual && !['', 'praise', undefined].includes($('#feedback-row').dataset.notice)) return;
   if (!combo && text && $('#praise').dataset.combo === 'true' && !$('#praise').hidden) return;
   clearPraise(); if (!text) return;
   $('#praise').dataset.combo = String(combo);
   $('#praise strong').textContent = text; $('#praise').hidden = false; $('#feedback-row').dataset.praising = 'true';
   if (casual && !scene?.positionFieldFeedback($('#praise'), $('#dock').getBoundingClientRect(),
-      $('#feedback-row').getBoundingClientRect(), [...document.querySelectorAll('.board-bonus:not([hidden])')]
+      $('#feedback-row').getBoundingClientRect(), [...document.querySelectorAll('.board-bonus:not([hidden]), .level, #stock-status, #inspect-peek:not([hidden]), #lesson-note:not([hidden])')]
         .map(button => button.getBoundingClientRect()))) { clearPraise(); return; }
   const reduced = document.documentElement.dataset.reduced === 'true';
   praiseAnimation = $('#praise').animate(reduced ? [{ opacity: 1 }, { opacity: 0 }] : [
@@ -374,6 +379,7 @@ function positionBonusSlots(save: Save) {
 function message(text: string, error = false) {
   if (error) clearPraise();
   clearTimeout(messageTimer); $('#message').textContent = text; $('#message').classList.toggle('error', error);
+  syncFieldNotice?.();
   if (text) messageTimer = setTimeout(() => message(''), error ? 2500 : 1800);
 }
 function setInspect(value: boolean) { inspectMode = value; $('#inspect').setAttribute('aria-pressed', String(value)); $('#inspect-label').textContent = value ? 'Готово' : 'Слова'; scene?.setInspect(value); message(''); }
@@ -579,6 +585,8 @@ try {
   let rewardClaim: { attemptId: string; nextLabel: string; flying: boolean } | undefined;
   let rewardClaimTimer: ReturnType<typeof setTimeout> | undefined;
   const curriculumVictory = createCurriculumVictory($('#curriculum-victory'));
+  const laretsVictory = createLaretsVictory($<HTMLDialogElement>('#result'));
+  finishLaretsVictory = laretsVictory.finish;
   let unlockVictory: { attempt: string; previousClears: number; features: ReturnType<typeof unlockedBetween>; previous: ReturnType<typeof unlockTrack> } | undefined;
   function renderUnlockTrack(element: HTMLElement, features = unlockTrack(save).features, justUnlocked = false) {
     const { progress, goal } = unlockTrack(save);
@@ -1427,14 +1435,17 @@ try {
     }, domOptions);
   }
   const resultSheet = $<HTMLDialogElement>('#result');
-  resultSheet.addEventListener('close', curriculumVictory.finish, domOptions);
+  resultSheet.addEventListener('close', () => {
+    if (!resultSheet.open) { laretsVictory.finish(); curriculumVictory.finish(); }
+  }, domOptions);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) curriculumVictory.finish();
+    if (document.hidden) { laretsVictory.finish(); curriculumVictory.finish(); }
   }, domOptions);
   const holdingResult = () => resultSheet.hasAttribute('data-board-handoff');
   const setInput = () => scene?.setEnabled(screen === 'game' && ready && $('#app').dataset.presentedDeal === save.attempt.dealId &&
     !holdingResult() && !saving && !runtime.activity.isBlocked() && !store.needsRecovery);
   function holdResult() {
+    laretsVictory.finish();
     resultSheet.setAttribute('data-board-handoff', '');
     resultSheet.inert = true;
     setInput();
@@ -1943,17 +1954,65 @@ try {
   }
 
   let pendingGuide: (() => void) | undefined;
+  let tapGuide: HTMLButtonElement | undefined;
+  function syncTapGuide() {
+    const modal = document.querySelector<HTMLDialogElement>('dialog[open]');
+    const guide = currentLesson();
+    let next: HTMLButtonElement | undefined;
+    if (!activePointers.size && !document.hidden && !saving && !serviceBusy && !store.needsRecovery) {
+      if (modal?.id === 'learn-rule') next = modal.querySelector<HTMLButtonElement>('button.primary[data-lesson-close]') ?? undefined;
+      else if (modal?.id === 'random-joker-warning') next = $<HTMLButtonElement>('#random-joker-confirm');
+      else if (!modal && ready && screen === 'game' && !runtime.activity.isBlocked() && !inspectMode) {
+        const priority = fieldPriority();
+        if (priority === 'recovery') {
+          if (!$('#stock-recovery').hidden && deal.campaignLevel === 36) next = $<HTMLButtonElement>('#stock-recovery-button');
+        } else if (priority !== 'error') {
+          const attention = guide?.attention;
+          if (attention && !(attention === 'joker' && $('#joker').getAttribute('aria-pressed') === 'true'))
+            next = $<HTMLButtonElement>('#' + attention);
+          else if (!guide?.action && deal.curriculumLesson?.rule === 'bound' && !$('#source-special-actions').hidden)
+            next = $('#source-special-actions').querySelector<HTMLButtonElement>('button') ?? undefined;
+          else if (!guide?.action && (deal.campaignLevel === 18 || deal.campaignLevel === 22)) {
+            const bonus = firstBonusOffer(save, deal);
+            if (bonus) next = $<HTMLButtonElement>('#bonus-' + bonus);
+          }
+        }
+      }
+    }
+    if (next) {
+      const rect = next.getBoundingClientRect();
+      if (next.disabled || !actualVisible(next, modal) ||
+          !next.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))) next = undefined;
+    }
+    if (tapGuide === next) return;
+    tapGuide?.removeAttribute('data-teach-tap');
+    tapGuide = next;
+    tapGuide?.setAttribute('data-teach-tap', '');
+  }
+  function fieldPriority() {
+    const shown = (selector: string) => !$(selector).hidden;
+    if (shown('#recovery-clock-status') || shown('#dead-end') || shown('#stock-recovery')) return 'recovery';
+    if ($('#message').classList.contains('error') && $('#message').textContent) return 'error';
+    if (lessonNote.copy || shown('#source-special-actions')) return 'lesson';
+    if ($('#message').textContent || shown('#no-transfer')) return 'status';
+    return 'praise';
+  }
   function syncLessonNote() {
     const { copy, action } = lessonNote;
+    const priority = fieldPriority();
+    $('#feedback-row').dataset.notice = priority;
+    if (priority === 'error' || priority === 'recovery') scene?.clearTeaching();
+    const actions = !$('#source-special-actions').hidden;
     const visible = Boolean(copy && (!action || (ready && screen === 'game' &&
       $('#app').dataset.presentedDeal === save.attempt.dealId && !runtime.activity.isBlocked() && scene?.guidanceReady(action))));
     const text = visible ? copy! : '';
     if ($('#lesson-copy').textContent !== text) $('#lesson-copy').textContent = text;
-    $('#lesson-note').hidden = !visible;
+    $('#lesson-note').hidden = !actions && (!visible || priority === 'error' || priority === 'recovery');
     const actionKind = visible && action ? action.type : undefined;
     if (actionKind) $('#lesson-note').dataset.action = actionKind;
     else delete $('#lesson-note').dataset.action;
   }
+  syncFieldNotice = syncLessonNote;
   const currentLesson = () => {
     if (save !== lessonSave) { lessonSave = save; instruction = lesson(save, deal); }
     return instruction;
@@ -2027,6 +2086,7 @@ try {
     panel.hidden = !applicable || !pauseFieldSettled();
     if (panel.hidden) {
       if (applicable) deadEndPaint = requestAnimationFrame(renderDeadEnd);
+      syncLessonNote();
       return;
     }
     $('#dead-end-dismiss').hidden = !E4_M1;
@@ -2050,6 +2110,7 @@ try {
       const preview = offer && profile.coins >= offer.coins ? { ...attempt, undo: [], board: structuredClone(attempt.board) } : undefined;
       $(`#dead-end-${kind}`).hidden = !preview || !openBonusSlot(preview, deal, kind) || !canAct(preview.board);
     }
+    syncLessonNote();
   }
   function renderUnlimitedTime() {
     const timed = save.attempt.unlimited;
@@ -2199,10 +2260,7 @@ try {
       button.addEventListener('click', () => { void execute(action); });
       return button;
     }));
-    const sourceNote = sourceGlyphs.some(card => card.scissors || card.bound === 2) ? 'Перенесите ножницы на связанную карту.'
-      : choices.length ? 'Связь можно снять.' : sourceGlyphs.some(card => card.ice) ? 'Подходящий перенос снимает слой льда.'
-      : deal.hitapps?.assemblies.some(pair => !source?.spent.includes(pair.halves[0])) && source ? 'Соедините две половины в столбце.'
-      : deal.hitapps?.gold && source ? `Активировано золотых карт: ${collectedGold(board, deal)}.` : undefined;
+    const sourceNote = source ? choices.length ? 'Связь можно снять.' : specialRuleNote(save, deal)?.copy : undefined;
     const boosterNote = nextBooster === 'magnet' ? 'Магнит в слоте темы подтянет карту из колоды.'
       : nextBooster === 'hammer' ? 'Молоток в слоте темы откроет карту в столбце.' : undefined;
     const note = instruction?.attention === 'joker' && $('#joker').getAttribute('aria-pressed') === 'true'
@@ -2218,9 +2276,6 @@ try {
     syncLessonNote();
     $<HTMLButtonElement>('#joker').disabled = recoveryClockBlocked() || board.phase !== 'playing' || Boolean(save.attempt.jokerUsed) || saving ||
       Boolean(instruction?.accepts && instruction.attention !== 'joker');
-    $('#joker').classList.toggle('attention', instruction?.attention === 'joker');
-    $('#hint').classList.toggle('attention', instruction?.attention === 'hint');
-    $('#undo').classList.toggle('attention', instruction?.attention === 'undo');
 
     $('#wallet-open').setAttribute('aria-label', `${save.profile.coins} монет. Кошелёк`);
     $('#moves').textContent = recoveryClockBlocked() ? '…' : board.movesLeft === null ? '∞' : String(board.movesLeft);
@@ -2324,7 +2379,7 @@ try {
     lifeNote.hidden = !LIVES_PREVIEW || Boolean(save.attempt.daily) || board.phase !== 'exhausted';
     lifeNote.textContent = save.attempt.lostLife ? 'Жизнь за это поражение уже учтена.' : 'При повторе или новой попытке спишется одна жизнь за это поражение.';
     const redeal = $<HTMLButtonElement>('#result-redeal');
-    redeal.hidden = casual ? !qaLevelPicker : !alternate;
+    redeal.hidden = casual ? !qaLevelPicker || board.phase === 'won' : !alternate;
     if (casual && redeal.textContent !== 'Тот же расклад') redeal.textContent = 'Тот же расклад';
     redeal.disabled = saving || serviceBusy || store.needsRecovery;
     if (casual) {
@@ -2546,6 +2601,7 @@ try {
       return;
     }
     // A local result coin layer must join the dialog's top layer to stay visible.
+    laretsVictory.finish();
     $('#result').dataset.won = String(save.attempt.board.phase === 'won');
     const won = save.attempt.board.phase === 'won';
     $('#result').toggleAttribute('data-larets', Boolean(collectionHome && won));
@@ -2554,13 +2610,26 @@ try {
     $('#result-title').textContent = won ? 'Всё сошлось!' : 'Ходы закончились';
     const daily = Boolean(save.attempt.daily), payout = save.attempt.payout;
     const freshResult = freshFeelWin === save.attempt.id;
+    const stagedLaretsWin = Boolean(collectionHome && E4_M1 && won && freshResult && !reducedMotion() &&
+      !document.hidden && !store.needsRecovery);
+    if (collectionHome && won) {
+      if (resultSheet.dataset.resultAttempt !== save.attempt.id) {
+        const kind = integratedOffers ? selectedWinMultiplier(save, deal) : $<HTMLSelectElement>('#win-video-kind').value as WinOffer;
+        const dual = !daily && Boolean(kind && offerQuote(save, deal, kind, Date.now(), integratedOffers));
+        resultSheet.dataset.resultAttempt = save.attempt.id;
+        resultSheet.toggleAttribute('data-video-slot', dual);
+      }
+    } else {
+      delete resultSheet.dataset.resultAttempt;
+      resultSheet.removeAttribute('data-video-slot');
+    }
     $('#result').dataset.rewardPhase = casual && !E4_M1 && won && freshResult ? 'claim' : 'claimed';
     $('#result-copy').textContent = won ? daily ? payout?.length ? 'Ежедневный уровень пройден. Награда уже на вашем счёте.' : 'Тренировка завершена. Награда за эту дату уже получена или её день закончился.' : (deal.campaignLevel === CAMPAIGN_LENGTH ? `Все ${CAMPAIGN_LENGTH} уровней пройдены.` : '') : '';
     if (casual && won) {
       $('#result-copy').textContent = daily ? payout?.length ? 'Ежедневная раздача пройдена' : 'Тренировка завершена'
         : deal.campaignLevel === CAMPAIGN_LENGTH ? 'Последняя раздача пройдена' : '';
       const emblem = $('.result-star img') as HTMLImageElement;
-      emblem.src = 'art/generated/panels255-v1/chest.webp';
+      emblem.src = collectionHome ? laretsOpen : 'art/generated/panels255-v1/chest.webp';
     } else if (casual) ($('.result-star img') as HTMLImageElement).src = 'art/generated/panels255-v1/moves.webp';
     const goldenReward = won && payout?.find(reward => reward.reason === 'golden_cards');
     if (goldenReward) $('#result-copy').textContent = `За золотые карты начислено ${goldenReward.coins} монет.`;
@@ -2646,12 +2715,11 @@ try {
     setNextLevelText(nextLabel);
     $('#result-home').hidden = casual && won || daily || deal.campaignLevel === CAMPAIGN_LENGTH;
     if (!holdingResult()) openDialog('#result', true);
-    if (collectionHome && won && freshResult && !reducedMotion() && !document.hidden) runtime.play('larets-latch', 'ui');
     const newCurriculum = Boolean(collectionHome && won && !daily &&
       (deal.curriculum === CAMPAIGN_CURRICULUM || HITAPPS_FIXTURE_UI));
     const clearedBefore = freshResult && unlockVictory?.attempt === save.attempt.id ? unlockVictory.previousClears : undefined;
     curriculumVictory.render(newCurriculum ? completedLevels(save) : undefined, clearedBefore,
-      newCurriculum && freshResult && !reducedMotion() && !document.hidden);
+      newCurriculum && stagedLaretsWin);
     const unlock = $('#result-unlock-track');
     unlock.hidden = true;
     if (casual && won && !daily && !newCurriculum) {
@@ -2667,21 +2735,25 @@ try {
     }
     if (pendingRewardProgress === save.attempt.id) {
       pendingRewardProgress = undefined;
-      if (won && (cycleReward || !progress.hidden)) animateRewardProgress(pulseTarget);
+      if (won && !collectionHome && (cycleReward || !progress.hidden)) animateRewardProgress(pulseTarget);
     }
     if (casual && won && freshResult && !reducedMotion() && !document.hidden) {
-      if (collectionHome) {
-        const from = $('.larets-flights').getBoundingClientRect();
-        const aims = [$('#wallet-open'), $('#wallet-open'), $('#wallet-open'), puzzleControl, puzzleControl];
-        $('.larets-flights').querySelectorAll<HTMLElement>('i').forEach((item, i) => {
-          const to = aims[i].getBoundingClientRect();
-          item.style.setProperty('--fly-x', `${to.left + to.width / 2 - from.left - from.width / 2 - 8}px`);
-          item.style.setProperty('--fly-y', `${to.top + to.height / 2 - from.top - from.height * .51 - 8}px`);
-        });
-      }
-      $('#result').setAttribute('data-chest-motion', '');
+      if (!collectionHome) $('#result').setAttribute('data-chest-motion', '');
     }
-    if (won && (!casual || freshResult)) wallet?.reveal($('#result-total'), displayedEarned);
+    if (stagedLaretsWin) {
+      const attempt = save.attempt.id;
+      const balance = wallet?.stageVictory(displayedEarned);
+      laretsVictory.play({
+        amount: displayedEarned,
+        puzzles: !puzzleControl.hidden,
+        canRun: () => alive && save.attempt.id === attempt && !store.needsRecovery && !reducedMotion() &&
+          runtime.activity.getBlockReasons().every(reason => reason === 'modal'),
+        openSound: () => runtime.play('larets-latch', 'ui'),
+        contactSound: () => { runtime.play('coins', 'ui'); runtime.pulse('coin-land'); },
+        walletArrival: index => balance?.arrive(index / 2),
+        finish: () => { balance?.finish(); curriculumVictory.finish(); },
+      });
+    } else if (won && (!casual || freshResult) && (!collectionHome || !E4_M1)) wallet?.reveal($('#result-total'), displayedEarned);
     if (freshFeelWin === save.attempt.id) {
       freshFeelWin = undefined;
       if (!E4_M1 && won && (casual ? earned > 0 : wallet?.pending && !reducedMotion())) {
@@ -2691,7 +2763,8 @@ try {
       }
     }
     if (casual && won) { $('#result').dataset.rewardPhase = 'claimed'; renderRewardOffers(); }
-    if (won && wallet?.pending) {
+    if (won && collectionHome && E4_M1 && !stagedLaretsWin) wallet?.cancel();
+    if (won && wallet?.pending && (!collectionHome || !E4_M1)) {
       $('#result').append($('#coin-layer'));
       const attemptId = save.attempt.id, presentation = coinPresentation;
       // Wait for the actual panel entrance, not a wall-clock guess: a transformed
@@ -3405,7 +3478,10 @@ try {
     win.disabled = busy || ads.status.rewardedLoaded === false;
     win.setAttribute('aria-busy', String(Boolean(ads.status.rewardedLoading)));
     const availability = $('#win-video-availability');
-    availability.hidden = $('#win-video-offers').hidden || ads.status.rewardedLoaded !== false;
+    const occupied = resultSheet.hasAttribute('data-video-slot') && screen === 'game' && Boolean(quote) &&
+      (approvedOffers() || runtime.native);
+    availability.hidden = occupied ? available && ads.status.rewardedLoaded !== false
+      : $('#win-video-offers').hidden || ads.status.rewardedLoaded !== false;
     availability.textContent = ads.status.rewardedLoading ? 'Видео загружается' : 'Сейчас видео недоступно. Можно идти дальше.';
     const shopContext = integratedOffers && (casual ? unlockedLevel(save) >= COIN_WALLET_LEVEL :
       !save.attempt.daily && (deal.campaignLevel ?? 0) >= 16 && save.attempt.board.phase === 'playing');
@@ -3813,26 +3889,31 @@ try {
   function showGuidance(animate = true, idle = false) {
     clearTimeout(guideTimer); pendingGuide = undefined;
     updateBanner();
-    if (maybeIntroduceRule()) return;
+    if (!idle && maybeIntroduceRule()) { syncTapGuide(); return; }
     const instruction = currentLesson();
-    if (animate && instruction?.action && !inspectMode) {
+    const jokerChoice = instruction?.attention === 'joker' && $('#joker').getAttribute('aria-pressed') === 'true';
+    const readerChoice = inspectMode && deal.campaignLevel === 7;
+    if (animate && (instruction?.action && !inspectMode || jokerChoice || readerChoice)) {
       const attemptId = save.attempt.id, revision = save.revision;
+      const retryUntil = performance.now() + 8000;
       const demonstrate = () => {
-        if (!alive || screen !== 'game' || runtime.activity.isBlocked() || save.attempt.id !== attemptId || save.revision !== revision || inspectMode) {
-          pendingGuide = undefined;
-          return;
-        }
-        if (scene?.guidanceReady(instruction.action!)) {
-          pendingGuide = undefined;
+        pendingGuide = undefined;
+        if (!alive || screen !== 'game' || runtime.activity.isBlocked() || save.attempt.id !== attemptId ||
+            save.revision !== revision || inspectMode !== readerChoice || store.needsRecovery || activePointers.size) return;
+        const priority = fieldPriority();
+        if (!saving && priority !== 'error' && priority !== 'recovery' &&
+            $('#app').dataset.presentedDeal === save.attempt.dealId &&
+            (readerChoice ? scene?.teachReader() : jokerChoice ? scene?.teachJoker(instruction?.jokerColumn) : scene?.teach(instruction!.action!))) {
           repaintFrames = Math.max(repaintFrames, 2);
-          scene.teach(instruction.action!);
-        }
+        } else if (performance.now() < retryUntil) scheduleGuide(160);
       };
-      guideTimer = setTimeout(() => {
+      const scheduleGuide = (delay: number) => { guideTimer = setTimeout(() => {
         pendingGuide = demonstrate;
         game?.loop.wake();
-      }, instruction.accepts ? 450 : idle ? 6000 : instruction.delay ?? 650);
+      }, delay); };
+      scheduleGuide(idle ? 900 : instruction?.delay ?? 450);
     }
+    syncTapGuide();
   }
   let presentedAttempt: string | undefined;
   let resumeFromHome = false;
@@ -4157,6 +4238,7 @@ try {
       if (rewardClaim) { cancelCoins(); finishRewardClaim(); }
     }
     if (!$<HTMLDialogElement>('#result').open) finishRewardClaim();
+    syncTapGuide();
     if (!renderer.isBooted) return;
     if (blocked) clearActionFeedback();
     if (blocked && ready) { scene?.clearFeedback(); renderer.loop.sleep(); if (runtime.activity.getBlockReasons().some(r => r !== 'modal' && r !== 'screen')) cancelCoins(); }
@@ -4174,15 +4256,19 @@ try {
   });
   // Input and explicit UI changes wake the sleeping renderer before visual work.
   const wake = () => { if (save.attempt.daily && $('#app').dataset.practice !== String(training())) renderHud(); if (!runtime.activity.isBlocked()) renderer.loop.wake(); };
-  root.addEventListener('pointerdown', () => { wake(); if (!runtime.activity.isBlocked()) showGuidance(true, true); }, domOptions); root.addEventListener('pointermove', wake, domOptions);
+  root.addEventListener('pointermove', wake, domOptions);
   document.addEventListener('pointerdown', event => {
     if (event.isPrimary) document.documentElement.dataset.inputModality = 'pointer';
     if (pauseOpportunity?.stage !== 'request') cancelPause('pointer-down');
     activePointers.add(event.pointerId);
+    clearTimeout(guideTimer); pendingGuide = undefined;
+    syncTapGuide();
     wake();
   }, { ...domOptions, capture: true });
   const releaseAdPointer = (event: PointerEvent) => {
     activePointers.delete(event.pointerId);
+    if (screen === 'game' && !activePointers.size && !runtime.activity.isBlocked()) showGuidance(true, true);
+    else syncTapGuide();
     adBreakHold = performance.now() + AD_BREAK_IDLE_MS;
     scheduleAdBreak(AD_BREAK_IDLE_MS);
   };
@@ -4472,7 +4558,7 @@ try {
   $('#joker').addEventListener('click', () => {
     if (deal.training !== 'joker' && deal.campaignLevel !== undefined && !seenTutorial(save,'joker-used') && !seenTutorial(save,'intro:joker') && maybeIntroduceRule('joker')) return;
     if (!save.profile.jokers && !freeJokerPractice(save, deal)) { openHelpers('joker'); return; }
-    const active = $('#joker').getAttribute('aria-pressed') !== 'true'; setInspect(false); scene?.setJoker(active, currentLesson()?.jokerColumn); renderHud();
+    const active = $('#joker').getAttribute('aria-pressed') !== 'true'; setInspect(false); scene?.setJoker(active, currentLesson()?.jokerColumn); renderHud(); showGuidance();
     message('');
   }, domOptions);
   $('#buy-joker').addEventListener('click', async () => {
@@ -4488,7 +4574,7 @@ try {
     renderHud();
   }, domOptions);
   $('#undo').addEventListener('click', () => { if (!save.profile.undos && !freeUndoPractice(save, deal)) openHelpers('undo'); else void execute({ type: 'undo' }); }, domOptions);
-  $('#inspect').addEventListener('click', () => { setInspect(!inspectMode); if (!inspectMode) showGuidance(); }, domOptions);
+  $('#inspect').addEventListener('click', () => { setInspect(!inspectMode); showGuidance(); }, domOptions);
   function requestRestart(confirm = false) {
     localeRestartAttempt = undefined;
     const hasBonus = bonusKinds.some(kind => pilesFor(save.attempt.board, kind).length > pilesFor(deal.initial, kind).length);

@@ -103,6 +103,19 @@ export async function nativeTouch(page,x,y){
  try{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
  finally{await cdp.detach();}
 }
+export async function nativeDrag(page, from, to) {
+ const cdp=await page.context().newCDPSession(page);
+ try {
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...from,id:1}]});
+   for(let step=1;step<=12;step++){
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{
+       id:1,x:from.x+(to.x-from.x)*step/12,y:from.y+(to.y-from.y)*step/12,
+     }]});
+     await page.waitForTimeout(20);
+   }
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ } finally { await cdp.detach(); }
+}
 export async function nativeTap(page,target){
  if(typeof target!=='string'||!target.startsWith('#daily-reminder-'))await dismissStartupReminder(page);
  await tapWebView(page,target);

@@ -14,6 +14,7 @@ import { releaseProfile } from '../config/profile';
 import { CAMPAIGN_CURRICULUM, curriculumRuleUsed, type CurriculumRule } from '../domain/campaign-curriculum';
 import { canShuffle } from '../domain/proof-shuffle';
 import { openingShuffleProof } from '../domain/shuffle-intro-proof';
+import { playerActionAllowed } from '../domain/player-actions';
 
 type Skill = 'category' | 'match' | 'stock';
 const marker = (skill: Skill) => `learn:${skill}`;
@@ -51,7 +52,27 @@ function authoredCurriculumCue(save: Save, deal: Deal): Guidance | undefined {
     }
     curriculumActions.set(deal, steps);
   }
-  return { copy: curriculumCopy[teaching.rule], action: steps.get(boardKey(save.attempt.board)), authored: true };
+  const board = save.attempt.board;
+  const authored = steps.get(boardKey(board));
+  if (authored && playerActionAllowed(board, deal, authored))
+    return { copy: curriculumCopy[teaching.rule], action: authored, authored: true };
+  // Use the same player-facing legality and semantic event as real learning.
+  // One preparatory move is enough to explain an immediate next opportunity.
+  const legal = (state: Board) => legalCommands(state, deal).filter(action => playerActionAllowed(state, deal, action));
+  const teaches = (state: Board, action: BoardCommand) => {
+    const result = applyBoard(state, action, deal);
+    return typeof result !== 'string' && result.events.some(event => curriculumRuleUsed(teaching.rule, state, event));
+  };
+  const commands = legal(board);
+  const action = commands.find(command => teaches(board, command));
+  if (action) return { copy: curriculumCopy[teaching.rule], action, authored: true };
+  const prepare = commands.slice(0, 20).find(command => {
+    const result = applyBoard(board, command, deal);
+    return typeof result !== 'string' && result.board.phase === 'playing' &&
+      legal(result.board).some(next => teaches(result.board, next));
+  });
+  return { copy: prepare ? 'Сделайте показанный ход, чтобы подготовить следующий. ' + curriculumCopy[teaching.rule]
+    : curriculumCopy[teaching.rule], action: prepare, authored: true };
 }
 
 /** Called inside the accepted SaveStore transition; Undo does not erase a learned skill. */
@@ -183,7 +204,7 @@ export function guidanceMarker(save: Save, deal: Deal, guidance: Guidance | unde
 export interface Guidance {
   action?: BoardCommand;
   delay?: number;
-  attention?: 'hint' | 'undo' | 'joker';
+  attention?: 'hint' | 'undo' | 'joker' | 'proof-shuffle' | 'stock-recovery-button' | 'inspect';
   jokerColumn?: number;
   authored?: true;
   copy?: string;
@@ -320,10 +341,14 @@ function coreOpeningLesson(save: Save, deal: Deal): Guidance | undefined {
   };
   if (level === 1) {
     if (pending('learn:category')) return guide('Перенесите тему в верхний слот.', action => skillFor(board, action, deal) === 'category');
-    if (pending('learn:match')) return guide('Соедините карты одной темы.', action => skillFor(board, action, deal) === 'match');
+    if (pending('learn:match')) {
+      const match = guide('Перетащите карту на подходящую тему.', action => skillFor(board, action, deal) === 'match');
+      if (match) return match;
+    }
     if (pending('learn:stock')) return guide('Коснитесь колоды, чтобы открыть карту.', action => action.type === 'draw');
   }
-  if (level <= 2 && pending('learn:waste')) return guide('Перенесите открытую карту из сброса.', action => action.type === 'transfer' && action.from.kind === 'waste');
+  if (level <= 2 && pending('learn:waste')) return guide('Перенесите открытую карту из сброса.', action => action.type === 'transfer' && action.from.kind === 'waste')
+    ?? guide('Коснитесь колоды, чтобы открыть карту.', action => action.type === 'draw');
   if ((deal.curriculum === CAMPAIGN_CURRICULUM && deal.training) || level === 3 || level === 4) {
     const cue = openingLesson(save, deal);
     return cue && { ...cue, accepts: undefined };
@@ -346,7 +371,7 @@ export function lesson(save: Save, deal: Deal): Guidance | undefined {
   }
   if (releaseProfile && !seenTutorial(save, lessonMarker('shuffle-used')) &&
       canShuffle(save, deal) && openingShuffleProof(board, deal))
-    return { copy: 'Можно перемешать скрытые карты. Это потратит один заряд.' };
+    return { copy: 'Можно перемешать скрытые карты. Это потратит один заряд.', attention: 'proof-shuffle' };
   for (const kind of bonusKinds) {
     const offer = bonusOffer(deal, kind);
     if (!offer || pilesFor(board, kind).length <= offer.index || seenTutorial(save, `learn:bonus-${kind}`)) continue;

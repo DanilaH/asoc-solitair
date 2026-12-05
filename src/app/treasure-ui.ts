@@ -1,5 +1,6 @@
 import type { EventReward } from '../domain/events/ledger';
 import type { TreasureAction, TreasurePeriod } from '../domain/events/treasure';
+import { createLaretsChestPainter, laretsClosed, laretsOpen } from './larets-victory';
 
 const positions = [[18, 85], [50, 85], [82, 85], [82, 54], [50, 54], [18, 54], [18, 23], [50, 23], [82, 23]];
 const segments = ['M64.8 510 H180', 'M180 510 H295.2', 'M295.2 510 C344 492 344 350 295.2 324', 'M295.2 324 H180',
@@ -10,7 +11,12 @@ const labels = {
 };
 const icons = { coins: 'coin', hints: 'hint', undos: 'undo', jokers: 'joker' };
 const rules = new Intl.PluralRules('ru');
-const url = (icon: string) => `art/treasure/${icon}.svg`;
+const artUrls: Record<string, string> = {
+  coin: 'art/generated/coin.webp', 'coin-stack': 'art/rewards269/coin-stack.webp',
+  'coin-hoard': 'art/rewards269/coin-hoard.webp', hint: 'art/generated/hint.webp',
+  undo: 'art/generated/undo.webp', joker: 'art/generated/joker.webp',
+  chest: laretsClosed, 'chest-open': laretsOpen,
+};
 const entries = (reward: Readonly<EventReward>) => Object.entries(reward) as [keyof EventReward, number][];
 const tag = <K extends keyof HTMLElementTagNameMap>(name: K, className = '', text?: string) => {
   const node = document.createElement(name);
@@ -29,7 +35,7 @@ export function treasureRewardText(reward: Readonly<EventReward>) {
 function art(icon: string) {
   const img = tag('img');
   img.alt = '';
-  img.src = url(icon);
+  img.src = artUrls[icon];
   return img;
 }
 
@@ -110,10 +116,11 @@ function prize(row: RouteNode, index: number) {
   card.dataset.item = row.id;
   const object = tag('div', 'treasure-object');
   if (row.gift) {
-    object.append(art((row.gift.final ? 'final-chest' : 'chest') + (row.state === 'done' ? '-open' : '')));
+    object.toggleAttribute('data-final', row.gift.final);
+    object.append(art(row.state === 'done' ? 'chest-open' : 'chest'));
   } else {
     for (const [kind, amount] of entries(row.reward)) {
-      const coin = amount <= 50 ? 'coin-small' : amount >= 200 ? 'coin-rich' : 'coin';
+      const coin = amount <= 50 ? 'coin' : amount >= 200 ? 'coin-hoard' : 'coin-stack';
       object.append(art(kind === 'coins' ? coin : icons[kind]));
     }
   }
@@ -144,6 +151,9 @@ export function createTreasureUi() {
   const time = dialog.querySelector<HTMLTimeElement>('#treasure-timer')!;
   const status = dialog.querySelector<HTMLElement>('#treasure-status')!;
   const button = dialog.querySelector<HTMLButtonElement>('#treasure-claim')!;
+  let paintChest: ReturnType<typeof createLaretsChestPainter> | undefined;
+  let stopOpening: (() => void) | undefined;
+  dialog.addEventListener('close', () => stopOpening?.());
   const setText = (el: HTMLElement, text: string) => { if (el.textContent !== text) el.textContent = text; };
   function countdown(end: number, now: number) {
     const hours = Math.max(0, Math.ceil((end - now) / 3_600_000));
@@ -185,9 +195,40 @@ export function createTreasureUi() {
     celebrate(item: string, gift: boolean) {
       if (!dialog.open || document.hidden || document.documentElement.dataset.reduced === 'true') return;
       const node = [...board.querySelectorAll<HTMLElement>('.treasure-stop')].find(el => el.dataset.item === item);
-      node?.querySelector<HTMLElement>('.treasure-object')?.animate([
+      const object = node?.querySelector<HTMLElement>('.treasure-object');
+      if (!object) return;
+      object.animate([
         { transform: 'scale(.94)', opacity: .85 }, { transform: 'scale(1.09)', offset: .35 }, { transform: 'scale(1)', opacity: 1 },
       ], { duration: gift ? 520 : 210, easing: 'ease-out' });
+      if (!gift) return;
+      stopOpening?.();
+      paintChest ??= createLaretsChestPainter();
+      const film = tag('canvas', 'treasure-chest-film');
+      film.width = 240;
+      film.height = 233;
+      film.setAttribute('aria-hidden', 'true');
+      object.append(film);
+      let raf = 0;
+      let previous = -1;
+      const began = performance.now();
+      stopOpening = () => {
+        cancelAnimationFrame(raf);
+        object.removeAttribute('data-opening');
+        film.remove();
+        stopOpening = undefined;
+      };
+      const paint = (now: number) => {
+        const t = (now - began) / 440;
+        if (t >= 1 || !object.isConnected || !dialog.open || document.hidden ||
+            document.documentElement.dataset.reduced === 'true') { stopOpening?.(); return; }
+        const frame = Math.floor(Math.max(0, t) * 21);
+        if (frame !== previous && paintChest?.(film, frame)) {
+          previous = frame;
+          object.setAttribute('data-opening', '');
+        }
+        raf = requestAnimationFrame(paint);
+      };
+      raf = requestAnimationFrame(paint);
     },
   };
 }

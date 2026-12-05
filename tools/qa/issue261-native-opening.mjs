@@ -3,7 +3,8 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { androidWebView, nativeTap, nativeTouch } from './pf253-android-webview.mjs';
+import { androidWebView, nativeDrag, nativeTap, nativeTouch } from './pf253-android-webview.mjs';
+import { once } from 'node:events';
 import { inspectInitialActions } from './critical-actions-check.mjs';
 import { enterOpening, savedOpeningMove } from './android-opening-checks.mjs';
 import { recordAndroidTransition } from './android-transition-video.mjs';
@@ -225,6 +226,50 @@ async function recordCleanOpening() {
   assert.equal(initial.attempt.undo.length, 0);
   assert.equal(openingRoute(initial.attempt.dealId).level, 1);
   assert.equal((await native('SolitaireEngagement', 'prepareReview')).status, 'unsupported_channel');
+  if (process.env.ASOC_POSTPLAYTEST_OPENING === '1') {
+    const remote = '/sdcard/solitaire269-opening.mp4';
+    adb('shell', 'rm', '-f', remote);
+    const recorder = spawn('adb', ['shell', 'echo $$; exec screenrecord --size 540x1200 --time-limit 80 ' + remote]);
+    const stopped = once(recorder, 'exit');
+    let pid;
+    try {
+      const ready = await Promise.race([once(recorder.stdout, 'data'), pause(5000).then(() => [])]);
+      pid = String(ready[0] ?? '').match(/^\s*(\d+)/)?.[1];
+      assert(pid, 'BLOCKED_DEVICE: Android screenrecord could not start');
+      await enterOpening(page, nativeTap);
+      await page.waitForSelector('#game-root[data-teaching-gesture="drag"]');
+      await pause(250);
+      await capture('269-L1-hand-before-any-field-touch');
+      assert.deepEqual((await saved()).attempt.board, initial.attempt.board);
+      const route = openingRoute(initial.attempt.dealId);
+      for (let index = 0; index < route.actions; index++) {
+        const before = await saved();
+        const move = openingMove(before, await page.locator('#game-root').boundingBox(), index);
+        if (!index && move.points.length === 2) await nativeDrag(page, ...move.points);
+        else for (const point of move.points) await nativeTouch(page, point.x, point.y);
+        await until(async () => savedOpeningMove(before, await saved(), move.board), 10000, 'Missing accepted L1 action ' + index);
+        if (move.points.length === 1) await pause(390);
+      }
+      await page.waitForSelector('#result[open][data-victory="running"]');
+      await page.waitForSelector('#result[data-victory="running"]', { state: 'hidden' });
+      const won = await saved();
+      assert.equal(won.attempt.board.phase, 'won');
+      assert.equal(await page.locator('#coins').textContent(), String(won.profile.coins));
+      await capture('269-L1-victory-final');
+      const [next] = await inspectInitialActions(page, ['#next-level'], { interiorOnly: true });
+      assert(next.passed, JSON.stringify(next));
+      await nativeTouch(page, next.rect.x + next.rect.width / 2, next.rect.y + next.rect.height / 2);
+      await until(async () => openingRoute((await saved()).attempt.dealId).level === 2, 12000, 'Raw Next did not reach L2');
+      assert.equal((await saved()).profile.coins, won.profile.coins);
+      record('269-clean-L1-native-PASS', { exactCommit: manifest.commit, boardPreservedUntilInput: true, payout: won.profile.coins });
+    } finally {
+      if (pid && recorder.exitCode === null) adb('shell', 'kill', '-INT', pid);
+      else if (recorder.exitCode === null) recorder.kill();
+      await stopped;
+      if (pid) adb('pull', remote, out + '/269-clean-L1-victory.mp4');
+    }
+    return;
+  }
   await enterOpening(page, nativeTap);
   record('clean-L1-board', { initialLevel: openingRoute(initial.attempt.dealId).level });
   await nativeTap(page, '#menu');

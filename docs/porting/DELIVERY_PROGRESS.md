@@ -1,3 +1,7 @@
+# Постплейтестовый пакет №269 · 5 декабря 2026
+
+Сцена результата, фактические контакты монет, Phaser-обучение и арт «Пути сокровищ». [Реализация и доказательства V00–V08](../qa/issue269/DELIVERY.md).
+
 # Special-card presentation · 29 November 2026
 
 Owner-approved clean digital materials, whole-card ice/gold, all special identities, committed removal/assembly/activation effects and eight recorded CC0 cues. Implementation and exact verification boundaries: [material report](../qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md). Rules, wallets, saves, source statuses and complete roadmap retained; physical Android and final project CI are separate.

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { releaseProfile } from '../config/profile';
 import { installSceneTextSharpness } from '@danilah/mini-games-kit/phaser';
 import { cardCaption, categoryCaption, exposedCaption } from './captions';
-import { applyBoard, isLocked, packet, sourceCards } from '../domain/engine';
+import { applyBoard, isLocked, packet, placeJoker, sourceCards } from '../domain/engine';
 import { playerActionAllowed, playerPacket } from '../domain/player-actions';
 import { isPictureJoined, picturePair, puzzleHalf } from '../domain/puzzle-pairs';
 import type { BoardCommand, Command, Deal, GameEvent, Location, Save } from '../domain/types';
@@ -1095,10 +1095,12 @@ export class BoardScene extends Phaser.Scene {
     this.options.peek?.(null);
     const source = this.hitSource(x, y);
     if (this.jokerSelecting) {
+      this.clearHint();
       const target = this.hitTarget(x, y);
       this.press = { ...origin, toggle: false, from: null, stock: false, target: null, poses: [], jokerColumn: target?.location.kind === 'tableau' ? target.location.index : -1 }; return;
     }
     if (this.inspectMode) {
+      this.clearTeaching();
       const pose = this.hitCard(x, y);
       // Capture this gesture and open on release. Opening a modal under a held
       // finger can send its release/click straight into the new close button.
@@ -1320,7 +1322,14 @@ export class BoardScene extends Phaser.Scene {
   }
   public setEnabled(value: boolean): void { this.enabled = value; if (!value) { this.clearHint(); this.options.peek?.(null); if (this.press || this.selected || this.jokerSelecting) this.cancel(); } }
   public setInspect(value: boolean): void { this.inspectMode = value; this.clearHint(); this.cancel(); }
-  public clearHint(): void { this.hintTweens.forEach(t => t.stop()); this.hintTweens = []; this.hintObjects.forEach(o => o.destroy()); this.hintObjects = []; }
+  private hintTeaching = false;
+  public clearTeaching(): void { if (this.hintTeaching) this.clearHint(); }
+  public clearHint(): void {
+    this.hintTeaching = false;
+    this.options.inputRoot?.()?.removeAttribute('data-teaching-gesture');
+    this.hintTweens.forEach(t => t.stop()); this.hintTweens = [];
+    this.hintObjects.forEach(o => o.destroy()); this.hintObjects = [];
+  }
   public hint(action: BoardCommand): void {
     if(!playerActionAllowed(this.options.getSave().attempt.board,this.options.deal,action))return;
     this.cancel(); this.demonstrate(action, false);
@@ -1328,6 +1337,7 @@ export class BoardScene extends Phaser.Scene {
   public guidanceReady(action: BoardCommand): boolean {
     if (!this.world || !this.enabled) return false;
     const board = this.options.getSave().attempt.board;
+    if (!playerActionAllowed(board, this.options.deal, action) || this.options.allows?.(action) === false) return false;
     if (action.type !== 'transfer') return this.enteringCards.size === 0 && performance.now() >= this.stockBusyUntil &&
       typeof applyBoard(board, action, this.options.deal) !== 'string';
     if (!this.canDrop(action.from, action.to, action.root)) return false;
@@ -1348,15 +1358,36 @@ export class BoardScene extends Phaser.Scene {
     return Boolean(hitSource && hitTarget && same(hitSource, action.from) && same(hitTarget.location, action.to));
   }
   /** One action at a time, following the real board; cosmetic and non-blocking. */
-  public teach(action: BoardCommand): void {
-    if (this.guidanceReady(action)) this.demonstrate(action, true);
+  public teach(action: BoardCommand): boolean {
+    if (this.press || this.selected || this.inspectMode || !this.guidanceReady(action)) return false;
+    this.demonstrate(action, true);
+    return this.hintObjects.length > 0;
   }
-  private demonstrate(action: BoardCommand, teaching: boolean): void {
+  public teachJoker(column?: number): boolean {
+    if (!this.enabled || !this.jokerSelecting || this.press || this.enteringCards.size || this.inspectMode) return false;
+    const board = this.options.getSave().attempt.board;
+    const target = this.metrics.targets.find(({ location, x, y }) => location.kind === 'tableau' &&
+      (column === undefined || column === location.index) &&
+      this.hitTarget(x, y)?.location.index === location.index &&
+      typeof placeJoker(board, location.index, this.options.deal) !== 'string');
+    if (!target) return false;
+    this.demonstrate({ type: 'draw' }, true, target);
+    return this.hintObjects.length > 0;
+  }
+  public teachReader(): boolean {
+    if (!this.enabled || !this.inspectMode || this.press || this.enteringCards.size) return false;
+    const point = this.metrics.poses.find(({ x, y, id }) => this.hitCard(x, y)?.id === id &&
+      !this.tweens.isTweening(this.views.get(id)!.node));
+    if (!point) return false;
+    this.demonstrate({ type: 'draw' }, true, point);
+    return this.hintObjects.length > 0;
+  }
+  private demonstrate(action: BoardCommand, teaching: boolean, tapAt?: { x: number; y: number }): void {
     this.clearHint();
-    if (!this.enabled || this.press || this.selected || this.inspectMode) return;
+    if (!this.enabled || this.press || this.selected || (this.inspectMode && !tapAt)) return;
     const source = action.type === 'transfer' ? sourceCards(this.options.getSave().attempt.board, action.from, this.options.deal, action.root) : [];
-    const from = action.type === 'transfer' ? this.metrics.poses.find(p => p.id === source.at(-1)) : this.metrics.stock;
-    const target = action.type === 'transfer' ? this.metrics.targets.find(t => same(t.location, action.to)) : this.metrics.stock;
+    const from = tapAt ?? (action.type === 'transfer' ? this.metrics.poses.find(p => p.id === source.at(-1)) : this.metrics.stock);
+    const target = tapAt ?? (action.type === 'transfer' ? this.metrics.targets.find(t => same(t.location, action.to)) : this.metrics.stock);
     if (!from || !target) return;
     const light = (p: { x: number; y: number }) => {
       const g = this.add.graphics().setDepth(698).setAlpha(0);
@@ -1370,7 +1401,7 @@ export class BoardScene extends Phaser.Scene {
       const h = Math.max(70, 32 / this.cssUnit);
       ghost = this.add.image(from.x, from.y, 'tutorial-hand').setOrigin(.43, .06).setDisplaySize(h * .66, h);
     } else if (action.type === 'transfer') {
-      const copy = this.copyCard((from as Pose).id);
+      const copy = this.copyCard(source.at(-1)!);
       copy.face.setVisible(true); copy.back.setVisible(false); copy.content.setVisible(true); copy.strip?.setVisible(false);
       copy.badge.setText(source.length > 1 ? `×${source.length}` : this.views.get(source.at(-1)!)!.badge.text);
       placeBottomCounter(copy.badge,this.cardH,this.cssUnit,cardMaterialState(this.options.getSave().attempt.board,this.options.deal,source.at(-1)!).ice?16:8);
@@ -1378,6 +1409,8 @@ export class BoardScene extends Phaser.Scene {
     } else ghost = this.add.image(0, 0, this.options.getSave().settings.cardBack === 'diamonds' ? 'art-card-back-diamonds' : 'art-card-back-classic').setDisplaySize(this.cardW, this.cardH);
     ghost.setPosition(from.x, from.y).setVisible(true).setAlpha(0).setDepth(700);
     this.world.add(ghost); this.world.sort('depth'); this.hintObjects.push(origin, destination, ghost);
+    this.hintTeaching = teaching;
+    if (teaching) this.options.inputRoot?.()?.setAttribute('data-teaching-gesture', action.type === 'transfer' ? 'drag' : 'tap');
     if (this.options.reducedMotion()) {
       origin.setAlpha(1); destination.setAlpha(1); ghost.setAlpha(teaching ? 1 : 0);
       this.game.loop.wake(); return;

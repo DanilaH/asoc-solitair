@@ -1,5 +1,6 @@
 import { campaignMilestones, nextCampaignMilestone, type CampaignFeature } from '../domain/campaign-curriculum';
 import { casualIcon } from './casual-ui';
+import { laretsClosed } from './larets-victory';
 
 type Milestone = (typeof campaignMilestones)[number];
 const icons: Partial<Record<CampaignFeature, Parameters<typeof casualIcon>[0]>> = {
@@ -8,7 +9,10 @@ const icons: Partial<Record<CampaignFeature, Parameters<typeof casualIcon>[0]>> 
   bound: 'link', magnet: 'link', hammer: 'draw',
 };
 const specific: Partial<Record<CampaignFeature, string>> = {
-  puzzle: 'art/collection/puzzle.svg',
+  keys: 'art/generated/special-v1/key.webp',
+  treasure: laretsClosed,
+  puzzle: 'art/rewards269/halves.webp',
+  ordered: 'art/rewards269/ordered.webp',
   ice: 'art/generated/special-v1/card-frozen.webp',
   bound: 'art/generated/special-v1/scissors.webp',
   magnet: 'art/generated/special-v1/magnet.webp',
@@ -27,6 +31,7 @@ function pathPart(goal: Milestone, clears: number, before: number, earned: boole
   const remaining = steps - progress;
   row.toggleAttribute('data-earned', earned);
   row.toggleAttribute('data-near', remaining === 1);
+  row.toggleAttribute('data-dense', steps >= 10);
   row.style.setProperty('--previous', String(prior / steps));
   row.style.setProperty('--progress', String(progress / steps));
   const title = Object.assign(document.createElement('strong'), { className: 'curriculum-title', textContent: goal.title });
@@ -48,14 +53,12 @@ function pathPart(goal: Milestone, clears: number, before: number, earned: boole
 }
 
 export function createCurriculumVictory(root: HTMLElement) {
-  let active: Animation | undefined;
   let prepareFinal: (() => void) | undefined;
 
   function finish() {
     prepareFinal?.();
     prepareFinal = undefined;
-    active?.cancel();
-    active = undefined;
+    root.querySelector('.curriculum-path')?.removeAttribute('data-motion');
   }
 
   function render(clears: number | undefined, previousClears: number | undefined, motion: boolean) {
@@ -80,11 +83,6 @@ export function createCurriculumVictory(root: HTMLElement) {
         staged.removeAttribute('data-motion');
         if (final) root.replaceChildren(final);
       };
-      const animation = root.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1230 });
-      active = animation;
-      void animation.finished.then(() => {
-        if (active === animation) finish();
-      }, () => {});
     } else if (next) {
       const final = pathPart(next, clears, previousClears ?? clears, false);
       if (motion && previousClears !== undefined && clears > previousClears) final.dataset.motion = 'step';

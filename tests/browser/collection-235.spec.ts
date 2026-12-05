@@ -6,6 +6,7 @@ import { dailyForDay } from '../../src/content/daily';
 import { campaignId } from '../../src/domain/progression';
 import { dispatch } from '../../src/domain/engine';
 import { COLLECTION_ALBUMS, initializeCollection, settleCollection } from '../../src/domain/events/collection';
+import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import { play, profileAt } from '../fixtures/functional-audit-225';
 import { openingMove } from '../../tools/qa/issue261-opening';
 import type { Save } from '../../src/domain/types';
@@ -38,6 +39,9 @@ function wonFixture() {
   return play(save,deal,deal.winningPath.slice(index));
 }
 async function load(page: Page, save: Save) {
+  // These tests enter Collection directly. Treasure has its own focused intro test.
+  const treasure = observeTreasureSave(save, Date.now());
+  if (treasure) treasure.introSeen = true;
   await page.addInitScript(({key, value}) => { if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(value)); }, {key:SAVE_KEY,value:save});
   await page.goto('/');
   const app = page.locator('#app[data-ready=true]');
@@ -90,7 +94,7 @@ test('home, actual winning move, committed album reveal and exact outcome return
   for(const point of p.points) await page.touchscreen.tap(point.x,point.y);
   await expect(page.locator('#result[data-larets][open]')).toBeVisible();
   await expect.poll(async ()=>(await saved(page)).attempt.board.phase).toBe('won');
-  await expect(page.locator('#result .chest-lid')).toHaveCSS('animation-name', 'larets-hinge');
+  await expect(page.locator('#result .result-star > img')).toHaveAttribute('src', 'art/rewards269/larets-open.webp');
   await inside(page,'#result',['#next-level','#larets-puzzles']);
   await page.screenshot({path:info.outputPath('04-larets.png'),animations:'disabled'});
   const won = await saved(page);

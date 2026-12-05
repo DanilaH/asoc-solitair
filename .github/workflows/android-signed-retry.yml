@@ -307,11 +307,29 @@ jobs:
           mkdir -p "$QA_EVIDENCE"
           node tools/qa/signed-android-retry.mjs verify .recording/replay-candidate .recording/replay-baseline > "$QA_EVIDENCE/replay.json"
           cat "$QA_EVIDENCE/replay.json"
+      - uses: actions/cache/restore@v4
+        if: steps.request.outputs.scenario == 'upgrade'
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - name: Build an eligible Undo fixture for the code85 replay
+        if: steps.request.outputs.scenario == 'upgrade'
+        env:
+          VITE_ASOC_PROFILE: c8-release-v1
+          VITE_ASOC_ISSUANCE: rc255-v1
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+        run: |
+          test "$(jq -er '.baseline.code' "$QA_EVIDENCE/replay.json")" = 85 || exit 0
+          node tools/install-dependencies.mjs
+          npx vite build --ssr tools/qa/release255-native-fixtures.ts --outDir .recording/replay-fixture-build
+          node .recording/replay-fixture-build/release255-native-fixtures.js
+          cp "$QA_EVIDENCE/native-fixtures.json" "$QA_EVIDENCE/code85-undo-fixtures.json"
       - name: Start only the Android recorder and API36 emulator
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
           node .recording/replay-client/node_modules/playwright/cli.js install android
-          ln -s "$PWD/.recording/replay-client/node_modules" node_modules
+          if [ ! -e node_modules ]; then ln -s "$PWD/.recording/replay-client/node_modules" node_modules; fi
           sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
           export ANDROID_AVD_HOME="$RUNNER_TEMP/signed-android-avd"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -337,6 +355,9 @@ jobs:
             export ASOC_UPGRADE_CASE=heritage ASOC_VERIFY_PENDING_UPGRADE=1
             export ASOC_UPGRADE_NEW_DIR=.recording/replay-candidate ASOC_NATIVE_OUT="$QA_EVIDENCE/heritage-upgrade"
             export ASOC_UPGRADE_FROM_CODE="$(jq -er '.baseline.code' "$evidence")"
+            if [ "$ASOC_UPGRADE_FROM_CODE" = 85 ]; then
+              export ASOC_UPGRADE_CASE=code85 ASOC_NATIVE_FIXTURES="$QA_EVIDENCE/code85-undo-fixtures.json"
+            fi
             adb install "$(jq -er '.baseline.apk' "$evidence")"
             node tools/qa/pf253-native-upgrade.mjs
             exit
@@ -363,6 +384,18 @@ jobs:
               ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-no-earned" node tools/qa/pf253-native-no-reward.mjs ;;
             *) exit 2 ;;
           esac
+      - name: Record the updated Collection and banner with 150 percent system text
+        if: ${{ !cancelled() && steps.request.outputs.scenario == 'upgrade' }}
+        run: |
+          evidence="$QA_EVIDENCE/replay.json"
+          test "$(jq -er '.baseline.code' "$evidence")" = 85 || exit 0
+          adb install -r "$(jq -er '.candidate.apk' "$evidence")"
+          export ASOC_NATIVE_FIXTURES="$QA_EVIDENCE/code85-undo-fixtures.json"
+          export ASOC_OPENING_ROUTE="$(find .recording/replay-candidate -name issue261-opening.js -print -quit)"
+          test -s "$ASOC_OPENING_ROUTE"
+          adb shell settings --user 0 put system font_scale 1.5
+          adb logcat -c
+          node tools/qa/issue235-native.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

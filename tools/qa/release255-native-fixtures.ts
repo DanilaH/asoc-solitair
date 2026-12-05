@@ -48,7 +48,7 @@ for(let slot=0;slot<pendingBonus.slots.length&&pendingBonus.won===undefined;slot
  revealDailyBonusCard(code84Upgrade,pendingBonus.roundId,slot,bonusTime);
 const code84Treasure=observeTreasureSave(code84Upgrade,fixtureTime);if(code84Treasure)code84Treasure.introSeen=true;
 decodeSave(JSON.stringify(code84Upgrade),findDeal);
-const upgradeBase=campaignDeals[5];
+const upgradeBase=campaignDeals[8];
 const code85Deal=selectCampaignDeal(profileAt(upgradeBase),upgradeBase);
 const code85Upgrade=canonical(code85Deal);
 code85Upgrade.dailyBonus=structuredClone(code84Upgrade.dailyBonus);

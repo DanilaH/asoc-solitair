@@ -101,9 +101,19 @@ try {
     for (const point of move.points) await nativeTouch(page, point.x, point.y);
     await until(async () => savedOpeningMove(before, await saved(), move.board), 12000, 'No committed winning move');
     await page.waitForSelector('#result[data-larets][open]');
-    const hinge = await page.evaluate(() => getComputedStyle(document.querySelector('#result .chest-lid')).animationName);
-    assert.equal(hinge, 'larets-hinge');
-    record('larets-hinge', { animation: hinge });
+    const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
+    if (manifest.androidVersionCode >= 86) {
+      await page.waitForSelector('#result[data-victory="running"]');
+      await page.waitForSelector('#result[data-victory="running"]', { state: 'hidden' });
+      const chest = page.locator('#result .result-star > img');
+      assert(await chest.isVisible());
+      assert.match(await chest.getAttribute('src'), /larets-open\.webp$/);
+      record('larets-chest-frame', { artwork: await chest.getAttribute('src') });
+    } else {
+      const hinge = await page.evaluate(() => getComputedStyle(document.querySelector('#result .chest-lid')).animationName);
+      assert.equal(hinge, 'larets-hinge');
+      record('larets-hinge', { animation: hinge });
+    }
     await surface('larets', ['#larets-puzzles', '#next-level'], originalBanner);
   });
   const won = await saved();
@@ -120,7 +130,7 @@ try {
     await page.waitForSelector('#result[data-larets][open]');
     assert.equal((await saved()).profile.coins, won.profile.coins);
     assert.equal((await saved()).events.collections.campaign.wins.length, 10);
-    assert.equal(await page.evaluate(() => document.querySelector('#result').hasAttribute('data-chest-motion')), false);
+    assert.equal(await page.evaluate(() => document.querySelector('#result').matches('[data-chest-motion],[data-victory]')), false);
     await surface('larets-return', ['#larets-puzzles', '#next-level'], originalBanner);
   });
   await page.evaluate(attemptId => {

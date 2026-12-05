@@ -6,7 +6,7 @@ on:
         description: Android scenario to run
         type: choice
         required: true
-        options: [window, opening, rewarded, sdk, offline, upgrade]
+        options: [window, opening, rewarded, sdk, offline, upgrade, collection269]
       build_run:
         description: Run ID of the signed Android build
         type: string
@@ -382,6 +382,11 @@ jobs:
             offline)
               node tools/qa/reset-native-rc255-sdk.mjs
               ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-no-earned" node tools/qa/pf253-native-no-reward.mjs ;;
+            collection269)
+              export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
+              adb shell settings --user 0 put system font_scale 1.5
+              adb logcat -c
+              node tools/qa/issue235-native.mjs ;;
             *) exit 2 ;;
           esac
       - name: Record the updated Collection and banner with 150 percent system text

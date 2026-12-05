@@ -103,8 +103,7 @@ try {
     await page.waitForSelector('#result[data-larets][open]');
     const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
     if (manifest.androidVersionCode >= 86) {
-      await page.waitForSelector('#result[data-victory="running"]');
-      await page.waitForSelector('#result[data-victory="running"]', { state: 'hidden' });
+      await page.waitForFunction(() => Number(document.querySelector('#result').dataset.victoryMaxFrameMs) > 0);
       const chest = page.locator('#result .result-star > img');
       assert(await chest.isVisible());
       assert.match(await chest.getAttribute('src'), /larets-open\.webp$/);

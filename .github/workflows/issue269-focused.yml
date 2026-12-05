@@ -40,7 +40,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Check victory contacts, baseline-preserving Collection and Treasure
         run: |
-          npx playwright test tests/browser/hitapps-rules4.spec.ts -g 'curriculum path|fresh L1 hand|milestone sheet' --output=test-results/issue269
+          npx playwright test tests/browser/hitapps-rules4.spec.ts -g 'curriculum path|fresh L1 hand|milestone sheet|authored gesture matrix' --output=test-results/issue269
           npx playwright test tests/browser/collection-235.spec.ts tests/browser/treasure-266.spec.ts --output=test-results/related
       - uses: actions/upload-artifact@v4
         if: always()

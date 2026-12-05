@@ -2276,6 +2276,7 @@ try {
     syncLessonNote();
     $<HTMLButtonElement>('#joker').disabled = recoveryClockBlocked() || board.phase !== 'playing' || Boolean(save.attempt.jokerUsed) || saving ||
       Boolean(instruction?.accepts && instruction.attention !== 'joker');
+    for (const helper of ['hint', 'undo', 'joker']) $('#' + helper).classList.toggle('attention', instruction?.attention === helper);
 
     $('#wallet-open').setAttribute('aria-label', `${save.profile.coins} монет. Кошелёк`);
     $('#moves').textContent = recoveryClockBlocked() ? '…' : board.movesLeft === null ? '∞' : String(board.movesLeft);
@@ -2403,6 +2404,7 @@ try {
     if (dailyBonusEnabled) renderDailyBonus();
     if (productOfferEnabled) renderProductContext();
     renderHelperActions();
+    syncTapGuide();
   }
   function showCountdown(element: HTMLElement, at: number | undefined, label: string) {
     if (at === undefined) {

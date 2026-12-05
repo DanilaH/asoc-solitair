@@ -144,7 +144,12 @@ export function createLaretsVictory(dialog: HTMLDialogElement) {
         const project = (point: Point) => ({ x: (point.x - bounds.left) * layer.clientWidth / bounds.width,
           y: (point.y - bounds.top) * layer.clientHeight / bounds.height });
         const center = (rect: DOMRect) => project({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
-        const mouth = chestRect && project({ x: chestRect.left + chestRect.width * .55, y: chestRect.top + chestRect.height * .55 });
+        const chestScale = chestRect && chest.naturalWidth > 0 && chest.naturalHeight > 0
+          ? Math.min(chestRect.width / chest.naturalWidth, chestRect.height / chest.naturalHeight) : 0;
+        const mouth = chestRect && chestScale > 0 && project({
+          x: chestRect.left + chestRect.width / 2 + chest.naturalWidth * chestScale * .05,
+          y: chestRect.top + chestRect.height / 2 + chest.naturalHeight * chestScale * .05,
+        });
         const rewardRect = visibleRect(reward.querySelector('.casual-icon'), dialog);
         const walletIcon = dialog.querySelector('#wallet-open .coin-icon');
         const walletRect = visibleRect(walletIcon, dialog);

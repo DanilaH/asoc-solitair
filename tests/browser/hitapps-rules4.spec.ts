@@ -8,10 +8,12 @@ import { switchMode } from '../../src/domain/sessions';
 import { applyBoard, dispatch, freshSave, sourceCards } from '../../src/domain/engine';
 import { campaignId } from '../../src/domain/progression';
 import { campaignMilestones } from '../../src/domain/campaign-curriculum';
+import { issue267AuthoredEntries } from '../../src/content/issue267-bank';
 import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import type { BoardCommand, Deal, Save } from '../../src/domain/types';
 import { boardFrame, layout } from '../../src/game/layout';
 import { read } from './wallet-fixture';
+import { writeFile } from 'node:fs/promises';
 
 test.skip(process.env.VITE_ASOC_PROFILE !== 'c8-release-v1', 'Requires the ordinary C8 release profile');
 const fixtureBuild = process.env.VITE_HITAPPS_FIXTURES === '1';
@@ -354,6 +356,43 @@ test('the curriculum path shows the last earned milestone with reduced motion', 
 });
 
 test.describe('post-playtest victory and first gesture', () => {
+  test('authored gesture matrix records each applied special-rule action', async ({ page }, info) => {
+    test.skip(process.env.ASOC_ISSUE269 !== '1', 'Run the scoped teaching matrix');
+    test.setTimeout(120_000);
+    const lessons = [...issue267AuthoredEntries()].filter(({ deal, profile }) => deal.curriculumLesson && profile === 'standard');
+    expect(lessons).toHaveLength(9);
+    await page.goto('/');
+    for (const { deal } of lessons) {
+      const level = deal.campaignLevel!;
+      const { rule, focusIndex } = deal.curriculumLesson!;
+      let save = profile(deal, 'gesture-matrix-' + rule);
+      save.platform!.completedCampaign = Array.from({ length: level - 1 }, (_, index) => campaignId(index + 1));
+      const treasure = observeTreasureSave(save, Date.now());
+      if (treasure) treasure.introSeen = true;
+      for (const action of deal.winningPath.slice(0, focusIndex)) {
+        const result = dispatch(save, action, deal);
+        if (!result.accepted) throw Error(result.reason);
+        save = result.next;
+      }
+      const action = deal.winningPath[focusIndex];
+      await page.evaluate(value => localStorage.setItem('asoc-solitaire.save.v1', JSON.stringify(value)), save);
+      await page.reload();
+      await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+      if (await page.locator('#home-play').isVisible()) await page.locator('#home-play').tap();
+      await expect(page.locator('#game-root')).toHaveAttribute('data-teaching-gesture', action.type === 'transfer' ? 'drag' : 'tap');
+      await expect(page.locator('#lesson-note')).toBeVisible();
+      expect((await read(page)).campaign?.tutorials).not.toContain('curriculum-r1:' + rule);
+      expect((await read(page)).attempt.board).toEqual(save.attempt.board);
+      await page.screenshot({ path: info.outputPath('lesson-' + rule + '.png'), scale: 'css' });
+      await touch(page, deal, action);
+      const applied = await read(page);
+      expect(applied.campaign?.tutorials).toContain('curriculum-r1:' + rule);
+      expect(applied.profile.hints).toBe(save.profile.hints);
+      expect(applied.profile.undos).toBe(save.profile.undos);
+      expect(applied.profile.jokers).toBe(save.profile.jokers);
+    }
+  });
+
   test('milestone sheet shows each of the fourteen real next targets', async ({ page }, info) => {
     test.skip(process.env.ASOC_ISSUE269 !== '1', 'Run the scoped visual matrix');
     test.setTimeout(150_000);
@@ -460,7 +499,9 @@ test.describe('post-playtest victory and first gesture', () => {
         }
         return { distances, counts, maxShift, blocked, longestFrame: Number(result.dataset.victoryMaxFrameMs) };
       });
-      await info.attach('contacts-and-geometry', { body: JSON.stringify(contacts), contentType: 'application/json' });
+      const evidence = info.outputPath('contacts-and-geometry.json');
+      await writeFile(evidence, JSON.stringify(contacts, null, 2));
+      await info.attach('contacts-and-geometry', { path: evidence, contentType: 'application/json' });
       for (const leg of ['reward', 'wallet'] as const) {
         expect(contacts.counts[leg]).toBeGreaterThan(3);
         expect(contacts.distances[leg]).toBeLessThan(7);

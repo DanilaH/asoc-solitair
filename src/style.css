@@ -289,7 +289,6 @@ html[data-reduced=true] *,html[data-reduced=true] *:before,html[data-reduced=tru
 .wallet #coins{white-space:nowrap}
 
 /* Teaching points at the existing helper; it never intercepts a touch. */
-#dock .attention::after{content:'';position:absolute;pointer-events:none;left:34px;top:24px;width:36px;height:45px;background:url('/art/ui/tutorial-hand.webp') center/contain no-repeat;filter:drop-shadow(0 2px 1px #103d4466);animation:teach-tap 1.25s ease-in-out 3 forwards}
 @keyframes teach-tap{0%{transform:translateY(6px);opacity:0}20%,70%{opacity:1}40%,65%{transform:translateY(0)}100%{transform:translateY(6px);opacity:0}}
 
 #word-image{display:block;width:min(100%,220px);height:210px;object-fit:contain;margin:12px auto 18px}
@@ -322,8 +321,7 @@ html[data-reduced=true] *,html[data-reduced=true] *:before,html[data-reduced=tru
 .demo-group{font-size:14px;animation:rule-arrive 1.2s ease-in-out 2}
 @keyframes rule-arrive{0%{transform:translate(15px,-8px);opacity:.5}75%,100%{transform:none;opacity:1}}
 
-#dock .attention::after{opacity:0}
-html[data-reduced=true] #dock .attention .helper-icon{outline:2px solid #ffe4a4;outline-offset:2px}
+html[data-reduced=true] #dock [data-teach-tap] .helper-icon{outline:2px solid #ffe4a4;outline-offset:2px}
 
 #pause-options{margin-top:20px;border-top:1px solid #ded8cb;padding-top:8px;text-align:left}
 summary{cursor:pointer;font-weight:800;min-height:44px;padding:12px 3px;color:#537782}
@@ -511,7 +509,7 @@ summary{cursor:pointer;font-weight:800;min-height:44px;padding:12px 3px;color:#5
 
 /* Extra context fits the existing feedback area, including the smallest portrait. */
 #app[data-lesson=true] #feedback-row{height:70px}
-#app[data-lesson=true] #dock .attention .helper-icon{outline:2px solid #ffe4a4;outline-offset:2px}
+#app[data-lesson=true] #dock [data-teach-tap] .helper-icon{outline:2px solid #ffe4a4;outline-offset:2px}
 #lesson-note{position:absolute;inset:0;display:flex;align-items:center;margin:0 auto;width:min(100%,390px);border:1px solid #99c9be;border-radius:12px;background:#154e52;color:#fff3d6;padding:5px 11px}
 #lesson-note p{margin:0;font-size:18px;font-weight:800;line-height:1.1}
 #lesson-note:has(#source-special-actions:not([hidden])){gap:8px;justify-content:space-between}

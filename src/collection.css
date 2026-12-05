@@ -127,15 +127,16 @@ html[data-collection] dialog#result[data-larets]::backdrop {
 html[data-collection] dialog#result[data-larets] .sheet-heading {
   background: none; border: none; justify-self: stretch; align-self: stretch; min-height: 0; padding: 8px 12px 5px;
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding-inline: calc(12px + var(--native-safe-left,0px)) calc(12px + var(--native-safe-right,0px));
 }
 html[data-collection] dialog#result[data-larets] .reward-counts { display: none !important; }
 html[data-collection] dialog#result[data-larets] .sheet-heading::after {
   content: ''; position: absolute; inset: 12% 12px 4%; border: 1px solid #d5b77b25;
   border-radius: 46% 46% 15px 15px; pointer-events: none;
 }
-#result[data-larets]::before { content: attr(data-result-level); position: absolute; z-index: 2; inset: 14px auto auto 14px; font-size: .82rem; font-weight: 800; }
+#result[data-larets]::before { content: attr(data-result-level); position: absolute; z-index: 2; inset: 14px auto auto calc(14px + var(--native-safe-left,0px)); font-size: .82rem; font-weight: 800; }
 #result[data-larets] #result-wallet-anchor {
-  position: absolute; z-index: 3; top: 8px; right: 12px; display: block; flex: none; margin: 0;
+  position: absolute; z-index: 3; top: 8px; right: calc(12px + var(--native-safe-right,0px)); display: block; flex: none; margin: 0;
 }
 html[data-collection] dialog#result[data-larets][data-won=true] #result-title {
   position: relative; z-index: 1; margin: 0; animation: none; padding: 0; border: 0; color: var(--heritage-paper);
@@ -217,6 +218,7 @@ html[data-collection] dialog#result[data-larets] #result-total { font-size: inhe
 html[data-collection] dialog#result[data-larets] .sheet-actions {
   display: grid; grid-template-columns: minmax(0,1fr); align-items: stretch; padding: 6px 12px 10px;
   gap: 6px; background: #f1e3c7; max-height: none; overflow: visible; position: relative;
+  padding-inline: calc(12px + var(--native-safe-left,0px)) calc(12px + var(--native-safe-right,0px));
 }
 html[data-collection] dialog#result[data-larets] .sheet-actions #win-video-panel { display: none; padding: 0; margin: 0; }
 html[data-collection] dialog#result[data-larets][data-video-slot] .sheet-actions #win-video-panel {

@@ -1,7 +1,7 @@
 name: Verify and build
 on:
   push:
-    branches-ignore: ['feat/267-prerelease', 'feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup', 'qa/final-playtest-baseline', 'qa/final-playtest-delivery', 'qa/final-playtest-replay', 'qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-wallet', 'qa/automatic-reminder-sdk-recovery']
+    branches-ignore: ['feat/269-post-playtest', 'feat/267-prerelease', 'feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup', 'qa/final-playtest-baseline', 'qa/final-playtest-delivery', 'qa/final-playtest-replay', 'qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-wallet', 'qa/automatic-reminder-sdk-recovery']
     tags: ['**']
   pull_request:
 permissions:
@@ -51,7 +51,7 @@ jobs:
           node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
           QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
             node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
-          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 85 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
+          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 86 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
       - name: Start Android API36 and install the recorder client
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
@@ -85,7 +85,7 @@ jobs:
           out="$QA_EVIDENCE/issue261-opening"
           mkdir -p "$out"
           adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
-          ASOC_ANALYTICS_BUILD_CODE=85 node tools/qa/issue264-analytics-capture.mjs "$out"
+          ASOC_ANALYTICS_BUILD_CODE=86 node tools/qa/issue264-analytics-capture.mjs "$out"
           cat "$out/analytics-summary.json"
       - name: Verify a signed upgrade with active and parked games, Undo and pending receipt
         if: "!cancelled()"
@@ -120,7 +120,7 @@ jobs:
       contents: read
     with:
       candidate: true
-      candidate_code: 85
+      candidate_code: 86
     secrets: inherit
   pf253-native-demo:
     needs: android
@@ -934,6 +934,7 @@ jobs:
           $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs native/android/app/build/outputs/apk/debug/app-debug.apk
           $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs native/android/app/build/outputs/apk/debug/app-debug.apk | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
           $ANDROID_HOME/build-tools/36.0.0/aapt dump badging native/android/app/build/outputs/apk/debug/app-debug.apk | head -1
+          sha256sum native/android/app/build/outputs/apk/debug/app-debug.apk
       - run: |
           python3 tools/qa/verify-release-apk.py native/android/app/build/outputs/apk/debug/app-debug.apk
           python3 tools/qa/verify-android-identity.py native/android/app/build/outputs/apk/debug/app-debug.apk
@@ -1186,8 +1187,8 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
-  prerelease267-native:
-    if: github.head_ref == 'feat/267-prerelease' || github.ref_name == 'feat/267-prerelease'
+  postplaytest269-native:
+    if: github.head_ref == 'feat/269-post-playtest' || github.ref_name == 'feat/269-post-playtest'
     needs: android
     runs-on: ubuntu-24.04
     timeout-minutes: 28
@@ -1216,13 +1217,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: android-builds-rc255-v1
-          path: .recording/issue267/candidate
+          path: .recording/issue269/candidate
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 47310230414
-          name: signed-treasure-rc84
-          path: .recording/issue267/code84
+          run-id: 47417477951
+          name: android-builds-rc255-v1
+          path: .recording/issue269/code85
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools build-tools;36.0.0
@@ -1232,17 +1233,18 @@ jobs:
           node --check tools/qa/pf253-native-upgrade.mjs
           node --check tools/qa/treasure-native.mjs
           node --test tests/infrastructure/signed-android-retry.test.mjs tests/infrastructure/pf253-native-controls.test.mjs
-          npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue267/treasure-ssr
-          node .recording/issue267/treasure-ssr/treasure-native-fixture.js
+          node --check tools/qa/issue261-native-opening.mjs
+          npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue269/treasure-ssr
+          node .recording/issue269/treasure-ssr/treasure-native-fixture.js
       - name: Boot an Android 14 emulator and verify both signed packages
         id: prerelease-device
         run: |
           sdkmanager emulator 'system-images;android-34;google_apis;x86_64'
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/prerelease267-avd"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/postplaytest269-avd"
           mkdir -p "$ANDROID_AVD_HOME" .recording/issue266
-          echo no | avdmanager create avd --force --name issue267 --path "$ANDROID_AVD_HOME/issue267.avd" --package 'system-images;android-34;google_apis;x86_64' --device pixel_7
+          echo no | avdmanager create avd --force --name issue269 --path "$ANDROID_AVD_HOME/issue269.avd" --package 'system-images;android-34;google_apis;x86_64' --device pixel_7
           sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -avd issue267 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue267/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd issue269 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue269/emulator.log 2>&1 &
           timeout 180 adb wait-for-device
           for i in $(seq 1 150); do
             [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
@@ -1251,40 +1253,52 @@ jobs:
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
           npx playwright install android
-          old_apk=$(find .recording/issue267/code84 -name app-debug.apk -print -quit)
-          new_apk=$(find .recording/issue267/candidate -name app-debug.apk -print -quit)
-          test "$(sha256sum "$old_apk" | cut -d ' ' -f1)" = b9935b416d4cfac98b07bfc4d1d66f98169941d04876072415eba33b1efda056
+          old_apk=$(find .recording/issue269/code85 -name app-debug.apk -print -quit)
+          new_apk=$(find .recording/issue269/candidate -name app-debug.apk -print -quit)
+          test "$(sha256sum "$old_apk" | cut -d ' ' -f1)" = 728af014df341d6ddb4445a86361811df513f6b267156b3d32cb3fe2f1c95d1c
           for apk in "$old_apk" "$new_apk"; do
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
           done
           adb install "$old_apk"
-      - name: Upgrade code84 with native input, two saved boards, Undo and pending rights
+      - name: Upgrade code85 with native input, two saved boards, Undo and pending rights
         env:
-          ASOC_UPGRADE_CASE: code84
-          ASOC_UPGRADE_FROM_CODE: '84'
+          ASOC_UPGRADE_CASE: code85
+          ASOC_UPGRADE_FROM_CODE: '85'
           ASOC_VERIFY_PENDING_UPGRADE: '1'
-          ASOC_UPGRADE_NEW_DIR: .recording/issue267/candidate
-          ASOC_NATIVE_OUT: .recording/issue267/upgrade
+          ASOC_UPGRADE_NEW_DIR: .recording/issue269/candidate
+          ASOC_NATIVE_OUT: .recording/issue269/upgrade
         run: |
           export ASOC_NATIVE_FIXTURES=$(find "$ASOC_UPGRADE_NEW_DIR" -name r255-native-fixtures.json -print -quit)
           test -s "$ASOC_NATIVE_FIXTURES"
           node tools/qa/pf253-native-upgrade.mjs
+      - name: Record the clean L1 gesture and victory from actual Android input
+        if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' }}
+        env:
+          ASOC_POSTPLAYTEST_OPENING: '1'
+        run: |
+          new_apk=$(find .recording/issue269/candidate -name app-debug.apk -print -quit)
+          export ASOC_OPENING_ROUTE=$(find .recording/issue269/candidate -name issue261-opening.js -print -quit)
+          test -s "$ASOC_OPENING_ROUTE"
+          adb install -r "$new_apk"
+          adb shell pm clear "$ASOC_NATIVE_PACKAGE"
+          node tools/qa/issue261-native-opening.mjs
       - name: Check Treasure video reward and notification on the same RC
         if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' }}
         env:
-          ASOC_QA_APK_CODE: '85'
+          ASOC_QA_APK_CODE: '86'
         run: |
-          new_apk=$(find .recording/issue267/candidate -name app-debug.apk -print -quit)
+          new_apk=$(find .recording/issue269/candidate -name app-debug.apk -print -quit)
           adb install -r "$new_apk"
           export ASOC_QA_APK_COMMIT=$(git rev-parse HEAD)
           node tools/qa/treasure-native.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue267-native-acceptance
+          name: issue269-native-acceptance
           path: |
-            .recording/issue267/emulator.log
-            .recording/issue267/upgrade/
+            .recording/issue269/emulator.log
+            .recording/issue269/upgrade/
+            .recording/issue255/issue261-opening/
             .recording/issue266/android/
           retention-days: 14
 

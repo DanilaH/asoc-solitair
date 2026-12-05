@@ -1,19 +1,23 @@
 import { visitHomeControl } from '../fixtures/home-controls';
 import { extendedRecords } from '../../src/content/campaign-meta-bank';
 import { expect, test, type Page } from '@playwright/test';
-import { campaignDeals, findDeal, hitappsR4Deals } from '../../src/content/campaign';
+import { campaignDeals, findDeal, hitappsR4Deals, selectCampaignDeal } from '../../src/content/campaign';
 import { dailyForDay } from '../../src/content/daily';
 import { localDay } from '../../src/domain/meta';
 import { switchMode } from '../../src/domain/sessions';
 import { applyBoard, dispatch, freshSave, sourceCards } from '../../src/domain/engine';
 import { campaignId } from '../../src/domain/progression';
+import { campaignMilestones } from '../../src/domain/campaign-curriculum';
+import { issue267AuthoredEntries } from '../../src/content/issue267-bank';
 import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import type { BoardCommand, Deal, Save } from '../../src/domain/types';
 import { boardFrame, layout } from '../../src/game/layout';
 import { read } from './wallet-fixture';
+import { writeFile } from 'node:fs/promises';
 
 test.skip(process.env.VITE_ASOC_PROFILE !== 'c8-release-v1', 'Requires the ordinary C8 release profile');
 const fixtureBuild = process.env.VITE_HITAPPS_FIXTURES === '1';
+if (process.env.ASOC_ISSUE269 === '1') test.use({ video: 'on' });
 
 function profile(deal: Deal, id: string) {
   const save = freshSave(deal, id);
@@ -349,6 +353,172 @@ test('the curriculum path shows the last earned milestone with reduced motion', 
   await expect(path.locator('[data-motion]')).toHaveCount(0);
   await expect(page.locator('#next-level')).toBeEnabled();
   await page.screenshot({ path: info.outputPath('curriculum-final-reduced-motion.png'), scale: 'css' });
+});
+
+test.describe('post-playtest victory and first gesture', () => {
+  test('authored gesture matrix records each applied special-rule action', async ({ page }, info) => {
+    test.skip(process.env.ASOC_ISSUE269 !== '1', 'Run the scoped teaching matrix');
+    test.setTimeout(120_000);
+    const lessons = [...issue267AuthoredEntries()].filter(({ deal, profile }) => deal.curriculumLesson && profile === 'standard');
+    expect(lessons).toHaveLength(9);
+    await page.goto('/');
+    for (const { deal } of lessons) {
+      const level = deal.campaignLevel!;
+      const { rule, focusIndex } = deal.curriculumLesson!;
+      let save = profile(deal, 'gesture-matrix-' + rule);
+      save.platform!.completedCampaign = Array.from({ length: level - 1 }, (_, index) => campaignId(index + 1));
+      const treasure = observeTreasureSave(save, Date.now());
+      if (treasure) treasure.introSeen = true;
+      for (const action of deal.winningPath.slice(0, focusIndex)) {
+        const result = dispatch(save, action, deal);
+        if (!result.accepted) throw Error(result.reason);
+        save = result.next;
+      }
+      const action = deal.winningPath[focusIndex];
+      await page.evaluate(value => localStorage.setItem('asoc-solitaire.save.v1', JSON.stringify(value)), save);
+      await page.reload();
+      await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+      if (await page.locator('#home-play').isVisible()) await page.locator('#home-play').tap();
+      await expect(page.locator('#game-root')).toHaveAttribute('data-teaching-gesture', action.type === 'transfer' ? 'drag' : 'tap');
+      await expect(page.locator('#lesson-note')).toBeVisible();
+      expect((await read(page)).campaign?.tutorials).not.toContain('curriculum-r1:' + rule);
+      expect((await read(page)).attempt.board).toEqual(save.attempt.board);
+      await page.screenshot({ path: info.outputPath('lesson-' + rule + '.png'), scale: 'css' });
+      await touch(page, deal, action);
+      const applied = await read(page);
+      expect(applied.campaign?.tutorials).toContain('curriculum-r1:' + rule);
+      expect(applied.profile.hints).toBe(save.profile.hints);
+      expect(applied.profile.undos).toBe(save.profile.undos);
+      expect(applied.profile.jokers).toBe(save.profile.jokers);
+    }
+  });
+
+  test('milestone sheet shows each of the fourteen real next targets', async ({ page }, info) => {
+    test.skip(process.env.ASOC_ISSUE269 !== '1', 'Run the scoped visual matrix');
+    test.setTimeout(150_000);
+    await page.goto('/');
+    for (const goal of campaignMilestones) {
+      const level = goal.level - 2;
+      const base = campaignDeals[level - 1];
+      const seed = profile(base, 'milestone-selection-' + level);
+      seed.platform!.completedCampaign = Array.from({ length: level - 1 }, (_, index) => campaignId(index + 1));
+      const deal = selectCampaignDeal(seed, base);
+      let save = profile(deal, 'milestone-sheet-' + level);
+      save.platform!.completedCampaign = [...seed.platform!.completedCampaign];
+      const treasure = observeTreasureSave(save, Date.now());
+      if (treasure) treasure.introSeen = true;
+      for (const command of deal.winningPath.slice(0, -1)) {
+        const result = dispatch(save, command, deal);
+        if (!result.accepted) throw Error(result.reason);
+        save = result.next;
+      }
+      await page.evaluate(value => localStorage.setItem('asoc-solitaire.save.v1', JSON.stringify(value)), save);
+      await page.reload();
+      await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+      if (await page.locator('#home-play').isVisible()) await page.locator('#home-play').tap();
+      await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
+      await touch(page, deal, deal.winningPath.at(-1)!);
+      const path = page.locator('#curriculum-victory');
+      await expect(path).toContainText(goal.title);
+      await expect(path).toContainText('Побед до открытия: 1');
+      await expect(page.locator('#next-level')).toBeEnabled();
+      await expect.poll(() => path.locator('img').evaluate((icon: HTMLImageElement) => icon.complete && icon.naturalWidth > 0)).toBe(true);
+      await page.screenshot({ path: info.outputPath('goal-' + goal.level + '.png'), scale: 'css' });
+    }
+  });
+
+  for (const caseSize of [{ width: 320, height: 480 }, { width: 412, height: 915 }]) {
+    test(`fresh L1 hand, raw drag and two durable payout contacts at ${caseSize.width}×${caseSize.height}`, async ({ page, context }, info) => {
+      test.setTimeout(60_000);
+      await page.setViewportSize(caseSize);
+      await page.goto('/');
+      await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+      if (await page.locator('#home-play').isVisible()) await page.locator('#home-play').tap();
+      const before = await read(page);
+      const deal = findDeal(before.attempt.dealId)!;
+      expect(deal.campaignLevel).toBe(1);
+      const root = page.locator('#game-root');
+      await expect(root).toHaveAttribute('data-teaching-gesture', 'drag');
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: info.outputPath('initial-hand.png') });
+      expect((await read(page)).attempt.board).toEqual(before.attempt.board);
+      const command = deal.winningPath[0];
+      if (command.type !== 'transfer') throw Error('Expected initial category transfer');
+      const bounds = (await root.boundingBox())!;
+      const frame = boardFrame(bounds.width, bounds.height, before.settings.deckPosition, deal);
+      const geometry = layout(before.attempt.board, deal, frame, before.settings.deckSide, before.settings.deckPosition);
+      const id = sourceCards(before.attempt.board, command.from, deal, command.root).at(-1);
+      const origin = geometry.poses.find(point => point.id === id)!;
+      const destination = geometry.targets.find(point => point.location.kind === command.to.kind && point.location.index === command.to.index)!;
+      const point = (p: { x: number; y: number }) => ({ x: bounds.x + frame.offsetX + p.x * frame.unit, y: bounds.y + p.y * frame.unit });
+      const a = point(origin), b = point(destination);
+      const cdp = await context.newCDPSession(page);
+      try {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
+        for (let i = 1; i <= 12; i++) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [
+            { x: a.x + (b.x - a.x) * i / 12, y: a.y + (b.y - a.y) * i / 12 },
+          ] });
+          await page.waitForTimeout(16);
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      } finally { await cdp.detach(); }
+      await expect.poll(async () => (await read(page)).campaign?.tutorials).toContain('learn:category');
+      expect((await read(page)).profile).toEqual(before.profile);
+      for (const action of deal.winningPath.slice(1)) await touch(page, deal, action);
+      const sheet = page.locator('#result');
+      await expect(sheet).toHaveAttribute('data-victory', 'running');
+      await expect(page.locator('#win-video-panel')).toBeHidden();
+      await expect(page.locator('#result-redeal')).toBeHidden();
+      const contacts = await page.evaluate(async () => {
+        const result = document.querySelector<HTMLElement>('#result')!;
+        const centers = (elem: Element) => {
+          const r = elem.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        };
+        const distances = { reward: Infinity, wallet: Infinity };
+        const counts = { reward: 0, wallet: 0 };
+        const start = performance.now();
+        const button = document.querySelector<HTMLElement>('#next-level')!;
+        const first = centers(button);
+        let maxShift = 0, blocked = 0;
+        while (result.hasAttribute('data-victory') && performance.now() - start < 3500) {
+          const next = centers(button);
+          maxShift = Math.max(maxShift, Math.hypot(next.x - first.x, next.y - first.y));
+          if (!button.contains(document.elementFromPoint(next.x, next.y))) blocked++;
+          for (const kind of ['reward', 'wallet'] as const) {
+            const target = document.querySelector(kind === 'reward' ? '#result-earnings .casual-icon' : '#wallet-open .coin-icon')!;
+            const finish = centers(target);
+            for (const token of result.querySelectorAll(`[data-flight=${kind}]:not([hidden])`)) {
+              const moving = centers(token);
+              distances[kind] = Math.min(distances[kind], Math.hypot(moving.x - finish.x, moving.y - finish.y));
+              counts[kind]++;
+            }
+          }
+          await new Promise(requestAnimationFrame);
+        }
+        return { distances, counts, maxShift, blocked, longestFrame: Number(result.dataset.victoryMaxFrameMs) };
+      });
+      const evidence = info.outputPath('contacts-and-geometry.json');
+      await writeFile(evidence, JSON.stringify(contacts, null, 2));
+      await info.attach('contacts-and-geometry', { path: evidence, contentType: 'application/json' });
+      for (const leg of ['reward', 'wallet'] as const) {
+        expect(contacts.counts[leg]).toBeGreaterThan(3);
+        expect(contacts.distances[leg]).toBeLessThan(7);
+      }
+      expect(contacts.maxShift).toBeLessThan(1);
+      expect(contacts.blocked).toBe(0);
+      const won = await read(page);
+      expect(won.attempt.board.phase).toBe('won');
+      await expect(page.locator('#coins')).toHaveText(String(won.profile.coins));
+      await page.screenshot({ path: info.outputPath('actual-victory-final.png') });
+      const next = (await page.locator('#next-level').boundingBox())!;
+      await page.touchscreen.tap(next.x + next.width / 2, next.y + next.height / 2);
+      await expect.poll(async () => findDeal((await read(page)).attempt.dealId)?.campaignLevel).toBe(2);
+      expect((await read(page)).profile.coins).toBe(won.profile.coins);
+      await expect(page.locator('.victory-effects img')).toHaveCount(0);
+    });
+  }
 });
 
 test('the exact replay still keeps the same Rules4 layout and only charges one life', async ({ page }) => {

@@ -1,3 +1,7 @@
+## Постплейтестовый пакет · 05.12.2026
+
+[№269 · V00–V08](https://github.com/DanilaH/asoc-solitair/issues/269) над code85 развивает «Ларец» v4.1, визуальные инструкции и общий арт наград. [Матрица приёмки](../qa/issue269/DELIVERY.md). Открытые проверки №267 и выпуск №233 остаются в своих задачах.
+
 ## Текущий предрелизный пакет · 04.12.2026
 
 [№267 · F00–F08](https://github.com/DanilaH/asoc-solitair/issues/267) сдан в [PR №268](https://github.com/DanilaH/asoc-solitair/pull/268) от [подписанного code84](../qa/issue267/BASELINE.md). Product SHA `76dd7ff23034ca637b5f77b22df24157fce7fb8a`: адресный CI `47417470086` зелёный; единственный полный CI `47417477951` дал единый подписанный code85 и 26/32 зелёных jobs. Нативные upgrade/analytics/test-SDK сценарии прошли в указанном в отчёте объёме, включая успешный адресный повтор real-network SDK recorder; Treasure/notification recorder остался `BLOCKED_DEVICE`, а три исторических хвоста зафиксированы как test-harness/fixture gaps без вмешательства в ветки №235/266. Статус — `ENGINEERING_VERIFIED + SIGNED_CODE85_RC`; физическая Android/live-SDK приёмка остаётся открытой. IAP и боевые объявления выключены, выпуск остаётся в №233.

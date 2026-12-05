@@ -67,13 +67,13 @@ try{
   for(const key of ['board','undo','issuance','stockRestores','stockRestoreUndo'])assert.deepEqual(after.attempt[key],before.attempt[key],key+' survives native APK upgrade');
   assert.deepEqual(after.profile,receipt?{...before.profile,hints:before.profile.hints+2}:before.profile);assert.deepEqual(after.parked,before.parked);assert.deepEqual(after.settings,before.settings);
   const version=adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1];assert(Number(version)>oldVersion);
-  if(upgradeCase==='heritage'||upgradeCase==='code84'){
+  if(['heritage','code84','code85'].includes(upgradeCase)){
     for(const key of ['completedCampaign','continuedAttempts'])assert.deepEqual(after.platform?.[key],before.platform?.[key],key+' survives native APK upgrade');
     if(!receipt)assert.deepEqual(after.platform?.receipts,before.platform?.receipts);
     else assert.deepEqual(after.platform?.receipts.filter(id=>id!==receipt.id),before.platform?.receipts??[]);
     const manifest=await page.evaluate(()=>fetch('/release-manifest.json').then(r=>r.json()));
     assert.equal(manifest.issuancePolicy.earlyTopics.version,'heritage-v1');
-    if(upgradeCase==='code84'){
+    if(upgradeCase==='code84'||upgradeCase==='code85'){
       assert.deepEqual(after.platform?.bonusSlotCredits,before.platform?.bonusSlotCredits);
       assert.deepEqual(after.dailyBonus,before.dailyBonus);
       assert.equal(manifest.gameplayPolicy.version,'prerelease267-v1');

@@ -161,8 +161,13 @@ test('victory asset and video glyphs are painted in ready, loading and resource-
   if (await page.locator('#result[data-larets]').count()) {
     await expect(title).toHaveText('Всё сошлось!');
     await expect(title).toHaveCSS('color', 'rgb(255, 241, 210)');
-    await expect(page.locator('#result .chest-base')).toHaveCSS('background-image', /larets-base\.svg/);
-    await expect(page.locator('#result .chest-lid')).toHaveCSS('background-image', /larets-lid\.svg/);
+    const chest = page.locator('#result .result-star > img');
+    await expect(chest).toBeVisible();
+    await expect(chest).toHaveAttribute('src', /larets-open\.webp/);
+    expect(await chest.evaluate(async (image: HTMLImageElement) => {
+      await image.decode();
+      return image.naturalWidth;
+    })).toBeGreaterThan(100);
   } else {
     await expect(title).toHaveCSS('background-image',/victory-lettering\.svg/);
     const loaded = await title.evaluate(() => {
@@ -206,6 +211,8 @@ test('ready video actions and spending saved moves use distinct icons after rend
     const again = defeat.locator('#result-continue');
     await expect(again).toBeVisible();
     await expect(again.locator(':scope > .video-glyph')).toHaveCount(credits === 0 ? 1 : 0);
+    if (credits === 1) await expect(again).toHaveAttribute('data-teach-tap', '');
+    else await expect(again).not.toHaveAttribute('data-teach-tap', '');
     await defeat.screenshot({ path: `${dir}/defeat-continue-credits-${credits}.png` });
     await defeat.close();
   }

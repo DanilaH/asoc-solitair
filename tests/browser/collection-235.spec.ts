@@ -6,6 +6,8 @@ import { dailyForDay } from '../../src/content/daily';
 import { campaignId } from '../../src/domain/progression';
 import { dispatch } from '../../src/domain/engine';
 import { COLLECTION_ALBUMS, initializeCollection, settleCollection } from '../../src/domain/events/collection';
+import { recordTaskSignal, scheduleTasks } from '../../src/domain/events/daily-tasks';
+import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import { play, profileAt } from '../fixtures/functional-audit-225';
 import { openingMove } from '../../tools/qa/issue261-opening';
 import type { Save } from '../../src/domain/types';
@@ -38,6 +40,9 @@ function wonFixture() {
   return play(save,deal,deal.winningPath.slice(index));
 }
 async function load(page: Page, save: Save) {
+  // These tests enter Collection directly. Treasure has its own focused intro test.
+  const treasure = observeTreasureSave(save, Date.now());
+  if (treasure) treasure.introSeen = true;
   await page.addInitScript(({key, value}) => { if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(value)); }, {key:SAVE_KEY,value:save});
   await page.goto('/');
   const app = page.locator('#app[data-ready=true]');
@@ -90,7 +95,7 @@ test('home, actual winning move, committed album reveal and exact outcome return
   for(const point of p.points) await page.touchscreen.tap(point.x,point.y);
   await expect(page.locator('#result[data-larets][open]')).toBeVisible();
   await expect.poll(async ()=>(await saved(page)).attempt.board.phase).toBe('won');
-  await expect(page.locator('#result .chest-lid')).toHaveCSS('animation-name', 'larets-hinge');
+  await expect(page.locator('#result .result-star > img')).toHaveAttribute('src', 'art/rewards269/larets-open.webp');
   await inside(page,'#result',['#next-level','#larets-puzzles']);
   await page.screenshot({path:info.outputPath('04-larets.png'),animations:'disabled'});
   const won = await saved(page);
@@ -257,6 +262,10 @@ test('the inbox separates spendable puzzles and a zero-balance picture and album
   const {save} = collectionFixture();
   save.platform!.completedCampaign = Array.from({length:18},(_,i)=>campaignId(i+1));
   save.meta!.winStreak = {version:1,earned:1,claimed:0,progress:0};
+  const now = Date.now();
+  expect(scheduleTasks(save, now, [{ id: 'inbox-first-win', kind: 'CompleteLevels', target: 1,
+    prize: { kind: 'Coins', quantity: 15 } }])).toBe(true);
+  expect(recordTaskSignal(save, now, { id: 'inbox-win', kind: 'CompleteLevels', channel: 'board', amount: 1 })).toBe(true);
   initializeCollection(save);
   for (const picture of COLLECTION_ALBUMS[0].pictures) {
     for (let part=0;part<6;part++) expect(settleCollection(save,{kind:'fragment',id:picture.id,part})).toBe(true);
@@ -267,7 +276,7 @@ test('the inbox separates spendable puzzles and a zero-balance picture and album
   await page.locator('#menu-events').tap();
   await page.locator('#events-inbox').tap();
   const copy=page.locator('#collection-details-copy');
-  await expect(copy).toContainText('Доступно наград: 3');
+  await expect(copy).toContainText('Доступно наград: 4');
   const route=page.locator('#collection-inbox-collection');
   await expect(route).toHaveText('Готовая картина');
   await page.locator('#collection-inbox-cycle').waitFor({state:'visible'});
@@ -277,14 +286,14 @@ test('the inbox separates spendable puzzles and a zero-balance picture and album
   await expect(page.locator('#collection-frame')).toHaveAttribute('data-phase','complete');
   await page.locator('#collection-action').tap();
   await page.locator('#collection-album .secondary').tap();
-  await expect(copy).toContainText('Доступно наград: 3');
+  await expect(copy).toContainText('Доступно наград: 4');
   await expect(route).toHaveText('Готовый альбом');
   await route.tap();
   await expect(page.locator('#collection-balance b')).toHaveText('0');
   await expect(page.locator('#collection-frame')).toHaveAttribute('data-phase','grand');
   await page.locator('#collection-action').tap();
   await page.locator('#collection-album .secondary').tap();
-  await expect(copy).toContainText('Доступно наград: 2');
+  await expect(copy).toContainText('Доступно наград: 3');
   await expect(route).toBeHidden();
   await expect(page.locator('#menu-collection')).not.toHaveAttribute('data-ready','');
   const after=await saved(page);

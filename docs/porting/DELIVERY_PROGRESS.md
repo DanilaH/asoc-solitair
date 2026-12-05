@@ -1,3 +1,7 @@
+# Постплейтестовый пакет №269 · 5 декабря 2026
+
+Подписанный code86 из PR270 включает победную сцену v4.1, контакты монет с наградой и кошельком, Phaser-обучение и арт «Пути сокровищ». Адресный CI прошёл, чистый L1 и тестовый SDK «Пути сокровищ» подтверждены на Android. [Реализация, APK и доказательства V00–V08](../qa/issue269/DELIVERY.md) · [PR270](https://github.com/DanilaH/asoc-solitair/pull/270).
+
 # Special-card presentation · 29 November 2026
 
 Owner-approved clean digital materials, whole-card ice/gold, all special identities, committed removal/assembly/activation effects and eight recorded CC0 cues. Implementation and exact verification boundaries: [material report](../qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md). Rules, wallets, saves, source statuses and complete roadmap retained; physical Android and final project CI are separate.

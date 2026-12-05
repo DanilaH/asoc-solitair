@@ -2,7 +2,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {campaignDeals,archivedCampaignCore,campaignIssuance,findDeal} from '../../src/content/campaign';
+import {campaignDeals,archivedCampaignCore,campaignIssuance,findDeal,selectCampaignDeal} from '../../src/content/campaign';
 import {release255Core} from '../../src/content/release255';
 import {playtestCore} from '../../src/content/campaign-playtest';
 import {dailyForDay} from '../../src/content/daily';
@@ -48,6 +48,14 @@ for(let slot=0;slot<pendingBonus.slots.length&&pendingBonus.won===undefined;slot
  revealDailyBonusCard(code84Upgrade,pendingBonus.roundId,slot,bonusTime);
 const code84Treasure=observeTreasureSave(code84Upgrade,fixtureTime);if(code84Treasure)code84Treasure.introSeen=true;
 decodeSave(JSON.stringify(code84Upgrade),findDeal);
+const upgradeBase=campaignDeals[5];
+const code85Deal=selectCampaignDeal(profileAt(upgradeBase),upgradeBase);
+const code85Upgrade=canonical(code85Deal);
+code85Upgrade.dailyBonus=structuredClone(code84Upgrade.dailyBonus);
+code85Upgrade.platform!.receipts.push('code85-settled-receipt');
+code85Upgrade.platform!.bonusSlotCredits={ version:1, foundation:1, tableau:2 };
+const code85Treasure=observeTreasureSave(code85Upgrade,fixtureTime);if(code85Treasure)code85Treasure.introSeen=true;
+decodeSave(JSON.stringify(code85Upgrade),findDeal);
 const ordered=[2,3,4,5].map(size=>{
  const item=orderedFixture(size),save=canonical(item.deal);save.attempt.board=structuredClone(item.board);
  decodeSave(JSON.stringify(save),findDeal);
@@ -72,6 +80,7 @@ const output={collection235:{save:nearAlbum,lastMove:lastAlbumMove},version:1,he
  azur:{packageId:'com.danilah.asocsolitair.debug.azur',save:azurSave},
  heritage:{packageId:'com.danilah.asocsolitair.debug.rc',save:heritageUpgrade},
  code84:{packageId:'com.danilah.asocsolitair.debug.rc',save:code84Upgrade},
+ code85:{packageId:'com.danilah.asocsolitair.debug.rc',save:code85Upgrade},
  sdk:{packageId:'com.danilah.asocsolitair.debug.rc',save:sdkSave},ordered,freshL1:{completed:0,coins:100,level:1,baseId:campaignDeals[0].id}};
 mkdirSync('.recording/issue255',{recursive:true});writeFileSync('.recording/issue255/native-fixtures.json',JSON.stringify(output,null,2));
 console.log('R255_NATIVE_FIXTURES '+JSON.stringify({head:output.head,ordinary:oldOrdinary.id,azur:oldA.id,parked:azurSave.parked?.daily?.dealId,shipped:false}));

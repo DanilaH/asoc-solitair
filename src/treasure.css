@@ -52,6 +52,11 @@ html[data-collection] #treasure-path[open] {
 .treasure-stop[data-gift='true'] .treasure-object img { width: min(99%, 121px); }
 .treasure-stop[data-state='locked'] img { filter: brightness(.9) saturate(.8); }
 .treasure-stop[data-state='done'] img { opacity: .75; }
+.treasure-object[data-final] > img { filter: drop-shadow(0 0 6px #ffcf7177); }
+.treasure-object[data-final]::before { width: 96%; }
+.treasure-chest-film { display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.treasure-object[data-opening] > img { visibility: hidden; }
+.treasure-object[data-opening] .treasure-chest-film { display: block; pointer-events: none; }
 .treasure-stop[data-state='done'] .treasure-object::before { background: linear-gradient(#6c9569, #48694f); }
 .treasure-marker {
   position: absolute; top: 2%; right: 3%; display: grid; place-items: center; font-size: 12px; min-width: 17px; height: 17px;

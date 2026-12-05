@@ -17,6 +17,27 @@ export class WalletPresentation {
   /** A following panel must not cancel an income batch before its last arrival/count. */
   get settling(){return this.flights.length>0||this.value!==this.goal;}
   get pending(){return Math.max(0,this.target-this.reserved);}
+  /** Victory supplies the visual contacts. Reserve only coins already in SaveStore. */
+  stageVictory(limit: number) {
+    const amount = Math.min(this.pending, Math.max(0, limit));
+    this.reserved += amount;
+    let arrived = 0;
+    return {
+      arrive: (fraction: number) => {
+        const next = Math.min(amount, Math.max(arrived, Math.round(amount * fraction)));
+        this.goal = Math.min(this.target, this.goal + next - arrived);
+        this.value = this.goal;
+        arrived = next;
+        this.paint();
+      },
+      finish: () => {
+        this.goal = Math.min(this.target, this.goal + amount - arrived);
+        this.value = this.goal;
+        arrived = amount;
+        this.paint();
+      },
+    };
+  }
   sync(total:number,defer=false){
     if(total===this.target)return;
     if(total<this.target){

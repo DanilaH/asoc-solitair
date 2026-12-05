@@ -1,5 +1,9 @@
 # Project contract
 
+## Current scoped assignment · issue269 · 5 December 2026
+
+Implement [V00–V08](https://github.com/DanilaH/asoc-solitair/issues/269) over signed code85 and the PR268 documentation head. See [V00 baseline and acceptance](docs/qa/issue269/DELIVERY.md). Use the approved v4.1 art and animation direction for the existing result and the existing Phaser teaching scene. Retain immutable boards, saves, rewards, Treasure r3, production issuance and ad eligibility. Run focused checks and one stabilized project workflow. Deliver one L1 code86 RC under the existing certificate. IAP and live ads stay off. Publication belongs to #233. Carry the recorded #267 device, cloud, long-board and economy acceptance gaps.
+
 ## Current scoped assignment · issue267 · 4 December 2026
 
 Implement the complete [F00–F08 contract](https://github.com/DanilaH/asoc-solitair/issues/267) over signed code84. The owner authorized development with the outstanding native scenarios carried into the next RC. Use the [baseline and acceptance record](docs/qa/issue267/BASELINE.md). Preserve #235/#266 state and rewards, approved victory UX v3.1, Treasure r3/v3.2, immutable historical deals and all source coverage. Use project CI for focused checks and one full regression on the stabilized candidate. Deliver one signed L1 RC. IAP and live ads stay disabled. Publication belongs to #233.

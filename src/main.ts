@@ -2617,7 +2617,8 @@ try {
     if (collectionHome && won) {
       if (resultSheet.dataset.resultAttempt !== save.attempt.id) {
         const kind = integratedOffers ? selectedWinMultiplier(save, deal) : $<HTMLSelectElement>('#win-video-kind').value as WinOffer;
-        const dual = !daily && Boolean(kind && offerQuote(save, deal, kind, Date.now(), integratedOffers));
+        const dual = !daily && (runtime.native || approvedOffers()) &&
+          Boolean(kind && offerQuote(save, deal, kind, Date.now(), integratedOffers));
         resultSheet.dataset.resultAttempt = save.attempt.id;
         resultSheet.toggleAttribute('data-video-slot', dual);
       }

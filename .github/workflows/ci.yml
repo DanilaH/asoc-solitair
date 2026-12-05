@@ -934,6 +934,7 @@ jobs:
           $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs native/android/app/build/outputs/apk/debug/app-debug.apk
           $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs native/android/app/build/outputs/apk/debug/app-debug.apk | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
           $ANDROID_HOME/build-tools/36.0.0/aapt dump badging native/android/app/build/outputs/apk/debug/app-debug.apk | head -1
+          sha256sum native/android/app/build/outputs/apk/debug/app-debug.apk
       - run: |
           python3 tools/qa/verify-release-apk.py native/android/app/build/outputs/apk/debug/app-debug.apk
           python3 tools/qa/verify-android-identity.py native/android/app/build/outputs/apk/debug/app-debug.apk

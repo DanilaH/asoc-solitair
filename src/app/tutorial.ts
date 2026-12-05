@@ -191,6 +191,7 @@ export function guidanceMarker(save: Save, deal: Deal, guidance: Guidance | unde
     const step = releaseLessonStep(save, deal);
     if (step?.marker) return lessonMarker(step.marker);
   }
+  if (guidance.attention === 'proof-shuffle') return lessonMarker('shuffle-used');
   if (guidance.attention) return guidance.attention + '-used';
   if (!guidance.action) return canShuffle(save, deal) ? lessonMarker('shuffle-used') : undefined;
   const action = guidance.action;
@@ -204,7 +205,7 @@ export function guidanceMarker(save: Save, deal: Deal, guidance: Guidance | unde
 export interface Guidance {
   action?: BoardCommand;
   delay?: number;
-  attention?: 'hint' | 'undo' | 'joker' | 'proof-shuffle' | 'stock-recovery-button' | 'inspect';
+  attention?: 'hint' | 'undo' | 'joker' | 'proof-shuffle';
   jokerColumn?: number;
   authored?: true;
   copy?: string;

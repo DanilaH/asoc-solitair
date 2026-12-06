@@ -73,7 +73,7 @@ test('pointer cancellation restores the card without a command or charge', async
   const before = await readSave(page), rect = await page.locator('#game-root').boundingBox(); if (!rect) throw Error('No canvas');
   const x = rect.x + 95 * rect.width / 540, y = rect.y + 495 * rect.width / 540;
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 60, y - 80, { steps: 5 });
-  await page.locator('canvas').dispatchEvent('pointercancel', { pointerId: 1, pointerType: 'mouse', bubbles: true }); await page.mouse.up();
+  await page.locator('#game-surface canvas').dispatchEvent('pointercancel', { pointerId: 1, pointerType: 'mouse', bubbles: true }); await page.mouse.up();
   expect((await readSave(page)).attempt.board).toEqual(before.attempt.board); expect((await readSave(page)).attempt.streak).toEqual(before.attempt.streak);
   expect((await page.locator('#dock').boundingBox())!.y).toBeGreaterThan(rect.y + rect.height);
 });

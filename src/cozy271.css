@@ -1,0 +1,278 @@
+@font-face {
+  font-family: Kurale;
+  src: url('/fonts/cozy271/kurale-cyrillic.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+:root { --cozy-display: Kurale, Georgia, serif; --cozy-paper: #fff0d0; --cozy-gold: #eec57e; }
+html[data-collection] .heritage-wordmark {
+  font-family: var(--cozy-display);
+  font-weight: 400;
+  font-size: clamp(23px, 7.8vw, 37px);
+  line-height: 1;
+  letter-spacing: -.043em;
+  color: var(--cozy-paper);
+  text-shadow: 0 2px #634633, 0 3px 12px #072f37;
+  white-space: nowrap;
+  text-transform: none;
+}
+html[data-collection] .heritage-wordmark::first-letter { font-size: 1.24em; color: #f4c77d; }
+html[data-collection] :is(.collection-window-header h2, #appearance-title, #calendar-scene-title, #cycle-title, #daily-tasks-title, #daily-bonus-title, .coffee-card strong, #learn-title, #pause-title) {
+  font-family: var(--cozy-display); font-weight: 400;
+}
+html[data-collection] dialog#result[data-larets][data-won=true] #result-title { font-family: var(--cozy-display); font-weight: 400; }
+#action-feedback[data-tone=success], .board-praise { font-family: var(--cozy-display); }
+
+[data-cozy=linen] { --cozy-table: url('/art/cozy271/tables/linen-table.webp'); --cozy-back: url('/art/cozy271/tables/linen-back.webp'); --cozy-table-tint: #5e463653; }
+[data-cozy=rowan] { --cozy-table: url('/art/cozy271/tables/rowan-table.webp'); --cozy-back: url('/art/cozy271/tables/rowan-back.webp'); --cozy-table-tint: #1b443831; }
+[data-cozy=embroidery] { --cozy-table: url('/art/cozy271/tables/embroidery-table.webp'); --cozy-back: url('/art/cozy271/tables/embroidery-back.webp'); --cozy-table-tint: #622f4b4d; }
+[data-cozy=gzhel] { --cozy-table: url('/art/cozy271/tables/gzhel-table.webp'); --cozy-back: url('/art/cozy271/tables/gzhel-back.webp'); --cozy-table-tint: #26527454; }
+[data-cozy=palekh] { --cozy-table: url('/art/cozy271/tables/palekh-table.webp'); --cozy-back: url('/art/cozy271/tables/palekh-back.webp'); --cozy-table-tint: #18131d48; }
+#app[data-screen=game][data-cozy]:not([data-reward-theme]), html[data-casual][data-collection] dialog#appearance[data-panel-family] #appearance-preview[data-cozy] {
+  background: linear-gradient(var(--cozy-table-tint), var(--cozy-table-tint)), var(--cozy-table) center / 100% 100% no-repeat;
+}
+html[data-collection] #appearance-preview[data-cozy] .preview-back { background: var(--cozy-back) center / 100% 100% no-repeat !important; }
+html[data-casual][data-collection] dialog#appearance[data-panel-family] #appearance-preview { height: clamp(104px,18vh,160px); border: 1px solid #a17e4d; }
+html[data-collection] #appearance-preview :is(.preview-back,.preview-face) { width: 54px; height: 74px; }
+.cozy-workshop-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-block-start: 9px; }
+.cozy-workshop-grid button {
+  min-width: 0; width: 100%; display: grid; grid-template-rows: 38px minmax(2.2em,auto) auto; justify-items: center;
+  align-items: center; gap: 3px; padding: 5px 3px; border: 1px solid #bb9d70; background: #fff3d7; color: #274841;
+  border-radius: 9px; line-height: 1.15; text-align: center;
+}
+.cozy-workshop-grid button img { max-height: 38px; max-width: 42px; object-fit: contain; }
+.cozy-workshop-grid button strong { font-size: .83rem; overflow-wrap: anywhere; }
+.cozy-workshop-grid button small { font-size: .72rem; color: #61492e; font-variant-numeric: tabular-nums; }
+.cozy-workshop-grid button[data-locked] { background: #f0e4c9; }
+.cozy-workshop-grid button[aria-pressed=true] { border-color: #47756a; background: #e6ead0; box-shadow: inset 0 0 0 1px #47756a; }
+#cozy-workshop-status { color: #33594a; font-size: .83rem; min-height: 1.15em; margin: 4px 0; }
+#appearance .sheet-actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 8px; }
+#appearance .sheet-actions button { margin: 0; }
+.curriculum-card-back { object-fit: contain; padding: 5px; }
+#cozy-result-try:not([hidden]) {
+  align-self: end; z-index: 2; min-height: 44px; padding: 2px 7px; margin: 0;
+  color: #fff1ce; background: #1c5053; border: 1px solid #d7b577; border-radius: 9px;
+}
+@media (max-height: 590px) {
+  #cozy-result-try:not([hidden]) { position: absolute; right: calc(8px + var(--native-safe-right,0px)); bottom: 3px; font-size: .72rem; }
+  #result:has(#cozy-result-try:not([hidden])) #curriculum-victory { margin-inline-end: 66px; width: min(65%, 245px); }
+}
+
+html[data-collection] #treasure-path[open] {
+  background: linear-gradient(#10392f36, #0b302655 37%, #0c3428a1), url('/art/cozy271/scenes/woodland.webp') center / cover, #12372f;
+  grid-template-rows: auto auto minmax(0,1fr) auto auto;
+  padding-inline: max(10px,var(--native-safe-left,0px)) max(10px,var(--native-safe-right,0px)) !important;
+}
+html[data-collection] #treasure-path::backdrop {
+  background: linear-gradient(#10392f46, #0b302686 60%, #0c3428c1), url('/art/cozy271/scenes/woodland.webp') center / cover, #12372f;
+}
+#treasure-path :is(h2,.treasure-topline strong) { font-family: var(--cozy-display); text-shadow: 0 2px 4px #122b22; }
+#treasure-path .treasure-topline strong { background: none; border: 0; }
+#treasure-path .treasure-topline time { height: 29px; padding-inline: 10px; box-shadow: 0 2px 6px #142a21; }
+#treasure-path .treasure-board { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+#treasure-path .treasure-object::before { content: none; }
+#treasure-path .treasure-object img { filter: drop-shadow(0 5px 3px #15190fdd); }
+#treasure-path .treasure-stop[data-state=locked] .treasure-object img { filter: saturate(.7) brightness(.81) drop-shadow(0 5px 3px #15190fdd); }
+#treasure-path .treasure-stop[data-state=ready] .treasure-object::after {
+  content: ''; position: absolute; inset: -12% 0 -16%; z-index: -1;
+  background: radial-gradient(ellipse at center,#ffd7779c,transparent 68%); animation: cozy-aura 2.3s ease-in-out infinite alternate;
+}
+#treasure-path .treasure-values, #treasure-path .treasure-kind { text-shadow: 0 2px 3px #06291f,0 0 6px #09211a; }
+#treasure-path .treasure-stop[data-state=ready] .treasure-kind { color: #fff4c4; }
+#treasure-path .treasure-land { filter: drop-shadow(0 3px 3px #0b2b21bc); }
+#treasure-path .treasure-marker { top: auto; bottom: 1%; right: 3%; }
+#treasure-path .treasure-claim { background: linear-gradient(#ffd3a0,#ee9e78); color: #44291d; }
+#treasure-path .treasure-claim[data-kind=rewarded] { background: linear-gradient(#a75d47,#87372c); color: #fff2d4; }
+#treasure-path .treasure-status:empty { display: none; }
+#treasure-path .treasure-land path[data-aura] { animation: cozy-path 680ms ease-out both; }
+@keyframes cozy-path { from { stroke-dashoffset: 1; opacity: .35; } to { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes cozy-aura { from { opacity: .53; } to { opacity: 1; } }
+
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family][open] {
+  --cozy-scene: url('/art/cozy271/scenes/evening.webp');
+  display: grid; grid-template-rows: auto minmax(0,1fr) auto;
+  position: fixed; inset: var(--collection-safe-top) 0 var(--collection-safe-bottom);
+  width: min(100%,520px); height: calc(100dvh - var(--collection-safe-top) - var(--collection-safe-bottom));
+  max-width: none; max-height: none; margin: 0 auto; padding: 0; border: 0; border-radius: 0; transform: none;
+  overflow: hidden; color: var(--cozy-paper);
+  background: linear-gradient(#0e342e50,#102f2788 55%,#11362ddd), var(--cozy-scene) center / cover, #183c37;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family]::backdrop {
+  background: linear-gradient(#0e342e80,#102f2794), var(--cozy-scene,url('/art/cozy271/scenes/evening.webp')) center / cover, #183c37;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading {
+  position: relative; padding: 9px max(12px,var(--native-safe-right,0px)) 6px max(12px,var(--native-safe-left,0px));
+  background: none; border: 0; color: var(--cozy-paper); text-align: center;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading h2 {
+  max-width: 100%; padding-inline: 8px; margin: 2px 0 5px; color: var(--cozy-paper);
+  font-size: clamp(23px,6.4vw,34px); line-height: 1.1; text-shadow: 0 2px 4px #05281f;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading .close {
+  position: absolute; left: max(9px,var(--native-safe-left,0px)); right: auto; top: 5px;
+  color: #24453c; background: #f6e7c7; border: 1px solid #dfbd7a; width: 44px; height: 44px; margin: 0;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-body {
+  min-height: 0; max-height: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #deb777 #12392e;
+  padding: 7px max(12px,var(--native-safe-right,0px)) 8px max(12px,var(--native-safe-left,0px));
+  background: transparent; color: var(--cozy-paper);
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-actions {
+  padding: 7px max(12px,var(--native-safe-right,0px)) 9px max(12px,var(--native-safe-left,0px));
+  background: #0e342c77; color: var(--cozy-paper); border: none; max-height: none;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-actions button { min-height: 44px; }
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] :is(.small, .small p) { color: #f1dfb5; }
+html[data-casual][data-collection] dialog#calendar[data-panel-family][data-season=winter] { --cozy-scene: url('/art/cozy271/scenes/winter.webp'); }
+html[data-casual][data-collection] dialog#calendar[data-panel-family][data-season=spring] { --cozy-scene: url('/art/cozy271/scenes/spring.webp'); }
+html[data-casual][data-collection] dialog#calendar[data-panel-family][data-season=summer] { --cozy-scene: url('/art/cozy271/scenes/summer.webp'); }
+html[data-casual][data-collection] dialog#calendar[data-panel-family][data-season=autumn] { --cozy-scene: url('/art/cozy271/scenes/autumn.webp'); }
+#calendar-month { margin: 0; font: 400 1.28rem var(--cozy-display); text-align: center; }
+.cozy-calendar-paper {
+  border-radius: 16px; padding: 8px; border: 2px solid #e3c891;
+  background: linear-gradient(#fff4d8,#f1e3c0); color: #345448; box-shadow: 0 4px 15px #102b25a8;
+}
+#calendar .calendar-day { background: #efdfba; color: #4d583d; border-color: #e8d5ab; }
+#calendar .calendar-day.future { opacity: .77; }
+#calendar .calendar-day.today { background: #a65842; color: #fff0ce; }
+#calendar .calendar-day.complete { background: #c6d4aa; color: #245044; }
+#calendar .calendar-day.today.complete { background: #a35943; color: #fff7d8; }
+#calendar .calendar-day.stamp-new { background: #a65943 url('/art/cozy271/events/seal.webp') center / contain no-repeat; }
+#calendar .cozy-daily-chain { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; margin: 6px 0; padding: 0; list-style: none; }
+#calendar .cozy-daily-chain li {
+  display: grid; place-items: center; min-height: 29px; border: 1px solid #c8a064; border-radius: 50%;
+  background: #244b3dba; font-size: .8rem; color: #f8e5b9; font-weight: 800;
+}
+#calendar .cozy-daily-chain li[data-complete] { background: #e9bd72; color: #4f321d; }
+#calendar .cozy-daily-chain li[data-next] { outline: 1px solid #fcdaa1; }
+#calendar .cozy-daily-chain li img { max-width: 75%; max-height: 32px; object-fit: contain; }
+#calendar #calendar-summary { margin: 6px 0 2px; font-weight: 800; text-align: center; }
+#calendar #calendar-reward-copy { margin-block: 4px 0; text-align: center; }
+
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards {
+  grid-template-columns: repeat(4,minmax(0,1fr)); width: min(100%,365px);
+  margin: 7px auto; gap: 6px; contain: layout; position: relative; perspective: 600px;
+}
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card {
+  aspect-ratio: 4 / 5; height: auto; min-height: 0; border: 1px solid #d7b97d; border-radius: 9px; padding: 2px;
+}
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card[data-revealed=false] {
+  background: #76343a url('/art/generated/card-back-classic-012.webp') center / 100% 100% no-repeat;
+}
+#daily-bonus-dialog .daily-bonus-card[data-won=true] { box-shadow: 0 0 13px #ffd97cdc; border-color: #ffdc83; }
+#daily-bonus-dialog .daily-bonus-cards[data-winner] .daily-bonus-card[data-won=false] { opacity: .52; }
+#daily-bonus-combinations { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; max-width: 365px; margin: auto; }
+#daily-bonus-combinations > span {
+  display: grid; justify-items: center; min-height: 31px; padding: 3px; border: 1px solid #c2a06a87;
+  border-radius: 7px; background: #133b33ab; font-variant-numeric: tabular-nums; font-size: .8rem;
+}
+#daily-bonus-combinations > span[data-matched] { border-color: #f4db8e; background: #365748; }
+
+#daily-tasks-dialog .task-card { background: #f6e9cc; color: #284f40; border: 1px solid #ceaa6c; }
+#daily-tasks-dialog #daily-tasks-list { border-radius: 10px; box-shadow: 0 4px 14px #142e23; }
+#daily-tasks-dialog #daily-tasks-day-status { margin: 0; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #weekly-main {
+  background: #183f34b3; border: 1px solid #aa8b53; color: #fff0ca;
+}
+#daily-tasks-dialog .cozy-week-pips { display: grid; grid-template-columns: repeat(5,1fr); gap: 2px; margin-block: 4px; }
+#daily-tasks-dialog .cozy-week-pips span { display: grid; justify-items: center; color: #f4ddb0; font-size: .75rem; }
+#daily-tasks-dialog .cozy-week-pips img { width: 26px; height: 26px; object-fit: contain; filter: grayscale(.82); }
+#daily-tasks-dialog .cozy-week-pips [data-reached] img { filter: drop-shadow(0 0 5px #f1bf69); }
+#cozy-task-stamp {
+  color: #fff0c9; border: 1px solid #f6bd88; background: #904d3abf; border-radius: 6px; padding: 2px 8px;
+  transform: rotate(-3deg); display: inline-block; font-size: .85rem; font-weight: 900;
+}
+#cozy-task-stamp[hidden] { display: none; }
+#cycle-info #cycle-stages {
+  display: grid; gap: 10px; margin: 4px 0 10px; padding: 0 0 0 4px; position: relative; isolation: isolate;
+}
+#cycle-info #cycle-stages::before {
+  z-index: -1; content: ''; position: absolute; width: 9px; left: 40px; top: 12%; bottom: 12%;
+  border-radius: 9px; background: linear-gradient(90deg,#704317,#eac485,#805324);
+  box-shadow: 0 2px 7px #112e22;
+}
+html[data-casual][data-collection] dialog#cycle-info[data-panel-family] #cycle-stages li { display: grid; grid-template-columns: 76px minmax(0,1fr) auto; gap: 8px; align-items: center; min-height: 77px; padding: 3px; background: #103c3166; border: 0; }
+#cycle-info #cycle-stages li > .casual-icon {
+  width: 62px; height: 62px; padding: 8px; border: 2px solid #c9a368; border-radius: 50%;
+  background: radial-gradient(#5c6860,#294739); filter: drop-shadow(0 2px 4px #12291e);
+}
+#cycle-info #cycle-stages li[data-stage=current] > .casual-icon { background: radial-gradient(#416e5b,#1d4d3d); box-shadow: 0 0 15px #ffc671b3; }
+#cycle-info #cycle-stages li[data-stage=locked] > .casual-icon { filter: saturate(.5) brightness(.88); }
+#cycle-info #cycle-stages li :is(strong,.series-prizes) { color: #fff0c6; }
+
+.coffee-fullscreen .coffee-card { position: relative; isolation: isolate; }
+.coffee-fullscreen .coffee-card img { position: relative; object-fit: contain; }
+.coffee-fullscreen .coffee-card small { font-size: .8rem; display: block; margin-top: 2px; opacity: .9; }
+.tea-steam {
+  position: absolute; z-index: -1; top: 4%; left: 40%; width: 25%; height: 30%; border-radius: 50%;
+  background: radial-gradient(ellipse at 55% 85%,#fff2d099,transparent 68%); pointer-events: none;
+  animation: cozy-steam 1.1s ease-out infinite;
+}
+@keyframes cozy-steam { from { transform: translateY(8px) scale(.64); opacity: .78; } to { transform: translateY(-15px) scale(1.2); opacity: 0; } }
+html[data-collection] #treasure-path[open]::after, html[data-collection] :is(#daily-bonus-dialog,#cycle-info,#calendar)[open]::after {
+  content: ''; pointer-events: none; position: absolute; inset: 0; opacity: .66;
+  background: radial-gradient(circle at 10% 64%,#ffde84 0 1px, transparent 3px),
+    radial-gradient(circle at 82% 25%,#fff1ba 0 1px, transparent 3px),
+    radial-gradient(circle at 23% 33%,#eac16b 0 1px, transparent 2px),
+    radial-gradient(circle at 92% 66%,#eac16b 0 1px, transparent 3px);
+  animation: cozy-drift 5s ease-in-out alternate infinite;
+}
+@keyframes cozy-drift { from { translate: 0 3px; opacity: .32; } to { translate: 6px -7px; opacity: .78; } }
+html[data-reduced=true] :is(.tea-steam,#treasure-path,.daily-bonus-cards,#daily-bonus-dialog,#cycle-info,#calendar)::after,
+html[data-u271-inactive] :is(.tea-steam,#treasure-path,#daily-bonus-dialog,#cycle-info,#calendar)::after { animation-play-state: paused; }
+html[data-reduced=true] :is(.tea-steam,.treasure-object)::after, html[data-reduced=true] .tea-steam,
+html[data-u271-inactive] :is(.tea-steam,.treasure-object)::after, html[data-u271-inactive] .tea-steam { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tea-steam, #treasure-path::after, #daily-bonus-dialog::after, #cycle-info::after, #calendar::after,
+  #treasure-path .treasure-object::after, #treasure-path .treasure-land path[data-aura] { animation: none !important; }
+}
+@media (max-height: 565px) {
+  html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards { width: min(100%,275px); gap: 4px; margin-block: 3px; }
+  html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card { aspect-ratio: 5 / 4; }
+  html[data-casual][data-collection] dialog#cycle-info[data-panel-family] #cycle-stages li { min-height: 53px; grid-template-columns: 54px minmax(0,1fr) auto; }
+  #cycle-info #cycle-stages li > .casual-icon { width: 48px; height: 48px; }
+  #cycle-info #cycle-stages::before { left: 28px; }
+}
+#daily-bonus-combinations .casual-icon { width: 23px; height: 23px; }
+#daily-bonus-dialog .daily-bonus-card[data-matched=true]:not([data-won=true]) {
+  border-color: #e9c77e; box-shadow: inset 0 0 0 2px #dfb5599c;
+}
+#cozy-daily-prize { text-align: center; margin: 3px 0; color: #ffe4ad; font-weight: 800; }
+#cozy-task-week-clock { margin: 2px 0; font-variant-numeric: tabular-nums; font-size: .8rem; }
+#result[data-won=false][open] .result-star img { filter: drop-shadow(0 3px 5px #143727); }
+#app[data-home-motion=true] .brand-scene::after {
+  content: ''; position: absolute; pointer-events: none; width: 84px; height: 70px;
+  right: 7%; top: 19%; background: url('/art/cozy271/subjects/rowan-sprig.webp') center / contain no-repeat;
+  opacity: .4; transform-origin: right; animation: cozy-brand-sprig 6s ease-in-out alternate infinite;
+}
+@keyframes cozy-brand-sprig { from { rotate: -4deg; } to { rotate: 2deg; } }
+.cozy-bonus-link {
+  position: absolute; z-index: 4; pointer-events: none; height: 3px; border-radius: 5px; transform-origin: 0 50%;
+  background: #fff0b4; box-shadow: 0 0 7px 2px #efb85c;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] {
+  --panel-ink: #fff0d0;
+  --panel-muted: #e8d7af;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .casual-dialog-title {
+  display: flex; justify-content: center; margin: 0 44px;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] :is(.panel-hero,.casual-dialog-title > .casual-icon) {
+  display: none;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-actions .primary:not(:disabled) {
+  color: #422b24; background: linear-gradient(#ffd7ad,#eda07a); border: 1px solid #f6ce94; box-shadow: 0 2px #744c30;
+}
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card[data-revealed=false]::before { display: none; }
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card[data-revealed=true] { color: #315248; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .countdown-panel { text-align: center; color: #2d5144; }
+html[data-casual][data-collection] dialog#appearance[data-panel-family] .cozy-workshop-grid button { padding: 5px 3px; }
+.cozy-preview-slots { display: flex; position: absolute; top: 13%; left: 11%; gap: 6px; }
+.cozy-preview-slots i { width: 30px; height: 41px; background: url('/art/generated/card-slot-foundation-012.webp') center / contain no-repeat; }
+html[data-casual][data-collection] dialog#calendar[data-panel-family] .sheet-actions { display: grid; grid-template-columns: minmax(70px,1fr) minmax(0,2fr); gap: 8px; }
+html[data-casual][data-collection] dialog#calendar[data-panel-family] .sheet-actions button { margin: 0; }
+html[data-collection] :is(#collection-details,#helpers,#coins-dialog) :is(h2,.panel-headline) { font-family: var(--cozy-display); }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #weekly-main :is(summary,h3) { color: #ffedc1; }
+html[data-casual][data-collection] #daily-tasks-dialog .cozy-week-pips { max-width: 350px; margin-inline: auto; }
+html[data-casual][data-collection] #daily-tasks-dialog .task-card { border-left: 3px solid #be9963; }
+html[data-casual][data-collection] #cycle-info #cycle-claim-empty { color: #f4e2bb; }

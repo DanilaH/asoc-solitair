@@ -1,8 +1,18 @@
-import { campaignMilestones, nextCampaignMilestone, type CampaignFeature } from '../domain/campaign-curriculum';
+import { campaignMilestones, type CampaignFeature } from '../domain/campaign-curriculum';
 import { casualIcon } from './casual-ui';
 import { laretsClosed } from './larets-victory';
 
+import { cozyBack, cozyCosmetics } from '../domain/cozy-cosmetics';
+
 type Milestone = (typeof campaignMilestones)[number];
+type PathGoal = { end: number; feature?: Milestone['feature']; title: string; back?: string };
+export const victoryGoals = [...new Set([...campaignMilestones.map(item => item.level - 1), ...cozyCosmetics.map(item => item.clears)])]
+  .sort((a, b) => a - b).map(end => {
+    const mechanic = campaignMilestones.find(item => item.level - 1 === end);
+    const cosmetic = cozyCosmetics.find(item => item.clears === end);
+    const title = [mechanic?.title, cosmetic?.title].filter(Boolean).join(' и ');
+    return { end, feature: mechanic?.feature, title, back: cosmetic && cozyBack(cosmetic.id) };
+  });
 const icons: Partial<Record<CampaignFeature, Parameters<typeof casualIcon>[0]>> = {
   hint: 'hint', daily: 'dailyDeal', undo: 'undo', collection: 'album', joker: 'joker',
   treasure: 'gift', keys: 'key', shuffle: 'shuffle', ordered: 'link', puzzle: 'album', ice: 'lock',
@@ -19,12 +29,11 @@ const specific: Partial<Record<CampaignFeature, string>> = {
   hammer: 'art/generated/special-v1/hammer-special.webp',
 };
 
-function pathPart(goal: Milestone, clears: number, before: number, earned: boolean) {
+function pathPart(goal: PathGoal, clears: number, before: number, earned: boolean) {
   const row = Object.assign(document.createElement('div'), { className: 'curriculum-path' });
   row.setAttribute('aria-hidden', 'true');
-  const end = goal.level - 1;
-  const previous = campaignMilestones[campaignMilestones.findIndex(item => item.feature === goal.feature) - 1];
-  const start = previous ? previous.level - 1 : 0;
+  const end = goal.end;
+  const start = victoryGoals[victoryGoals.findIndex(item => item.end === end) - 1]?.end ?? 0;
   const steps = end - start;
   const progress = Math.max(0, Math.min(steps, clears - start));
   const prior = Math.max(0, Math.min(steps, before - start));
@@ -36,7 +45,10 @@ function pathPart(goal: Milestone, clears: number, before: number, earned: boole
   row.style.setProperty('--progress', String(progress / steps));
   const title = Object.assign(document.createElement('strong'), { className: 'curriculum-title', textContent: goal.title });
   const track = Object.assign(document.createElement('span'), { className: 'curriculum-line' });
-  for (let i = 0; i <= steps; i++) {
+  const visibleSteps = Math.min(steps, 9);
+  if (visibleSteps < steps) row.setAttribute('data-condensed', '');
+  for (let display = 0; display <= visibleSteps; display++) {
+    const i = Math.round(display * steps / visibleSteps);
     const step = document.createElement('i');
     step.toggleAttribute('data-filled', i <= progress);
     step.toggleAttribute('data-destination', i === steps);
@@ -46,8 +58,9 @@ function pathPart(goal: Milestone, clears: number, before: number, earned: boole
   const caption = Object.assign(document.createElement('span'), {
     className: 'curriculum-caption', textContent: earned ? 'Открыто' : 'Побед до открытия: ' + remaining,
   });
-  const image = casualIcon(icons[goal.feature] ?? 'medal', 'curriculum-icon');
-  if (specific[goal.feature]) image.src = specific[goal.feature]!;
+  const image = casualIcon(goal.feature ? icons[goal.feature] ?? 'medal' : 'medal', 'curriculum-icon');
+  if (goal.back) { image.src = goal.back; image.classList.add('curriculum-card-back'); }
+  else if (goal.feature && specific[goal.feature]) image.src = specific[goal.feature]!;
   row.append(title, track, caption, image);
   return row;
 }
@@ -64,15 +77,15 @@ export function createCurriculumVictory(root: HTMLElement) {
   function render(clears: number | undefined, previousClears: number | undefined, motion: boolean) {
     finish();
     root.replaceChildren();
-    const next = clears === undefined ? undefined : nextCampaignMilestone(clears);
-    const old = previousClears === undefined ? undefined : nextCampaignMilestone(previousClears);
-    const earned = clears !== undefined && old !== undefined && clears >= old.firstClearsRequired;
+    const next = clears === undefined ? undefined : victoryGoals.find(goal => goal.end > clears);
+    const old = previousClears === undefined ? undefined : victoryGoals.find(goal => goal.end > previousClears);
+    const earned = clears !== undefined && old !== undefined && clears >= old.end;
     root.hidden = clears === undefined || !next && !earned;
     if (root.hidden || clears === undefined) {
       root.removeAttribute('aria-label');
       return;
     }
-    const label = next ? `${next.title}. Побед до открытия: ${next.remaining}.` : '';
+    const label = next ? `${next.title}. Побед до открытия: ${next.end - clears}.` : '';
     root.setAttribute('aria-label', earned ? `Открыто: ${old.title}. ${label}` : label);
     if (earned && motion) {
       const staged = pathPart(old, clears, previousClears!, true);
@@ -83,12 +96,14 @@ export function createCurriculumVictory(root: HTMLElement) {
         staged.removeAttribute('data-motion');
         if (final) root.replaceChildren(final);
       };
+    } else if (earned && (!motion || !next)) {
+      const final = pathPart(old, clears, previousClears!, true);
+      if (next) final.querySelector('.curriculum-caption')!.textContent = 'Открыто · далее ' + next.title;
+      root.append(final);
     } else if (next) {
       const final = pathPart(next, clears, previousClears ?? clears, false);
       if (motion && previousClears !== undefined && clears > previousClears) final.dataset.motion = 'step';
       root.append(final);
-    } else if (earned) {
-      root.append(pathPart(old, clears, previousClears!, true));
     }
   }
   return { render, finish };

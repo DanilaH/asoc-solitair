@@ -80,6 +80,8 @@ const manifest = {
     hybridBank: { version: 'hybrid267-r1', levels: hybridFiles.length, sha256: hybridHash.digest('hex') },
     earlyTopics:{version:'heritage-v1',levels:[6,7,10,13],certificatesSha256:
       createHash('sha256').update(await readFile(new URL('src/content/heritage-certificates.json',root))).digest('hex')},
+    cozyTopics:{version:'cozy271-v1',levels:[23,37,38,45,47,54,56,60],certificatesSha256:
+      createHash('sha256').update(await readFile(new URL('src/content/cozy-topic-certificates.json',root))).digest('hex')},
     diverseTopics:{version:'topics260-v1',first:6,last:30,certificatesSha256:
       createHash('sha256').update(await readFile(new URL('src/content/early-topics260-certificates.json',root))).digest('hex')},
     budgetFormula:'min(Bcurrent,C+max(12,ceil(.15*C)))',

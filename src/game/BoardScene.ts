@@ -1,3 +1,4 @@
+import { activeCozyCosmetic } from '../domain/cozy-cosmetics';
 import Phaser from 'phaser';
 import { releaseProfile } from '../config/profile';
 import { installSceneTextSharpness } from '@danilah/mini-games-kit/phaser';
@@ -143,6 +144,8 @@ export class BoardScene extends Phaser.Scene {
   public preload(): void {
     if (releaseProfile && !this.textures.exists('recycle-icon')) this.load.svg('recycle-icon', 'art/ui/recycle.svg', { width: 96, height: 96 });
     if (!this.textures.exists('tutorial-hand')) this.load.image('tutorial-hand', 'art/ui/tutorial-hand.webp');
+    const active = activeCozyCosmetic(this.options.getSave());
+    if (active) this.loadCozyBack(active);
     for (const name of UI_ART) if (!this.textures.exists('art-' + name)) this.load.image('art-' + name, artUrl(name));
     for (const card of Object.values(this.options.deal.cards)) { const image = cardArtwork(card, this.options.deal); if (image && !this.textures.exists(image)) this.load.image(image, image); }
   }
@@ -305,9 +308,28 @@ export class BoardScene extends Phaser.Scene {
         .lineStyle(1, 0x7b9ca5).strokeCircle(x, y, 3.6);
     }
   }
+  private loadCozyBack(id: string) {
+    const key = 'art-cozy-' + id;
+    if (!this.textures.exists(key) && !this.load.isLoading()) this.load.image(key, artUrl('cozy-' + id));
+    return key;
+  }
+  private cardBackTexture() {
+    const save = this.options.getSave();
+    const id = activeCozyCosmetic(save);
+    const key = id && 'art-cozy-' + id;
+    return key && this.textures.exists(key) ? key : save.settings.cardBack === 'diamonds' ? 'art-card-back-diamonds' : 'art-card-back-classic';
+  }
   private paintBack(b: Phaser.GameObjects.Image) {
-    const diamonds = this.options.getSave().settings.cardBack === 'diamonds';
-    b.setTexture(diamonds ? 'art-card-back-diamonds' : 'art-card-back-classic').setDisplaySize(this.cardW, this.cardH);
+    b.setTexture(this.cardBackTexture()).setDisplaySize(this.cardW, this.cardH);
+  }
+  refreshCozyBack() {
+    const id = activeCozyCosmetic(this.options.getSave());
+    if (id && !this.textures.exists('art-cozy-' + id) && !this.load.isLoading()) {
+      this.loadCozyBack(id);
+      this.load.once('complete', () => { if (this.sys.isActive()) { this.sync(); this.game.loop.wake(); } });
+      this.load.start();
+    }
+    this.sync();
   }
   /** Visual copies never participate in hit testing, persistence or commands. */
   private copyCard(id: string): CardView {
@@ -437,7 +459,11 @@ export class BoardScene extends Phaser.Scene {
     const frame = boardFrame(bounds.width, bounds.height, save.settings.deckPosition, this.options.deal, this.scale.zoom);
     this.unit = frame.unit; this.world.setScale(this.unit).setPosition(bounds.x + frame.offsetX, bounds.y);
     this.metrics = layout(board, this.options.deal, frame, save.settings.deckSide, save.settings.deckPosition);
-    if (this.backStyle !== (save.settings.cardBack ?? 'classic')) { this.backStyle = save.settings.cardBack ?? 'classic'; for (const view of this.views.values()) this.paintBack(view.backArt); }
+    const texture = this.cardBackTexture();
+    if (this.backStyle !== texture) {
+      this.backStyle = texture;
+      for (const view of this.views.values()) this.paintBack(view.backArt);
+    }
     const reduced = this.options.reducedMotion();
     const duration = reduced ? 0 : 215;
     const effects = new URLSearchParams(location.search);
@@ -1406,7 +1432,7 @@ export class BoardScene extends Phaser.Scene {
       copy.badge.setText(source.length > 1 ? `×${source.length}` : this.views.get(source.at(-1)!)!.badge.text);
       placeBottomCounter(copy.badge,this.cardH,this.cssUnit,cardMaterialState(this.options.getSave().attempt.board,this.options.deal,source.at(-1)!).ice?16:8);
       ghost = copy.node;
-    } else ghost = this.add.image(0, 0, this.options.getSave().settings.cardBack === 'diamonds' ? 'art-card-back-diamonds' : 'art-card-back-classic').setDisplaySize(this.cardW, this.cardH);
+    } else ghost = this.add.image(0, 0, this.cardBackTexture()).setDisplaySize(this.cardW, this.cardH);
     ghost.setPosition(from.x, from.y).setVisible(true).setAlpha(0).setDepth(700);
     this.world.add(ghost); this.world.sort('depth'); this.hintObjects.push(origin, destination, ghost);
     this.hintTeaching = teaching;

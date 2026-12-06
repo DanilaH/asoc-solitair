@@ -56,6 +56,14 @@ code85Upgrade.platform!.receipts.push('code85-settled-receipt');
 code85Upgrade.platform!.bonusSlotCredits={ version:1, foundation:1, tableau:2 };
 const code85Treasure=observeTreasureSave(code85Upgrade,fixtureTime);if(code85Treasure)code85Treasure.introSeen=true;
 decodeSave(JSON.stringify(code85Upgrade),findDeal);
+const code86Base=campaignDeals[8];
+const code86Upgrade=canonical(selectCampaignDeal(profileAt(code86Base),code86Base));
+code86Upgrade.dailyBonus=structuredClone(code85Upgrade.dailyBonus);
+code86Upgrade.platform!.receipts.push('code86-settled-receipt');
+code86Upgrade.platform!.bonusSlotCredits=structuredClone(code85Upgrade.platform!.bonusSlotCredits);
+code86Upgrade.settings.palette='green';
+code86Upgrade.settings.cardBack='classic';
+decodeSave(JSON.stringify(code86Upgrade),findDeal);
 const ordered=[2,3,4,5].map(size=>{
  const item=orderedFixture(size),save=canonical(item.deal);save.attempt.board=structuredClone(item.board);
  decodeSave(JSON.stringify(save),findDeal);
@@ -81,6 +89,7 @@ const output={collection235:{save:nearAlbum,lastMove:lastAlbumMove},version:1,he
  heritage:{packageId:'com.danilah.asocsolitair.debug.rc',save:heritageUpgrade},
  code84:{packageId:'com.danilah.asocsolitair.debug.rc',save:code84Upgrade},
  code85:{packageId:'com.danilah.asocsolitair.debug.rc',save:code85Upgrade},
+ code86:{packageId:'com.danilah.asocsolitair.debug.rc',save:code86Upgrade},
  sdk:{packageId:'com.danilah.asocsolitair.debug.rc',save:sdkSave},ordered,freshL1:{completed:0,coins:100,level:1,baseId:campaignDeals[0].id}};
 mkdirSync('.recording/issue255',{recursive:true});writeFileSync('.recording/issue255/native-fixtures.json',JSON.stringify(output,null,2));
 console.log('R255_NATIVE_FIXTURES '+JSON.stringify({head:output.head,ordinary:oldOrdinary.id,azur:oldA.id,parked:azurSave.parked?.daily?.dealId,shipped:false}));

@@ -1,3 +1,5 @@
+import { cozyTopicDeal, cozyTopicSourceId, cozyTopics, isCozyTopicDeal } from './cozy-topics';
+import cozyTopicCertificates from './cozy-topic-certificates.json' with { type: 'json' };
 import { CAMPAIGN_META, EXTENDED_CHAPTER } from '../config/campaign-meta';
 import { extendedCampaign, extendedRecords } from './campaign-meta-bank';
 import releaseConfig from '../config/c8-release.json' with { type: 'json' };
@@ -206,7 +208,21 @@ type CampaignCoreLayout = NonNullable<ReturnType<ReturnType<typeof bindCampaignC
 const heritageLayouts = new Map<string, CampaignCoreLayout>();
 const earlyTopicsHashes: Readonly<Record<string, string>> = earlyTopicsCertificates;
 const earlyTopicsLayouts = new Map<string, CampaignCoreLayout>();
+const cozyLayouts = new Map<string, CampaignCoreLayout>();
+const cozyHashes: Readonly<Record<string, string>> = cozyTopicCertificates;
 function coreById(id: string): CampaignCoreLayout | undefined {
+  if (isCozyTopicDeal(id)) {
+    const cached = cozyLayouts.get(id);
+    if (cached) return cached;
+    const source = coreById(cozyTopicSourceId(id));
+    const hash = cozyHashes[id];
+    if (!source || !hash) return;
+    const deal = cozyTopicDeal(source.deal);
+    if (deal.id !== id) return;
+    const entry = { ...source, deal, hash };
+    cozyLayouts.set(id, entry);
+    return entry;
+  }
   if (isEarlyTopicsDeal(id)) {
     const cached = earlyTopicsLayouts.get(id);
     if (cached) return cached;
@@ -292,7 +308,7 @@ export function selectCampaignDeal(save: Save, base: Deal, previous?: Attempt): 
   const lesson = teachingByLevel.get(level);
   if (CAMPAIGN_CORE_STAGE1 && level <= CAMPAIGN_LENGTH && (level < EXTENDED_CHAPTER.first || CAMPAIGN_META)) {
     // Rotation compares the physical layout of the prior attempt to the source bank.
-    const previousDeal = previous && findDeal(heritageSourceId(earlyTopicsSourceId(previous.dealId)));
+    const previousDeal = previous && findDeal(cozyTopicSourceId(heritageSourceId(earlyTopicsSourceId(previous.dealId))));
     if (acceptedGameplay267) {
       const authored = selectIssue267AuthoredDeal(save, level, previous, previousDeal);
       if (authored) return authored;
@@ -305,7 +321,8 @@ export function selectCampaignDeal(save: Save, base: Deal, previous?: Attempt): 
     if (firstEncounter && !hasVersionedSlotLesson && (base.training || c8CoreTeachingLevels.has(level))) return base;
     const selected = selectCampaignCore(coreFor(level), save, base, previous, previousDeal);
     if (!acceptedGameplay267 && !releaseCandidate255) return selected;
-    const localized = earlyTopicsDeal(heritageThemes[level] ? heritageDeal(selected) : selected);
+    const localized = acceptedGameplay267 && cozyTopics[level] ? cozyTopicDeal(selected)
+      : earlyTopicsDeal(heritageThemes[level] ? heritageDeal(selected) : selected);
     if (localized === selected) return selected;
     const certified = coreById(localized.id);
     if (!certified) throw Error(`Uncertified opening definition: ${localized.id}`);

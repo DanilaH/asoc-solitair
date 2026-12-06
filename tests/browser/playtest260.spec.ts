@@ -156,11 +156,16 @@ for (const [width,height,banner] of [[360,640,0],[320,480,90]]) test(`real combo
       const dialog = document.querySelector('#result')!;
       const emblem = dialog.querySelector('.result-star')!;
       const observer = new MutationObserver(() => {
-        if (!dialog.hasAttribute('data-chest-motion')) return;
-        for (const animation of emblem.getAnimations({subtree:true})) animation.pause();
-        observer.disconnect();
+        if (dialog.hasAttribute('data-victory')) {
+          observer.disconnect();
+          return;
+        }
+        if (dialog.hasAttribute('data-chest-motion')) {
+          for (const animation of emblem.getAnimations({subtree:true})) animation.pause();
+          observer.disconnect();
+        }
       });
-      observer.observe(dialog, {attributes:true, attributeFilter:['data-chest-motion']});
+      observer.observe(dialog, {attributes:true, attributeFilter:['data-chest-motion','data-victory']});
     });
     await move(page,deal,command);
     await expect.poll(async()=>(await read(page)).attempt.board).toEqual(expected.board);
@@ -206,16 +211,29 @@ for (const [width,height,banner] of [[360,640,0],[320,480,90]]) test(`real combo
   expect(stages).toBeGreaterThan(1);
   await expect(page.locator('#result')).toBeVisible();
   const result = page.locator('#result');
-  await expect(result).toHaveAttribute('data-chest-motion', '');
   const larets = await result.evaluate(node => node.hasAttribute('data-larets'));
-  const phases = larets ? [['closed', 0], ['half', 400], ['open', 650]] as const :
-    [['closed', 0], ['half', 260], ['open', 570]] as const;
+  if (larets) {
+    await expect(result).toHaveAttribute('data-victory', 'running');
+    await expect(result.locator('.victory-effects img[data-flight=reward]').first()).toBeAttached();
+    await expect(result.locator('.victory-effects img[data-flight=wallet]').first()).toBeAttached();
+    await expect(page.locator('#next-level')).toBeEnabled();
+    await page.screenshot({path:`${out}/larets-actual-${width}.png`});
+    await expect(result).not.toHaveAttribute('data-victory', 'running');
+    await expect(result.locator('.victory-effects img')).toHaveCount(0);
+    const won = await read(page);
+    expect(won.attempt.payout?.filter(grant=>grant.reason==='campaign_combo')).toHaveLength(1);
+    expect(won.attempt.payout?.find(grant=>grant.reason==='campaign_combo')?.coins).toBeGreaterThanOrEqual(paid);
+    await expect(page.locator('#coins')).toHaveText(String(won.profile.coins));
+    return;
+  }
+  await expect(result).toHaveAttribute('data-chest-motion', '');
+  const phases = [['closed', 0], ['half', 260], ['open', 570]] as const;
   for (const [name, time] of phases) {
     await result.locator('.result-star').evaluate((node, { at, lidName }) => {
       const animations=node.getAnimations({subtree:true});
       if (!animations.some(animation => (animation as CSSAnimation).animationName === lidName)) throw Error('Lid animation absent');
       for (const animation of animations) animation.currentTime=at;
-    }, { at: time, lidName: larets ? 'larets-hinge' : 'chest-lid' });
+    }, { at: time, lidName: 'chest-lid' });
     await expect(page.locator('.flying-coin:visible')).toHaveCount(0);
     await expect(page.locator('#next-level')).toBeEnabled();
     await page.screenshot({path:`${out}/chest-${width}-${name}.png`});

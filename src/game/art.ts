@@ -1,3 +1,4 @@
+import { cozySubjectArt, cozyTopics } from '../content/cozy-topics';
 /** Presentation-only resources. Published deal URLs, IDs and save data stay intact. */
 import { picturePair } from '../domain/puzzle-pairs';
 import type { Card, Deal } from '../domain/types';
@@ -10,7 +11,8 @@ const boardMaterials: Record<string, string> = {
   'card-back-classic': 'card-back-classic-012', 'card-back-diamonds': 'card-back-diamonds-012',
   'slot-tableau': 'card-slot-tableau-012', 'slot-foundation': 'card-slot-foundation-012',
 };
-export const artUrl = (name: string) => `art/generated/${boardMaterials[name] ?? name}.webp`;
+export const artUrl = (name: string) => name.startsWith('cozy-')
+  ? `art/cozy271/tables/${name.slice(5)}-back.webp` : `art/generated/${boardMaterials[name] ?? name}.webp`;
 const subjects = new Set(['cat', 'owl', 'octopus', 'turtle', 'pike', 'spruce', 'tulip', 'apple', 'carrot', 'bagel', 'lollipop', 'tea', 'cup', 'shirt', 'boot', 'cap', 'wardrobe', 'candle', 'vacuum', 'keyboard', 'soap', 'brick', 'book', 'eraser', 'drum', 'rope', 'bus', 'sailboat', 'helicopter', 'storm', 'triangle', 'hammer', 'pear']);
 /** Legacy fruit/bird/tool images represent pear/owl/hammer, respectively. */
 export function illustrationUrl(original: string): string {
@@ -18,12 +20,24 @@ export function illustrationUrl(original: string): string {
   const subject = ({ fruit: 'pear', bird: 'owl', tool: 'hammer' } as Record<string, string>)[name] ?? name;
   return subjects.has(subject) ? artUrl(subject) : original;
 }
+const heritageSubjects: Readonly<Record<string, string>> = {
+  'Белый гриб': 'porcini', 'Лисичка': 'chanterelle', 'Опёнок': 'honey-fungus', 'Маслёнок': 'slippery-jack',
+  'Веник': 'birch-whisk', 'Парилка': 'steam-room', 'Шайка': 'sauna-tub', 'Ковш': 'sauna-ladle',
+  'Балалайка': 'balalaika', 'Гусли': 'gusli', 'Гармонь': 'garmon', 'Домра': 'domra', 'Баян': 'bayan',
+  'Пряник': 'gingerbread', 'Пастила': 'pastila', 'Зефир': 'zefir', 'Ириска': 'toffee', 'Варенье': 'preserves',
+};
+const cozyArt = new Map(Object.values(cozyTopics).flatMap(topic => topic?.subjects.map(([text, name]) => [text, name] as const) ?? []));
+export function themedSubjectArt(card: Card) {
+  const name = card.category.startsWith('heritage-') ? heritageSubjects[card.text]
+    : card.category.startsWith('cozy-') ? cozyArt.get(card.text) : undefined;
+  return name ? cozySubjectArt(name) : undefined;
+}
 const categoryArt = new WeakMap<Deal, Map<string, string>>();
 const subjectArt: Readonly<Record<string, string>> = subjectsByText;
 const textThemes = new Set(['books', 'building', 'drinks', 'weather']);
 export function subjectIllustration(card: Card | undefined) {
   const subject = card && Object.hasOwn(subjectArt, card.text) && subjectArt[card.text];
-  return subject ? artUrl(subject) : undefined;
+  return card && (themedSubjectArt(card) ?? (subject ? artUrl(subject) : undefined));
 }
 
 function splitArtwork(card: Card, deal: Deal) {
@@ -49,7 +63,11 @@ export function cardArtwork(card: Card, deal: Deal): string | undefined {
       themes.set(member.category, group);
     }
     for (const members of themes.values()) {
-      const pictures = members.map(subjectIllustration);
+      const pictures = members.map(member => {
+        const themed = themedSubjectArt(member);
+        if (themed && !member.image) return undefined;
+        return subjectIllustration(member);
+      });
       if (!members.some(member => member.image) || !pictures.every((image): image is string => Boolean(image)) ||
           new Set(pictures).size !== pictures.length) continue;
       for (const [index, member] of members.entries()) art.set(member.id, pictures[index]);

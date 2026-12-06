@@ -1,7 +1,7 @@
 name: Verify and build
 on:
   push:
-    branches-ignore: ['feat/269-post-playtest', 'feat/267-prerelease', 'feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup', 'qa/final-playtest-baseline', 'qa/final-playtest-delivery', 'qa/final-playtest-replay', 'qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-wallet', 'qa/automatic-reminder-sdk-recovery']
+    branches-ignore: ['feat/271-russian-cozy', 'feat/269-post-playtest', 'feat/267-prerelease', 'feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup', 'qa/final-playtest-baseline', 'qa/final-playtest-delivery', 'qa/final-playtest-replay', 'qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-wallet', 'qa/automatic-reminder-sdk-recovery']
     tags: ['**']
   pull_request:
 permissions:
@@ -51,7 +51,7 @@ jobs:
           node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
           QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
             node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
-          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 86 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
+          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 87 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
       - name: Start Android API36 and install the recorder client
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
@@ -85,7 +85,7 @@ jobs:
           out="$QA_EVIDENCE/issue261-opening"
           mkdir -p "$out"
           adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
-          ASOC_ANALYTICS_BUILD_CODE=86 node tools/qa/issue264-analytics-capture.mjs "$out"
+          ASOC_ANALYTICS_BUILD_CODE=87 node tools/qa/issue264-analytics-capture.mjs "$out"
           cat "$out/analytics-summary.json"
       - name: Verify a signed upgrade with active and parked games, Undo and pending receipt
         if: "!cancelled()"
@@ -120,7 +120,7 @@ jobs:
       contents: read
     with:
       candidate: true
-      candidate_code: 86
+      candidate_code: 87
     secrets: inherit
   pf253-native-demo:
     needs: android
@@ -404,6 +404,17 @@ jobs:
         run: |
           npm run build
           npx playwright test tests/browser/collection-235.spec.ts --output=test-results/issue235
+      - name: Verify issue271 topic certificates and actual scenes
+        if: github.head_ref == 'feat/271-russian-cozy'
+        env:
+          VITE_ASOC_PROFILE: c8-release-v1
+          VITE_ASOC_ISSUANCE: rc255-v1
+          ASOC_AD_MODE: disabled
+          ASOC_ISSUE271: '1'
+        run: |
+          npx vite build --ssr tools/qa/verify-cozy-topics.ts --outDir .recording/u271-topic-proof
+          node .recording/u271-topic-proof/verify-cozy-topics.js
+          npx playwright test tests/browser/cozy271.spec.ts --output=test-results/issue271
       - name: Verify the archived PR227 profile through the campaign UI
         env:
           VITE_ASOC_PROFILE: c8-release-v1
@@ -1188,7 +1199,7 @@ jobs:
           retention-days: 14
 
   postplaytest269-native:
-    if: github.head_ref == 'feat/269-post-playtest' || github.ref_name == 'feat/269-post-playtest'
+    if: contains(fromJSON('["feat/269-post-playtest","feat/271-russian-cozy"]'), github.head_ref || github.ref_name)
     needs: android
     runs-on: ubuntu-24.04
     timeout-minutes: 28
@@ -1199,6 +1210,7 @@ jobs:
       VITE_ASOC_PROFILE: c8-release-v1
       VITE_ASOC_ISSUANCE: rc255-v1
       ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+      ASOC_UPGRADE_BASELINE_SHA: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 'c68f86e536ce0863aca4200dc97862401904e2ec47d047c8af6932f924ebb589' || '728af014df341d6ddb4445a86361811df513f6b267156b3d32cb3fe2f1c95d1c' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1217,13 +1229,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: android-builds-rc255-v1
-          path: .recording/issue269/candidate
+          path: .recording/issue271/candidate
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 47417477951
+          run-id: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 47544843413 || 47417477951 }}
           name: android-builds-rc255-v1
-          path: .recording/issue269/code85
+          path: .recording/issue271/baseline
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools build-tools;36.0.0
@@ -1234,17 +1246,17 @@ jobs:
           node --check tools/qa/treasure-native.mjs
           node --test tests/infrastructure/signed-android-retry.test.mjs tests/infrastructure/pf253-native-controls.test.mjs
           node --check tools/qa/issue261-native-opening.mjs
-          npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue269/treasure-ssr
-          node .recording/issue269/treasure-ssr/treasure-native-fixture.js
+          npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue271/treasure-ssr
+          node .recording/issue271/treasure-ssr/treasure-native-fixture.js
       - name: Boot an Android 14 emulator and verify both signed packages
         id: prerelease-device
         run: |
           sdkmanager emulator 'system-images;android-34;google_apis;x86_64'
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/postplaytest269-avd"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/cozy271-avd"
           mkdir -p "$ANDROID_AVD_HOME" .recording/issue266
-          echo no | avdmanager create avd --force --name issue269 --path "$ANDROID_AVD_HOME/issue269.avd" --package 'system-images;android-34;google_apis;x86_64' --device pixel_7
+          echo no | avdmanager create avd --force --name issue271 --path "$ANDROID_AVD_HOME/issue271.avd" --package 'system-images;android-34;google_apis;x86_64' --device pixel_7
           sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -avd issue269 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue269/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd issue271 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue271/emulator.log 2>&1 &
           timeout 180 adb wait-for-device
           for i in $(seq 1 150); do
             [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
@@ -1253,20 +1265,20 @@ jobs:
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
           npx playwright install android
-          old_apk=$(find .recording/issue269/code85 -name app-debug.apk -print -quit)
-          new_apk=$(find .recording/issue269/candidate -name app-debug.apk -print -quit)
-          test "$(sha256sum "$old_apk" | cut -d ' ' -f1)" = 728af014df341d6ddb4445a86361811df513f6b267156b3d32cb3fe2f1c95d1c
+          old_apk=$(find .recording/issue271/baseline -name app-debug.apk -print -quit)
+          new_apk=$(find .recording/issue271/candidate -name app-debug.apk -print -quit)
+          test "$(sha256sum "$old_apk" | cut -d ' ' -f1)" = "$ASOC_UPGRADE_BASELINE_SHA"
           for apk in "$old_apk" "$new_apk"; do
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
           done
           adb install "$old_apk"
-      - name: Upgrade code85 with native input, two saved boards, Undo and pending rights
+      - name: Upgrade from the exact signed baseline with native input, two saved boards, Undo and pending rights
         env:
-          ASOC_UPGRADE_CASE: code85
-          ASOC_UPGRADE_FROM_CODE: '85'
+          ASOC_UPGRADE_CASE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 'code86' || 'code85' }}
+          ASOC_UPGRADE_FROM_CODE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '86' || '85' }}
           ASOC_VERIFY_PENDING_UPGRADE: '1'
-          ASOC_UPGRADE_NEW_DIR: .recording/issue269/candidate
-          ASOC_NATIVE_OUT: .recording/issue269/upgrade
+          ASOC_UPGRADE_NEW_DIR: .recording/issue271/candidate
+          ASOC_NATIVE_OUT: .recording/issue271/upgrade
         run: |
           export ASOC_NATIVE_FIXTURES=$(find "$ASOC_UPGRADE_NEW_DIR" -name r255-native-fixtures.json -print -quit)
           test -s "$ASOC_NATIVE_FIXTURES"
@@ -1276,8 +1288,8 @@ jobs:
         env:
           ASOC_POSTPLAYTEST_OPENING: '1'
         run: |
-          new_apk=$(find .recording/issue269/candidate -name app-debug.apk -print -quit)
-          export ASOC_OPENING_ROUTE=$(find .recording/issue269/candidate -name issue261-opening.js -print -quit)
+          new_apk=$(find .recording/issue271/candidate -name app-debug.apk -print -quit)
+          export ASOC_OPENING_ROUTE=$(find .recording/issue271/candidate -name issue261-opening.js -print -quit)
           test -s "$ASOC_OPENING_ROUTE"
           adb install -r "$new_apk"
           adb shell pm clear "$ASOC_NATIVE_PACKAGE"
@@ -1285,19 +1297,19 @@ jobs:
       - name: Check Treasure video reward and notification on the same RC
         if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' }}
         env:
-          ASOC_QA_APK_CODE: '86'
+          ASOC_QA_APK_CODE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '87' || '86' }}
         run: |
-          new_apk=$(find .recording/issue269/candidate -name app-debug.apk -print -quit)
+          new_apk=$(find .recording/issue271/candidate -name app-debug.apk -print -quit)
           adb install -r "$new_apk"
           export ASOC_QA_APK_COMMIT=$(git rev-parse HEAD)
           node tools/qa/treasure-native.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue269-native-acceptance
+          name: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 'issue271-native-acceptance' || 'issue269-native-acceptance' }}
           path: |
-            .recording/issue269/emulator.log
-            .recording/issue269/upgrade/
+            .recording/issue271/emulator.log
+            .recording/issue271/upgrade/
             .recording/issue255/issue261-opening/
             .recording/issue266/android/
           retention-days: 14

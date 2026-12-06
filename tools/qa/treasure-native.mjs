@@ -102,9 +102,18 @@ try {
   await nativeTap(page, '#treasure-path [data-close]');
   await nativeTap(page, '#menu');
   if (!await page.locator('#pause-options').evaluate(el => el.open)) await nativeTap(page, '#pause-options summary');
+  const reminderDue = initialPeriod.end - 24 * 60 * 60 * 1000;
   await nativeTap(page, page.getByLabel('Напоминать о Пути сокровищ'));
-  await until(() => alarm() === initialPeriod.end - 24 * 60 * 60 * 1000, 15000, 'Actionable opt-in did not schedule the actual reminder');
-  record('Native alarm scheduled at T-24h', { due: alarm() });
+  await until(async () => (await saved()).events.treasure.reminders, 10000, 'Treasure reminder opt-in did not persist');
+  const now = Number(adb('shell', 'date', '+%s')) * 1000;
+  assert(Number.isFinite(now) && now >= initialPeriod.start && now < initialPeriod.end, 'Expected the recorded week on the emulator');
+  if (now < reminderDue) {
+    await until(() => alarm() === reminderDue, 15000, 'Actionable opt-in did not schedule the actual reminder');
+    record('Native alarm scheduled at T-24h', { due: alarm() });
+  } else {
+    assert.equal(alarm(), 0, 'Past T-24h must not schedule a late notification');
+    record('Opt-in after T-24h creates no retroactive alarm', { now, due: reminderDue });
+  }
   await nativeTap(page, '#settings-done');
   await nativeTap(page, '#shortcut-treasure');
   const claim = '#treasure-claim';

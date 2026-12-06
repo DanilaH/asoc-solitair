@@ -183,7 +183,7 @@ jobs:
             apk-signature.txt
             apk-sha256.txt
   treasure-native:
-    if: github.ref_name == 'qa/android-retry/treasure-rc'
+    if: ${{ !cancelled() && (github.ref_name == 'qa/android-retry/271-treasure' || (github.ref_name == 'qa/android-retry/treasure-rc' && needs.treasure-sign.result == 'success')) }}
     needs: treasure-sign
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -204,8 +204,16 @@ jobs:
           MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
           ASOC_KIT_OFFLINE_CACHE: '1'
       - uses: actions/download-artifact@v4
+        if: github.ref_name == 'qa/android-retry/treasure-rc'
         with:
           name: signed-treasure-rc84
+          path: .recording/issue266/candidate
+      - uses: actions/download-artifact@v4
+        if: github.ref_name == 'qa/android-retry/271-treasure'
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 47663571794
+          name: android-builds-rc255-v1
           path: .recording/issue266/candidate
       - uses: android-actions/setup-android@v3
         with:
@@ -213,16 +221,23 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - name: Verify the exact signed RC again and build the canonical L16 fixture
         run: |
-          (cd .recording/issue266/candidate && sha256sum -c apk-sha256.txt)
+          if [ "$GITHUB_REF_NAME" = qa/android-retry/271-treasure ]; then
+            apk_path=$(find .recording/issue266/candidate -name app-debug.apk -print -quit)
+            test "$(sha256sum "$apk_path" | cut -d ' ' -f1)" = 92c626e6a988bec9ae022dc6c34e73dd70a011b74b2447ffc1bb7aa15d808e05
+          else
+            (cd .recording/issue266/candidate && sha256sum -c apk-sha256.txt)
+          fi
           npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue266/fixture-ssr
           node .recording/issue266/fixture-ssr/treasure-native-fixture.js
           npx playwright install android
-      - name: Boot the same Android 14 configuration as the accepted RC
+      - name: Boot the emulator for the pinned release
         run: |
-          sdkmanager emulator 'system-images;android-34;google_apis;x86_64'
+          image='system-images;android-34;google_apis;x86_64'
+          if [ "$GITHUB_REF_NAME" = qa/android-retry/271-treasure ]; then image='system-images;android-36;google_apis;x86_64'; fi
+          sdkmanager emulator "$image"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/treasure-avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --force --name treasure --path "$ANDROID_AVD_HOME/treasure.avd" --device pixel_7 --package 'system-images;android-34;google_apis;x86_64'
+          echo no | avdmanager create avd --force --name treasure --path "$ANDROID_AVD_HOME/treasure.avd" --device pixel_7 --package "$image"
           sudo chmod 666 /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd treasure -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue266/emulator.log 2>&1 &
           timeout 180 adb wait-for-device
@@ -235,9 +250,14 @@ jobs:
       - name: Record real controls, reward settlement and notification scheduling
         run: |
           root=.recording/issue266/candidate
-          apk="$root/native/android/app/build/outputs/apk/debug/app-debug.apk"
+          apk=$(find "$root" -name app-debug.apk -print -quit)
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
-          export ASOC_QA_APK_COMMIT="$(jq -er .commit "$root/dist/release-manifest.json")"
+          if [ "$GITHUB_REF_NAME" = qa/android-retry/271-treasure ]; then
+            export ASOC_QA_APK_COMMIT=41ca627a23ee086c1708b879ec913f5b36aad29d
+            export ASOC_QA_APK_CODE=87
+          else
+            export ASOC_QA_APK_COMMIT="$(jq -er .commit "$root/dist/release-manifest.json")"
+          fi
           adb install "$apk"
           node tools/qa/treasure-native.mjs
       - uses: actions/upload-artifact@v4
@@ -249,7 +269,7 @@ jobs:
             .recording/issue266/emulator.log
           include-hidden-files: true
   replay:
-    if: github.ref_name != 'qa/android-retry/treasure-rc'
+    if: github.ref_name != 'qa/android-retry/treasure-rc' && github.ref_name != 'qa/android-retry/271-treasure'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:

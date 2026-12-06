@@ -4,11 +4,12 @@ import { createLaretsChestPainter, laretsClosed, laretsOpen } from './larets-vic
 
 const positions = [[18, 86], [50, 84], [82, 85], [82, 54], [50, 55], [18, 54], [18, 23], [50, 21], [82, 20]];
 const segments = [
-  'M64.8 516 Q118 513 180 504', 'M180 504 Q240 504 295.2 510',
-  'M295.2 510 C344 488 344 350 295.2 324', 'M295.2 324 Q240 333 180 330',
-  'M180 330 Q111 330 64.8 324', 'M64.8 324 C15 307 16 158 64.8 138',
-  'M64.8 138 Q117 130 180 126', 'M180 126 Q235 120 295.2 120',
+  'Q118 510 180 504', 'Q240 498 295.2 510',
+  'C354 523 354 318 295.2 324', 'Q240 330 180 330',
+  'Q111 330 64.8 324', 'C6 316 6 146 64.8 138',
+  'Q117 131 180 126', 'Q235 121 295.2 120',
 ];
+const moveTo = ([x, y]: number[]) => `M${360 * x / 100} ${600 * y / 100}`;
 const labels = {
   coins: ['монета', 'монеты', 'монет'], hints: ['подсказка', 'подсказки', 'подсказок'],
   undos: ['отмена', 'отмены', 'отмен'], jokers: ['джокер', 'джокера', 'джокеров'],
@@ -89,25 +90,34 @@ function land(rows: RouteNode[]) {
   svg.setAttribute('viewBox', '0 0 360 600');
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('aria-hidden', 'true');
-  for (const [index, d] of segments.entries()) {
-    const from = rows[index], toward = rows[index + 1];
-    const complete = from?.state === 'done' && toward?.state === 'done';
-    const active = from?.state === 'done' && toward?.state === 'ready';
-    for (const [color, width] of [['#15392d', 21], [complete || active ? '#d4ab67' : '#9a7e51', 15],
-      [complete || active ? '#ad743d' : '#654f35', 10]]) {
-      const outline = document.createElementNS(ns, 'path');
-      outline.setAttribute('d', d);
-      outline.setAttribute('stroke', String(color));
-      outline.setAttribute('stroke-width', String(width));
-      svg.append(outline);
-    }
+  const stroke = (d: string, color: string, width: number) => {
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', d);
-    path.setAttribute('stroke', complete ? '#f5dfa4' : active ? '#fff0ba' : '#d1b689');
-    path.setAttribute('data-toward', toward?.id ?? '');
-    path.setAttribute('stroke-width', complete || active ? '4' : '2');
-    if (!complete && !active) path.setAttribute('stroke-dasharray', '3 6');
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width', String(width));
     svg.append(path);
+    return path;
+  };
+  const start = moveTo(positions[0]);
+  const fullPath = `${start} ${segments.join(' ')}`;
+  stroke(fullPath, '#15392d', 19);
+  stroke(fullPath, '#b09a6c', 13);
+  stroke(fullPath, '#6f563a', 9);
+  stroke(fullPath, '#e3c99c', 2.6).setAttribute('stroke-dasharray', '0.1 11');
+
+  const firstLocked = rows.findIndex(row => row.state === 'locked');
+  const reached = firstLocked === -1 ? segments.length : firstLocked - 1;
+  if (reached > 0) {
+    const litPath = `${start} ${segments.slice(0, reached).join(' ')}`;
+    stroke(litPath, '#dfb777', 13);
+    stroke(litPath, '#b17b47', 9);
+    stroke(litPath, '#fff0ba', 3);
+  }
+  const ready = rows.findIndex(row => row.state === 'ready');
+  if (ready > 0) {
+    const previous = ready - 1;
+    const pulsePath = `${moveTo(positions[previous])} ${segments[previous]}`;
+    stroke(pulsePath, 'transparent', 6).setAttribute('data-toward', rows[ready].id);
   }
   return svg;
 }
@@ -214,7 +224,7 @@ export function createTreasureUi() {
         pulse.setAttribute('data-aura', '');
         pulse.setAttribute('pathLength', '1');
         pulse.setAttribute('stroke-dasharray', '.34 1');
-        pulse.setAttribute('stroke-width', '6');
+        pulse.setAttribute('stroke', '#fff0ba');
         path.after(pulse);
         const running = pulse.getAnimations();
         void Promise.allSettled(running.map(animation => animation.finished)).then(() => pulse.remove());

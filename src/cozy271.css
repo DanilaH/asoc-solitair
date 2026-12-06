@@ -5,10 +5,10 @@
   unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 :root { --cozy-display: Kurale, Georgia, serif; --cozy-paper: #fff0d0; --cozy-gold: #eec57e; }
-html[data-collection] .heritage-wordmark {
+#home[data-collection-shell] .brand-scene .heritage-wordmark {
   font-family: var(--cozy-display);
   font-weight: 400;
-  font-size: clamp(23px, 7.8vw, 37px);
+  font-size: clamp(29px, 9.8vw, 48px);
   line-height: 1;
   letter-spacing: -.043em;
   color: var(--cozy-paper);
@@ -16,7 +16,8 @@ html[data-collection] .heritage-wordmark {
   white-space: nowrap;
   text-transform: none;
 }
-html[data-collection] .heritage-wordmark::first-letter { font-size: 1.24em; color: #f4c77d; }
+#home[data-collection-shell] .heritage-wordmark::first-letter { font-size: 1.24em; color: #f4c77d; }
+#home[data-collection-shell] .brand-scene h1 small { font-size: clamp(13px, 4.2vw, 20px); }
 html[data-collection] :is(.collection-window-header h2, #appearance-title, #calendar-scene-title, #cycle-title, #daily-tasks-title, #daily-bonus-title, .coffee-card strong, #learn-title, #pause-title) {
   font-family: var(--cozy-display); font-weight: 400;
 }
@@ -67,6 +68,7 @@ html[data-collection] #treasure-path::backdrop {
   background: linear-gradient(#10392f46, #0b302686 60%, #0c3428c1), url('/art/cozy271/scenes/woodland.webp') center / cover, #12372f;
 }
 #treasure-path :is(h2,.treasure-topline strong) { font-family: var(--cozy-display); text-shadow: 0 2px 4px #122b22; }
+#treasure-path .collection-window-header h2 { font-size: clamp(24px, 7.2vw, 36px); }
 #treasure-path .treasure-topline strong { background: none; border: 0; }
 #treasure-path .treasure-topline time { height: 29px; padding-inline: 10px; box-shadow: 0 2px 6px #142a21; }
 #treasure-path .treasure-board { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
@@ -106,7 +108,7 @@ html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-di
 }
 html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading h2 {
   max-width: 100%; padding-inline: 8px; margin: 2px 0 5px; color: var(--cozy-paper);
-  font-size: clamp(23px,6.4vw,34px); line-height: 1.1; text-shadow: 0 2px 4px #05281f;
+  font-size: clamp(26px,7.5vw,38px); line-height: 1.1; text-shadow: 0 2px 4px #05281f;
 }
 html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading .close {
   position: absolute; left: max(9px,var(--native-safe-left,0px)); right: auto; top: 5px;

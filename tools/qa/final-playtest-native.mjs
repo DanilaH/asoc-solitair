@@ -156,7 +156,8 @@ try {
   assert.equal(manifest.fixtureNavigation, false);
   record('signed-payload', { manifest });
   if (walletOnly) {
-    await connect(fixtures.home[10]);
+    // The prerelease curriculum unlocks Daily Tasks after level 18.
+    await connect(fixtures.home[22]);
     await enterGame();
     await captureWallet(await waitBanner());
     record('pass');

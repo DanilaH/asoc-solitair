@@ -26,7 +26,7 @@ describe('cozy campaign cosmetics', () => {
     for (const mechanic of campaignMilestones) {
       expect(victoryGoals.find(goal => goal.end === mechanic.level - 1)?.feature).toBe(mechanic.feature);
     }
-    expect(victoryGoals.find(goal => goal.end === 5)?.title).toBe('Ежедневная раздача и Лён и дерево');
+    expect(victoryGoals.find(goal => goal.end === 5)?.title).toBe('Ежедневная раздача · Лён и дерево');
     expect(victoryGoals.slice(-2).map(item => item.end)).toEqual([100,150]);
   });
 });

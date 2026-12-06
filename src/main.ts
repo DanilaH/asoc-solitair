@@ -3411,10 +3411,17 @@ try {
       row.append(title, claim); return row;
     }));
   }
+  const prizeNouns: Record<string, readonly [string, string, string]> = {
+    Coins: ['монета', 'монеты', 'монет'], MoveHint: ['подсказка', 'подсказки', 'подсказок'],
+    Undo: ['отмена', 'отмены', 'отмен'], Medals: ['мед.', 'мед.', 'мед.'],
+    Joker: ['Джокер', 'Джокера', 'Джокеров'], Definition: ['объяснение', 'объяснения', 'объяснений'],
+    Shuffle: ['перемешивание', 'перемешивания', 'перемешиваний'], CardBack: ['рубашка', 'рубашки', 'рубашек'],
+    RandomBoostersChest: ['сундук', 'сундука', 'сундуков'],
+  };
+  const prizePlural = new Intl.PluralRules('ru');
   function prizeLabel(prize: { kind: string; quantity: number }) {
-    const labels: Record<string, string> = { Coins: 'монет', MoveHint: 'подсказок', Undo: 'отмен', Medals: 'мед.',
-      Joker: 'Джокер', Definition: 'объяснений', Shuffle: 'перемешиваний', CardBack: 'рубашка', RandomBoostersChest: 'сундук' };
-    return prize.quantity + ' ' + (labels[prize.kind] ?? '');
+    const form = prizePlural.select(prize.quantity);
+    return prize.quantity + ' ' + (prizeNouns[prize.kind]?.[form === 'one' ? 0 : form === 'few' ? 1 : 2] ?? '');
   }
   function bonusClaimMessage(prize: { kind: string; quantity: number }) {
     const helper = ({ MoveHint: 'hint', Undo: 'undo', Joker: 'joker' } as const)[prize.kind as 'MoveHint'|'Undo'|'Joker'];

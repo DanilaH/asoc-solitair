@@ -11,6 +11,10 @@ const ledger=JSON.parse(readFileSync('docs/porting/ADOPTION_LEDGER.json','utf8')
 const revisedIn235=new Set(['hitapps-puzzle-event','hitapps-puzzle-gallery','hitapps-win-multiresource-payout']);
 const revisedIn267=new Set(['hitapps-adbreak','hitapps-dynamic-difficulty','azur-daily-bonus','hitapps-stock-dealer']);
 const revisedIn269=new Set(['azur-action-ftue','hitapps-endless-treasure','azur-coin-flight-animator','azur-victory-reward-sequencer']);
+const revisedIn271=new Set(['azur-daily-tasks','azur-daily-bonus','hitapps-win-streak','hitapps-endless-treasure','unico-coffee-break','unico-daily-puzzles']);
+const ledgerPath='docs/porting/ADOPTION_LEDGER.json';
+const cozyBase=JSON.parse(execFileSync('git',['show','90b0f71ce72412d0a78ddb723f634fa3b57fb35a:'+ledgerPath],{encoding:'utf8'}));
+const cozyBaseById=new Map(cozyBase.features.map(feature=>[feature.id,feature]));
 const audit235='docs/qa/issue235/AUDIT_FOLLOWUP_2026-12-03.md';
 assert(existsSync(audit235), 'Missing #235 audit evidence');
 const previousById=new Map(prior.features.map(feature=>[feature.id,feature]));
@@ -19,7 +23,17 @@ for(const feature of ledger.features.filter(feature=>revisedIn235.has(feature.id
  assert.deepEqual(feature.evidenceRefs,[...(earlier.evidenceRefs??[]),audit235],feature.id+' evidence chain');
  assert.equal(feature.implementationBranch,'feat/235-larets-collection',feature.id+' implementation branch');
 }
-const protectedFeatures=features=>features.map(feature=>{
+const protectedFeatures=(features,checkCozyEvidence=false)=>features.map(feature=>{
+ if(revisedIn271.has(feature.id)){
+  const {currentImplementation,...protectedFields}=feature;
+  if(checkCozyEvidence){
+   const previous=cozyBaseById.get(feature.id).currentImplementation;
+   assert(currentImplementation===previous||(
+    currentImplementation.startsWith(previous+' #271 ')&&currentImplementation.endsWith('См. docs/qa/issue271/DELIVERY.md.')
+   ),feature.id+' preserves prior evidence and appends only the issue271 delivery reference');
+  }
+  if(!revisedIn267.has(feature.id)&&!revisedIn269.has(feature.id))return protectedFields;
+ }
  if(revisedIn267.has(feature.id)||revisedIn269.has(feature.id)){
   const {currentImplementation,nextAction,...protectedFields}=feature;
   assert.equal(typeof currentImplementation,'string',feature.id+' implementation evidence');
@@ -32,7 +46,7 @@ const protectedFeatures=features=>features.map(feature=>{
  assert.equal(typeof nextAction,'string',feature.id+' next action');
  return protectedFields;
 });
-assert.deepEqual(protectedFeatures(ledger.features),protectedFeatures(JSON.parse(accepted('docs/porting/ADOPTION_LEDGER.json')).features),
+assert.deepEqual(protectedFeatures(ledger.features,true),protectedFeatures(JSON.parse(accepted(ledgerPath)).features),
  'All source systems, evidence, statuses, packets, commerce and Unico remain');
 const approvedBrandAssets=new Set([
  'public/art/generated/card-back-classic-012.webp',

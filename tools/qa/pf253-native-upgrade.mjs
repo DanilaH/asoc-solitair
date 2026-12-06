@@ -9,7 +9,7 @@ const upgradeCase=process.env.ASOC_UPGRADE_CASE??'azur';
 const oldVersion=Number(process.env.ASOC_UPGRADE_FROM_CODE??62);
 const pendingUpgrade=process.env.ASOC_VERIFY_PENDING_UPGRADE==='1';
 const out=process.env.ASOC_NATIVE_OUT??'.recording/pf253-upgrade',pkg=process.env.ASOC_NATIVE_PACKAGE??'com.danilah.asocsolitair.debug.azur';mkdirSync(out,{recursive:true});
-const captureOptions={maxBuffer:32*1024*1024};
+const captureOptions={maxBuffer:32*1024*1024,timeout:30000};
 const adb=(...args)=>execFileSync('adb',args,{...captureOptions,encoding:'utf8'}).trim();
 const report={packageId:pkg,events:[]};
 const event=(name,details)=>{report.events.push({name,time:new Date().toISOString(),...details});writeFileSync(out+'/upgrade.json',JSON.stringify(report,null,2));};
@@ -86,8 +86,8 @@ try{
       assert.equal(await page.locator('[data-cosmetic=linen]').getAttribute('data-locked'),null);
       assert.equal(await page.locator('[data-cosmetic=rowan]').getAttribute('data-locked'),'');
       await nativeTap(page,'#appearance-done');
-      const close=page.locator('#settings [data-close]').first();
-      if(await close.isVisible())await nativeTap(page,'#settings [data-close]');
+      const close=page.locator('#settings-done');
+      if(await close.isVisible())await nativeTap(page,close);
       event('cozy-migration-PASS',{firstClears:8,linenAvailable:true,rowanLocked:true});
     }
   }

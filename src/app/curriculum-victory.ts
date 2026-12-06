@@ -10,7 +10,7 @@ export const victoryGoals = [...new Set([...campaignMilestones.map(item => item.
   .sort((a, b) => a - b).map(end => {
     const mechanic = campaignMilestones.find(item => item.level - 1 === end);
     const cosmetic = cozyCosmetics.find(item => item.clears === end);
-    const title = [mechanic?.title, cosmetic?.title].filter(Boolean).join(' и ');
+    const title = [mechanic?.title, cosmetic?.title].filter(Boolean).join(' · ');
     return { end, feature: mechanic?.feature, title, back: cosmetic && cozyBack(cosmetic.id) };
   });
 const icons: Partial<Record<CampaignFeature, Parameters<typeof casualIcon>[0]>> = {

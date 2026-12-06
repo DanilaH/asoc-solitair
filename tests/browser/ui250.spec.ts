@@ -14,6 +14,7 @@ import { profileAt,play } from '../fixtures/functional-audit-225';
 import { applyBoard, dispatch, sourceCards } from '../../src/domain/engine';
 import { boardFrame,layout,cardMetrics } from '../../src/game/layout';
 import { categoryCaption } from '../../src/game/captions';
+import { decodePcm16 } from '../../src/platform/recorded-sounds';
 import type { Deal,Save,BoardCommand } from '../../src/domain/types';
 import { read } from './wallet-fixture';
 
@@ -393,7 +394,10 @@ test('UI250 dense deck placements, eight special effects and animated drag-to-vi
  for(const [i,a]of d.winningPath.entries()){console.log('UI250_DRAG_STEP',family,i,JSON.stringify(a));await touch(page,d,a,a.type==='transfer'&&i%2===0);await page.waitForTimeout(a.type==='transfer'?245:400);}
  await expect(page.locator('#result')).toBeVisible();await page.waitForTimeout(1300);await audit(page,'animated-drag-victory','#result');
  const audio=await page.evaluate(()=>(window as any).ui250Audio as {frames:number;rate:number;at:number}[]);
- expect(audio.filter(x=>x.frames===9702&&x.rate===22050)).toHaveLength(1);expect(audio.some(x=>x.frames===5954&&x.rate===22050)).toBe(true);
+ expect(audio.filter(x=>x.frames===9702&&x.rate===22050)).toHaveLength(1);
+ const themeFile=readFileSync('public/audio/cozy-theme.wav');
+ const theme=decodePcm16(Uint8Array.from(themeFile).buffer);
+ expect(audio.some(x=>x.frames===theme.samples.length&&x.rate===theme.rate)).toBe(true);
  report.push({family,name:'real-WebAudio-output-calls',audio,physical:false});
  expect(await page.locator('#coin-layer .coin-gain').count()).toBe(0);const coins=(await read(page)).profile.coins;
  await page.locator('#next-level').tap();await expect(page.locator('#game-root')).toHaveAttribute('data-dealing','0');expect((await read(page)).profile.coins).toBe(coins);

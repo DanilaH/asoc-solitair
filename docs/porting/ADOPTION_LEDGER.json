@@ -793,7 +793,7 @@
     {
       "id": "azur-daily-tasks",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "Ordinary sequential campaign unlocks Tasks at L7, retaining migrated access. The shared DailyTaskJournal inventory may now exist with zero scheduled weeks before L7, without granting task access. Stage3 azur-m1-week-r1 issues seven rotating four-task days and five medal milestones 50/100/300/600/1000 with M1 rewards, an existing separate chest and legacy week terms. State, grants, signals and claims use SaveStore. CA-01 preserves ready Shuffle2/3/5 and schedules L7/intro once. See docs/qa/CA236_CORE_META.md and src/config/retention-m1.ts. Larger source task variants remain on the roadmap.",
+      "currentImplementation": "Ordinary sequential campaign unlocks Tasks at L7, retaining migrated access. The shared DailyTaskJournal inventory may now exist with zero scheduled weeks before L7, without granting task access. Stage3 azur-m1-week-r1 issues seven rotating four-task days and five medal milestones 50/100/300/600/1000 with M1 rewards, an existing separate chest and legacy week terms. State, grants, signals and claims use SaveStore. CA-01 preserves ready Shuffle2/3/5 and schedules L7/intro once. See docs/qa/CA236_CORE_META.md and src/config/retention-m1.ts. Larger source task variants remain on the roadmap. #271 поверх существующего журнала добавляет сцену R2, предметные метки, два таймера и локальный полёт медали. См. docs/qa/issue271/DELIVERY.md.",
       "nextAction": "Retain ordinary tasks and saved source-week migration. #138/141/143 prove 28 tuples, 5 milestones, exact chest pool Hint/Undo/Definition/Shuffle (not Joker), saved roll reuse and medals on claim; 1210/960 conditional. Full R1/R2 remains. Trace other medal writes/remote/day and claim lifecycle; physical acceptance open. Video is not MakePurchase.",
       "stage": "F1",
       "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
@@ -812,7 +812,7 @@
     {
       "id": "azur-daily-bonus",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "MVP U1 uses one shared Daily Bonus lifecycle for Home, Helpers, dialog, reveal and claim. The own UTC-day four-prize/12-card first-triple round remains persisted and separate from Daily Level/Tasks. An unfinished old round becomes expired and requires an explicit new round; old won prizes remain claimable without replacement, future-dated saves remain guarded, and the next current round is an explicit action after an old claim. C2 changes only new-draw Shuffle eligibility; existing frozen prizes survive. C8 issue 205 presents existing card backs, reveals only committed prizes, and shows per-prize matches and saved claim availability. Ordinary releaseTasks enables DailyBonus; main.ts opens offline-r1 rounds; separate azur-compiled-r1 source catalog retained. Ref PR203/PR204 and current PR208.",
+      "currentImplementation": "MVP U1 uses one shared Daily Bonus lifecycle for Home, Helpers, dialog, reveal and claim. The own UTC-day four-prize/12-card first-triple round remains persisted and separate from Daily Level/Tasks. An unfinished old round becomes expired and requires an explicit new round; old won prizes remain claimable without replacement, future-dated saves remain guarded, and the next current round is an explicit action after an old claim. C2 changes only new-draw Shuffle eligibility; existing frozen prizes survive. C8 issue 205 presents existing card backs, reveals only committed prizes, and shows per-prize matches and saved claim availability. Ordinary releaseTasks enables DailyBonus; main.ts opens offline-r1 rounds; separate azur-compiled-r1 source catalog retained. Ref PR203/PR204 and current PR208. #271 добавляет сцену R2 и звук подтверждённых reveal/claim поверх M2. См. docs/qa/issue271/DELIVERY.md.",
       "nextAction": "Issue #267 uses the M2 pool for newly generated rounds and preserves saved prizes. Replay a signed upgrade during an open round and after a pending claim, then verify device lifecycle and actual reward discovery. See docs/qa/issue267/BASELINE.md.",
       "stage": "F1",
       "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
@@ -884,7 +884,7 @@
     {
       "id": "hitapps-win-streak",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "Stage3 ordinary campaign has the source-informed loss-sensitive versioned WinStreak in src/domain/events/win-streak.ts. Repeating stages require 2/3/5 wins and pay M1-adapted 30 coins, 70+1 Hint, 100+1 Hint by explicit claims. Earned stages survive loss/reload, current progress follows genuine loss, and legacy five-win state remains compatible. Source original rewards/config are not claimed as identical. Larger Hitapps variants remain in the source roadmap; physical player acceptance remains pending.",
+      "currentImplementation": "Stage3 ordinary campaign has the source-informed loss-sensitive versioned WinStreak in src/domain/events/win-streak.ts. Repeating stages require 2/3/5 wins and pay M1-adapted 30 coins, 70+1 Hint, 100+1 Hint by explicit claims. Earned stages survive loss/reload, current progress follows genuine loss, and legacy five-win state remains compatible. Source original rewards/config are not claimed as identical. Larger Hitapps variants remain in the source roadmap; physical player acceptance remains pending. #271 представляет существующие три ступени в сцене R2 и подтверждённый финал в результате. См. docs/qa/issue271/DELIVERY.md.",
       "nextAction": "Retain the implemented stage3 loss-sensitive M1 WinStreak, ready-stage claims and compatible legacy five-win saves. Physical player acceptance and original reward/config parity remain open; retain larger source variants in P30.",
       "stage": "F1",
       "comboStreakHandoff": {
@@ -1096,7 +1096,7 @@
     {
       "id": "hitapps-endless-treasure",
       "status": "EVIDENCE_GAP",
-      "currentImplementation": "Ядро r3 подключено в code84/85: SaveStore, журнал рекламы, центр наград, карта v3.2 и сохранённые права. #269 / PR270 использует общий арт монет и помощников, открывает сундук после сохранённой выдачи. Подписанный code86 прошёл тестовое Android видео, напоминание и повторный запуск. См. docs/qa/issue266/DELIVERY_2026-12-04.md и docs/qa/issue269/DELIVERY.md.",
+      "currentImplementation": "Ядро r3 подключено в code84/85: SaveStore, журнал рекламы, центр наград, карта v3.2 и сохранённые права. #269 / PR270 использует общий арт монет и помощников, открывает сундук после сохранённой выдачи. Подписанный code86 прошёл тестовое Android видео, напоминание и повторный запуск. См. docs/qa/issue266/DELIVERY_2026-12-04.md и docs/qa/issue269/DELIVERY.md. #271 подключает лес, 9-узловую тропу v5.1 и отклик подтверждённого дара поверх r3. См. docs/qa/issue271/DELIVERY.md.",
       "nextAction": "Подтвердить повторяемость rewarded и уведомлений на физическом устройстве. Paid, Lives, двухнедельное расписание и альтернативные варианты остаются в дорожной карте P32; фактические параметры оригинала неизвестны.",
       "stage": "F3",
       "reason": "Bounded native kernels and detailed static lifecycle recovered; full original transaction/config parity remains open. Not a blocker to own adaptation."
@@ -1297,7 +1297,7 @@
     {
       "id": "unico-coffee-break",
       "status": "ROADMAPPED",
-      "currentImplementation": "C8 r4 conditions every repeated in-game pause on a newly saved eligible action, motion settlement, painted prelude and actual SDK readiness. The Unico S3 +3 grant remains a source gap. See docs/qa/issue-210/PLAYTEST_FOLLOWUP_2026-11-26.md.",
+      "currentImplementation": "C8 r4 conditions every repeated in-game pause on a newly saved eligible action, motion settlement, painted prelude and actual SDK readiness. The Unico S3 +3 grant remains a source gap. See docs/qa/issue-210/PLAYTEST_FOLLOWUP_2026-11-26.md. #271 дооформляет обязательную рекламную паузу source-shaped-pause-r4 без добровольного legacy-сценария. См. docs/qa/issue271/DELIVERY.md.",
       "nextAction": "Recover original interruption trigger/type/award; compare shared product pause. SDK/ILRD/native return acceptance. Do not re-add duplicate Coffee UI or infer opt-in from video. 27 Nov candidate investigation: Current Rules4 shares repeated interstitial pause across Campaign and Daily, no compensation grant; candidate separate reward method and caps/triggers; callback and active values unknown. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
       "stage": "E2",
       "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
@@ -1356,7 +1356,7 @@
     {
       "id": "unico-daily-puzzles",
       "status": "IMPLEMENTED_UNVERIFIED",
-      "currentImplementation": "The own ordinary Rules4 Daily now has versioned date generation verified over 400 dates, distinct from Daily Bonus, login rewards and Tasks. Saved older 28-pool IDs and active/parked dayId remain addressable. Stage3 preserves old rewards and M1 progression. This implemented product adaptation does not assert original Unico generator parity; larger source variants remain roadmapped.",
+      "currentImplementation": "The own ordinary Rules4 Daily now has versioned date generation verified over 400 dates, distinct from Daily Bonus, login rewards and Tasks. Saved older 28-pool IDs and active/parked dayId remain addressable. Stage3 preserves old rewards and M1 progression. This implemented product adaptation does not assert original Unico generator parity; larger source variants remain roadmapped. #271 обновляет календарь, сезоны, печать и показ фактических M1 наград. См. docs/qa/issue271/DELIVERY.md.",
       "nextAction": "Complete final-branch browser/physical actual-date telemetry and repeat/reload acceptance, then verify the permitted analytics export. Compare original Unico seed, failure-retry and award rules separately; the 28-deal own bank and engineering events are not full original-source parity. 27 Nov candidate investigation: 28-day cycle and missed/unlocked states; separate login calendar candidate. Own fixed date bank not source retry generator. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
       "stage": "C2",
       "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",

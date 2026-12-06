@@ -7,7 +7,7 @@ import {cueSamples} from '../../src/platform/sounds';
 import {recordedCues} from '../../src/platform/recorded-sounds';
 it('editorial wraps preserve every canonical word and the category completion and win cues are distinct',()=>{
  for(const d of campaignDeals)for(const c of Object.values(d.cards))expect(cardCaption(c.text,true).replace(/[-\s]/g,''),c.text).toBe(c.text.replace(/[-\s]/g,''));
- expect(recordedCues.complete).toBeUndefined();expect(recordedCues.win).toBeUndefined();
+ expect(recordedCues.complete).toEqual(['cozy-theme']);expect(recordedCues.win).toBeUndefined();
  expect(cueSamples('complete',22050,0)).not.toEqual(cueSamples('win',22050,0));
 });
 it('every shipped witness stays bounded in every deck placement',()=>{

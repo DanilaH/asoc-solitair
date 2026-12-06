@@ -101,9 +101,13 @@ try {
     for (const point of move.points) await nativeTouch(page, point.x, point.y);
     await until(async () => savedOpeningMove(before, await saved(), move.board), 12000, 'No committed winning move');
     await page.waitForSelector('#result[data-larets][open]');
-    const hinge = await page.evaluate(() => getComputedStyle(document.querySelector('#result .chest-lid')).animationName);
-    assert.equal(hinge, 'larets-hinge');
-    record('larets-hinge', { animation: hinge });
+    const art = await page.evaluate(() => {
+      const image = document.querySelector('#result .result-star > img');
+      const atlas = document.querySelector('#result .victory-chest-film');
+      return { image: image.getAttribute('src'), width: atlas.width, height: atlas.height };
+    });
+    assert.deepEqual(art, { image: 'art/rewards269/larets-open.webp', width: 240, height: 233 });
+    record('larets-atlas', art);
     await surface('larets', ['#larets-puzzles', '#next-level'], originalBanner);
   });
   const won = await saved();

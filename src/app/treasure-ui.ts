@@ -2,9 +2,13 @@ import type { EventReward } from '../domain/events/ledger';
 import type { TreasureAction, TreasurePeriod } from '../domain/events/treasure';
 import { createLaretsChestPainter, laretsClosed, laretsOpen } from './larets-victory';
 
-const positions = [[18, 85], [50, 85], [82, 85], [82, 54], [50, 54], [18, 54], [18, 23], [50, 23], [82, 23]];
-const segments = ['M64.8 510 H180', 'M180 510 H295.2', 'M295.2 510 C344 492 344 350 295.2 324', 'M295.2 324 H180',
-  'M180 324 H64.8', 'M64.8 324 C16 300 16 162 64.8 138', 'M64.8 138 H180', 'M180 138 H295.2'];
+const positions = [[18, 86], [50, 84], [82, 85], [82, 54], [50, 55], [18, 54], [18, 23], [50, 21], [82, 20]];
+const segments = [
+  'M64.8 516 Q118 513 180 504', 'M180 504 Q240 504 295.2 510',
+  'M295.2 510 C344 488 344 350 295.2 324', 'M295.2 324 Q240 333 180 330',
+  'M180 330 Q111 330 64.8 324', 'M64.8 324 C15 307 16 158 64.8 138',
+  'M64.8 138 Q117 130 180 126', 'M180 126 Q235 120 295.2 120',
+];
 const labels = {
   coins: ['монета', 'монеты', 'монет'], hints: ['подсказка', 'подсказки', 'подсказок'],
   undos: ['отмена', 'отмены', 'отмен'], jokers: ['джокер', 'джокера', 'джокеров'],
@@ -89,7 +93,8 @@ function land(rows: RouteNode[]) {
     const from = rows[index], toward = rows[index + 1];
     const complete = from?.state === 'done' && toward?.state === 'done';
     const active = from?.state === 'done' && toward?.state === 'ready';
-    for (const [color, width] of [['#0d2b29', 19], ['#ac884e', 13], ['#63583a', 10]]) {
+    for (const [color, width] of [['#15392d', 21], [complete || active ? '#d4ab67' : '#9a7e51', 15],
+      [complete || active ? '#ad743d' : '#654f35', 10]]) {
       const outline = document.createElementNS(ns, 'path');
       outline.setAttribute('d', d);
       outline.setAttribute('stroke', String(color));
@@ -98,7 +103,8 @@ function land(rows: RouteNode[]) {
     }
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', d);
-    path.setAttribute('stroke', complete ? '#b5ce84' : active ? '#ffe7a1' : '#b99b5c');
+    path.setAttribute('stroke', complete ? '#f5dfa4' : active ? '#fff0ba' : '#d1b689');
+    path.setAttribute('data-toward', toward?.id ?? '');
     path.setAttribute('stroke-width', complete || active ? '4' : '2');
     if (!complete && !active) path.setAttribute('stroke-dasharray', '3 6');
     svg.append(path);
@@ -200,6 +206,19 @@ export function createTreasureUi() {
       object.animate([
         { transform: 'scale(.94)', opacity: .85 }, { transform: 'scale(1.09)', offset: .35 }, { transform: 'scale(1)', opacity: 1 },
       ], { duration: gift ? 520 : 210, easing: 'ease-out' });
+      const next = board.querySelector<HTMLElement>('.treasure-stop[data-state=ready]');
+      const path = [...board.querySelectorAll<SVGPathElement>('[data-toward]')].find(el => el.dataset.toward === next?.dataset.item);
+      if (path) {
+        const pulse = path.cloneNode() as SVGPathElement;
+        pulse.removeAttribute('data-toward');
+        pulse.setAttribute('data-aura', '');
+        pulse.setAttribute('pathLength', '1');
+        pulse.setAttribute('stroke-dasharray', '.34 1');
+        pulse.setAttribute('stroke-width', '6');
+        path.after(pulse);
+        const running = pulse.getAnimations();
+        void Promise.allSettled(running.map(animation => animation.finished)).then(() => pulse.remove());
+      }
       if (!gift) return;
       stopOpening?.();
       paintChest ??= createLaretsChestPainter();

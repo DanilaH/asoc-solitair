@@ -48,7 +48,9 @@ export function renderMeta(save: Save, busy: boolean) {
     rewards.append(prizeToken({ kind: 'Coins', quantity: coins }));
     if (hints) rewards.append(prizeToken({ kind: 'MoveHint', quantity: hints }));
     rewards.setAttribute('aria-label', `${coins} монет${hints ? ' и подсказка' : ''}`);
-    row.append(casualIcon(index < streak.index ? 'medal' : index === streak.index ? 'gift' : 'lock'), copy, rewards);
+    const art = casualIcon('medal');
+    art.src = 'art/cozy271/events/' + (index === WIN_STREAK.length - 1 ? 'trophy' : 'token') + '.webp';
+    row.append(art, copy, rewards);
     return row;
   }));
   const claim = $<HTMLButtonElement>('#cycle-claim');
@@ -73,6 +75,29 @@ export function renderMeta(save: Save, busy: boolean) {
   $('#calendar-summary').textContent = `${daysLabel(currentDailyStreak(save, today))} подряд · всего ${meta.dailyDates.length} завершено`;
   const date = new Date(), year = date.getFullYear(), month = date.getMonth();
   $('#calendar-month').textContent = `${date.toLocaleDateString('ru-RU', { month: 'long' })} ${year}`;
+  const calendar = $<HTMLDialogElement>('#calendar');
+  calendar.dataset.season = month < 2 || month === 11 ? 'winter' : month < 5 ? 'spring' : month < 8 ? 'summer' : 'autumn';
+  const consecutive = currentDailyStreak(save, today);
+  const segment = consecutive === 0 ? 0 : (consecutive - 1) % 7 + 1;
+  const chain = $('#cozy-daily-chain');
+  chain.replaceChildren(...Array.from({ length: 7 }, (_, index) => {
+    const step = index + 1;
+    const mark = document.createElement('li');
+    mark.toggleAttribute('data-complete', segment >= step);
+    mark.toggleAttribute('data-next', segment + 1 === step);
+    mark.setAttribute('aria-label', `День ${step}${segment >= step ? ', завершён' : ''}`);
+    if (step === 3 && consecutive <= 7 || step === 7) {
+      const art = casualIcon(step === 7 ? 'gift' : 'coin');
+      mark.append(art);
+    } else mark.textContent = segment >= step ? '✓' : String(step);
+    return mark;
+  }));
+  const nextDay = consecutive < 3 ? 3 : (Math.floor(consecutive / 7) + 1) * 7;
+  const remaining = nextDay - consecutive;
+  $('#cozy-daily-prize').textContent = `Через ${daysLabel(remaining)} подряд · +${nextDay === 3 ? BALANCE.meta.day3Coins : BALANCE.meta.day7Coins} монет${nextDay === 3 ? '' : ' и отмена'}`;
+  const play = $<HTMLButtonElement>('#cozy-calendar-play');
+  play.disabled = busy || noDaily;
+  play.textContent = done ? 'Играть без награды' : dailyStarted ? 'Продолжить раздачу' : 'Играть';
   const grid = $('#calendar-grid'); grid.replaceChildren();
   const weekday = (new Date(year, month, 1).getDay() + 6) % 7;
   for (let i = 0; i < weekday; i++) grid.append(document.createElement('span'));

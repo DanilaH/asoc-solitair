@@ -1,5 +1,9 @@
 # Project contract
 
+## Current scoped assignment · issue271 · 6 December 2026
+
+Follow [issue #271](https://github.com/DanilaH/asoc-solitair/issues/271) and r2 with the owner clarifications for U00–U11. Use code86 product and 90b0f71 evidence as baseline. Implement the own Treasure v5.1 and R2 presentation above existing state/receipts. This package retains all code86 board geometry, Rules4, 200 campaign / 400 Daily, all 115/38/15/9 roadmap links and the runtime pin. Only certified new topical identities and derived cosmetic entitlement differ. Five permanent cosmetics at 5/25/50/100/150 canonical clears. Keep the mandatory L3+ automatic advert prelude and cadence. Keep no IAP/live ads or publication. Use the project's CI and inspect the signed APK and genuine evidence before assigning native, device, SDK or sound acceptance. See [delivery](docs/qa/issue271/DELIVERY.md).
+
 ## Current scoped assignment · issue269 · 5 December 2026
 
 Implement [V00–V08](https://github.com/DanilaH/asoc-solitair/issues/269) over signed code85 and the PR268 documentation head. See [V00 baseline and acceptance](docs/qa/issue269/DELIVERY.md). Use the approved v4.1 art and animation direction for the existing result and the existing Phaser teaching scene. Retain immutable boards, saves, rewards, Treasure r3, production issuance and ad eligibility. Run focused checks and one stabilized project workflow. Deliver one L1 code86 RC under the existing certificate. IAP and live ads stay off. Publication belongs to #233. Carry the recorded #267 device, cloud, long-board and economy acceptance gaps.

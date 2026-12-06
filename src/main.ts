@@ -1,3 +1,6 @@
+import { themedSubjectArt } from './game/art';
+import { activeCozyCosmetic, cozyCosmetics } from './domain/cozy-cosmetics';
+import { applyCozySelection, createCozyWorkshop } from './app/cozy-workshop';
 import { collectionBalance, collectionView, collectionVisible, initializeCollection, recordCollectionWin, settleCollection, type CollectionSelection } from './domain/events/collection';
 import { collectionShortcuts, configureCollectionHome, createAlbumUi } from './app/collection-ui';
 import { createEngagement } from './platform/engagement';
@@ -106,6 +109,7 @@ import './heritage.css';
 import './playtest260.css';
 import './collection.css';
 import './treasure.css';
+import './cozy271.css';
 import {configureReleasePanels,syncCoinPanels} from './app/release-panels';
 import { finishStartup, showStartupFailure } from './app/startup';
 import { casualIcon, configureCasualDialogs, configureCasualHome, markVideoAction, prizeIcon, prizeToken, progressTrack, taskProgressBaseline, winStamps } from './app/casual-ui';
@@ -515,6 +519,8 @@ try {
   const systemMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reducedMotion = () => systemMotion.matches || save.settings.reducedMotion;
   function syncHomePresentation(){
+    document.documentElement.toggleAttribute('data-u271-inactive', document.hidden ||
+      runtime.activity.getBlockReasons().some(reason => reason !== 'modal' && reason !== 'screen' && reason !== 'coffee-notice'));
     const root=$('#app');
     root.dataset.homeMotion=String(casual&&screen==='home'&&!document.hidden&&!reducedMotion()&&
       runtime.activity.getBlockReasons().every(reason=>reason==='screen'));
@@ -725,13 +731,17 @@ try {
   let overlayExit: ReturnType<typeof setTimeout> | undefined;
   let requireLoadAfter: number | undefined;
   let pauseRearming = false;
-  const cup = Object.assign(document.createElement('img'), { src: '/art/generated/cup.webp', alt: '', decoding: 'async' });
+  const cup = Object.assign(document.createElement('img'), { src: 'art/cozy271/events/tea.webp', alt: '', decoding: 'async' });
   const noticeTitle = Object.assign(document.createElement('strong'), { textContent: 'Рекламная пауза' });
   if (E4_M1) {
     coffeeLabel.classList.add('coffee-fullscreen');
     const card = document.createElement('div');
     card.className = 'coffee-card';
-    card.append(cup, noticeTitle);
+    const steam = Object.assign(document.createElement('span'), { className: 'tea-steam' });
+    steam.setAttribute('aria-hidden', 'true');
+    const adLabel = Object.assign(document.createElement('small'), { textContent: 'Рекламная пауза' });
+    noticeTitle.textContent = 'Чайная пауза';
+    card.append(steam, cup, noticeTitle, adLabel);
     coffeeLabel.append(card);
   } else coffeeLabel.append(cup, noticeTitle);
   coffeeLabel.setAttribute('role', 'status');
@@ -864,6 +874,7 @@ try {
         pausePaint = requestAnimationFrame(() => {
           if (pauseOpportunity !== next) return;
           tracePause('notice-painted', next);
+          runtime.play('cozy-tea', 'ui');
           pauseTimer = setTimeout(async () => {
             if (pauseOpportunity !== next) return;
             // The board settled before the notice. Suspension can queue cosmetic
@@ -1135,7 +1146,7 @@ try {
     },
     selection: (feature, itemId) => trackProduct('meta_event', { feature, itemId, action: 'selected' }),
     sound(cue) {
-      runtime.play(cue === 'fragment' ? 'larets-piece' : cue === 'picture' ? 'larets-save' : 'larets-grand', 'ui');
+      runtime.play(cue === 'fragment' ? 'larets-piece' : cue === 'picture' ? 'larets-save' : 'cozy-album', 'ui');
       runtime.pulse(cue === 'fragment' ? 'button' : cue === 'picture' ? 'complete' : 'win');
     },
     signal: abort.signal,
@@ -1149,6 +1160,7 @@ try {
   const treasureReminderInput = treasureReminder && document.createElement('input');
   let treasureSelected: TreasureOrigin | undefined, treasureReturn: (() => void) | undefined;
   let treasureNotice = '', treasureFlight: string | undefined, showingTreasureIntro = false;
+  let treasurePresentation: TreasureOrigin | undefined;
   const treasurePreview = (now: number) => observeTreasure(save.events?.treasure ?? { archive: [] }, now,
     save.events?.clocks.local ?? 0, completedLevels(save));
   const sameTreasure = (a: TreasureOrigin, b: TreasureOrigin) => a.start === b.start && a.version === b.version && a.item === b.item;
@@ -1181,6 +1193,13 @@ try {
     treasureUi.render(view.period, view.action, view.archived, {
       now, pending: Boolean(treasureFlight || !view.archived && view.period?.pending), playable: treasureAdReady(), message: treasureNotice,
     });
+    if (treasurePresentation && view.period?.start === treasurePresentation.start && !treasureFlight) {
+      const item = treasurePresentation.item;
+      treasurePresentation = undefined;
+      treasureUi.celebrate(item, false);
+      runtime.play('larets-save', 'ui');
+      runtime.pulse('button');
+    }
   }
   function treasureDimensions(origin: TreasureOrigin, stepKind?: TreasureAction['kind']) {
     const stepIndex = /[sg](\d+)$/.exec(origin.item);
@@ -1276,7 +1295,7 @@ try {
             return result;
           }, economy(action.kind === 'gift' ? 'treasure_chest' : 'treasure_free'));
           if (grant) {
-            runtime.play(action.kind === 'gift' ? 'larets-grand' : 'larets-save', 'ui');
+            runtime.play(action.kind === 'gift' ? 'cozy-chest' : 'larets-save', 'ui');
             runtime.pulse(action.kind === 'gift' ? 'complete' : 'button');
             if (archived) dismissDialog(treasureUi.dialog);
             else {
@@ -1778,6 +1797,7 @@ try {
       if (!findDeal(receipt.dealId)) throw Error('Unknown earned receipt deal');
       const placement = receipt.placement;
       let openedBonus = false, grantedOfferCoins = 0, creditedBonus = false, granted = false;
+      let recordedTreasure: TreasureOrigin | undefined;
       const result = await store.mutate(next => {
         const before = store.state;
         const context = receiptContext(before, receipt);
@@ -1811,6 +1831,7 @@ try {
           const amount = primary || (treasure ? rows.reduce((total, row) => total + Number(row.delta), 0) :
             Number(openedBonus || creditedBonus || themeGranted || placement === 'life-refill' && granted));
           if (treasure) {
+            recordedTreasure = treasure;
             stageProduct(next, 'meta_event', context, { ...treasureParams(treasure, 'rewarded'), action: 'claimed',
               transactionId: receipt.id }, 'treasure-receipt:' + receipt.id);
             recordTreasureTransitions(before, next);
@@ -1836,8 +1857,7 @@ try {
       if (result === 'applied' && creditedBonus) message('Заработанный слот сохранён. Откройте подходящий «+» на поле, чтобы применить его.');
       if (result === 'applied' && placement === 'treasure-step' && (treasureFlight === receipt.attempt || treasureUi?.dialog.open)) {
         treasureNotice = 'Награда сохранена';
-        runtime.play('larets-save', 'ui');
-        runtime.pulse('button');
+        treasurePresentation = granted ? recordedTreasure : undefined;
         renderTreasure();
       }
       if (result === 'applied') {
@@ -2647,7 +2667,7 @@ try {
         : deal.campaignLevel === CAMPAIGN_LENGTH ? 'Последняя раздача пройдена' : '';
       const emblem = $('.result-star img') as HTMLImageElement;
       emblem.src = collectionHome ? laretsOpen : 'art/generated/panels255-v1/chest.webp';
-    } else if (casual) ($('.result-star img') as HTMLImageElement).src = 'art/generated/panels255-v1/moves.webp';
+    } else if (casual) ($('.result-star img') as HTMLImageElement).src = 'art/cozy271/events/hourglass.webp';
     const goldenReward = won && payout?.find(reward => reward.reason === 'golden_cards');
     if (goldenReward) $('#result-copy').textContent = `За золотые карты начислено ${goldenReward.coins} монет.`;
     const cycleReward = payout?.find(r => r.reason === 'campaign_win_cycle');
@@ -2704,6 +2724,30 @@ try {
     const resultDetails = $('#larets-details');
     resultDetails.textContent = progress.hidden ? 'Подробнее' : progressLabel + ' ›';
     if (!progress.hidden) resultDetails.prepend(casualIcon('gift'));
+    const dailyPrize = freshResult && daily && payout?.find(reward => reward.reason === 'daily_streak_milestone');
+    if (dailyPrize) {
+      const seal = casualIcon('gift');
+      seal.src = 'art/cozy271/events/seal.webp';
+      resultDetails.replaceChildren(seal, document.createTextNode(dailyPrize.label + ' · +' + dailyPrize.coins +
+        ' монет' + (dailyPrize.undos ? ' и отмена' : '')));
+      if (!reducedMotion()) animateActionFeedback(resultDetails, 'daily-seal', [{ opacity: .72, transform: 'scale(.91)' }, { opacity: 1, transform: 'none' }], 430);
+      runtime.play('cozy-seal', 'ui');
+    }
+    if (freshResult && !daily && streakJustFinished === save.attempt.id) {
+      const trophy = casualIcon('gift');
+      trophy.src = 'art/cozy271/events/trophy.webp';
+      resultDetails.replaceChildren(trophy, document.createTextNode('Круг серии завершён'));
+      streakJustFinished = undefined;
+      if (!reducedMotion()) {
+        animateActionFeedback(trophy, 'series-trophy', [{ transform: 'scale(.62)' }, { transform: 'scale(1.18)', offset: .52 }, { transform: 'none' }], 620);
+        setTimeout(() => {
+          if (resultSheet.open && resultDetails.contains(trophy)) {
+            resultDetails.textContent = progressLabel + ' ›';
+            resultDetails.prepend(casualIcon('gift'));
+          }
+        }, 1500);
+      }
+    }
     $('#result').dataset.resultLevel = deal.campaignLevel ? `Уровень ${deal.campaignLevel} пройден` : 'Ежедневная раздача';
     $('#result-total').textContent = `+${displayedEarned}`; $('#result-earnings').hidden = !won || earned === 0;
     const sourceReward = recordedVictoryReward();
@@ -2733,10 +2777,21 @@ try {
     $('#result-home').hidden = casual && won || daily || deal.campaignLevel === CAMPAIGN_LENGTH;
     if (!holdingResult()) openDialog('#result', true);
     const newCurriculum = Boolean(collectionHome && won && !daily &&
-      (deal.curriculum === CAMPAIGN_CURRICULUM || HITAPPS_FIXTURE_UI));
+      (deal.curriculum === CAMPAIGN_CURRICULUM || HITAPPS_FIXTURE_UI || acceptedGameplay267));
     const clearedBefore = freshResult && unlockVictory?.attempt === save.attempt.id ? unlockVictory.previousClears : undefined;
-    curriculumVictory.render(newCurriculum ? completedLevels(save) : undefined, clearedBefore,
-      newCurriculum && stagedLaretsWin);
+    const clears = completedLevels(save);
+    curriculumVictory.render(newCurriculum ? clears : undefined, clearedBefore, newCurriculum && stagedLaretsWin);
+    const newCozy = newCurriculum && save.platform?.completedCampaign.includes(campaignId(deal.campaignLevel ?? 0))
+      ? cozyCosmetics.find(item => item.clears === clears && item.clears === deal.campaignLevel &&
+        (clearedBefore === clears - 1 || resultSheet.dataset.cozyAttempt === save.attempt.id)) : undefined;
+    const tryCozy = $<HTMLButtonElement>('#cozy-result-try');
+    tryCozy.hidden = !newCozy;
+    if (newCozy) {
+      if (resultSheet.dataset.cozyAttempt !== save.attempt.id && !stagedLaretsWin) runtime.play('cozy-unlock', 'ui');
+      resultSheet.dataset.cozyAttempt = save.attempt.id;
+      tryCozy.dataset.cozy = newCozy.id;
+      tryCozy.setAttribute('aria-label', 'Примерить «' + newCozy.title + '»');
+    }
     const unlock = $('#result-unlock-track');
     unlock.hidden = true;
     if (casual && won && !daily && !newCurriculum) {
@@ -2768,7 +2823,10 @@ try {
         openSound: () => runtime.play('larets-latch', 'ui'),
         contactSound: () => { runtime.play('coins', 'ui'); runtime.pulse('coin-land'); },
         walletArrival: index => balance?.arrive(index / 2),
-        finish: () => { balance?.finish(); curriculumVictory.finish(); },
+        finish: () => {
+          balance?.finish(); curriculumVictory.finish();
+          if (newCozy && resultSheet.open && !document.hidden && save.attempt.id === attempt) runtime.play('cozy-unlock', 'ui');
+        },
       });
     } else if (won && (!casual || freshResult) && (!collectionHome || !E4_M1)) wallet?.reveal($('#result-total'), displayedEarned);
     if (freshFeelWin === save.attempt.id) {
@@ -2792,6 +2850,7 @@ try {
       });
     }
   }
+  let streakJustFinished: string | undefined;
   async function execute(cmd: Command) {
     if (!alive || saving || screen !== 'game' || (runtime.activity.isBlocked() && !(cmd.type === 'restart' && runtime.activity.getBlockReasons().every(reason => reason === 'recovery-time')))) return false;
     cancelPause('new-command');
@@ -2956,7 +3015,12 @@ try {
       const coreCoins = result.events.filter(e => e.type === 'coins').reduce((n,e) => n + (e.amount ?? 0), 0);
       const freshWin = before.phase === 'playing' && save.attempt.board.phase === 'won' &&
         (casual || azurInteractionFeedback && !reducedMotion() && !save.attempt.daily && deal.campaignLevel !== undefined);
-      if (freshWin) { freshFeelWin = save.attempt.id; lastWinningAction = boardCommand; }
+      if (freshWin) {
+        freshFeelWin = save.attempt.id;
+        lastWinningAction = boardCommand;
+        const previousStages = saveBefore.meta?.winStreak?.earned ?? 0, stages = save.meta?.winStreak?.earned ?? 0;
+        if (stages > previousStages && stages % 3 === 0) streakJustFinished = save.attempt.id;
+      }
       const movesBonus = freshWin && !casual
         ? sourceReward?.bonus ?? BALANCE.coinsPerRemainingMove * (save.attempt.board.movesLeft ?? 0)
         : 0;
@@ -2984,6 +3048,7 @@ try {
       if (cmd.type !== 'transfer') present();
       const comboBank = result.events.find(event => event.type === 'combo-bank')?.amount;
       if (comboBank && !freshWin) {
+        runtime.play('cozy-combo');
         showPraise(`Комбо! +${comboBank} к победе`, true);
         if (!reducedMotion()) $('#streak').setAttribute('data-combo-flash', '');
       } else if (ordinary && progressBefore && save.attempt.combo?.progress === 0 && !reducedMotion()) {
@@ -3159,6 +3224,15 @@ try {
     firstClear.textContent = firstClear.hidden ? ''
       : 'В заданиях на первое прохождение повторы не засчитываются. Условия действуют до обновления заданий.';
     const medals = $('#daily-tasks-medals'), week = state.week;
+    showCountdown($('#cozy-task-week-clock'), state.nextWeekAt, 'До конца недели');
+    $('#cozy-task-stamp').hidden = !state.today?.tasks.length || !state.today.tasks.every(task => task.claimed);
+    $('#cozy-week-pips').replaceChildren(...(week?.milestones ?? []).map(entry => {
+      const part = document.createElement('span');
+      part.toggleAttribute('data-reached', week!.totalMedals >= entry.medals);
+      const image = prizeIcon(entry.chest ? 'RandomBoostersChest' : 'Medals');
+      part.append(image, document.createTextNode(String(entry.medals)));
+      return part;
+    }));
     const legacyWeek = !sourceDailyTasks && week?.catalog === 'azur-compiled-r1';
     const legacyNote = $('#daily-tasks-legacy-week');
     $('#daily-tasks-week-title').textContent = legacyWeek ? 'Неделя прежней версии' : 'Бонус недели';
@@ -3210,7 +3284,7 @@ try {
           if (!$<HTMLDialogElement>('#daily-tasks-dialog').open) return;
           if (recorded && recorded.totalMedals > before) {
             if (casual) taskProgressBaseline('week:' + recorded.startUtc + ':' + recorded.catalog, recorded.totalMedals);
-            playPrizeFlight(origin, medals, prizeIcon('Medals'));
+            playPrizeFlight(origin, medals, prizeIcon('Medals'), () => { if ($<HTMLDialogElement>('#daily-tasks-dialog').open) runtime.play('cozy-medal', 'ui'); });
           }
           presentRewardDeltas('#daily-tasks-dialog', origin, previousSave);
         } catch { message('Не удалось сохранить награду.', true); }
@@ -3337,10 +3411,17 @@ try {
       row.append(title, claim); return row;
     }));
   }
+  const prizeNouns: Record<string, readonly [string, string, string]> = {
+    Coins: ['монета', 'монеты', 'монет'], MoveHint: ['подсказка', 'подсказки', 'подсказок'],
+    Undo: ['отмена', 'отмены', 'отмен'], Medals: ['мед.', 'мед.', 'мед.'],
+    Joker: ['Джокер', 'Джокера', 'Джокеров'], Definition: ['объяснение', 'объяснения', 'объяснений'],
+    Shuffle: ['перемешивание', 'перемешивания', 'перемешиваний'], CardBack: ['рубашка', 'рубашки', 'рубашек'],
+    RandomBoostersChest: ['сундук', 'сундука', 'сундуков'],
+  };
+  const prizePlural = new Intl.PluralRules('ru');
   function prizeLabel(prize: { kind: string; quantity: number }) {
-    const labels: Record<string, string> = { Coins: 'монет', MoveHint: 'подсказок', Undo: 'отмен', Medals: 'мед.',
-      Joker: 'Джокер', Definition: 'объяснений', Shuffle: 'перемешиваний', CardBack: 'рубашка', RandomBoostersChest: 'сундук' };
-    return prize.quantity + ' ' + (labels[prize.kind] ?? '');
+    const form = prizePlural.select(prize.quantity);
+    return prize.quantity + ' ' + (prizeNouns[prize.kind]?.[form === 'one' ? 0 : form === 'few' ? 1 : 2] ?? '');
   }
   function bonusClaimMessage(prize: { kind: string; quantity: number }) {
     const helper = ({ MoveHint: 'hint', Undo: 'undo', Joker: 'joker' } as const)[prize.kind as 'MoveHint'|'Undo'|'Joker'];
@@ -3375,6 +3456,14 @@ try {
     claim.hidden = !state.canClaim; claim.disabled = pending;
     next.hidden = !state.canStartRound; next.disabled = pending;
     const grid = $('#daily-bonus-cards'), roundId = round?.roundId ?? '';
+    grid.toggleAttribute('data-winner', round?.won !== undefined && !round.claimed);
+    $('#daily-bonus-combinations').replaceChildren(...(round?.columns ?? []).map((reward, index) => {
+      const marker = document.createElement('span');
+      const known = counts.get(index) ?? 0;
+      marker.toggleAttribute('data-matched', known >= 2);
+      marker.append(known ? prizeToken(reward) : casualIcon('gift'), document.createTextNode(known + '/3'));
+      return marker;
+    }));
     if (grid.dataset.roundId !== roundId) {
       grid.dataset.roundId = roundId;
       $('#daily-bonus-error').hidden = true;
@@ -3389,9 +3478,24 @@ try {
             const accepted = await write(next => revealDailyBonusCard(next, roundId, index, Date.now()));
             if (!accepted || !button.isConnected || !$<HTMLDialogElement>('#daily-bonus-dialog').open) return;
             const matched = save.dailyBonus?.won !== undefined;
-            if (matched) { runtime.play('complete', 'ui'); runtime.pulse('complete'); }
+            runtime.play(matched ? 'cozy-combo' : 'flip', 'ui');
+            if (matched) runtime.pulse('complete');
             if (!reducedMotion()) {
               animateActionFeedback(button, 'bonus-flip', [{ transform: 'scaleX(.14)' }, { transform: 'scaleX(1.06)', offset: .76 }, { transform: 'none' }], 230);
+              const linked = [...grid.querySelectorAll<HTMLElement>('[data-matched=true]')];
+              if (!matched && linked.length === 2 && linked.includes(button)) {
+                const [a, b] = linked.map(card => card.getBoundingClientRect());
+                const parent = grid.getBoundingClientRect();
+                const dx = b.x + b.width / 2 - a.x - a.width / 2, dy = b.y + b.height / 2 - a.y - a.height / 2;
+                const ribbon = Object.assign(document.createElement('span'), { className: 'cozy-bonus-link' });
+                ribbon.setAttribute('aria-hidden', 'true');
+                Object.assign(ribbon.style, { left: a.x + a.width / 2 - parent.x + 'px', top: a.y + a.height / 2 - parent.y + 'px',
+                  width: Math.hypot(dx, dy) + 'px', rotate: Math.atan2(dy, dx) + 'rad' });
+                grid.append(ribbon);
+                const draw = ribbon.animate([{ scale: '0 1', opacity: .9 }, { scale: '1 1', opacity: 1, offset: .73 }, { scale: '1 1', opacity: 0 }],
+                  { duration: 410, easing: 'ease-out' });
+                void draw.finished.then(() => ribbon.remove(), () => ribbon.remove());
+              }
               if (matched) {
                 animateActionFeedback(grid, 'bonus-match', [{ filter: 'brightness(1)' }, { filter: 'brightness(1.15)', offset: .45 }, { filter: 'brightness(1)' }], 450);
               }
@@ -3407,8 +3511,13 @@ try {
         });
         return button;
       }));
+      if (!round?.revealed.length && state.canReveal && !reducedMotion()) {
+        [...grid.children].forEach((child, index) => child.animate(
+          [{ opacity: 0, transform: 'translateY(-18px) rotate(-5deg)' }, { opacity: 1, transform: 'none' }],
+          { duration: 160, delay: index * 21, fill: 'backwards', easing: 'ease-out' }));
+      }
     }
-    for (const [index, child] of Array.from(grid.children).entries()) {
+    for (const [index, child] of [...grid.querySelectorAll<HTMLButtonElement>('.daily-bonus-card')].entries()) {
       const button = child as HTMLButtonElement, column = round!.slots[index];
       const revealed = round!.revealed.includes(index);
       const label = revealed ? prizeLabel(round!.columns[column]) : 'Открыть карту ' + (index + 1);
@@ -3741,6 +3850,7 @@ try {
     return save.meta?.dailyDates.includes(localDay()) ? 'calendar' : 'play-daily';
   }
 
+  let workshop: ReturnType<typeof createCozyWorkshop> | undefined;
   function renderHome() {
     renderLives();
     const monthly = freeCampaignBonusState(save, Date.now());
@@ -3762,8 +3872,12 @@ try {
     if (LIVEOPS_PREVIEW && unlockedLevel(save) >= 16) prewarmLiveOps();
     $('#app').dataset.palette = cosmeticUnlocked(save, 'palette') ? save.settings.palette ?? 'green' : 'green';
     $('#app').dataset.back = cosmeticUnlocked(save, 'cardBack') ? save.settings.cardBack ?? 'classic' : 'classic';
+    const cozy = activeCozyCosmetic(save);
+    if (cozy) $('#app').dataset.cozy = cozy;
+    else delete $('#app').dataset.cozy;
     if (screen !== 'home' && !['#appearance','#calendar','#level-picker'].some(id => $<HTMLDialogElement>(id).open)) return;
     renderMeta(save, !ready || saving || serviceBusy);
+    if ($<HTMLDialogElement>('#appearance').open) workshop?.render();
     const completed = completedLevels(save), unlocked = unlockedLevel(save), campaign = campaignAttempt(save), campaignDeal = campaign && findDeal(campaign.dealId), current = campaign?.board.phase === 'playing';
     $('#campaign-progress').textContent = `${completed} / ${CAMPAIGN_LENGTH}`;
     $('#home-progress').textContent = campaignPlaytest
@@ -4126,7 +4240,7 @@ try {
       definition.textContent = `Связанное слово · ${definitionCount(save)}`;
       $('#definition-related').hidden = true;
       setInspect(false);
-      const image = $<HTMLImageElement>('#word-image'), artwork = cardArtwork(card, deal); image.hidden = !artwork;
+      const image = $<HTMLImageElement>('#word-image'), artwork = cardArtwork(card, deal) ?? themedSubjectArt(card); image.hidden = !artwork;
       if (artwork) { image.src = artwork; image.alt = card.text; }
       else image.removeAttribute('src');
       const content = cardReader(card, deal, save.attempt.board);
@@ -4314,9 +4428,23 @@ try {
     else void openLevel(unlockedLevel(save));
   }, domOptions);
   $('#daily-play').addEventListener('click', () => { if (dailyModeAvailable(save)) void activateMode('daily'); }, domOptions);
+  $('#cozy-calendar-play').addEventListener('click', () => $('#daily-play').click(), domOptions);
   $('#daily-resume-old').addEventListener('click', () => { void activateMode('daily', true); }, domOptions);
+  workshop = createCozyWorkshop($<HTMLDialogElement>('#appearance'), () => save, async selection => {
+    if (saving || serviceBusy || store.needsRecovery) throw Error('Appearance unavailable');
+    await write(next => applyCozySelection(next, selection));
+    scene?.refreshCozyBack();
+    game?.loop.wake();
+  });
+  $('#cozy-result-try').addEventListener('click', () => {
+    const item = cozyCosmetics.find(row => row.id === $('#cozy-result-try').dataset.cozy);
+    if (!item) return;
+    renderMeta(save, saving);
+    workshop?.open(item.id);
+    openChildDialog('#appearance', '#result', $('#cozy-result-try'));
+  }, domOptions);
   for (const [button, dialog] of [['calendar-open', '#calendar'], ['appearance-open', '#appearance'], ['win-cycle-open', '#cycle-info'], ['level-picker-open', '#level-picker']])
-    $(`#${button}`).addEventListener('click', () => { renderMeta(save, saving); openDialog(dialog); if (dialog === '#calendar') renderMeta(save, saving); }, domOptions);
+    $(`#${button}`).addEventListener('click', () => { renderMeta(save, saving); if (dialog === '#appearance') workshop?.open(); openDialog(dialog); if (dialog === '#calendar') renderMeta(save, saving); }, domOptions);
   function openWallet(back?: () => void) {
     if (!casual) { openHelpers(); return; }
     renderRewardOffers();
@@ -4333,17 +4461,8 @@ try {
   $('#privacy-open').addEventListener('click', () => openChildDialog('#privacy-dialog', '#settings', $('#privacy-open')), domOptions);
   $('#appearance-settings').addEventListener('click', () => {
     renderMeta(save, saving);
+    workshop?.open();
     openChildDialog('#appearance', '#settings', $('#appearance-settings'));
-  }, domOptions);
-  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-palette], button[data-card-back], button[data-deck-side], button[data-deck-position]')) button.addEventListener('click', async () => {
-    const key = button.dataset.palette ? 'palette' : button.dataset.cardBack ? 'cardBack' : button.dataset.deckSide ? 'deckSide' : 'deckPosition';
-    if (saving || button.disabled) return;
-    try { await write(next => {
-      if (key === 'palette' && ['green', 'ink'].includes(button.dataset.palette!) && (button.dataset.palette === 'green' || cosmeticUnlocked(next, key))) next.settings.palette = button.dataset.palette as 'green' | 'ink';
-      if (key === 'cardBack' && ['classic', 'diamonds'].includes(button.dataset.cardBack!) && (button.dataset.cardBack === 'classic' || cosmeticUnlocked(next, key))) next.settings.cardBack = button.dataset.cardBack as 'classic' | 'diamonds';
-      if (key === 'deckSide' && ['left', 'right'].includes(button.dataset.deckSide!)) next.settings.deckSide = button.dataset.deckSide as 'left' | 'right';
-      if (key === 'deckPosition' && ['top', 'bottom'].includes(button.dataset.deckPosition!)) next.settings.deckPosition = button.dataset.deckPosition as 'top' | 'bottom';
-    }); scene?.sync(); game?.loop.wake(); } catch { message('Оформление не сохранилось. Попробуйте ещё раз.', true); }
   }, domOptions);
   $('#apply-unlock').addEventListener('click', async () => {
     const choice = unlockChoice; if (!choice || saving || !cosmeticUnlocked(save, choice)) return;
@@ -4424,7 +4543,7 @@ try {
       const expected = save.meta?.winStreak?.claimed ?? 0;
       const origin = $('#cycle-claim').getBoundingClientRect(), earlier = save;
       void write(next => claimWinStreak(next, expected), economy('win_streak')).then(granted => {
-        if (granted) presentRewardDeltas('#cycle-info', origin, earlier);
+        if (granted) { runtime.play('cozy-seal', 'ui'); presentRewardDeltas('#cycle-info', origin, earlier); }
       }).catch(() => message('Не удалось сохранить награду.', true));
     }, domOptions);
     $('#task-chest-open').addEventListener('click', () => {
@@ -4433,6 +4552,7 @@ try {
       const origin = $('#task-chest-open').getBoundingClientRect(), earlier = save;
       void write(next => openWeeklyChest(next, key), economy('weekly_chest')).then(prize => {
         if (!prize) return;
+        runtime.play('cozy-chest', 'ui');
         $('#task-chest-prize').hidden = false;
         $('#task-chest-prize').textContent = 'В сундуке · ' + prizeLabel(prize);
         presentRewardDeltas('#daily-tasks-dialog', origin, earlier);
@@ -5331,6 +5451,8 @@ try {
         return applied;
       }, economy('continue', cost ? 'coins' : 'earned'))) return;
       closeDialogs(); scene?.sync(); telemetry.sync();
+      runtime.play('cozy-rescue', 'ui');
+      animateActionFeedback($('.level .moves'), 'rescue', [{ filter: 'brightness(1.48)' }, { filter: 'none' }], 350);
     } catch {
       const error = $('#result-continue-error');
       error.textContent = store.needsRecovery ? 'Проверьте, сохранилось ли продолжение.' : 'Продолжение не сохранилось. Попробуйте ещё раз.';

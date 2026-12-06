@@ -21,7 +21,7 @@ export function openColumnCards(id:string,deal:Deal,board:Board){
 }
 /** Presentation only: full names and boundaries never change published memberships. */
 export function cardReader(card: Card, deal: Deal, board?: Board): { title: string; description?: string } {
-  const heritage = card.id.startsWith('heritage-');
+  const heritage = card.id.startsWith('heritage-') || card.id.startsWith('cozy-');
   let description = cardArtwork(card, deal) && !heritage ? undefined : card.explanation;
   if (card.leader && !orderedCategory(deal,card.category)) {
     const categories = new Set(Object.values(deal.cards).map(c => c.category));

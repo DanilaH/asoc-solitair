@@ -1,3 +1,4 @@
+import { cozyCosmetics } from '../domain/cozy-cosmetics';
 import { validCampaignDirector } from '../domain/campaign-director';
 import { validCollectionLedger } from '../domain/events/collection';
 import { validTreasureProgress } from '../domain/events/treasure';
@@ -295,7 +296,7 @@ export function decodeSave(raw: string, source: DealSource, migrateRights = true
     m.dailyDates.forEach(dayNumber);
     if (m.lastDaily !== undefined && (!m.dailyDates.includes(m.lastDaily) || m.dailyStreak < 1)) throw Error('Повреждена серия дней');
   } else { metaState(save); milestoneRewards(save); }
-  for (const [key, values] of Object.entries({ palette: ['green', 'ink'], cardBack: ['classic', 'diamonds'], deckSide: ['right', 'left'], deckPosition: ['top', 'bottom'], contentLanguage: ['ru', 'en'] })) {
+  for (const [key, values] of Object.entries({ cozyCosmetic: cozyCosmetics.map<string>(item => item.id), palette: ['green', 'ink'], cardBack: ['classic', 'diamonds'], deckSide: ['right', 'left'], deckPosition: ['top', 'bottom'], contentLanguage: ['ru', 'en'] })) {
     const value = save.settings[key as keyof Save['settings']];
     if (value !== undefined && !values.includes(String(value))) throw Error('Повреждено оформление');
   }

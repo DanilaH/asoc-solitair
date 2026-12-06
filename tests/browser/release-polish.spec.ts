@@ -7,7 +7,6 @@ import { dailyForDay } from '../../src/content/daily';
 import { m1WeekRows, scheduleTasks } from '../../src/domain/events/daily-tasks';
 import { addWinStreakProgress } from '../../src/domain/events/win-streak';
 import { openDailyBonusRound } from '../../src/domain/events/daily-bonus';
-import { cueSamples } from '../../src/platform/sounds';
 import { decodePcm16 } from '../../src/platform/recorded-sounds';
 import { openPictureEvent } from '../../src/domain/events/picture';
 import { layout, boardFrame, cardMetrics } from '../../src/game/layout';
@@ -51,6 +50,8 @@ async function capture(page: Page, info: TestInfo, name: string) {
   if (!process.env.CI) await page.waitForTimeout(650);
 }
 async function open(page: Page, button: string, dialog: string) {
+  const treasureIntro = page.locator('#treasure-intro[open] .secondary[data-close]');
+  if (await treasureIntro.isVisible()) await treasureIntro.tap();
   await visitHomeControl(page, button);
   await page.locator(button).tap();
   await expect(page.locator(dialog)).toBeVisible();
@@ -251,9 +252,9 @@ test('UI-06 result and recovery remain usable on the short viewport', async ({ p
 
 test('UI-09 durable Daily Bonus match respects audio, haptics and motion independently', async ({ page }, info) => {
   test.setTimeout(150_000);
-  const raw = await readFile('public/audio/card-place-2.wav');
+  const raw = await readFile(before ? 'public/audio/card-place-2.wav' : 'public/audio/cozy-combo.wav');
   const sound = decodePcm16(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
-  const expected = before ? `${sound.rate}/${sound.samples.length}` : `22050/${cueSamples('complete',22050).length}`;
+  const expected = `${sound.rate}/${sound.samples.length}`;
   await page.addInitScript(() => {
     const cues = { audio: [] as string[], haptic: [] as string[] };
     const start = AudioBufferSourceNode.prototype.start;

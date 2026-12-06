@@ -1,10 +1,10 @@
 export const casualIcons = {
-  coin: 'art/generated/coin.webp', heart: 'art/ui/heart.webp', gift: 'art/ui/gift.webp',
-  medal: 'art/ui/medal.webp', task: 'art/ui/task.webp', daily: 'art/generated/daily.webp',
+  coin: 'art/generated/coin.webp', heart: 'art/ui/heart.webp', gift: 'art/cozy271/events/gift.webp',
+  medal: 'art/cozy271/events/medal.webp', task: 'art/cozy271/events/task-star.webp', daily: 'art/generated/daily.webp',
   looks: 'art/generated/looks.webp', hint: 'art/generated/hint.webp', undo: 'art/generated/undo.webp',
-  joker: 'art/generated/joker.webp', shuffle: 'art/ui/shuffle.svg', cycle: 'art/generated/cycle.webp', key: 'art/generated/key.webp',
-  dailyDeal: 'art/ui/daily-deal.webp', draw: 'art/ui/draw-stack.webp', link: 'art/ui/category-link.webp',
-  album: 'art/ui/keepsake-album.webp', book: 'art/generated/book.webp', lock: 'art/generated/lock.webp', milestone: 'art/generated/milestone.webp',
+  joker: 'art/generated/joker.webp', shuffle: 'art/ui/shuffle.svg', cycle: 'art/generated/cycle.webp', key: 'art/cozy271/events/key.webp',
+  dailyDeal: 'art/cozy271/events/calendar.webp', draw: 'art/ui/draw-stack.webp', link: 'art/ui/category-link.webp',
+  album: 'art/ui/keepsake-album.webp', book: 'art/cozy271/events/journal.webp', lock: 'art/generated/lock.webp', milestone: 'art/generated/milestone.webp',
 };
 type Icon = keyof typeof casualIcons;
 
@@ -17,7 +17,11 @@ const prizeArt: Record<string, Icon> = {
   Coins: 'coin', MoveHint: 'hint', Undo: 'undo', Medals: 'medal', Joker: 'joker',
   Definition: 'book', Shuffle: 'shuffle', CardBack: 'looks', RandomBoostersChest: 'gift',
 };
-export function prizeIcon(kind: string): HTMLImageElement { return casualIcon(prizeArt[kind] ?? 'gift'); }
+export function prizeIcon(kind: string): HTMLImageElement {
+  const image = casualIcon(prizeArt[kind] ?? 'gift');
+  if (kind === 'RandomBoostersChest') image.src = 'art/rewards269/larets-closed.webp';
+  return image;
+}
 
 export function prizeToken(prize: { kind: string; quantity: number }): HTMLElement {
   const span = document.createElement('span');

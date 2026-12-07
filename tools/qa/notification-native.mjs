@@ -36,7 +36,6 @@ const readPlan = () => {
   return { due: Number(xml.match(/name="due" value="(\d+)"/)?.[1] ?? 0),
     key: xml.match(/name="dueKey">([^<]+)/)?.[1] ?? '' };
 };
-const shellWait = () => new Promise(resolve => setTimeout(resolve, 800));
 const getNotifications = () => adb('shell', 'dumpsys', 'notification', '--noredact');
 const posted = dump => (dump.split('Notification List:', 2)[1]?.split('Enqueued Notification List:', 1)[0] ?? '')
   .split('\n').find(line => line.includes('NotificationRecord(') &&
@@ -127,7 +126,7 @@ try {
   await until(() => clockRead() >= alarm.due - 8000,
     'Emulated clock did not approach the due time', 280);
   adb('shell', 'rm', '-f', remote);
-  screenrecord = spawn('adb', ['shell', 'screenrecord', '--size', '540x1200', '--time-limit', '120', remote]);
+  screenrecord = spawn('adb', ['shell', 'screenrecord', '--size', '540x1200', '--time-limit', '150', remote]);
   recordingDone = once(screenrecord, 'exit');
   await until(() => clockRead() >= alarm.due,
     'Emulated clock did not reach the due time');
@@ -195,7 +194,6 @@ try {
         save.attempt.daily?.dayId === '2026-12-08') && save;
     } catch { return false; }
   }, 'Shade tap did not reach the expected committed route');
-  await shellWait();
   if (treasure) {
     assert.equal(after.events.treasure.current.step, before.events.treasure.current.step);
     assert.deepEqual(after.attempt.board, before.attempt.board);
@@ -204,8 +202,19 @@ try {
     assert.deepEqual(after.parked.campaign.board, before.attempt.board);
   }
   assert.deepEqual(after.profile, before.profile);
-  screenshot('actual-route');
   mark('actual Android tap routed without reward or changed parked game', { route: treasure ? 'treasure' : 'daily' });
+  const expectedScene = treasure ? 'Путь сокровищ' : 'Ежедневный уровень';
+  await until(() => {
+    try {
+      adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-route.xml');
+      const tree = adb('shell', 'cat', '/sdcard/asoc-nre-route.xml');
+      writeFileSync(out + '/actual-route.xml', tree);
+      return tree.includes('text="' + expectedScene + '"') && !tree.includes('text="Открываем стол…');
+    } catch { return false; }
+  }, 'Committed route never became visible on Android: ' + expectedScene, 14);
+  await wait(1800);
+  screenshot('actual-route');
+  mark('actual destination visible in Android accessibility tree', { scene: expectedScene });
 } catch (error) {
   mark('failure', { message: String(error) });
   try { screenshot('failure'); } catch {}

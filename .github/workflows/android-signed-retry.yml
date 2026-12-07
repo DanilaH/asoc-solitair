@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        route: [treasure]
+        route: [daily, treasure]
     steps:
       - uses: actions/checkout@v4
         with:

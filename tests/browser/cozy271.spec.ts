@@ -235,3 +235,32 @@ test('bonus receipt and exit fit above the reserved banner after a real claim', 
   await page.touchscreen.tap(hit.x, hit.y);
   await expect(panel).toBeHidden();
 });
+
+test('the combo bank fits the compact header with all eight marks', async ({ page }, info) => {
+  const compact = info.project.name === 'compact';
+  const size = compact ? { width: 320, height: 480 } : { width: 390, height: 844 };
+  await page.setViewportSize(size);
+  const save = fixture(19);
+  save.attempt.combo = { version: 1, policy: 'azur-combo-deferred-r2', stage: 4, progress: 3, pending: 38 };
+  await open(page, save);
+  await page.locator('#home-play').tap();
+  await expect(page.locator('#app')).toHaveAttribute('data-screen', 'game');
+  const bank = page.locator('#streak-bank');
+  await expect(bank).toHaveText('+38 к победе');
+  await expect(page.locator('#streak i')).toHaveCount(8);
+  await page.screenshot({ path: info.outputPath('combo-header.png'), scale: 'css' });
+
+  const metrics = await bank.evaluate(label => {
+    const header = label.closest('header')!.getBoundingClientRect();
+    const wallet = document.querySelector('#wallet-open')!.getBoundingClientRect();
+    const streak = document.querySelector('#streak')!.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    return {
+      headerRight: header.right, textRight: range.getBoundingClientRect().right,
+      walletRight: wallet.right, streakLeft: streak.left,
+    };
+  });
+  expect(metrics.textRight).toBeLessThanOrEqual(metrics.headerRight + 0.5);
+  expect(metrics.streakLeft).toBeGreaterThanOrEqual(metrics.walletRight);
+});

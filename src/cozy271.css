@@ -413,6 +413,18 @@ html[data-casual][data-collection] #daily-tasks-dialog .sheet-body .task-card {
 #daily-tasks-dialog .task-card button { min-width: 0; overflow-wrap: normal; }
 html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .sheet-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 4px; }
 
+@media (max-width: 379px) {
+  html[data-collection] .streak-row:has(#streak-label:not([hidden])) {
+    grid-template-columns: minmax(0,max-content) max-content;
+  }
+  html[data-collection] #streak { gap: 2px; min-width: 0; align-items: stretch; }
+  html[data-collection] #streak i { min-width: 0; flex: 0 1 12px; }
+  html[data-collection] #streak i.filled::after {
+    width: min(6px,60%);
+    margin-inline: auto;
+  }
+}
+
 /* R2 streak: three large medallions above one woven route. */
 html[data-casual][data-collection] dialog#cycle-info[data-panel-family] .sheet-body { display: flex; flex-direction: column; }
 .streak-top { text-align: center; }

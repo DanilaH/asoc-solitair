@@ -146,6 +146,7 @@ if (casual) {
 }
 const collectionHome = casual && CAMPAIGN_CORE_STAGE1 && !campaignPlaytest && import.meta.env.VITE_ASOC_ARCHIVE_229 !== '1' ? configureCollectionHome() : undefined;
 document.documentElement.toggleAttribute('data-collection', Boolean(collectionHome));
+if (collectionHome) $('#daily-bonus-reward').after($('#daily-bonus-dialog > .reward-counts'));
 for (const selector of ['#video-hint', '#video-undo', '#bonus-video', '#theme-video-claim', '#coffee-watch', '#campaign-life-video'])
   markVideoAction($(selector));
 const freeSeasonalTrack = releaseProfile?.capabilities.freeSeasonalTrack === 'active';

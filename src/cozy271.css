@@ -342,6 +342,13 @@ html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] 
 #daily-bonus-reward span { display: grid; }
 #daily-bonus-reward strong { font-size: 1.15em; }
 html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .sheet-actions { display: grid; gap: 5px; }
+#daily-bonus-dialog .sheet-actions > .reward-counts {
+  grid-column: 1 / -1;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+}
+#daily-bonus-dialog .sheet-actions > .reward-counts:empty { display: none; }
 
 /* R2 notebook and its five actual weekly claims. */
 html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #weekly-main {
@@ -459,7 +466,22 @@ html[data-casual][data-collection] dialog#cycle-info[data-panel-family] #cycle-s
   html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading { min-height: 44px; padding-block: 0; }
   html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-body { padding-block: 4px; }
   html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-actions { padding-block: 4px; }
-  html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards { min-height: 135px; grid-template-rows: repeat(3,minmax(42px,1fr)); }
+  #daily-bonus-dialog .sheet-body { gap: 4px; }
+  #daily-bonus-dialog #daily-bonus-status { margin-block-end: 0; }
+  html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards {
+    flex-basis: 0;
+    min-height: 144px;
+    grid-template-rows: repeat(3,minmax(44px,1fr));
+  }
+  #daily-bonus-dialog #daily-bonus-cards .prize-token { display: flex; }
+  #daily-bonus-dialog #daily-bonus-cards .prize-token .casual-icon { width: 19px; height: 19px; }
+  #daily-bonus-dialog .sheet-actions:has(#daily-bonus-new[hidden]):has(#daily-bonus-claim[hidden]):has(> .reward-counts:not(:empty)) {
+    grid-template-columns: minmax(0,1fr) auto auto minmax(0,1fr);
+    align-items: center;
+  }
+  #daily-bonus-dialog .sheet-actions:has(> .reward-counts:not(:empty)) #daily-bonus-reward { grid-column: 2; }
+  #daily-bonus-dialog .sheet-actions > .reward-counts:not(:empty) { grid-column: 3; justify-self: start; }
+  #daily-bonus-dialog .sheet-actions:has(> .reward-counts:not(:empty)) > button { grid-column: 1 / -1; }
   #daily-bonus-combinations > span { min-height: 30px; gap: 2px; padding: 1px; }
   .streak-map { min-height: 155px; }
   html[data-casual][data-collection] dialog#cycle-info[data-panel-family] #cycle-stages { grid-template-rows: repeat(3,minmax(49px,1fr)); }

@@ -172,3 +172,66 @@ test('compact titles and reward controls keep whole words and a real hit target 
   await wholeWords('#cozy-workshop-grid button strong, #cozy-workshop-apply');
   await expect(page.locator('#appearance-preview .workshop-card').first()).toBeAttached();
 });
+
+test('bonus receipt and exit fit above the reserved banner after a real claim', async ({ page }, info) => {
+  const compact = info.project.name === 'compact';
+  const size = compact ? { width: 320, height: 480, banner: 90 } : { width: 390, height: 844, banner: 60 };
+  await page.setViewportSize({ width: size.width, height: size.height });
+  await open(page, fixture(19));
+  await page.locator('#banner-slot').evaluate((slot, banner) => {
+    slot.removeAttribute('hidden');
+    slot.style.height = `${banner}px`;
+    document.documentElement.dataset.bannerSlot = '';
+    document.documentElement.style.setProperty('--dialog-bottom-available', `${banner}px`);
+  }, size.banner);
+  await page.locator('#menu-events').tap();
+  await page.locator('#daily-bonus-open').tap();
+  const panel = page.locator('#daily-bonus-dialog');
+  await expect(panel).toBeVisible();
+  await page.evaluate(banner => {
+    const reserve = document.createElement('aside');
+    reserve.setAttribute('popover', 'manual');
+    reserve.setAttribute('aria-hidden', 'true');
+    reserve.textContent = 'Зона баннера (имитация)';
+    reserve.style.cssText = `position:fixed;inset:auto 0 0;width:100%;height:${banner}px;margin:0;border:0;box-sizing:border-box;display:grid;place-items:center;background:#f4eadd;color:#4b5c58;font:14px sans-serif;pointer-events:none`;
+    document.body.append(reserve);
+    reserve.showPopover();
+  }, size.banner);
+  const before = await read(page);
+  const round = before.dailyBonus!;
+  const column = round.columns.findIndex(prize => prize.kind === 'Coins');
+  expect(column).toBeGreaterThanOrEqual(0);
+  for (const [index, value] of round.slots.entries()) {
+    if (value === column) await panel.locator('.daily-bonus-card').nth(index).tap();
+  }
+  await page.locator('#daily-bonus-claim').tap();
+  const balance = before.profile.coins + round.columns[column].quantity;
+  await expect.poll(async () => (await read(page)).profile.coins).toBe(balance);
+  const counter = panel.locator('[data-reward-counter="Coins"]');
+  await expect(counter).toHaveText(balance.toLocaleString('ru-RU'));
+  await page.screenshot({ path: info.outputPath('bonus-claimed-with-banner.png'), scale: 'css' });
+
+  const bounds = await panel.boundingBox();
+  const footer = await panel.locator('.sheet-actions').boundingBox();
+  const receipt = await counter.boundingBox();
+  const combinations = await panel.locator('#daily-bonus-combinations').boundingBox();
+  expect(bounds!.y + bounds!.height).toBeCloseTo(size.height - size.banner, 0);
+  expect(combinations!.y + combinations!.height).toBeLessThanOrEqual(footer!.y);
+  const prizeLabels = panel.locator('.daily-bonus-card[data-revealed=true] :is(.prize-token, small)');
+  expect(await prizeLabels.evaluateAll(labels => labels.every(label => {
+    const card = label.closest('.daily-bonus-card')!.getBoundingClientRect();
+    const rect = label.getBoundingClientRect();
+    return rect.top >= card.top && rect.bottom <= card.bottom && rect.left >= card.left && rect.right <= card.right;
+  }))).toBe(true);
+  expect(receipt!.y).toBeGreaterThanOrEqual(footer!.y);
+  expect(receipt!.y + receipt!.height).toBeLessThan(bounds!.y + bounds!.height - 2);
+  const exit = panel.locator('.sheet-actions [data-close]');
+  const hit = await exit.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+    return { x, y, ready: button.contains(document.elementFromPoint(x, y)) };
+  });
+  expect(hit.ready).toBe(true);
+  await page.touchscreen.tap(hit.x, hit.y);
+  await expect(panel).toBeHidden();
+});

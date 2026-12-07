@@ -3,7 +3,6 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { adb, installNativeFixture, nativeStatePath } from './native-canonical-fixture.mjs';
-import { androidWebView } from './pf253-android-webview.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
 const treasure = process.env.ASOC_NRE_ANDROID_TREASURE === '1';
@@ -32,11 +31,25 @@ const screenshot = name => writeFileSync(out + '/' + name + '.png',
   execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 16 * 1024 * 1024 }));
 const readSave = () => JSON.parse(adb('shell', 'run-as', pkg, 'cat', nativeStatePath));
 const readPlan = () => {
-  const xml = adb('shell', 'run-as', pkg, 'cat', stateFile);
+  let xml = '';
+  try { xml = adb('shell', 'run-as', pkg, 'cat', stateFile); } catch {}
   return { due: Number(xml.match(/name="due" value="(\d+)"/)?.[1] ?? 0),
     key: xml.match(/name="dueKey">([^<]+)/)?.[1] ?? '' };
 };
-let browser, screenrecord, recordingDone;
+const shellWait = () => new Promise(resolve => setTimeout(resolve, 800));
+const verifyPackage = () => {
+  const apk = process.env.ASOC_QA_APK;
+  assert(apk, 'CI must supply the exact candidate APK');
+  const manifest = JSON.parse(execFileSync('unzip', ['-p', apk, 'assets/public/release-manifest.json'], { encoding: 'utf8' }));
+  assert.equal(manifest.commit, process.env.ASOC_QA_APK_COMMIT);
+  assert.equal(manifest.androidVersionCode, 89);
+  const installed = adb('shell', 'pm', 'path', pkg).split('\n')[0].replace(/^package:/, '');
+  assert(installed.startsWith('/data/app/'));
+  assert.equal(adb('shell', 'sha256sum', installed).split(/\s+/)[0],
+    execFileSync('sha256sum', [apk], { encoding: 'utf8' }).split(/\s+/)[0]);
+  mark('exact installed APK', { commit: manifest.commit, code: manifest.androidVersionCode });
+};
+let screenrecord, recordingDone;
 try {
   assert.equal(adb('shell', 'getprop', 'ro.kernel.qemu'), '1');
   // Set the emulator clock before scheduling. The committed projection and
@@ -48,33 +61,29 @@ try {
   adb('shell', 'cmd', 'alarm', 'set-timezone', 'UTC');
   adb('shell', 'cmd', 'uimode', 'night', treasure ? 'yes' : 'no');
   adb('shell', 'settings', 'put', 'system', 'font_scale', treasure ? '1.5' : '1.0');
-  const stamp = treasure ? Date.UTC(2026, 11, 13, 11, 58, 50) : Date.UTC(2026, 11, 8, 18, 58, 50);
+  const stamp = treasure ? Date.UTC(2026, 11, 13, 11, 58, 20) : Date.UTC(2026, 11, 8, 18, 58, 20);
   const expectedDue = treasure ? Date.UTC(2026, 11, 13, 12) : Date.UTC(2026, 11, 8, 19);
   const reasonPrefix = treasure ? 'treasure.expiry:' : 'daily.';
   adb('shell', 'cmd', 'alarm', 'set-time', String(stamp));
   assert(Math.abs(Number(adb('shell', 'date', '+%s')) * 1000 - stamp) < 30_000);
+  verifyPackage();
   adb('shell', 'pm', 'clear', pkg);
   const fixture = JSON.parse(readFileSync('.recording/issue266/' + (treasure ? 'notification-treasure' : 'native-fixture') + '.json', 'utf8'));
   fixture.dailyReminder.enabled = !treasure;
   fixture.dailyReminder.time = '12:15';
   installNativeFixture(pkg, fixture, mark);
   adb('shell', 'pm', 'grant', pkg, permission);
-  adb('shell', 'am', 'start', '-n', activity);
-  browser = await androidWebView(pkg, mark, { outDir: out });
-  const page = browser.contexts().flatMap(context => context.pages()).find(view => /^https?:\/\/localhost/.test(view.url()));
-  assert(page);
-  await page.waitForSelector('#app[data-ready=true]', { timeout: 60_000 });
-  const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
-  assert.equal(manifest.commit, process.env.ASOC_QA_APK_COMMIT);
-  assert.equal(manifest.androidVersionCode, 89);
-  const before = readSave();
-  const posted = text => text.split('\n').some(line => line.includes(pkg) && /\bid=6800\b/.test(line));
+  adb('shell', 'am', 'start', '-W', '-n', activity);
+  const before = await until(() => {
+    try {
+      const save = readSave();
+      return save.notificationProjection && save;
+    } catch { return false; }
+  }, 'Native SaveStore did not commit an eligible projection', 150);
   assert.equal(before.dailyReminder.time, '12:15');
   assert.equal(before.notifications.explicitDaily, !treasure);
   assert.deepEqual(before.notifications.categories, { daily: !treasure, rewards: false, timed: treasure, return: false });
   assert.equal(before.notificationProjection.revision, before.revision);
-  await browser.close();
-  browser = undefined;
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
   const alarm = await until(() => {
     const current = readPlan();
@@ -93,7 +102,7 @@ try {
   screenrecord = spawn('adb', ['shell', 'screenrecord', '--size', '540x1200', '--time-limit', '120', remote]);
   recordingDone = once(screenrecord, 'exit');
   await until(() => Number(adb('shell', 'date', '+%s')) * 1000 >= alarm.due,
-    'Emulated clock did not reach the due time', 190);
+    'Emulated clock did not reach the due time', 280);
   let notifications = adb('shell', 'dumpsys', 'notification');
   // Inexact OS delivery may be batched beyond a CI job. Replaying the
   // already-armed immutable envelope via the same receiver is explicitly
@@ -127,11 +136,14 @@ try {
   const box = title.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
   assert(box, 'No actual target in the Android UI tree');
   adb('shell', 'input', 'tap', String(Math.floor((+box[1] + +box[3]) / 2)), String(Math.floor((+box[2] + +box[4]) / 2)));
-  browser = await androidWebView(pkg, mark, { outDir: out });
-  const launched = browser.contexts().flatMap(context => context.pages()).find(view => /^https?:\/\/localhost/.test(view.url()));
-  assert(launched);
-  await launched.locator(treasure ? '#treasure-path[open]' : '#app[data-screen=game]').waitFor({ timeout: 35_000 });
-  const after = readSave();
+  const after = await until(() => {
+    try {
+      const save = readSave();
+      return (treasure ? save.events.treasure.opened && save.notifications.treasureSeen === save.events.treasure.current.start :
+        save.attempt.daily?.dayId === '2026-12-08') && save;
+    } catch { return false; }
+  }, 'Shade tap did not reach the expected committed route');
+  await shellWait();
   if (treasure) {
     assert.equal(after.events.treasure.current.step, before.events.treasure.current.step);
     assert.deepEqual(after.attempt.board, before.attempt.board);
@@ -142,8 +154,14 @@ try {
   assert.deepEqual(after.profile, before.profile);
   screenshot('actual-route');
   mark('actual Android tap routed without reward or changed parked game', { route: treasure ? 'treasure' : 'daily' });
+} catch (error) {
+  mark('failure', { message: String(error) });
+  try { screenshot('failure'); } catch {}
+  try { writeFileSync(out + '/error-logcat.txt', adb('logcat', '-d', '-t', '1800', '-s', 'Chromium', 'chromium', 'AndroidRuntime', 'Capacitor', 'Capacitor/Console')); } catch {}
+  try { writeFileSync(out + '/error-windows.txt', adb('shell', 'dumpsys', 'window').split('\n')
+    .filter(line => line.includes('mCurrentFocus') || line.includes(pkg)).slice(0, 100).join('\n')); } catch {}
+  throw error;
 } finally {
-  if (browser) await browser.close();
   if (screenrecord) {
     try { adb('shell', 'pkill', '-2', 'screenrecord'); }
     catch { screenrecord.kill(); }

@@ -96,6 +96,7 @@ const output={collection235:{save:nearAlbum,lastMove:lastAlbumMove},version:1,he
  code85:{packageId:'com.danilah.asocsolitair.debug.rc',save:code85Upgrade},
  code86:{packageId:'com.danilah.asocsolitair.debug.rc',save:code86Upgrade},
  code87:{packageId:'com.danilah.asocsolitair.debug.rc',save:code87Upgrade},
+ code88:{packageId:'com.danilah.asocsolitair.debug.rc',save:structuredClone(code87Upgrade)},
  sdk:{packageId:'com.danilah.asocsolitair.debug.rc',save:sdkSave},ordered,freshL1:{completed:0,coins:100,level:1,baseId:campaignDeals[0].id}};
 mkdirSync('.recording/issue255',{recursive:true});writeFileSync('.recording/issue255/native-fixtures.json',JSON.stringify(output,null,2));
 console.log('R255_NATIVE_FIXTURES '+JSON.stringify({head:output.head,ordinary:oldOrdinary.id,azur:oldA.id,parked:azurSave.parked?.daily?.dealId,shipped:false}));

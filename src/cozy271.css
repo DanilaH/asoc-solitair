@@ -246,7 +246,6 @@ html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-di
 html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-actions .primary:not(:disabled) {
   color: #422b24; background: linear-gradient(#ffd7ad,#eda07a); border: 1px solid #f6ce94; box-shadow: 0 2px #744c30;
 }
-html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card[data-revealed=false]::before { display: none; }
 html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card[data-revealed=true] { color: #315248; }
 html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .countdown-panel { text-align: center; color: #2d5144; }
 html[data-casual][data-collection] dialog#appearance[data-panel-family] .cozy-workshop-grid button { padding: 5px 3px; }
@@ -325,10 +324,20 @@ html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] 
   border-radius: 10px; box-shadow: 0 3px 0 #4b3727, 0 4px 7px #14291f90;
 }
 html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards .daily-bonus-card[data-revealed=false] {
-  padding: clamp(5px,1.85vw,9px);
+  position: relative;
+  padding: clamp(6px,1.85vw,9px);
   background: url('/art/cozy271/events/bonus-rowan-back.webp') center / contain no-repeat content-box,
-    radial-gradient(ellipse at 42% 26%,#934750,#59232f 82%);
-  box-shadow: inset 0 0 0 2px #e4b5754a, 0 3px 0 #4b3727, 0 4px 7px #14291f90;
+    radial-gradient(ellipse at 42% 26%,#803946,#59232f 82%);
+}
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card[data-revealed=false]::before {
+  --bonus-corner: radial-gradient(circle,#e4b675 1px,transparent 1.7px);
+  content: '';
+  position: absolute; inset: 4px; border: 1px solid #e4b67586; border-radius: 6px;
+  background: var(--bonus-corner) top left / 8px 8px no-repeat,
+    var(--bonus-corner) top right / 8px 8px no-repeat,
+    var(--bonus-corner) bottom left / 8px 8px no-repeat,
+    var(--bonus-corner) bottom right / 8px 8px no-repeat;
+  pointer-events: none;
 }
 html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards .daily-bonus-card[data-won=true] {
   border: 2px solid #ffdd83; box-shadow: 0 0 16px #ffcc6c;

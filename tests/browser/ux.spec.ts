@@ -84,6 +84,8 @@ for (const level of [3, 17]) test(`level ${level}: bottom deck works on both sid
   async function place(side: 'left' | 'right') {
     const before = await read(page);
     await page.locator('#menu').tap(); await pauseOptions(page); await page.locator('#appearance-settings').tap();
+    const deckSettings = page.locator('#appearance .workshop-board-settings');
+    if (await deckSettings.getAttribute('open') === null) await deckSettings.locator('summary').tap();
     await page.locator('button[data-deck-position=bottom]').tap(); await page.locator(`button[data-deck-side=${side}]`).tap();
     await page.locator('#cozy-workshop-apply').tap();
     await page.locator('#appearance-done').tap();

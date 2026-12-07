@@ -73,7 +73,13 @@ test('midnight keeps the old daily as training and next entry starts the new dat
 
 test('alternative back and left deck persist, accept real stock and packet touches and fit the screen', async ({page}) => {
   const save = profile(21); save.attempt = freshSave(campaignDeals[2], 'left-deck').attempt; await seed(page, save);
-  await page.locator('#appearance-open').tap(); await page.locator('button[data-palette=ink]').tap(); await page.locator('button[data-card-back=diamonds]').tap(); await page.locator('button[data-deck-side=left]').tap(); await page.locator('#cozy-workshop-apply').tap(); await page.locator('#appearance-done').tap();
+  await page.locator('#appearance-open').tap();
+  await page.locator('button[data-palette=ink]').tap();
+  await page.locator('button[data-card-back=diamonds]').tap();
+  await page.locator('#appearance .workshop-board-settings summary').tap();
+  await page.locator('button[data-deck-side=left]').tap();
+  await page.locator('#cozy-workshop-apply').tap();
+  await page.locator('#appearance-done').tap();
   await page.locator('#home-play').tap(); const deal = campaignDeals[2];
   for (const cmd of deal.winningPath.slice(0, 6)) await move(page, deal, cmd);
   await page.screenshot({path:`test-results/${test.info().project.name}-ink-left-deck.png`});

@@ -16,6 +16,11 @@ if (record) test.use({ video: 'on' });
 const at = Date.UTC(2026, 10, 30, 12);
 const oldL80 = [...hitappsR4Deals()].find(row => row.record.use === 'campaign' && row.penalty === 0 && row.deal.campaignLevel === 80)!.deal;
 
+async function dismissTreasureIntro(page: Page) {
+  const intro = page.locator('#treasure-intro[open]');
+  if (await intro.isVisible()) await intro.locator('[data-close]').last().tap();
+}
+
 async function launch(page: Page, save: ReturnType<typeof profileAt>) {
   save.contentVersion = 8;
   await page.clock.install({ time: new Date(at) });
@@ -25,6 +30,7 @@ async function launch(page: Page, save: ReturnType<typeof profileAt>) {
   }, save);
   await page.goto('/');
   await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+  await dismissTreasureIntro(page);
 }
 
 test('a completed PR230 save continues to L81 without another grant or life debit', async ({ page }, info) => {
@@ -66,6 +72,7 @@ test('chooses the correct local calendar layout and preserves a v1 attempt alrea
   });
   await page.reload();
   await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+  await dismissTreasureIntro(page);
   await visitHomeControl(page, '#daily-play');
   await page.locator('#daily-play').tap();
   expect((await read(page)).attempt.dealId).toBe(old.id);

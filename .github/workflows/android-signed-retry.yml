@@ -1,230 +1,54 @@
-name: Retry signed Android scenario
+name: Verify signed Android notification routes
 on:
-  workflow_dispatch:
-    inputs:
-      scenario:
-        description: Android scenario to run
-        type: choice
-        required: true
-        options: [window, opening, rewarded, sdk, offline, upgrade]
-      build_run:
-        description: Run ID of the signed Android build
-        type: string
-        required: true
-      apk_sha256:
-        description: SHA-256 of the signed RC APK
-        type: string
-        required: true
-      baseline_run:
-        description: Previous signed RC build run ID (upgrade only)
-        type: string
-      baseline_sha256:
-        description: Previous signed RC APK SHA-256 (upgrade only)
-        type: string
   push:
-    branches: ['qa/android-retry/**']
+    branches: ['qa/android-retry/issue274-code90-shade']
 permissions:
-  contents: read
   actions: read
-concurrency:
-  group: signed-android-${{ github.repository }}-${{ github.ref_name }}-${{ inputs.scenario || 'branch' }}
-  cancel-in-progress: true
+  contents: read
 jobs:
-  treasure-verify:
-    if: github.ref_name == 'qa/android-retry/treasure-rc'
+  issue274-native-shade:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - uses: actions/cache/restore@v4
-        with:
-          path: /home/runner/.npm
-          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
-      - run: node tools/install-dependencies.mjs
-        env:
-          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
-          ASOC_KIT_OFFLINE_CACHE: '1'
-      - run: npm run typecheck
-      - run: node --test tests/infrastructure/treasure-r3-proof.test.mjs
-      - run: node tools/qa/verify-porting-ledger.mjs
-      - run: npx vitest run tests/unit/treasure-settlement.test.ts tests/unit/collection-235.test.ts tests/unit/platform.test.ts tests/unit/issue264-analytics.test.ts
-      - run: npx playwright install chromium
-      - name: Exercise the current release profile in Chromium
-        env:
-          VITE_ASOC_PROFILE: c8-release-v1
-          VITE_ASOC_ISSUANCE: rc255-v1
-          ASOC_AD_MODE: disabled
-          ASOC_ISSUE266: '1'
-        run: npm run build && npx playwright test tests/browser/treasure-266.spec.ts --workers=1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: treasure-browser
-          path: test-results/
-  treasure-economy:
-    if: github.ref_name == 'qa/android-retry/treasure-rc'
-    needs: treasure-verify
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 14
     strategy:
       fail-fast: false
-      max-parallel: 5
       matrix:
-        include:
-          - {pace: fast, supply: full, collection: none, policy: 'off', days: 84}
-          - {pace: fast, supply: full, collection: none, policy: 'full', days: 84}
-          - {pace: fast, supply: full, collection: none, policy: 'wallet', days: 84}
-          - {pace: slow, supply: partial, collection: partial, policy: 'off', days: 84}
-          - {pace: slow, supply: partial, collection: partial, policy: 'partial', days: 84}
-          - {pace: postgame, supply: full, collection: immediate, policy: 'off', days: 84}
-          - {pace: postgame, supply: full, collection: immediate, policy: 'full', days: 84}
-          - {pace: low-play, supply: no-optional, collection: none, policy: 'free', days: 84}
-          - {pace: low-play, supply: no-optional, collection: none, policy: 'full', days: 84}
-          - {pace: low-play, supply: no-optional, collection: none, policy: 'no-fill', days: 84}
-    env:
-      VITE_ASOC_PROFILE: c8-release-v1
-      VITE_ASOC_ISSUANCE: rc255-v1
-      PF253_PLAYER_POLICY: '1'
-      R255_STUDY: '1'
-      TREASURE_R3_POLICY: ${{ matrix.policy }}
-      TREASURE_R3_PACE: ${{ matrix.pace }}
-      TREASURE_R3_DAYS: ${{ matrix.days }}
-      A235_COLLECTION_POLICY: ${{ matrix.collection }}
-      STUDY_AD_SUPPLY: ${{ matrix.supply }}
+        route: [daily, treasure]
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/qa
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
-      - uses: actions/cache/restore@v4
-        with:
-          path: /home/runner/.npm
-          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
-      - run: node tools/install-dependencies.mjs
-        env:
-          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
-          ASOC_KIT_OFFLINE_CACHE: '1'
-      - name: Run the existing combined economy model
-        run: |
-          npx vite build --ssr tools/qa/audit-pf253-economy.ts --outDir .recording/treasure-economy-ssr
-          channel=rv
-          if [ "$STUDY_AD_SUPPLY" = no-optional ]; then channel=free; fi
-          node .recording/treasure-economy-ssr/audit-pf253-economy.js rc255-v1 "$channel" "$STUDY_AD_SUPPLY" 5
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: treasure-economy-${{ matrix.pace }}-${{ matrix.policy }}
-          path: .recording/issue266/economy/
-          include-hidden-files: true
-  treasure-sign:
-    if: github.ref_name == 'qa/android-retry/treasure-rc'
-    needs: treasure-verify
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    env:
-      VITE_ASOC_PROFILE: c8-release-v1
-      VITE_ASOC_ISSUANCE: rc255-v1
-      ASOC_RC: '1'
-      ASOC_AD_MODE: test
-      ASOC_APK_VARIANT: debug
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - uses: actions/cache/restore@v4
-        with:
-          path: /home/runner/.npm
-          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
-      - run: node tools/install-dependencies.mjs
-        env:
-          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
-          ASOC_KIT_OFFLINE_CACHE: '1'
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools platforms;android-36 build-tools;36.0.0
-          log-accepted-android-sdk-licenses: false
-      - uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
-          key: asoc-solitair-preview-signing-v2
-      - run: npm run android:sync
-      - name: Compile native tests and the signed RC
-        working-directory: native/android
-        env:
-          ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
-        shell: bash
-        run: |
-          test -s "$ASOC_DEBUG_STORE_FILE"
-          if ./gradlew --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee "$RUNNER_TEMP/treasure-gradle.log"; then exit 0; fi
-          grep -q 'https://repo.maven.apache.org/maven2' "$RUNNER_TEMP/treasure-gradle.log"
-          ASOC_MAVEN_CENTRAL_MIRROR=1 ./gradlew --no-daemon --init-script ci-maven-mirror.gradle testDebugUnitTest assembleDebug
-      - name: Verify signature and packaged payload
-        run: |
-          apk=native/android/app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk" > apk-signature.txt
-          grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e' apk-signature.txt
-          sha256sum "$apk" > apk-sha256.txt
-          python3 tools/qa/verify-release-apk.py "$apk"
-          python3 tools/qa/verify-android-identity.py "$apk"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: signed-treasure-rc84
-          path: |
-            native/android/app/build/outputs/apk/debug/app-debug.apk
-            dist/release-manifest.json
-            apk-signature.txt
-            apk-sha256.txt
-  treasure-native:
-    if: github.ref_name == 'qa/android-retry/treasure-rc'
-    needs: treasure-sign
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      VITE_ASOC_PROFILE: c8-release-v1
-      VITE_ASOC_ISSUANCE: rc255-v1
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - uses: actions/cache/restore@v4
-        with:
-          path: /home/runner/.npm
-          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
-      - run: node tools/install-dependencies.mjs
-        env:
-          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
-          ASOC_KIT_OFFLINE_CACHE: '1'
+          node-version: '24'
       - uses: actions/download-artifact@v4
         with:
-          name: signed-treasure-rc84
-          path: .recording/issue266/candidate
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 47884919910
+          name: android-builds-rc255-v1
+          path: candidate
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools build-tools;36.0.0
           log-accepted-android-sdk-licenses: false
-      - name: Verify the exact signed RC again and build the canonical L16 fixture
+      - name: Boot Android and attest the exact APK and fixture
         run: |
-          (cd .recording/issue266/candidate && sha256sum -c apk-sha256.txt)
-          npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue266/fixture-ssr
-          node .recording/issue266/fixture-ssr/treasure-native-fixture.js
-          npx playwright install android
-      - name: Boot the same Android 14 configuration as the accepted RC
-        run: |
-          sdkmanager emulator 'system-images;android-34;google_apis;x86_64'
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/treasure-avd"
+          mkdir -p .recording/issue274/android .recording/issue266 public/notifications
+          apk=$(find candidate -name app-debug.apk -print -quit)
+          test -n "$apk"
+          sha256sum "$apk" | tee .recording/issue274/android/apk-sha256.txt
+          grep -q '^c609aee03d52817bb5270223090b558ba30ad0e2d7da381a0cf7610a9354495c ' .recording/issue274/android/apk-sha256.txt
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | tee .recording/issue274/android/apk-signature.txt
+          grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e' .recording/issue274/android/apk-signature.txt
+          unzip -p "$apk" assets/public/notifications/ru-v1.json > public/notifications/ru-v1.json
+          cp tools/qa/fixtures/nre274-native-fixture.json .recording/issue266/native-fixture.json
+          cp tools/qa/fixtures/nre274-notification-treasure.json .recording/issue266/notification-treasure.json
+          echo "ASOC_QA_APK=$apk" >> "$GITHUB_ENV"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/nre-shade-avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --force --name treasure --path "$ANDROID_AVD_HOME/treasure.avd" --device pixel_7 --package 'system-images;android-34;google_apis;x86_64'
+          sdkmanager emulator 'system-images;android-36;google_apis;x86_64'
+          echo no | avdmanager create avd --force --name nre-shade --path "$ANDROID_AVD_HOME/nre-shade.avd" --package 'system-images;android-36;google_apis;x86_64' --device pixel_7
           sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -avd treasure -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue266/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd nre-shade -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue274/android/emulator.log 2>&1 &
           timeout 180 adb wait-for-device
           for i in $(seq 1 150); do
             [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
@@ -232,141 +56,16 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
-      - name: Record real controls, reward settlement and notification scheduling
-        run: |
-          root=.recording/issue266/candidate
-          apk="$root/native/android/app/build/outputs/apk/debug/app-debug.apk"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
-          export ASOC_QA_APK_COMMIT="$(jq -er .commit "$root/dist/release-manifest.json")"
           adb install "$apk"
-          node tools/qa/treasure-native.mjs
+      - name: Record the system shade and tap through to the saved game state
+        env:
+          ASOC_QA_APK_COMMIT: 52fc388d283d816493418fb4b8a54d09157f882d
+          ASOC_QA_APK_CODE: '90'
+          ASOC_NRE_ANDROID_TREASURE: ${{ matrix.route == 'treasure' && '1' || '0' }}
+        run: node tools/qa/notification-native.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: treasure-actual-android
-          path: |
-            .recording/issue266/android/
-            .recording/issue266/emulator.log
-          include-hidden-files: true
-  replay:
-    if: github.ref_name != 'qa/android-retry/treasure-rc'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 24
-    env:
-      QA_SCENARIO: ${{ inputs.scenario }}
-      QA_BUILD_RUN: ${{ inputs.build_run }}
-      QA_APK_SHA256: ${{ inputs.apk_sha256 }}
-      QA_BASELINE_RUN: ${{ inputs.baseline_run }}
-      QA_BASELINE_SHA256: ${{ inputs.baseline_sha256 }}
-      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
-      QA_EVIDENCE: .recording/issue255
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - name: Preflight the recorder and accept one scenario
-        id: request
-        run: |
-          node --check tools/qa/issue261-native-opening.mjs
-          node --check tools/qa/pf253-android-webview.mjs
-          node --test tests/infrastructure/signed-android-retry.test.mjs tests/infrastructure/pf253-native-controls.test.mjs
-          node tools/qa/signed-android-retry.mjs inputs >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ steps.request.outputs.buildRun }}
-          name: android-builds-rc255-v1
-          path: .recording/replay-candidate
-      - uses: actions/download-artifact@v4
-        if: steps.request.outputs.scenario == 'upgrade'
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ steps.request.outputs.baselineRun }}
-          name: android-builds-rc255-v1
-          path: .recording/replay-baseline
-      - uses: actions/download-artifact@v4
-        if: steps.request.outputs.scenario == 'window'
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ steps.request.outputs.buildRun }}
-          name: android-builds-azur21-v1
-          path: .recording/replay-installed-a
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools build-tools;36.0.0
-          log-accepted-android-sdk-licenses: false
-      - name: Verify signed APK and scenario artifacts before booting
-        env:
-          QA_SCENARIO: ${{ steps.request.outputs.scenario }}
-          QA_BUILD_RUN: ${{ steps.request.outputs.buildRun }}
-          QA_APK_SHA256: ${{ steps.request.outputs.apkSha }}
-          QA_BASELINE_RUN: ${{ steps.request.outputs.baselineRun }}
-          QA_BASELINE_SHA256: ${{ steps.request.outputs.baselineSha }}
-        run: |
-          mkdir -p "$QA_EVIDENCE"
-          node tools/qa/signed-android-retry.mjs verify .recording/replay-candidate .recording/replay-baseline > "$QA_EVIDENCE/replay.json"
-          cat "$QA_EVIDENCE/replay.json"
-      - name: Start only the Android recorder and API36 emulator
-        run: |
-          npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
-          node .recording/replay-client/node_modules/playwright/cli.js install android
-          ln -s "$PWD/.recording/replay-client/node_modules" node_modules
-          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/signed-android-avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --force --name replay --path "$ANDROID_AVD_HOME/replay.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
-          sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -avd replay -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$QA_EVIDENCE/emulator.log" 2>&1 &
-          timeout 180 adb wait-for-device
-          for i in $(seq 1 150); do
-            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
-            sleep 2
-          done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-          adb shell input keyevent 82
-      - name: Run the selected scenario on the verified APK
-        env:
-          QA_SCENARIO: ${{ steps.request.outputs.scenario }}
-        run: |
-          evidence="$QA_EVIDENCE/replay.json"
-          export ASOC_QA_APK_COMMIT="$(jq -er '.candidate.commit' "$evidence")"
-          export ASOC_NATIVE_FIXTURES="$QA_EVIDENCE/native-fixtures.json"
-          cp "$(jq -er '.fixturePath' "$evidence")" "$ASOC_NATIVE_FIXTURES"
-          if [ "$QA_SCENARIO" = upgrade ]; then
-            export ASOC_UPGRADE_CASE=heritage ASOC_VERIFY_PENDING_UPGRADE=1
-            export ASOC_UPGRADE_NEW_DIR=.recording/replay-candidate ASOC_NATIVE_OUT="$QA_EVIDENCE/heritage-upgrade"
-            export ASOC_UPGRADE_FROM_CODE="$(jq -er '.baseline.code' "$evidence")"
-            adb install "$(jq -er '.baseline.apk' "$evidence")"
-            node tools/qa/pf253-native-upgrade.mjs
-            exit
-          fi
-          if [ "$QA_SCENARIO" = window ]; then
-            mapfile -t control < <(find .recording/replay-installed-a -name app-debug.apk)
-            test "${#control[@]}" -eq 1
-            adb install "${control[0]}"
-            node tools/qa/rc255-native-coexistence.mjs
-          fi
-          adb install "$(jq -er '.candidate.apk' "$evidence")"
-          case "$QA_SCENARIO" in
-            window)
-              node tools/qa/rc255-native-acceptance.mjs ;;
-            opening|rewarded)
-              export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
-              if [ "$QA_SCENARIO" = rewarded ]; then export ASOC_EARLY_REWARDED_ONLY=1; fi
-              node tools/qa/issue261-native-opening.mjs ;;
-            sdk)
-              node tools/qa/reset-native-rc255-sdk.mjs
-              ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-sdk" node tools/qa/pf253-native-demo.mjs ;;
-            offline)
-              node tools/qa/reset-native-rc255-sdk.mjs
-              ASOC_NATIVE_OUT="$QA_EVIDENCE/actual-no-earned" node tools/qa/pf253-native-no-reward.mjs ;;
-            *) exit 2 ;;
-          esac
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: signed-android-replay-${{ steps.request.outputs.scenario || 'preflight' }}
-          path: .recording/issue255/
-          include-hidden-files: true
+          name: issue274-code90-shade-${{ matrix.route }}
+          path: .recording/issue274/android/
           retention-days: 14

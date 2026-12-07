@@ -37,6 +37,10 @@ const readPlan = () => {
     key: xml.match(/name="dueKey">([^<]+)/)?.[1] ?? '' };
 };
 const shellWait = () => new Promise(resolve => setTimeout(resolve, 800));
+const getNotifications = () => adb('shell', 'dumpsys', 'notification', '--noredact');
+const posted = dump => (dump.split('Notification List:', 2)[1]?.split('Enqueued Notification List:', 1)[0] ?? '')
+  .split('\n').find(line => line.includes('NotificationRecord(') &&
+    line.includes('pkg=' + pkg + ' ') && /\bid=(?:68\d\d|69\d\d|70\d\d|7100)\b/.test(line));
 const verifyPackage = () => {
   const apk = process.env.ASOC_QA_APK;
   assert(apk, 'CI must supply the exact candidate APK');
@@ -98,23 +102,30 @@ try {
     mark('cold tap setup', { processDead: true, forceStopped: false });
   }
 
+  await until(() => Number(adb('shell', 'date', '+%s')) * 1000 >= alarm.due - 8000,
+    'Emulated clock did not approach the due time', 280);
   adb('shell', 'rm', '-f', remote);
   screenrecord = spawn('adb', ['shell', 'screenrecord', '--size', '540x1200', '--time-limit', '120', remote]);
   recordingDone = once(screenrecord, 'exit');
   await until(() => Number(adb('shell', 'date', '+%s')) * 1000 >= alarm.due,
-    'Emulated clock did not reach the due time', 280);
-  let notifications = adb('shell', 'dumpsys', 'notification');
+    'Emulated clock did not reach the due time');
+  let notifications = await until(() => {
+    const dump = getNotifications();
+    return posted(dump) && dump;
+  }, 'OS delivery is still pending', 10).catch(() => '');
   // Inexact OS delivery may be batched beyond a CI job. Replaying the
   // already-armed immutable envelope via the same receiver is explicitly
   // labeled. The shade, posting call and tap are real Android UI.
-  if (!posted(notifications)) {
+  if (!notifications) {
     const result = adb('shell', 'run-as', pkg, '/system/bin/am', 'broadcast',
       '-n', receiver, '-a', 'com.danilah.asocsolitair.NOTIFICATION_ALARM',
       '--el', 'due', String(alarm.due), '--es', 'key', alarm.key);
     mark('receiver timing diagnostic', { result, suppliedAlarm: alarm, authority: 'SAME_UID_DIAGNOSTIC' });
+  } else {
+    mark('Android AlarmManager delivered the armed notification', { ...alarm, authority: 'ANDROID_ALARM_MANAGER' });
   }
-  notifications = await until(() => {
-    const text = adb('shell', 'dumpsys', 'notification');
+  notifications ||= await until(() => {
+    const text = getNotifications();
     return posted(text) && text;
   }, 'No Android notification for the candidate package');
   writeFileSync(out + '/notification-dumpsys.txt', notifications.split('\n').filter(line => line.includes(pkg)).join('\n'));
@@ -126,13 +137,17 @@ try {
     await wait(600);
     screenshot('system-shade-expanded-attempt');
   }
-  adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-window.xml');
-  const tree = adb('shell', 'cat', '/sdcard/asoc-nre-window.xml');
   const catalog = JSON.parse(readFileSync('public/notifications/ru-v1.json', 'utf8'));
   const labels = catalog.copy[alarm.key.slice(0, alarm.key.indexOf(':'))].map(copy => copy.title);
-  const nodes = tree.match(/<node [^>]+/g) ?? [];
-  const title = nodes.find(node => labels.some(text => node.includes('text="' + text + '"')));
-  assert(title, 'The actual standard Android shade must show a catalog title');
+  const title = await until(() => {
+    try {
+      adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-window.xml');
+      const tree = adb('shell', 'cat', '/sdcard/asoc-nre-window.xml');
+      writeFileSync(out + '/system-shade.xml', tree);
+      const nodes = tree.match(/<node [^>]+/g) ?? [];
+      return nodes.find(node => labels.some(text => node.includes('text="' + text + '"')));
+    } catch { return false; }
+  }, 'The actual standard Android shade must show a catalog title', 5);
   const box = title.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
   assert(box, 'No actual target in the Android UI tree');
   adb('shell', 'input', 'tap', String(Math.floor((+box[1] + +box[3]) / 2)), String(Math.floor((+box[2] + +box[4]) / 2)));

@@ -41,6 +41,22 @@ const getNotifications = () => adb('shell', 'dumpsys', 'notification', '--noreda
 const posted = dump => (dump.split('Notification List:', 2)[1]?.split('Enqueued Notification List:', 1)[0] ?? '')
   .split('\n').find(line => line.includes('NotificationRecord(') &&
     line.includes('pkg=' + pkg + ' ') && /\bid=(?:68\d\d|69\d\d|70\d\d|7100)\b/.test(line));
+const appPid = () => adb('shell', 'pidof ' + pkg + ' || true');
+async function endBackgroundProcess(stage) {
+  assert.equal(adb('shell', 'id', '-u'), '0');
+  const pid = appPid();
+  if (pid) {
+    assert.match(pid, /^\d+$/);
+    adb('shell', 'kill', '-9', pid);
+  }
+  await until(() => !appPid(), 'Background app process did not die');
+  mark(stage, { processDead: true, forceStopped: false, pid: pid || null });
+}
+function tapNode(node) {
+  const box = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  assert(box, 'No actual target in the Android UI tree');
+  adb('shell', 'input', 'tap', String(Math.floor((+box[1] + +box[3]) / 2)), String(Math.floor((+box[2] + +box[4]) / 2)));
+}
 const verifyPackage = () => {
   const apk = process.env.ASOC_QA_APK;
   assert(apk, 'CI must supply the exact candidate APK');
@@ -104,10 +120,8 @@ try {
   assert.equal(alarm.due, expectedDue);
   mark('actual scheduled alarm', { ...alarm, testWallClock: true, preservedLegacyTime: '12:15' });
   if (treasure) {
-    adb('shell', 'am', 'kill', pkg);
-    await until(() => !adb('shell', 'pidof ' + pkg + ' || true'), 'Background app process did not die');
+    await endBackgroundProcess('cold receiver setup');
     assert.deepEqual(readPlan(), alarm);
-    mark('cold tap setup', { processDead: true, forceStopped: false });
   }
 
   await until(() => clockRead() >= alarm.due - 8000,
@@ -137,28 +151,43 @@ try {
     return posted(text) && text;
   }, 'No Android notification for the candidate package');
   writeFileSync(out + '/notification-dumpsys.txt', notifications.split('\n').filter(line => line.includes(pkg)).join('\n'));
+  if (treasure) {
+    await endBackgroundProcess('cold tap setup');
+    assert(posted(getNotifications()), 'Android must retain the posted notification across process death');
+  }
   adb('shell', 'cmd', 'statusbar', 'expand-notifications');
   await wait(700);
-  screenshot('system-shade-compact');
-  if (treasure) {
-    adb('shell', 'input', 'swipe', '400', '390', '400', '710', '470');
-    await wait(600);
-    screenshot('system-shade-expanded-attempt');
-  }
   const catalog = JSON.parse(readFileSync('public/notifications/ru-v1.json', 'utf8'));
   const labels = catalog.copy[alarm.key.slice(0, alarm.key.indexOf(':'))].map(copy => copy.title);
-  const title = await until(() => {
+  const readShade = () => {
     try {
       adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-window.xml');
       const tree = adb('shell', 'cat', '/sdcard/asoc-nre-window.xml');
       writeFileSync(out + '/system-shade.xml', tree);
-      const nodes = tree.match(/<node [^>]+/g) ?? [];
-      return nodes.find(node => labels.some(text => node.includes('text="' + text + '"')));
+      const row = tree.split('resource-id="com.android.systemui:id/expandableNotificationRow"')
+        .find(section => labels.some(text => section.includes('text="' + text + '"')));
+      const nodes = row?.match(/<node [^>]+/g) ?? [];
+      const title = nodes.find(node => labels.some(text => node.includes('text="' + text + '"')));
+      const expand = nodes.find(node => node.includes('resource-id="android:id/expand_button"') &&
+        node.includes('content-desc="Expand"'));
+      return title && { title, expand };
     } catch { return false; }
-  }, 'The actual standard Android shade must show a catalog title', 5);
-  const box = title.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-  assert(box, 'No actual target in the Android UI tree');
-  adb('shell', 'input', 'tap', String(Math.floor((+box[1] + +box[3]) / 2)), String(Math.floor((+box[2] + +box[4]) / 2)));
+  };
+  let shade = await until(readShade, 'The actual standard Android shade must show a catalog title', 5);
+  screenshot('system-shade-compact');
+  if (treasure) {
+    if (shade.expand) {
+      tapNode(shade.expand);
+      await wait(700);
+      shade = await until(() => {
+        const current = readShade();
+        return current && !current.expand && current;
+      }, 'The OS notification did not expand', 5);
+    }
+    screenshot('system-shade-expanded');
+    assert.equal(appPid(), '', 'The shade tap must start a dead process');
+  }
+  tapNode(shade.title);
   const after = await until(() => {
     try {
       const save = readSave();

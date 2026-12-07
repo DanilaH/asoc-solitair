@@ -51,6 +51,10 @@ public class SolitaireStoragePlugin extends Plugin {
                     result = SolitaireDailyReminder.isTreasureAlarm(trigger) ? "treasure_alarm" : SolitaireDailyReminder.reconcile(app, value, trigger);
                     SolitaireDailyReminder.reconcileTreasure(app, value, trigger);
                 }
+            } catch (RuntimeException | LinkageError failure) {
+                // Receiver and notification runtime are optional. Keep process
+                // startup and the serial SaveStore queue alive on device errors.
+                android.util.Log.e("SolitaireStorage", "Notification reconciliation unavailable", failure);
             } finally { done.accept(result); }
         });
     }

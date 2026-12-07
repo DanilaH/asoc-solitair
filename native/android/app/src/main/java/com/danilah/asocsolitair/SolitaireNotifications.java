@@ -45,7 +45,7 @@ final class SolitaireNotifications {
     private static final Set<String> CHANNELS = new HashSet<>(Arrays.asList(DAILY, TREASURE, REWARDS, RETURN));
     private static final Set<String> ROUTES = new HashSet<>(Arrays.asList("daily", "bonus", "tasks", "treasure", "treasure-archive",
         "streak", "collection", "workshop", "resume", "return", "gift", "lives"));
-    private static final Pattern FIELD = Pattern.compile("\\{([A-Za-z][A-Za-z0-9_]*)}");
+    private static final Pattern FIELD = Pattern.compile(Pattern.quote("{") + "([A-Za-z][A-Za-z0-9_]*)" + Pattern.quote("}"));
     private static JSONObject catalog;
 
     private record Fact(NotificationPlanner.Candidate candidate, String route, String target, String art, JSONObject values) {}

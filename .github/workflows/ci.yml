@@ -1333,6 +1333,7 @@ jobs:
         run: |
           export ASOC_QA_APK_COMMIT=$(git rev-parse HEAD)
           export ASOC_QA_APK=$(find .recording/issue271/candidate -name app-debug.apk -print -quit)
+          export ASOC_QA_APK_CODE=$(awk '/^[[:space:]]+versionCode / {print $2}' native/android/app/build.gradle)
           node tools/qa/notification-native.mjs
           ASOC_NRE_ANDROID_TREASURE=1 node tools/qa/notification-native.mjs
       - uses: actions/upload-artifact@v4

@@ -42,7 +42,7 @@ const verifyPackage = () => {
   assert(apk, 'CI must supply the exact candidate APK');
   const manifest = JSON.parse(execFileSync('unzip', ['-p', apk, 'assets/public/release-manifest.json'], { encoding: 'utf8' }));
   assert.equal(manifest.commit, process.env.ASOC_QA_APK_COMMIT);
-  assert.equal(manifest.androidVersionCode, 89);
+  assert.equal(manifest.androidVersionCode, Number(process.env.ASOC_QA_APK_CODE));
   const installed = adb('shell', 'pm', 'path', pkg).split('\n')[0].replace(/^package:/, '');
   assert(installed.startsWith('/data/app/'));
   assert.equal(adb('shell', 'sha256sum', installed).split(/\s+/)[0],

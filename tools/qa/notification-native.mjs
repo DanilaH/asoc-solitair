@@ -62,14 +62,22 @@ try {
   adb('wait-for-device');
   adb('shell', 'settings', 'put', 'global', 'auto_time', '0');
   adb('shell', 'settings', 'put', 'global', 'auto_time_zone', '0');
+  adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
   adb('shell', 'cmd', 'alarm', 'set-timezone', 'UTC');
   adb('shell', 'cmd', 'uimode', 'night', treasure ? 'yes' : 'no');
   adb('shell', 'settings', 'put', 'system', 'font_scale', treasure ? '1.5' : '1.0');
   const stamp = treasure ? Date.UTC(2026, 11, 13, 11, 58, 20) : Date.UTC(2026, 11, 8, 18, 58, 20);
   const expectedDue = treasure ? Date.UTC(2026, 11, 13, 12) : Date.UTC(2026, 11, 8, 19);
   const reasonPrefix = treasure ? 'treasure.expiry:' : 'daily.';
-  adb('shell', 'cmd', 'alarm', 'set-time', String(stamp));
-  assert(Math.abs(Number(adb('shell', 'date', '+%s')) * 1000 - stamp) < 30_000);
+  const clockRead = () => Number(adb('shell', 'date', '+%s')) * 1000;
+  const clockResponse = adb('shell', 'cmd', 'alarm', 'set-time', String(stamp));
+  let observed = clockRead();
+  if (Math.abs(observed - stamp) >= 30_000) {
+    const retryResponse = adb('shell', 'date', '-u', '-s', '@' + (stamp / 1000));
+    observed = clockRead();
+    mark('emulator wall clock retry', { clockResponse, retryResponse, observed, stamp });
+  }
+  assert(Math.abs(observed - stamp) < 30_000, 'Emulator date ' + observed + ' refused target ' + stamp);
   verifyPackage();
   adb('shell', 'pm', 'clear', pkg);
   const fixture = JSON.parse(readFileSync('.recording/issue266/' + (treasure ? 'notification-treasure' : 'native-fixture') + '.json', 'utf8'));
@@ -102,12 +110,12 @@ try {
     mark('cold tap setup', { processDead: true, forceStopped: false });
   }
 
-  await until(() => Number(adb('shell', 'date', '+%s')) * 1000 >= alarm.due - 8000,
+  await until(() => clockRead() >= alarm.due - 8000,
     'Emulated clock did not approach the due time', 280);
   adb('shell', 'rm', '-f', remote);
   screenrecord = spawn('adb', ['shell', 'screenrecord', '--size', '540x1200', '--time-limit', '120', remote]);
   recordingDone = once(screenrecord, 'exit');
-  await until(() => Number(adb('shell', 'date', '+%s')) * 1000 >= alarm.due,
+  await until(() => clockRead() >= alarm.due,
     'Emulated clock did not reach the due time');
   let notifications = await until(() => {
     const dump = getNotifications();
@@ -118,7 +126,7 @@ try {
   // labeled. The shade, posting call and tap are real Android UI.
   if (!notifications) {
     const result = adb('shell', 'run-as', pkg, '/system/bin/am', 'broadcast',
-      '-n', receiver, '-a', 'com.danilah.asocsolitair.NOTIFICATION_ALARM',
+      '--user', '0', '-n', receiver, '-a', 'com.danilah.asocsolitair.NOTIFICATION_ALARM',
       '--el', 'due', String(alarm.due), '--es', 'key', alarm.key);
     mark('receiver timing diagnostic', { result, suppliedAlarm: alarm, authority: 'SAME_UID_DIAGNOSTIC' });
   } else {

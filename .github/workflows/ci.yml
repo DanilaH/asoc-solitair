@@ -85,7 +85,8 @@ jobs:
           out="$QA_EVIDENCE/issue261-opening"
           mkdir -p "$out"
           adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
-          ASOC_ANALYTICS_BUILD_CODE=87 node tools/qa/issue264-analytics-capture.mjs "$out"
+          ASOC_ANALYTICS_BUILD_CODE="$(jq -er '.candidate.code' "$QA_EVIDENCE/playtest-apk.json")" \
+            node tools/qa/issue264-analytics-capture.mjs "$out"
           cat "$out/analytics-summary.json"
       - name: Verify a signed upgrade with active and parked games, Undo and pending receipt
         if: "!cancelled()"
@@ -1066,7 +1067,7 @@ jobs:
           git worktree add --detach .recording/r255-before f1ffac26501e9a848a7e3a20e19d9c574ba6f706
           ln -s "$GITHUB_WORKSPACE/node_modules" .recording/r255-before/node_modules
           cd .recording/r255-before
-          VITE_ASOC_CAMPAIGN_PLAYTEST=azur21-v1 npm run build
+          env -u VITE_ASOC_ARCHIVE_267 VITE_ASOC_CAMPAIGN_PLAYTEST=azur21-v1 npm run build
           cp "$GITHUB_WORKSPACE/tests/browser/release255-visual.spec.ts" tests/browser/
           ASOC_R255_VISUAL=1 ASOC_R255_PHASE=before ASOC_R255_FIXTURES="$GITHUB_WORKSPACE/.recording/issue255/visual-fixtures.json" ASOC_R255_OUT="$GITHUB_WORKSPACE/.recording/issue255/visual-before" npx playwright test tests/browser/release255-visual.spec.ts --grep 'Actual same-seed|Actual Home' --project=phone --workers=1 --output=.recording/visual-results
       - uses: actions/upload-artifact@v4

@@ -101,13 +101,16 @@ test('uses the existing win and task screens for staged claims', async ({ page }
   await expect(page.locator('#daily-tasks-dialog')).toBeVisible();
   if (!before) {
     await expect(page.locator('#daily-tasks-dialog .sheet-body #daily-tasks-milestones button')).toHaveCount(5);
-    const medalValue = page.locator('#daily-tasks-medals > span:has(.casual-track)');
+    const medalValue = page.locator('#daily-tasks-medals > span:not(.casual-icon)');
     await expect(medalValue).toHaveText('1000/1000');
+    await expect(page.locator('#daily-tasks-medals')).toHaveAttribute('aria-label', 'Медали недели · 1000/1000');
     expect(await medalValue.evaluate(value => value.scrollWidth <= value.clientWidth)).toBe(true);
   }
   if (record) await page.screenshot({ path: info.outputPath('week.png'), scale: 'css' });
   if (!before) {
-    if (await page.locator('#daily-tasks-week-details').isVisible()) await page.locator('#daily-tasks-week-details>summary').tap();
+    const details = page.locator('#daily-tasks-week-details');
+    const summary = details.locator('> summary');
+    if (await details.getAttribute('open') === null && await summary.isVisible()) await summary.tap();
     await page.locator('#daily-tasks-milestones button').last().tap();
     await page.locator('#task-chest-open').tap();
     await expect(page.locator('#task-chest-prize')).toContainText('отмен');

@@ -385,7 +385,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 47880496525
+          run-id: 47884919910
           name: android-builds-rc255-v1
           path: candidate
       - uses: android-actions/setup-android@v3
@@ -416,7 +416,7 @@ jobs:
             if [ "$sample" = baseline ]; then
               grep -q '^a968458982b1b73d7fe65a34f53c315c2d68040c67f4bbbb08d26ea1c42b5116 ' "evidence/$sample-sha256.txt"
             else
-              grep -q '^2d16cb5b279ba9a7b5d66c17ac0196269b5568fc26ff6f2e29e5a7d2719412cb ' "evidence/$sample-sha256.txt"
+              grep -q '^c609aee03d52817bb5270223090b558ba30ad0e2d7da381a0cf7610a9354495c ' "evidence/$sample-sha256.txt"
             fi
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
             adb uninstall "$pkg" || true
@@ -435,6 +435,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue274-exact-startup-diagnostic
+          name: issue274-code90-startup-diagnostic
           path: evidence
           retention-days: 14

@@ -249,7 +249,7 @@ jobs:
             .recording/issue266/emulator.log
           include-hidden-files: true
   replay:
-    if: github.ref_name != 'qa/android-retry/treasure-rc'
+    if: github.ref_name != 'qa/android-retry/treasure-rc' && github.ref_name != 'qa/android-retry/issue274-startup'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
@@ -369,4 +369,72 @@ jobs:
           name: signed-android-replay-${{ steps.request.outputs.scenario || 'preflight' }}
           path: .recording/issue255/
           include-hidden-files: true
+          retention-days: 14
+
+  issue274-startup:
+    if: github.ref_name == 'qa/android-retry/issue274-startup'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 47843307383
+          name: android-builds-rc255-v1
+          path: baseline
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 47880496525
+          name: android-builds-rc255-v1
+          path: candidate
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;36.0.0
+          log-accepted-android-sdk-licenses: false
+      - name: Compare startup of the two exact signed APKs on one Android 16 emulator
+        run: |
+          mkdir -p evidence
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/nre-startup-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sdkmanager emulator 'system-images;android-36;google_apis;x86_64'
+          echo no | avdmanager create avd --force --name nre-startup --path "$ANDROID_AVD_HOME/nre-startup.avd" --package 'system-images;android-36;google_apis;x86_64' --device pixel_7
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd nre-startup -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > evidence/emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 90); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          pkg=com.danilah.asocsolitair.debug.rc
+          for sample in baseline candidate; do
+            apk=$(find "$sample" -name app-debug.apk -print -quit)
+            test -n "$apk"
+            sha256sum "$apk" | tee "evidence/$sample-sha256.txt"
+            if [ "$sample" = baseline ]; then
+              grep -q '^a968458982b1b73d7fe65a34f53c315c2d68040c67f4bbbb08d26ea1c42b5116 ' "evidence/$sample-sha256.txt"
+            else
+              grep -q '^2d16cb5b279ba9a7b5d66c17ac0196269b5568fc26ff6f2e29e5a7d2719412cb ' "evidence/$sample-sha256.txt"
+            fi
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
+            adb uninstall "$pkg" || true
+            adb install "$apk"
+            adb logcat -c
+            adb shell am start -W -S -n "$pkg/com.danilah.asocsolitair.MainActivity" | tee "evidence/$sample-launch.txt"
+            sleep 12
+            adb exec-out screencap -p > "evidence/$sample-screen.png"
+            adb shell dumpsys activity top > "evidence/$sample-activity.txt"
+            adb shell dumpsys activity exit-info "$pkg" > "evidence/$sample-exits.txt"
+            adb shell "pidof $pkg || true" > "evidence/$sample-pid.txt"
+            adb shell "run-as $pkg ls -l no_backup/solitaire-state-v1" > "evidence/$sample-save-file.txt" 2>&1 || true
+            adb logcat -d -b all -v threadtime > "evidence/$sample-logcat.txt"
+            grep -A 24 -E '(FATAL EXCEPTION|Fatal signal|has died|Displayed|Force finishing|Unable to start activity|SolitaireStorage)' "evidence/$sample-logcat.txt" | tail -180 || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue274-exact-startup-diagnostic
+          path: evidence
           retention-days: 14

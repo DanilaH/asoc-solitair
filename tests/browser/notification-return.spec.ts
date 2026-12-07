@@ -25,6 +25,7 @@ test('return gift persists across dismiss and reload and pays once without notif
   if (await intro.isVisible()) await intro.locator('[data-close]').last().tap();
   await expect(gift).toBeVisible();
   await expect(gift.locator('#notification-return-prize')).toHaveText('150 монет и подсказка');
+  await expect.poll(() => gift.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   const before = await read(), initial = before.profile;
   expect(initial.rewards.some(key => key.startsWith('return-gift:'))).toBe(false);
   await page.screenshot({ path: info.outputPath('return-gift.png') });

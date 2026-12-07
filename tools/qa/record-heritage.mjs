@@ -90,7 +90,12 @@ try {
         const layout = await page.evaluate(() => {
           const rect = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
           const note = document.querySelector('#lesson-note');
+          const feedback = document.querySelector('#feedback-row');
+          const app = document.querySelector('#app');
           return { dock: rect('#dock'), feedback: rect('#feedback-row'),
+            idleFeedbackLane: app.dataset.fieldNote === 'none' && app.dataset.recoveryClock !== 'true' &&
+              feedback.dataset.notice === 'praise' && !feedback.querySelector('#stock-recovery:not([hidden]),#dead-end:not([hidden])'),
+            remPx: parseFloat(getComputedStyle(document.documentElement).fontSize),
             note: note && !note.hidden ? note.getBoundingClientRect().toJSON() : null };
         });
         await page.screenshot({ path: join(folder, `Board-${key}.png`), scale: 'css' });
@@ -135,6 +140,7 @@ try {
       assert.deepEqual(faults, [], `${width} ${phase}: browser errors`);
     }
   }
+  await writeFile(dataDir + '/geometry.json', JSON.stringify(rows, null, 2) + '\n');
   for (const row of rows.filter(row => row.phase === 'after')) {
     const prior = rows.find(old => old.phase === 'before' && old.key === row.key);
     assert.equal(row.board.x, prior.board.x, row.key + ': board lateral position');
@@ -142,11 +148,19 @@ try {
     if (row.layout.note) {
       assert(row.layout.note.y + row.layout.note.height <= row.layout.dock.y - 5.5,
         row.key + ': visible lesson must end above the dock');
+    } else if (row.layout.idleFeedbackLane && prior.layout.feedback.height === 0) {
+      // R257 compares an older build without the dedicated message lane to a build
+      // with the lane already present in signed code86. Assert the reserved height
+      // and the unchanged complete playing envelope, not a free viewport tolerance.
+      const reserved = Math.max(22, 1.4 * row.layout.remPx);
+      assert(Math.abs(row.layout.feedback.height - reserved) < 1 / 32, `${row.key}: unexpected feedback lane height`);
+      assert.equal(row.layout.feedback.y, row.board.y + row.board.height, `${row.key}: gap before the feedback lane`);
+      assert.equal(row.layout.feedback.y + row.layout.feedback.height, prior.board.y + prior.board.height, `${row.key}: playing envelope changed`);
+      assert.equal(row.board.y, prior.board.y, `${row.key}: board top changed with no lesson`);
     } else {
       assert.deepEqual(row.board, prior.board, row.key + ': board bounds without a lesson changed');
     }
   }
-  await writeFile(dataDir + '/geometry.json', JSON.stringify(rows, null, 2) + '\n');
   for (const { width, height, position, side } of variants) {
     const names = [`Home-L85`, `Board-L6`, `Board-L10`, `Board-L85`, `Coins-L85`, `Helpers-L85`, `Win-L6`];
     const gap = 8, images = [];

@@ -54,7 +54,7 @@ import { availableHintCharges, stagedHint } from './domain/hint-rights';
 import { beginDeal } from './domain/campaign';
 import { canSwitchCardLanguage, localizedCampaignDeal, LOCALE_PREVIEW } from './content/campaign-v8-locale';
 import { createCurriculumVictory } from './app/curriculum-victory';
-import { createLaretsVictory, laretsOpen } from './app/larets-victory';
+import { createLaretsChestPainter, createLaretsVictory, laretsClosed, laretsOpen } from './app/larets-victory';
 import { CAMPAIGN_CURRICULUM } from './domain/campaign-curriculum';
 import { startCampaignDirector, updateCampaignDirector } from './domain/campaign-director';
 import { dailyForCurriculum } from './content/daily';
@@ -63,7 +63,7 @@ import { cosmeticUnlocked, currentDailyStreak, dailyRewardEligible, localDay } f
 import { WalletPresentation } from './app/wallet-presentation';
 import { unlockTrack, unlockedBetween } from './app/unlock-track';
 import { ContinueCheck } from './app/continue-check';
-import { renderMeta, campaignAttempt, dailyAttempt } from './app/meta-ui';
+import { acknowledgeStreakCircle, markStreakFinale, renderMeta, campaignAttempt, dailyAttempt } from './app/meta-ui';
 import { activelyTeaching, firstBonusOffer, recordTeachingAction, teachingProtected } from './app/teaching-protection';
 import { lessonMarker, recordReleaseLearning } from './app/c8-tutorial';
 import { coversPlayableWaste, guidanceMarker, lesson, recordLearning, ruleIntroduction, ruleIntroMarker, specialRuleNote, type RuleIntro } from './app/tutorial';
@@ -1422,7 +1422,7 @@ try {
       $('#events-view-all').setAttribute('aria-expanded', String(!collectionHome.list.hidden));
     }, domOptions);
     $('#events-inbox').addEventListener('click', () => openCollectionDetails(), domOptions);
-    $('#collection-inbox-cycle').addEventListener('click', () => { renderMeta(save, saving); openDialog('#cycle-info', false, returnToInbox()); }, domOptions);
+    $('#collection-inbox-cycle').addEventListener('click', () => { openDialog('#cycle-info', false, returnToInbox()); renderMeta(save, saving); }, domOptions);
     $('#collection-inbox-collection').addEventListener('click', () => {
       if (readyAwards().collection) openCollectionAlbum(returnToInbox());
       else openCollectionDetails();
@@ -2740,12 +2740,6 @@ try {
       streakJustFinished = undefined;
       if (!reducedMotion()) {
         animateActionFeedback(trophy, 'series-trophy', [{ transform: 'scale(.62)' }, { transform: 'scale(1.18)', offset: .52 }, { transform: 'none' }], 620);
-        setTimeout(() => {
-          if (resultSheet.open && resultDetails.contains(trophy)) {
-            resultDetails.textContent = progressLabel + ' ›';
-            resultDetails.prepend(casualIcon('gift'));
-          }
-        }, 1500);
       }
     }
     $('#result').dataset.resultLevel = deal.campaignLevel ? `Уровень ${deal.campaignLevel} пройден` : 'Ежедневная раздача';
@@ -3019,7 +3013,10 @@ try {
         freshFeelWin = save.attempt.id;
         lastWinningAction = boardCommand;
         const previousStages = saveBefore.meta?.winStreak?.earned ?? 0, stages = save.meta?.winStreak?.earned ?? 0;
-        if (stages > previousStages && stages % 3 === 0) streakJustFinished = save.attempt.id;
+        if (stages > previousStages && stages % 3 === 0) {
+          streakJustFinished = save.attempt.id;
+          markStreakFinale(stages);
+        }
       }
       const movesBonus = freshWin && !casual
         ? sourceReward?.bonus ?? BALANCE.coinsPerRemainingMove * (save.attempt.board.movesLeft ?? 0)
@@ -3226,13 +3223,6 @@ try {
     const medals = $('#daily-tasks-medals'), week = state.week;
     showCountdown($('#cozy-task-week-clock'), state.nextWeekAt, 'До конца недели');
     $('#cozy-task-stamp').hidden = !state.today?.tasks.length || !state.today.tasks.every(task => task.claimed);
-    $('#cozy-week-pips').replaceChildren(...(week?.milestones ?? []).map(entry => {
-      const part = document.createElement('span');
-      part.toggleAttribute('data-reached', week!.totalMedals >= entry.medals);
-      const image = prizeIcon(entry.chest ? 'RandomBoostersChest' : 'Medals');
-      part.append(image, document.createTextNode(String(entry.medals)));
-      return part;
-    }));
     const legacyWeek = !sourceDailyTasks && week?.catalog === 'azur-compiled-r1';
     const legacyNote = $('#daily-tasks-legacy-week');
     $('#daily-tasks-week-title').textContent = legacyWeek ? 'Неделя прежней версии' : 'Бонус недели';
@@ -3254,8 +3244,8 @@ try {
       }
       medals.setAttribute('aria-label', medals.textContent ?? '');
       const value = document.createElement('span'); value.textContent = legacyWeek ? String(week.totalMedals) : Math.min(week.totalMedals, cap) + '/' + cap;
-      value.append(track);
-      medals.replaceChildren(casualIcon('medal'), value, casualIcon('gift'));
+      if (!collectionHome) value.append(track);
+      medals.replaceChildren(casualIcon('medal'), value);
     }
     $('#daily-tasks-list').replaceChildren(...(state.today?.tasks ?? []).map(task => {
       const row = document.createElement('section'), label = document.createElement('strong'), button = document.createElement('button');
@@ -3309,7 +3299,7 @@ try {
     weekly.hidden = !week || week.milestones.length !== 1;
     const single = week?.milestones.find(entry => entry.id === 'week');
     const weeklyClaimed = Boolean(week?.claimedMilestones.includes('week'));
-    if (casual) {
+    if (casual && !collectionHome) {
       const heading = $('#daily-tasks-dialog .sheet-heading');
       const readyRow = $('#daily-tasks-ready');
       const ready = !weekly.hidden && Boolean(single && week && week.totalMedals >= single.medals && !weeklyClaimed);
@@ -3337,7 +3327,10 @@ try {
     chest.disabled = busy;
     chest.textContent = chestCount > 1 ? `Открыть сундук · ${chestCount}` : 'Открыть сундук';
     weeklyMain.toggleAttribute('data-week-ladder', casual && multiWeek);
-    if (casual && multiWeek) {
+    if (collectionHome) {
+      taskBody.prepend(weeklyMain);
+      if (!weeklyMain.contains(medals)) $('#daily-tasks-week-title').parentElement!.after(medals);
+    } else if (casual && multiWeek) {
       $('#daily-tasks-list').after(weeklyMain);
       if (!weeklyMain.contains(medals)) $('#daily-tasks-week-title').after(medals);
     } else if (taskBody.firstElementChild === weeklyMain) {
@@ -3350,6 +3343,7 @@ try {
       const rewards = [entry.prize, ...(entry.bundle ?? [])].map(prizeLabel).join(' + ') + (entry.chest ? ' + сундук' : '');
       const status = claimed ? 'Получено' : ready ? 'Забрать' : 'Закрыто';
       claim.dataset.weekClaim = claimed ? 'claimed' : ready ? 'ready' : 'locked';
+      claim.toggleAttribute('data-chest', Boolean(entry.chest));
       claim.disabled = busy || !ready;
       if (casual && (week.catalog === M1_RETENTION.id || week.catalog === M2_WEEK_CATALOG)) {
         claim.setAttribute('aria-label', `${entry.medals} мед. · ${rewards} · ${status}`);
@@ -3357,7 +3351,14 @@ try {
         const threshold = document.createElement('strong'); threshold.textContent = entry.medals + ' мед.';
         const prize = document.createElement('small'); prize.textContent = rewards;
         description.append(threshold, prize);
-        claim.append(prizeIcon(entry.chest ? 'RandomBoostersChest' : entry.prize.kind), description,
+        if (collectionHome) {
+          const art = prizeIcon(entry.chest ? 'RandomBoostersChest' : entry.prize.kind);
+          if (entry.chest) art.src = laretsClosed;
+          const amounts = document.createElement('span'); amounts.className = 'weektrack-rewards';
+          for (const reward of [entry.prize, ...(entry.bundle ?? [])]) amounts.append(prizeToken(reward));
+          threshold.textContent = String(entry.medals);
+          claim.append(art, threshold, amounts, Object.assign(document.createElement('small'), { className: 'weektrack-status', textContent: status }));
+        } else claim.append(prizeIcon(entry.chest ? 'RandomBoostersChest' : entry.prize.kind), description,
           Object.assign(document.createElement('b'), { textContent: status }));
       } else claim.textContent = `${entry.medals} мед. · ${claimed ? 'Получено' : rewards}`;
       claim.addEventListener('click', () => {
@@ -3371,7 +3372,15 @@ try {
     }) : []));
     const weekDetails = $<HTMLDetailsElement>('#daily-tasks-week-details');
     weekDetails.hidden = !multiWeek;
-    if (week?.catalog !== M1_RETENTION.id && week?.catalog !== M2_WEEK_CATALOG) weekDetails.open = true;
+    if (collectionHome || week?.catalog !== M1_RETENTION.id && week?.catalog !== M2_WEEK_CATALOG) weekDetails.open = true;
+    if (collectionHome && week && multiWeek) {
+      // R2 spaces the five subject rewards evenly, then interpolates between their real thresholds.
+      const points = week.milestones.map(entry => entry.medals);
+      const next = points.findIndex(value => value > week.totalMedals);
+      const position = next < 0 ? 1 : next === 0 ? 0 :
+        (next - 1 + (week.totalMedals - points[next - 1]) / (points[next] - points[next - 1])) / (points.length - 1);
+      milestones.style.setProperty('--week-progress', `${100 * position}%`);
+    }
     const readyMilestone = $<HTMLButtonElement>('#daily-tasks-ready-milestone');
     const firstReady = milestones.querySelector<HTMLButtonElement>('button[data-week-claim=ready]');
     readyMilestone.hidden = !firstReady;
@@ -3386,10 +3395,20 @@ try {
       }
     }
     readyMilestone.onclick = () => firstReady?.click();
-    if (casual && multiWeek) {
+    if (casual && multiWeek && !collectionHome) {
       const readyRow = $('#daily-tasks-ready');
       readyRow.hidden = false;
       readyRow.replaceChildren(medals, readyMilestone);
+    }
+    if (collectionHome) {
+      readyMilestone.hidden = true;
+      const primary = $<HTMLButtonElement>('#daily-tasks-primary');
+      const task = $('#daily-tasks-list').querySelector<HTMLButtonElement>('.task-card[data-ready=true] button');
+      const target = !chest.hidden ? chest : firstReady ?? (!weekly.hidden && !weeklyClaimed && single && week && week.totalMedals >= single.medals ? weekly : task);
+      primary.hidden = !target;
+      primary.disabled = busy || Boolean(target?.disabled);
+      primary.textContent = target === chest ? 'Открыть сундук' : target === task ? 'Забрать награду задания' : 'Забрать награду недели';
+      primary.onclick = () => target?.click();
     }
     const archive = $<HTMLDetailsElement>('#daily-tasks-previous');
     archive.hidden = !state.previous.length;
@@ -3429,6 +3448,36 @@ try {
     return 'Получено: ' + prizeLabel(prize) + (locked ? '. В запасе: ' + save.profile[{ hint: 'hints', undo: 'undos', joker: 'jokers' }[helper] as 'hints'|'undos'|'jokers'] + '. Откроется на уровне ' + helperUnlockLevel(helper, deal) + '.'
       : prize.kind === 'Coins' ? '. Монеты в кошельке.' : '. Заряд в запасе помощников.');
   }
+  const bonusGrid = $('#daily-bonus-cards');
+  function drawBonusLinks() {
+    if (!collectionHome || !$<HTMLDialogElement>('#daily-bonus-dialog').open) return;
+    const bounds = bonusGrid.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    bonusGrid.querySelector('.bonus-links')?.remove();
+    const lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    lines.setAttribute('class', 'bonus-links'); lines.setAttribute('aria-hidden', 'true');
+    lines.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+    const round = save.dailyBonus;
+    if (!round) return;
+    for (let column = 0; column < round.columns.length; column++) {
+      if (round.won !== undefined && column !== round.won) continue;
+      const cards = [...bonusGrid.querySelectorAll<HTMLElement>(`[data-bonus-column="${column}"]`)];
+      if (cards.length < 2) continue;
+      const points = cards.map(card => {
+        const r = card.getBoundingClientRect();
+        return { x: r.left + r.width / 2 - bounds.left, y: r.top + r.height / 2 - bounds.top };
+      });
+      const trail = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      const d = points.map((p, index) => {
+        if (!index) return `M${p.x} ${p.y}`;
+        const previous = points[index - 1];
+        return `Q${(p.x + previous.x) / 2} ${(p.y + previous.y) / 2 - 15} ${p.x} ${p.y}`;
+      }).join(' ');
+      trail.setAttribute('d', d); lines.append(trail);
+    }
+    if (lines.childElementCount) bonusGrid.append(lines);
+  }
+  if (collectionHome) new ResizeObserver(drawBonusLinks).observe(bonusGrid);
   function renderDailyBonus() {
     const state = dailyBonusState(save, Date.now());
     const entry = $('#daily-bonus-open');
@@ -3443,9 +3492,10 @@ try {
       counts.set(column, (counts.get(column) ?? 0) + 1);
     }
     const status = $('#daily-bonus-status'), best = Math.max(0, ...counts.values());
+    $('#daily-bonus-dialog').dataset.phase = state.phase;
     status.textContent = state.phase === 'playing'
-      ? (casual ? 'Найди 3 одинаковых приза' : 'Открывайте карточки, пока не соберёте три одинаковых приза.') + (best ? ` · ${best}/3` : '')
-      : state.phase === 'ready' && state.prize ? '3/3 · Ваш приз — ' + prizeLabel(state.prize)
+      ? (casual ? 'Найди три одинаковых приза' : 'Открывайте карточки, пока не соберёте три одинаковых приза.') + (!collectionHome && best ? ` · ${best}/3` : '')
+      : state.phase === 'ready' && state.prize ? (collectionHome ? 'Три совпадения!' : '3/3 · Ваш приз — ' + prizeLabel(state.prize))
         : state.phase === 'expired' ? 'День закончился. Можно открыть новый бонус.'
           : state.canStartRound && round?.claimed ? 'Бонус получен. Доступен новый бонус дня.' : bonusStatusText();
     if (casual && (state.phase === 'claimed' || state.phase === 'future')) {
@@ -3455,13 +3505,34 @@ try {
     const pending = saving || serviceBusy || store.needsRecovery;
     claim.hidden = !state.canClaim; claim.disabled = pending;
     next.hidden = !state.canStartRound; next.disabled = pending;
-    const grid = $('#daily-bonus-cards'), roundId = round?.roundId ?? '';
+    const grid = bonusGrid, roundId = round?.roundId ?? '';
     grid.toggleAttribute('data-winner', round?.won !== undefined && !round.claimed);
+    const beads = (filled: number) => Array.from({ length: 3 }, (_, index) => {
+      const bead = document.createElement('i');
+      bead.toggleAttribute('data-lit', index < filled);
+      return bead;
+    });
+    const progress = $('#daily-bonus-progress');
+    progress.hidden = !round || !collectionHome;
+    progress.setAttribute('aria-label', `Совпадения: ${best} из 3`);
+    progress.replaceChildren(...beads(best));
+    const reward = $('#daily-bonus-reward');
+    const earned = round?.won === undefined ? undefined : round.columns[round.won];
+    reward.hidden = !collectionHome || !earned || !['ready', 'claimed'].includes(state.phase);
+    if (earned && !reward.hidden) {
+      const title = document.createElement('strong'); title.textContent = prizeLabel(earned);
+      const label = document.createElement('small'); label.textContent = round?.claimed ? 'Подарок получен' : 'Ваш подарок';
+      const copy = document.createElement('span'); copy.append(label, title);
+      reward.replaceChildren(prizeIcon(earned.kind), copy);
+    }
     $('#daily-bonus-combinations').replaceChildren(...(round?.columns ?? []).map((reward, index) => {
       const marker = document.createElement('span');
       const known = counts.get(index) ?? 0;
       marker.toggleAttribute('data-matched', known >= 2);
-      marker.append(known ? prizeToken(reward) : casualIcon('gift'), document.createTextNode(known + '/3'));
+      const line = document.createElement('span'); line.className = 'cozy-beads';
+      line.append(...beads(known));
+      marker.setAttribute('aria-label', (known ? prizeLabel(reward) : `Комбинация ${index + 1}`) + `, ${known} из трёх`);
+      marker.append(known ? prizeToken(reward) : casualIcon('gift'), collectionHome ? line : document.createTextNode(known + '/3'));
       return marker;
     }));
     if (grid.dataset.roundId !== roundId) {
@@ -3483,7 +3554,7 @@ try {
             if (!reducedMotion()) {
               animateActionFeedback(button, 'bonus-flip', [{ transform: 'scaleX(.14)' }, { transform: 'scaleX(1.06)', offset: .76 }, { transform: 'none' }], 230);
               const linked = [...grid.querySelectorAll<HTMLElement>('[data-matched=true]')];
-              if (!matched && linked.length === 2 && linked.includes(button)) {
+              if (!collectionHome && !matched && linked.length === 2 && linked.includes(button)) {
                 const [a, b] = linked.map(card => card.getBoundingClientRect());
                 const parent = grid.getBoundingClientRect();
                 const dx = b.x + b.width / 2 - a.x - a.width / 2, dy = b.y + b.height / 2 - a.y - a.height / 2;
@@ -3498,6 +3569,7 @@ try {
               }
               if (matched) {
                 animateActionFeedback(grid, 'bonus-match', [{ filter: 'brightness(1)' }, { filter: 'brightness(1.15)', offset: .45 }, { filter: 'brightness(1)' }], 450);
+                if (!reward.hidden) animateActionFeedback(reward, 'bonus-reward', [{ opacity: .3, scale: '.9' }, { opacity: 1, scale: '1.06', offset: .65 }, { opacity: 1, scale: '1' }], 380);
               }
             }
             if (matched) claim.focus({ preventScroll: true });
@@ -3525,6 +3597,8 @@ try {
       button.setAttribute('aria-disabled', String(button.disabled || pending));
       button.setAttribute('aria-label', revealed ? label + ` · ${counts.get(column)}/3` : label);
       button.dataset.revealed = String(revealed);
+      if (revealed) button.dataset.bonusColumn = String(column);
+      else delete button.dataset.bonusColumn;
       button.dataset.matched = String(revealed && (counts.get(column) ?? 0) > 1);
       button.dataset.won = String(revealed && column === round!.won);
       if (revealed) {
@@ -3534,6 +3608,7 @@ try {
         else button.replaceChildren(title, progress);
       }
     }
+    if (collectionHome) drawBonusLinks();
   }
 
   const showPicture = () => PICTURE_PREVIEW || Boolean(save.picture);
@@ -4428,9 +4503,12 @@ try {
     else void openLevel(unlockedLevel(save));
   }, domOptions);
   $('#daily-play').addEventListener('click', () => { if (dailyModeAvailable(save)) void activateMode('daily'); }, domOptions);
-  $('#cozy-calendar-play').addEventListener('click', () => $('#daily-play').click(), domOptions);
+  $('#cozy-calendar-play').addEventListener('click', () => {
+    if ($('#cozy-calendar-play').hasAttribute('data-parked-day')) $('#daily-resume-old').click();
+    else $('#daily-play').click();
+  }, domOptions);
   $('#daily-resume-old').addEventListener('click', () => { void activateMode('daily', true); }, domOptions);
-  workshop = createCozyWorkshop($<HTMLDialogElement>('#appearance'), () => save, async selection => {
+  workshop = createCozyWorkshop($<HTMLDialogElement>('#appearance'), () => save, () => deal, async selection => {
     if (saving || serviceBusy || store.needsRecovery) throw Error('Appearance unavailable');
     await write(next => applyCozySelection(next, selection));
     scene?.refreshCozyBack();
@@ -4444,7 +4522,12 @@ try {
     openChildDialog('#appearance', '#result', $('#cozy-result-try'));
   }, domOptions);
   for (const [button, dialog] of [['calendar-open', '#calendar'], ['appearance-open', '#appearance'], ['win-cycle-open', '#cycle-info'], ['level-picker-open', '#level-picker']])
-    $(`#${button}`).addEventListener('click', () => { renderMeta(save, saving); if (dialog === '#appearance') workshop?.open(); openDialog(dialog); if (dialog === '#calendar') renderMeta(save, saving); }, domOptions);
+    $(`#${button}`).addEventListener('click', () => {
+      if (dialog === '#appearance') workshop?.open();
+      openDialog(dialog);
+      renderMeta(save, saving);
+      if (dialog === '#appearance') workshop?.render();
+    }, domOptions);
   function openWallet(back?: () => void) {
     if (!casual) { openHelpers(); return; }
     renderRewardOffers();
@@ -4538,6 +4621,10 @@ try {
     }, domOptions);
   }
   if (CAMPAIGN_META) {
+    $('#cycle-next-circle').addEventListener('click', () => {
+      acknowledgeStreakCircle(save);
+      renderMeta(save, saving || serviceBusy);
+    }, domOptions);
     $('#cycle-claim').addEventListener('click', () => {
       if (saving || serviceBusy) return;
       const expected = save.meta?.winStreak?.claimed ?? 0;
@@ -4546,6 +4633,8 @@ try {
         if (granted) { runtime.play('cozy-seal', 'ui'); presentRewardDeltas('#cycle-info', origin, earlier); }
       }).catch(() => message('Не удалось сохранить награду.', true));
     }, domOptions);
+    const taskDialog = $<HTMLDialogElement>('#daily-tasks-dialog');
+    const paintWeeklyChest = createLaretsChestPainter();
     $('#task-chest-open').addEventListener('click', () => {
       const key = Object.keys(save.dailyTasks?.inventory.weeklyChests ?? {})[0];
       if (!key || saving || serviceBusy) return;
@@ -4553,8 +4642,25 @@ try {
       void write(next => openWeeklyChest(next, key), economy('weekly_chest')).then(prize => {
         if (!prize) return;
         runtime.play('cozy-chest', 'ui');
-        $('#task-chest-prize').hidden = false;
-        $('#task-chest-prize').textContent = 'В сундуке · ' + prizeLabel(prize);
+        if (!taskDialog.open) return;
+        const result = $('#task-chest-prize');
+        result.hidden = false;
+        const art = document.createElement('img'); art.alt = ''; art.src = laretsOpen;
+        const label = document.createElement('strong'); label.textContent = 'В сундуке · ' + prizeLabel(prize);
+        result.replaceChildren(art, label);
+        if (collectionHome && !reducedMotion() && !document.hidden) {
+          const film = document.createElement('canvas'); film.width = 240; film.height = 233;
+          film.setAttribute('aria-hidden', 'true');
+          result.prepend(film);
+          const start = performance.now();
+          const step = (now: number) => {
+            const frame = Math.floor((now - start) / 28);
+            if (frame >= 21 || !film.isConnected || !taskDialog.open || document.hidden || reducedMotion()) { film.remove(); return; }
+            paintWeeklyChest(film, Math.max(0, frame));
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }
         presentRewardDeltas('#daily-tasks-dialog', origin, earlier);
       }).catch(() => message('Не удалось открыть сундук.', true));
     }, domOptions);

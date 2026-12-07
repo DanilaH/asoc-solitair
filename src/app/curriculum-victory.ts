@@ -5,13 +5,16 @@ import { laretsClosed } from './larets-victory';
 import { cozyBack, cozyCosmetics } from '../domain/cozy-cosmetics';
 
 type Milestone = (typeof campaignMilestones)[number];
-type PathGoal = { end: number; feature?: Milestone['feature']; title: string; back?: string };
-export const victoryGoals = [...new Set([...campaignMilestones.map(item => item.level - 1), ...cozyCosmetics.map(item => item.clears)])]
+type PathGoal = { end: number; feature?: Milestone['feature']; title: string; back?: string; legacyArt?: string };
+const legacyGoals = [{ end: 10, title: 'Стол «Чернила»', art: 'art/generated/looks.webp' },
+  { end: 20, title: 'Рубашка «Ромбы»', art: 'art/generated/card-back-diamonds-012.webp' }];
+export const victoryGoals = [...new Set([...campaignMilestones.map(item => item.level - 1), ...cozyCosmetics.map(item => item.clears), ...legacyGoals.map(item => item.end)])]
   .sort((a, b) => a - b).map(end => {
     const mechanic = campaignMilestones.find(item => item.level - 1 === end);
     const cosmetic = cozyCosmetics.find(item => item.clears === end);
-    const title = [mechanic?.title, cosmetic?.title].filter(Boolean).join(' · ');
-    return { end, feature: mechanic?.feature, title, back: cosmetic && cozyBack(cosmetic.id) };
+    const legacy = legacyGoals.find(item => item.end === end);
+    const title = [mechanic?.title, cosmetic?.title, legacy?.title].filter(Boolean).join(' · ');
+    return { end, feature: mechanic?.feature, title, back: cosmetic && cozyBack(cosmetic.id), legacyArt: legacy?.art };
   });
 const icons: Partial<Record<CampaignFeature, Parameters<typeof casualIcon>[0]>> = {
   hint: 'hint', daily: 'dailyDeal', undo: 'undo', collection: 'album', joker: 'joker',
@@ -58,10 +61,19 @@ function pathPart(goal: PathGoal, clears: number, before: number, earned: boolea
   const caption = Object.assign(document.createElement('span'), {
     className: 'curriculum-caption', textContent: earned ? 'Открыто' : 'Побед до открытия: ' + remaining,
   });
-  const image = casualIcon(goal.feature ? icons[goal.feature] ?? 'medal' : 'medal', 'curriculum-icon');
-  if (goal.back) { image.src = goal.back; image.classList.add('curriculum-card-back'); }
-  else if (goal.feature && specific[goal.feature]) image.src = specific[goal.feature]!;
-  row.append(title, track, caption, image);
+  const images = document.createElement('span'); images.className = 'curriculum-icon';
+  if (goal.feature) {
+    const mechanic = casualIcon(icons[goal.feature] ?? 'medal');
+    if (specific[goal.feature]) mechanic.src = specific[goal.feature]!;
+    images.append(mechanic);
+  }
+  for (const url of [goal.back, goal.legacyArt]) {
+    if (!url) continue;
+    const image = document.createElement('img'); image.alt = ''; image.src = url;
+    images.append(image);
+  }
+  images.toggleAttribute('data-combined', images.children.length > 1);
+  row.append(title, track, caption, images);
   return row;
 }
 

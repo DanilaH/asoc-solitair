@@ -110,3 +110,65 @@ test('the five screens use actual state, with a committed Treasure free step and
     await dialog.locator('.close').tap();
   }
 });
+
+test('compact titles and reward controls keep whole words and a real hit target at 150%', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await open(page, fixture(19));
+  await page.locator('#banner-slot').evaluate(slot => {
+    slot.removeAttribute('hidden');
+    slot.style.height = '90px';
+    document.documentElement.dataset.bannerSlot = '';
+    document.documentElement.style.setProperty('--dialog-bottom-available', '90px');
+  });
+  const enlarge = async (selector: string) => page.locator(selector).evaluate(root => {
+    const text = [root, ...root.querySelectorAll<HTMLElement>('*')].filter(node => [...node.childNodes].some(child =>
+      child.nodeType === Node.TEXT_NODE && child.textContent?.trim())) as HTMLElement[];
+    const sizes = text.map(node => parseFloat(getComputedStyle(node).fontSize));
+    text.forEach((node, index) => node.style.setProperty('font-size', sizes[index] * 1.5 + 'px', 'important'));
+  });
+  const wholeWords = async (selector: string) => expect(await page.locator(selector).evaluateAll(elements => {
+    return elements.flatMap(element => [...element.childNodes].flatMap(node => {
+      if (node.nodeType !== Node.TEXT_NODE) return [];
+      return [...(node.textContent ?? '').matchAll(/[\p{L}\d]+/gu)].flatMap(match => {
+        const range = document.createRange();
+        range.setStart(node, match.index!);
+        range.setEnd(node, match.index! + match[0].length);
+        const fragments = [...range.getClientRects()].filter(rect => rect.width > 0);
+        return fragments.length > 1 || fragments.some(rect => rect.left < 0 || rect.right > innerWidth) ? [match[0]] : [];
+      });
+    }));
+  })).toEqual([]);
+  const rawTap = async (selector: string) => {
+    const buttons = page.locator(selector);
+    const point = await buttons.evaluateAll(elements => {
+      for (const element of elements) {
+        const r = element.getBoundingClientRect();
+        const x = r.x + r.width / 2, y = r.y + r.height / 2;
+        if (r.width && r.height && y < 390 && element.contains(document.elementFromPoint(x, y))) return { x, y };
+      }
+      return undefined;
+    });
+    expect(point, selector).toBeDefined();
+    await page.touchscreen.tap(point!.x, point!.y);
+  };
+  await enlarge('#home');
+  await wholeWords('#home h1 span, #home h1 small, .home-v5-shortcut strong');
+  await page.screenshot({ path: info.outputPath('home-text150.png') });
+  await page.locator('#menu-events').tap();
+  await page.locator('#events-view-all').tap();
+  for (const [entry, panel, selectors] of [
+    ['#daily-tasks-open', '#daily-tasks-dialog', 'h2, .weekscore span'],
+    ['#calendar-open', '#calendar', 'h2, .calendar-day'],
+  ]) {
+    await page.locator(entry).tap();
+    await expect(page.locator(panel + '[open]')).toBeVisible();
+    await enlarge(panel);
+    await wholeWords(selectors.split(', ').map(s => panel + ' ' + s).join(', '));
+    if (panel === '#daily-tasks-dialog') await rawTap('#daily-tasks-primary:not([hidden]):enabled, #daily-tasks-dialog .sheet-actions [data-close]');
+    if (await page.locator(panel + '[open]').count()) await rawTap(panel + ' .close');
+  }
+  await workshop(page);
+  await enlarge('#appearance');
+  await wholeWords('#cozy-workshop-grid button strong, #cozy-workshop-apply');
+  await expect(page.locator('#appearance-preview .workshop-card').first()).toBeAttached();
+});

@@ -1,4 +1,12 @@
 {
+  "cozyCorrective273": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/273",
+    "pullRequest": "https://github.com/DanilaH/asoc-solitair/pull/272",
+    "baseline": "963e9c7f9844857e01d391f98a102625d375ab7e",
+    "implementationEvidence": "docs/qa/issue273/DELIVERY.md",
+    "status": "CORRECTIVE_ACCEPTANCE_IN_PROGRESS",
+    "remaining": "Owner card-style review, complete themed art set, exact CI and signed Android/device/sound acceptance. No source-parity or status promotions."
+  },
   "schema": "consumer-adoption-ledger-v1",
   "prerelease267": {
     "issue": "https://github.com/DanilaH/asoc-solitair/issues/267",

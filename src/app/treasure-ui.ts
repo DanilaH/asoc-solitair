@@ -3,13 +3,6 @@ import type { TreasureAction, TreasurePeriod } from '../domain/events/treasure';
 import { createLaretsChestPainter, laretsClosed, laretsOpen } from './larets-victory';
 
 const positions = [[18, 86], [50, 84], [82, 85], [82, 54], [50, 55], [18, 54], [18, 23], [50, 21], [82, 20]];
-const segments = [
-  'Q118 510 180 504', 'Q240 498 295.2 510',
-  'C354 523 354 318 295.2 324', 'Q240 330 180 330',
-  'Q111 330 64.8 324', 'C6 316 6 146 64.8 138',
-  'Q117 131 180 126', 'Q235 121 295.2 120',
-];
-const moveTo = ([x, y]: number[]) => `M${360 * x / 100} ${600 * y / 100}`;
 const labels = {
   coins: ['монета', 'монеты', 'монет'], hints: ['подсказка', 'подсказки', 'подсказок'],
   undos: ['отмена', 'отмены', 'отмен'], jokers: ['джокер', 'джокера', 'джокеров'],
@@ -83,43 +76,72 @@ function route(period: TreasurePeriod, available?: TreasureAction): RouteNode[] 
   return rows;
 }
 
-function land(rows: RouteNode[]) {
+function land() {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'treasure-land');
-  svg.setAttribute('viewBox', '0 0 360 600');
-  svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('aria-hidden', 'true');
+  return svg;
+}
+
+function drawTrail(svg: SVGSVGElement, board: HTMLElement) {
+  const bounds = board.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const stops = [...board.querySelectorAll<HTMLElement>('.treasure-stop')];
+  const points = stops.map(stop => {
+    const pin = stop.querySelector('.treasure-pin')!.getBoundingClientRect();
+    return { x: pin.x + pin.width / 2 - bounds.x, y: pin.y + pin.height / 2 - bounds.y };
+  });
+  if (!points.length) return;
+  const view = `0 0 ${bounds.width} ${bounds.height}`;
+  const fingerprint = view + JSON.stringify(points);
+  if (fingerprint === svg.dataset.layout) return;
+  svg.dataset.layout = fingerprint;
+  svg.setAttribute('viewBox', view);
+  svg.replaceChildren();
   const stroke = (d: string, color: string, width: number) => {
-    const path = document.createElementNS(ns, 'path');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', d);
     path.setAttribute('stroke', color);
     path.setAttribute('stroke-width', String(width));
     svg.append(path);
     return path;
   };
-  const start = moveTo(positions[0]);
+  // v5.1 measures pins in the current map. Stroke each layer as one subpath so
+  // the outlines and dot spacing are shared by the full nine-stop route.
+  const moveTo = ({ x, y }: { x: number; y: number }) => `M${x} ${y}`;
+  const segments = points.slice(1).map((next, index) => {
+    const previous = points[index];
+    if (Math.abs(previous.x - next.x) < bounds.width * .15) {
+      const edge = previous.x > bounds.width / 2 ? bounds.width - 8 : 8;
+      return `C${edge} ${previous.y} ${edge} ${next.y} ${next.x} ${next.y}`;
+    }
+    const offset = Math.sign(next.x - previous.x) * bounds.width * .105;
+    return `C${previous.x + offset} ${previous.y} ${next.x - offset} ${next.y} ${next.x} ${next.y}`;
+  });
+  const start = moveTo(points[0]);
   const fullPath = `${start} ${segments.join(' ')}`;
-  stroke(fullPath, '#15392d', 19);
-  stroke(fullPath, '#b09a6c', 13);
-  stroke(fullPath, '#6f563a', 9);
-  stroke(fullPath, '#e3c99c', 2.6).setAttribute('stroke-dasharray', '0.1 11');
+  const compact = bounds.height < 350;
+  const [edge, body, fill] = compact ? [13, 9, 6] : [23, 16, 11];
+  stroke(fullPath, '#142a20', edge);
+  stroke(fullPath, '#b49a64', body);
+  stroke(fullPath, '#745635', fill);
+  stroke(fullPath, '#f1d69b', compact ? 1.8 : 2.6).setAttribute('stroke-dasharray', '0.1 10');
 
-  const firstLocked = rows.findIndex(row => row.state === 'locked');
+  const firstLocked = stops.findIndex(row => row.dataset.state === 'locked');
   const reached = firstLocked === -1 ? segments.length : firstLocked - 1;
   if (reached > 0) {
     const litPath = `${start} ${segments.slice(0, reached).join(' ')}`;
-    stroke(litPath, '#dfb777', 13);
-    stroke(litPath, '#b17b47', 9);
-    stroke(litPath, '#fff0ba', 3);
+    stroke(litPath, '#edc16f', body);
+    stroke(litPath, '#ad7543', fill);
+    stroke(litPath, '#fff4ca', compact ? 2 : 3.5);
   }
-  const ready = rows.findIndex(row => row.state === 'ready');
+  const ready = stops.findIndex(row => row.dataset.state === 'ready');
   if (ready > 0) {
     const previous = ready - 1;
-    const pulsePath = `${moveTo(positions[previous])} ${segments[previous]}`;
-    stroke(pulsePath, 'transparent', 6).setAttribute('data-toward', rows[ready].id);
+    const pulsePath = `${moveTo(points[previous])} ${segments[previous]}`;
+    stroke(pulsePath, 'transparent', compact ? 4 : 6).setAttribute('data-toward', stops[ready].dataset.item!);
   }
-  return svg;
 }
 
 function prize(row: RouteNode, index: number) {
@@ -140,8 +162,8 @@ function prize(row: RouteNode, index: number) {
       object.append(art(kind === 'coins' ? coin : icons[kind]));
     }
   }
-  if (row.state !== 'ready') {
-    const marker = tag('span', 'treasure-marker', row.state === 'done' ? '✓' : '·');
+  if (row.state === 'done') {
+    const marker = tag('span', 'treasure-marker', '✓');
     marker.setAttribute('aria-hidden', 'true');
     object.append(marker);
   }
@@ -156,7 +178,8 @@ function prize(row: RouteNode, index: number) {
   } else {
     kind.textContent = row.kind === 'rewarded' ? '▶ Видео' : 'Дар';
   }
-  card.append(object, values(row.reward), kind);
+  const pin = tag('i', 'treasure-pin'); pin.setAttribute('aria-hidden', 'true');
+  card.append(pin, object, values(row.reward), kind);
   return card;
 }
 
@@ -169,6 +192,11 @@ export function createTreasureUi() {
   const button = dialog.querySelector<HTMLButtonElement>('#treasure-claim')!;
   let paintChest: ReturnType<typeof createLaretsChestPainter> | undefined;
   let stopOpening: (() => void) | undefined;
+  const updateTrail = () => {
+    const svg = board.querySelector<SVGSVGElement>('.treasure-land');
+    if (svg && dialog.open) drawTrail(svg, board);
+  };
+  new ResizeObserver(updateTrail).observe(board);
   dialog.addEventListener('close', () => stopOpening?.());
   const setText = (el: HTMLElement, text: string) => { if (el.textContent !== text) el.textContent = text; };
   function countdown(end: number, now: number) {
@@ -192,7 +220,7 @@ export function createTreasureUi() {
         board.replaceChildren(focus);
       } else if (period) {
         const rows = route(period, action);
-        board.replaceChildren(land(rows), ...rows.map(prize));
+        board.replaceChildren(land(), ...rows.map(prize));
       }
       setText(status, message || (pending ? 'Ожидаем завершения показа' : ''));
       button.dataset.kind = action?.kind ?? 'finished';
@@ -207,6 +235,7 @@ export function createTreasureUi() {
         if (playable && next?.kind === 'free') label.append(tag('small', '', `Следом дар: ${treasureRewardText(next.reward)}`));
         button.replaceChildren(label);
       }
+      updateTrail();
     },
     celebrate(item: string, gift: boolean) {
       if (!dialog.open || document.hidden || document.documentElement.dataset.reduced === 'true') return;

@@ -51,7 +51,7 @@ jobs:
           node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
           QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
             node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
-          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 87 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
+          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 88 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
       - name: Start Android API36 and install the recorder client
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
@@ -1211,7 +1211,7 @@ jobs:
       VITE_ASOC_PROFILE: c8-release-v1
       VITE_ASOC_ISSUANCE: rc255-v1
       ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
-      ASOC_UPGRADE_BASELINE_SHA: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 'c68f86e536ce0863aca4200dc97862401904e2ec47d047c8af6932f924ebb589' || '728af014df341d6ddb4445a86361811df513f6b267156b3d32cb3fe2f1c95d1c' }}
+      ASOC_UPGRADE_BASELINE_SHA: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '4ac7d1e15b4710b90a432a589168a9ec0e5dd02cfc4b39a6f93e0aeac8fe18db' || '728af014df341d6ddb4445a86361811df513f6b267156b3d32cb3fe2f1c95d1c' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1234,7 +1234,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 47544843413 || 47417477951 }}
+          run-id: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 47677901720 || 47417477951 }}
           name: android-builds-rc255-v1
           path: .recording/issue271/baseline
       - uses: android-actions/setup-android@v3
@@ -1276,8 +1276,8 @@ jobs:
       - name: Upgrade from the exact signed baseline with native input, two saved boards, Undo and pending rights
         timeout-minutes: 7
         env:
-          ASOC_UPGRADE_CASE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 'code86' || 'code85' }}
-          ASOC_UPGRADE_FROM_CODE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '86' || '85' }}
+          ASOC_UPGRADE_CASE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 'code87' || 'code85' }}
+          ASOC_UPGRADE_FROM_CODE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '87' || '85' }}
           ASOC_VERIFY_PENDING_UPGRADE: '1'
           ASOC_UPGRADE_NEW_DIR: .recording/issue271/candidate
           ASOC_NATIVE_OUT: .recording/issue271/upgrade
@@ -1299,7 +1299,7 @@ jobs:
       - name: Check Treasure video reward and notification on the same RC
         if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' }}
         env:
-          ASOC_QA_APK_CODE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '87' || '86' }}
+          ASOC_QA_APK_CODE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '88' || '86' }}
         run: |
           new_apk=$(find .recording/issue271/candidate -name app-debug.apk -print -quit)
           adb install -r "$new_apk"

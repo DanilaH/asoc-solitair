@@ -1,5 +1,9 @@
 # Project contract
 
+## Current scoped assignment · issue273 · 7 December 2026
+
+Corrective acceptance [C00–C11](https://github.com/DanilaH/asoc-solitair/issues/273) continues PR272 from signed Code87 `963e9c7`. The actual R2 and Treasure v5.1 HTML are the scene authority. Keep Code86/87 field geometry, Rules4, campaign/Daily banks, M1/M2, all source and migration rights, provider cadence and the existing five free cosmetics. Obtain owner acceptance of the single gameplay art sheet before mass replacement. Complete independent corrections and focused checks first, then use one stabilized project CI candidate with the existing signing identity and a version above 87. See [evidence and remaining gates](docs/qa/issue273/DELIVERY.md). Publication and live IDs remain #233. KIT IMPACT: REUSE.
+
 ## Current scoped assignment · issue271 · 6 December 2026
 
 Follow [issue #271](https://github.com/DanilaH/asoc-solitair/issues/271) and r2 with the owner clarifications for U00–U11. Use code86 product and 90b0f71 evidence as baseline. Implement the own Treasure v5.1 and R2 presentation above existing state/receipts. This package retains all code86 board geometry, Rules4, 200 campaign / 400 Daily, all 115/38/15/9 roadmap links and the runtime pin. Only certified new topical identities and derived cosmetic entitlement differ. Five permanent cosmetics at 5/25/50/100/150 canonical clears. Keep the mandatory L3+ automatic advert prelude and cadence. Keep no IAP/live ads or publication. Use the project's CI and inspect the signed APK and genuine evidence before assigning native, device, SDK or sound acceptance. See [delivery](docs/qa/issue271/DELIVERY.md).

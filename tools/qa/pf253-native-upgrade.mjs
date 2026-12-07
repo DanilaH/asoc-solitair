@@ -67,24 +67,28 @@ try{
   for(const key of ['board','undo','issuance','stockRestores','stockRestoreUndo'])assert.deepEqual(after.attempt[key],before.attempt[key],key+' survives native APK upgrade');
   assert.deepEqual(after.profile,receipt?{...before.profile,hints:before.profile.hints+2}:before.profile);assert.deepEqual(after.parked,before.parked);assert.deepEqual(after.settings,before.settings);
   const version=adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1];assert(Number(version)>oldVersion);
-  if(['heritage','code84','code85','code86'].includes(upgradeCase)){
+  if(['heritage','code84','code85','code86','code87'].includes(upgradeCase)){
     for(const key of ['completedCampaign','continuedAttempts'])assert.deepEqual(after.platform?.[key],before.platform?.[key],key+' survives native APK upgrade');
     if(!receipt)assert.deepEqual(after.platform?.receipts,before.platform?.receipts);
     else assert.deepEqual(after.platform?.receipts.filter(id=>id!==receipt.id),before.platform?.receipts??[]);
     const manifest=await page.evaluate(()=>fetch('/release-manifest.json').then(r=>r.json()));
     assert.equal(manifest.issuancePolicy.earlyTopics.version,'heritage-v1');
-    if(['code84','code85','code86'].includes(upgradeCase)){
+    if(['code84','code85','code86','code87'].includes(upgradeCase)){
       assert.deepEqual(after.platform?.bonusSlotCredits,before.platform?.bonusSlotCredits);
       assert.deepEqual(after.dailyBonus,before.dailyBonus);
       assert.equal(manifest.gameplayPolicy.version,'prerelease267-v1');
       assert.equal(manifest.gameplayPolicy.hybridBank.version,'hybrid267-r1');
     }
-    if(upgradeCase==='code86'){
+    if(upgradeCase==='code86'||upgradeCase==='code87'){
       await nativeTap(page,'#menu');
       if (!await page.locator('#appearance-settings').isVisible()) await nativeTap(page,'#pause-options > summary');
       await nativeTap(page,'#appearance-settings');
       assert.equal(await page.locator('[data-cosmetic=linen]').getAttribute('data-locked'),null);
       assert.equal(await page.locator('[data-cosmetic=rowan]').getAttribute('data-locked'),'');
+      if(upgradeCase==='code87'){
+        assert.equal(await page.locator('#appearance-preview').getAttribute('data-cozy'),'linen');
+        assert(await page.locator('#appearance-preview .workshop-card').count()>0);
+      }
       await nativeTap(page,'#appearance-done');
       const close=page.locator('#settings-done');
       if(await close.isVisible())await nativeTap(page,close);

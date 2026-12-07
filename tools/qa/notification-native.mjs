@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { adb, installNativeFixture, nativeStatePath } from './native-canonical-fixture.mjs';
+import { androidWebView } from './pf253-android-webview.mjs';
+
+const pkg = 'com.danilah.asocsolitair.debug.rc';
+const out = '.recording/issue274/android';
+const stateFile = 'shared_prefs/solitaire_notifications_v1.xml';
+const remote = '/sdcard/asoc-274-notification.mp4';
+const permission = 'android.permission.POST_NOTIFICATIONS';
+const activity = pkg + '/com.danilah.asocsolitair.MainActivity';
+const receiver = pkg + '/com.danilah.asocsolitair.SolitaireDailyReminder';
+const events = [];
+mkdirSync(out, { recursive: true });
+const mark = (stage, fields = {}) => {
+  events.push({ stage, ...fields });
+  writeFileSync(out + '/events.json', JSON.stringify(events, null, 2));
+};
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function until(read, label, attempts = 100) {
+  for (let count = 0; count < attempts; count++) {
+    const result = await read();
+    if (result) return result;
+    await wait(400);
+  }
+  throw Error(label);
+}
+const screenshot = name => writeFileSync(out + '/' + name + '.png',
+  execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 16 * 1024 * 1024 }));
+const readSave = () => JSON.parse(adb('shell', 'run-as', pkg, 'cat', nativeStatePath));
+const readPlan = () => {
+  const xml = adb('shell', 'run-as', pkg, 'cat', stateFile);
+  return { due: Number(xml.match(/name="due" value="(\d+)"/)?.[1] ?? 0),
+    key: xml.match(/name="dueKey">([^<]+)/)?.[1] ?? '' };
+};
+let browser, screenrecord, recordingDone;
+try {
+  assert.equal(adb('shell', 'getprop', 'ro.kernel.qemu'), '1');
+  // Set the emulator clock before scheduling. The committed projection and
+  // the production alarm/receiver/notification renderer remain in use.
+  adb('root');
+  adb('wait-for-device');
+  adb('shell', 'settings', 'put', 'global', 'auto_time', '0');
+  adb('shell', 'settings', 'put', 'global', 'auto_time_zone', '0');
+  adb('shell', 'cmd', 'alarm', 'set-timezone', 'UTC');
+  const stamp = Date.UTC(2026, 11, 8, 18, 59);
+  adb('shell', 'cmd', 'alarm', 'set-time', String(stamp));
+  assert(Math.abs(Number(adb('shell', 'date', '+%s')) * 1000 - stamp) < 30_000);
+  adb('shell', 'pm', 'clear', pkg);
+  const fixture = JSON.parse(readFileSync('.recording/issue266/native-fixture.json', 'utf8'));
+  fixture.dailyReminder.enabled = true;
+  fixture.dailyReminder.time = '12:15';
+  installNativeFixture(pkg, fixture, mark);
+  adb('shell', 'pm', 'grant', pkg, permission);
+  adb('shell', 'am', 'start', '-n', activity);
+  browser = await androidWebView(pkg, mark, { outDir: out });
+  const page = browser.contexts().flatMap(context => context.pages()).find(view => /^https?:\/\/localhost/.test(view.url()));
+  assert(page);
+  await page.waitForSelector('#app[data-ready=true]', { timeout: 60_000 });
+  const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
+  assert.equal(manifest.commit, process.env.ASOC_QA_APK_COMMIT);
+  assert.equal(manifest.androidVersionCode, 89);
+  const before = readSave();
+  const posted = text => text.split('\n').some(line => line.includes(pkg) && /\bid=6800\b/.test(line));
+  assert.equal(before.dailyReminder.time, '12:15');
+  assert.equal(before.notifications.explicitDaily, true);
+  assert.deepEqual(before.notifications.categories, { daily: true, rewards: false, timed: false, return: false });
+  assert.equal(before.notificationProjection.revision, before.revision);
+  await browser.close();
+  browser = undefined;
+  adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+  const alarm = await until(() => {
+    const current = readPlan();
+    return current.due > 0 && current.key.startsWith('daily.') && current;
+  }, 'No single planned Daily notification');
+  assert.equal(alarm.due, Date.UTC(2026, 11, 8, 19));
+  mark('actual scheduled alarm', { ...alarm, testWallClock: true, preservedLegacyTime: '12:15' });
+
+  adb('shell', 'rm', '-f', remote);
+  screenrecord = spawn('adb', ['shell', 'screenrecord', '--size', '540x1200', '--time-limit', '120', remote]);
+  recordingDone = once(screenrecord, 'exit');
+  await until(() => Number(adb('shell', 'date', '+%s')) * 1000 >= alarm.due,
+    'Emulated clock did not reach the due time', 190);
+  let notifications = adb('shell', 'dumpsys', 'notification');
+  // Inexact OS delivery may be batched beyond a CI job. Replaying the
+  // already-armed immutable envelope via the same receiver is explicitly
+  // labeled. The shade, posting call and tap are real Android UI.
+  if (!posted(notifications)) {
+    const result = adb('shell', 'run-as', pkg, '/system/bin/am', 'broadcast',
+      '-n', receiver, '-a', 'com.danilah.asocsolitair.NOTIFICATION_ALARM',
+      '--el', 'due', String(alarm.due), '--es', 'key', alarm.key);
+    mark('receiver timing diagnostic', { result, suppliedAlarm: alarm, authority: 'SAME_UID_DIAGNOSTIC' });
+  }
+  notifications = await until(() => {
+    const text = adb('shell', 'dumpsys', 'notification');
+    return posted(text) && text;
+  }, 'No Android notification for the candidate package');
+  writeFileSync(out + '/notification-dumpsys.txt', notifications.split('\n').filter(line => line.includes(pkg)).join('\n'));
+  adb('shell', 'cmd', 'statusbar', 'expand-notifications');
+  await wait(700);
+  screenshot('system-shade');
+  adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-window.xml');
+  const tree = adb('shell', 'cat', '/sdcard/asoc-nre-window.xml');
+  const catalog = JSON.parse(readFileSync('public/notifications/ru-v1.json', 'utf8'));
+  const labels = catalog.copy[alarm.key.slice(0, alarm.key.indexOf(':'))].map(copy => copy.title);
+  const nodes = tree.match(/<node [^>]+/g) ?? [];
+  const title = nodes.find(node => labels.some(text => node.includes('text="' + text + '"')));
+  assert(title, 'The actual standard Android shade must show a catalog title');
+  const box = title.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  assert(box, 'No actual target in the Android UI tree');
+  adb('shell', 'input', 'tap', String(Math.floor((+box[1] + +box[3]) / 2)), String(Math.floor((+box[2] + +box[4]) / 2)));
+  browser = await androidWebView(pkg, mark, { outDir: out });
+  const launched = browser.contexts().flatMap(context => context.pages()).find(view => /^https?:\/\/localhost/.test(view.url()));
+  assert(launched);
+  await launched.locator('#app[data-screen=game]').waitFor({ timeout: 35_000 });
+  const after = readSave();
+  assert.equal(after.attempt.daily?.dayId, '2026-12-08');
+  assert.deepEqual(after.parked.campaign.board, before.attempt.board);
+  assert.deepEqual(after.profile, before.profile);
+  screenshot('actual-daily-route');
+  mark('actual Android tap routed without reward or changed parked game', { route: 'daily', date: after.attempt.daily.dayId });
+} finally {
+  if (browser) await browser.close();
+  if (screenrecord) {
+    try { adb('shell', 'pkill', '-2', 'screenrecord'); }
+    catch { screenrecord.kill(); }
+    await recordingDone;
+    try { adb('pull', remote, out + '/native-notification.mp4'); }
+    catch { /* Other evidence remains available. */ }
+  }
+}

@@ -1,3 +1,5 @@
+import { notificationExperience, notificationState, validNotifications } from '../domain/notifications/state';
+import { notificationFacts } from '../domain/notifications/providers';
 import { cozyCosmetics } from '../domain/cozy-cosmetics';
 import { validCampaignDirector } from '../domain/campaign-director';
 import { validCollectionLedger } from '../domain/events/collection';
@@ -317,6 +319,12 @@ export function decodeSave(raw: string, source: DealSource, migrateRights = true
     const legacyDaily = dailyModeAvailable(save), legacyTasks = dailyTasksAvailable(save);
     save.unlockSchedule = { version: 1, ...(legacyDaily ? { legacyDaily: true } : {}), ...(legacyTasks ? { legacyTasks: true } : {}) };
   }
+  if (save.notifications && !validNotifications(save.notifications)) {
+    delete save.notifications;
+    const state = notificationState(save);
+    state.enabled = false;
+    state.guide.answer = 'disabled';
+  }
   if (save.dailyReminder && (!validReminderTime(save.dailyReminder.time) || typeof save.dailyReminder.enabled !== 'boolean' ||
     typeof save.dailyReminder.invited !== 'boolean')) delete save.dailyReminder;
   const experience = save.reviewExperience;
@@ -340,12 +348,25 @@ export class SaveStore {
   private tail: Promise<unknown> = Promise.resolve();
   private uncertain: { before: string | null; after: string; next: Save } | undefined;
   private durableRaw: string | null = null;
+  private canonicalRaw: string | null = null;
   private value!: Save;
   constructor(private adapter: StorageAdapter, private deal: DealSource, private createDefault: () => Save, private key = SAVE_KEY) {}
   private resolveDeal(attempt: Attempt) {
     const deal = typeof this.deal === 'function' ? this.deal(attempt.dealId) : this.deal;
     if (deal?.id !== attempt.dealId) throw Error('Неизвестная раздача. Сохранение оставлено без изменений.');
     return deal;
+  }
+  private encodeNativeProjection(raw: string, save: Save) {
+    if (!notificationExperience || this.key !== SAVE_KEY || !Capacitor.isNativePlatform() || !save.notifications) return raw;
+    try {
+      const observed = Date.now(), settings = save.notifications;
+      const projection = { version: 1, revision: save.revision, observed, enabled: settings.enabled,
+        sound: settings.sound, lastPlay: settings.lastPlay, activity: settings.playDays,
+        facts: notificationFacts(save, settings, observed) };
+      return raw.slice(0, -1) + ',"notificationProjection":' + JSON.stringify(projection) + '}';
+    } catch {
+      return raw.slice(0, -1) + ',"notificationProjection":null}';
+    }
   }
   private async persist(raw: string) {
     if (new TextEncoder().encode(raw).byteLength > 4_194_304)
@@ -374,8 +395,12 @@ export class SaveStore {
     const legacy = this.key === SAVE_KEY && nativeRaw === null && Capacitor.isNativePlatform() ? localStorage.getItem(SAVE_KEY) : null;
     const input = nativeRaw ?? legacy;
     this.value = input === null ? this.createDefault() : decodeSave(input, this.deal);
-    const raw = serializeSave(this.value);
+    delete (this.value as Save & { notificationProjection?: unknown }).notificationProjection;
+    if (notificationExperience) notificationState(this.value);
+    const canonical = serializeSave(this.value);
+    const raw = this.encodeNativeProjection(canonical, this.value);
     if (raw !== nativeRaw) await this.persist(raw);
+    this.canonicalRaw = canonical;
     this.durableRaw = raw;
     return this.value;
   }
@@ -391,10 +416,12 @@ export class SaveStore {
       if (this.uncertain) await this.recover();
       const next = structuredClone(this.value), result = change(next);
       let after = serializeSave(next);
-      if (after === this.durableRaw) return result;
+      if (after === this.canonicalRaw) return result;
       this.validateBoards(next);
       // Changes outside the engine, e.g. telemetry markers, still get a monotonically increasing revision.
       if (gameplayRevision && next.revision <= this.value.revision) { next.revision = this.value.revision + 1; after = serializeSave(next); }
+      const canonical = after;
+      after = this.encodeNativeProjection(canonical, next);
       const pending = { before: this.durableRaw, after, next };
       try { await this.persist(after); }
       catch {
@@ -403,7 +430,7 @@ export class SaveStore {
         if (!applied) throw Error('Не удалось сохранить. Последняя сохранённая партия осталась на устройстве.');
         return result;
       }
-      this.durableRaw = after;
+      this.durableRaw = after; this.canonicalRaw = canonical;
       this.value = next; this.onChange?.(this.value); return result;
     });
     this.tail = task.catch(() => undefined); return task;
@@ -411,7 +438,7 @@ export class SaveStore {
   async recover(): Promise<boolean> {
     if (!this.uncertain) return true;
     const pending = this.uncertain, raw = await this.adapter.getItem(this.key);
-    if (raw === pending.after) { this.durableRaw = raw; this.value = pending.next; this.uncertain = undefined; this.onChange?.(this.value); return true; }
+    if (raw === pending.after) { this.durableRaw = raw; this.canonicalRaw = serializeSave(pending.next); this.value = pending.next; this.uncertain = undefined; this.onChange?.(this.value); return true; }
     if (raw === pending.before) { this.uncertain = undefined; return false; }
     throw Error('Сохранение ожидает проверки. Попробуйте ещё раз.');
   }

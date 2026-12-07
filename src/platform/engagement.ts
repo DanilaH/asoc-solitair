@@ -1,3 +1,4 @@
+import type { NotificationRoute } from '../domain/notifications/providers';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { GameplayActivityCoordinator } from '@danilah/mini-games-kit/platform';
 import type { SaveStore } from './storage';
@@ -7,7 +8,18 @@ import { singleFlight, withinDeadline } from './optional-call';
 type ObserveEngagement = (feature: 'reminder' | 'review', action: string, result?: string) => void;
 type NotificationResult = { granted: boolean; foreground?: boolean; active?: boolean; known?: boolean; schedule?: string };
 type ReviewResult = { status: string; token?: string; active?: boolean; launched?: boolean; foreground?: boolean };
+export interface NotificationEntry {
+  key: string; reason: string; route: NotificationRoute; target: string; at: number; expires: number;
+  provider: string; template: string; creative: string; tone: string; version: number;
+}
+export interface NotificationObservation {
+  sequence: number; action: 'schedule' | 'cancel' | 'attempt' | 'posted' | 'failed';
+  provider?: string; reason?: string; template?: string; creative?: string; tone?: string; version?: number;
+}
 interface EngagementBridge {
+  notificationEvents?(args: { after: number }): Promise<{ rows: NotificationObservation[] }>;
+  takeNotificationEntry?(): Promise<{ entry?: NotificationEntry }>;
+  openNotificationSettings?(): Promise<void>;
   addListener?(event: 'reminderSchedule', listener: (result: { schedule: string }) => void):
     Promise<{ remove(): Promise<void> }>;
   prepareReview(): Promise<ReviewResult>;
@@ -31,6 +43,11 @@ export function createEngagement(store: SaveStore, activity: GameplayActivityCoo
   let requestingPermission = false, permissionTimer: ReturnType<typeof setTimeout> | undefined;
   let active = true, checking = false, pendingEntry = false, reviewToken: string | undefined, retryTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingTreasure = false;
+  let pendingNotification: NotificationEntry | undefined;
+  const takeNotification = singleFlight(async () => {
+    const result = await native!.takeNotificationEntry!();
+    if (result.entry?.key) pendingNotification = result.entry;
+  });
   const readReview = singleFlight(() => native!.reviewState({ token: reviewToken }));
   let observedPermission: string | undefined, observedSchedule: string | undefined;
   function observeNotification(result: NotificationResult | undefined) {
@@ -115,6 +132,21 @@ export function createEngagement(store: SaveStore, activity: GameplayActivityCoo
         permissionTimer = setTimeout(() => { void poll(); }, 2000);
       });
       return Promise.race([actual, observed]);
+    },
+    async takeNotificationEntry(canOpen: () => boolean) {
+      if (!native?.takeNotificationEntry || !active || !canOpen()) return;
+      if (!pendingNotification) await withinDeadline(takeNotification(), 1200).catch(() => undefined);
+      if (!canOpen() || !pendingNotification) return;
+      const entry = pendingNotification;
+      pendingNotification = undefined;
+      return entry;
+    },
+    async notificationEvents(after: number) {
+      if (!native?.notificationEvents || !active) return [];
+      return (await withinDeadline(native.notificationEvents({ after }), 1200).catch(() => undefined))?.rows ?? [];
+    },
+    async openNotificationSettings() {
+      await native?.openNotificationSettings?.();
     },
     async takeDailyEntry(canOpen: () => boolean) {
       if (!native || !active || !canOpen()) return false;

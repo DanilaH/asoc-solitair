@@ -15,6 +15,16 @@ import java.util.concurrent.Executors;
 @CapacitorPlugin(name = "SolitaireStorage")
 public class SolitaireStoragePlugin extends Plugin {
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static Runnable pendingChanged;
+    private static void scheduleReminderChange(Context c) {
+        Context app = c.getApplicationContext();
+        MAIN.post(() -> {
+            if (pendingChanged != null) MAIN.removeCallbacks(pendingChanged);
+            pendingChanged = () -> { pendingChanged = null; reconcileReminder(app); };
+            MAIN.postDelayed(pendingChanged, 300);
+        });
+    }
     static void reconcileReminder(Context c) { reconcileReminder(c, null, () -> {}); }
     static void reconcileReminder(Context c, Intent trigger, Runnable done) {
         reconcileReminder(c, trigger, ignored -> done.run());
@@ -29,11 +39,31 @@ public class SolitaireStoragePlugin extends Plugin {
                 String value = null;
                 try { value = new String(file.readFully(), StandardCharsets.UTF_8); }
                 catch (IOException ignored) {}
-                result = SolitaireDailyReminder.isTreasureAlarm(trigger) ? "treasure_alarm" : SolitaireDailyReminder.reconcile(app, value, trigger);
-                SolitaireDailyReminder.reconcileTreasure(app, value, trigger);
+                if (SolitaireNotifications.replacesLegacy(value)) {
+                    android.content.SharedPreferences migration = app.getSharedPreferences("solitaire_notifications_v1", Context.MODE_PRIVATE);
+                    if (!migration.getBoolean("legacyCleared", false)) {
+                        SolitaireDailyReminder.cancelLegacy(app);
+                        migration.edit().putBoolean("legacyCleared", true).apply();
+                    }
+                    result = SolitaireNotifications.reconcile(app, value, trigger);
+                } else {
+                    SolitaireNotifications.disable(app);
+                    result = SolitaireDailyReminder.isTreasureAlarm(trigger) ? "treasure_alarm" : SolitaireDailyReminder.reconcile(app, value, trigger);
+                    SolitaireDailyReminder.reconcileTreasure(app, value, trigger);
+                }
             } finally { done.accept(result); }
         });
     }
+    static void notificationEvents(Context c, long after, java.util.function.Consumer<org.json.JSONArray> result) {
+        Context app = c.getApplicationContext();
+        IO.execute(() -> result.accept(SolitaireNotifications.events(app, after)));
+    }
+
+    static void takeNotificationEntry(Context c, Intent intent, java.util.function.Consumer<org.json.JSONObject> result) {
+        Context app = c.getApplicationContext();
+        IO.execute(() -> result.accept(SolitaireNotifications.takeEntry(app, intent)));
+    }
+
     private AtomicFile file(PluginCall call) {
         String key = call.getString("key", "");
         if (!key.matches("[a-zA-Z0-9_.-]{1,100}")) throw new IllegalArgumentException("Invalid storage key");
@@ -72,6 +102,8 @@ public class SolitaireStoragePlugin extends Plugin {
             file = file(call); out = file.startWrite(); out.write(bytes); file.finishWrite(out); out = null;
             if (!Arrays.equals(file.readFully(), bytes)) throw new IOException("Write verification failed");
             call.resolve();
+            if ("asoc-solitaire.save.v1".equals(call.getString("key")) && SolitaireNotifications.replacesLegacy(value))
+                scheduleReminderChange(getContext());
         } catch (Exception error) { if (file != null && out != null) file.failWrite(out); call.reject("Storage write failed"); }
     }); }
     @PluginMethod public void remove(PluginCall call) { IO.execute(() -> {

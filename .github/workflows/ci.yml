@@ -1,7 +1,7 @@
 name: Verify and build
 on:
   push:
-    branches-ignore: ['feat/271-russian-cozy', 'feat/269-post-playtest', 'feat/267-prerelease', 'feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup', 'qa/final-playtest-baseline', 'qa/final-playtest-delivery', 'qa/final-playtest-replay', 'qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-wallet', 'qa/automatic-reminder-sdk-recovery']
+    branches-ignore: ['feat/274-notification-return', 'feat/271-russian-cozy', 'feat/269-post-playtest', 'feat/267-prerelease', 'feat/257-russian-solitaire', 'qa/257-failed-checks', 'feat/261-kit-infrastructure', 'qa/android-retry/**', 'qa/261-reminder-acceptance', 'feat/260-playtest-polish', 'qa/260-final-checks', 'qa/260-web-collection', 'qa/260-browser-evidence', 'qa/260-cohesion-tail', 'qa/260-final-rc', 'qa/260-delivery', 'qa/260-audit-followup', 'qa/final-playtest-baseline', 'qa/final-playtest-delivery', 'qa/final-playtest-replay', 'qa/final-playtest-ad-replay', 'qa/final-playtest-interstitial-retry', 'qa/final-playtest-wallet', 'qa/automatic-reminder-sdk-recovery']
     tags: ['**']
   pull_request:
 permissions:
@@ -51,7 +51,8 @@ jobs:
           node tools/qa/signed-android-retry.mjs verify .recording/candidate .recording/baseline > "$QA_EVIDENCE/upgrade-apks.json"
           QA_SCENARIO=rewarded QA_BASELINE_RUN= QA_BASELINE_SHA256= \
             node tools/qa/signed-android-retry.mjs verify .recording/candidate > "$QA_EVIDENCE/playtest-apk.json"
-          jq -e --arg head "$(git rev-parse HEAD)" '.candidate.commit == $head and .candidate.code == 88 and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
+          code=$(awk '/^[[:space:]]+versionCode / {print $2}' native/android/app/build.gradle)
+          jq -e --arg head "$(git rev-parse HEAD)" --argjson code "$code" '.candidate.commit == $head and .candidate.code == $code and .baseline.code == 80' "$QA_EVIDENCE/upgrade-apks.json"
       - name: Start Android API36 and install the recorder client
         run: |
           npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
@@ -418,6 +419,19 @@ jobs:
           npx vite build --ssr tools/qa/cozy-card-art-fixtures.ts --outDir .recording/issue273-art-build
           node .recording/issue273-art-build/cozy-card-art-fixtures.js
           npx playwright test tests/browser/cozy271.spec.ts tests/browser/cozy-art.spec.ts --output=test-results/issue271
+      - name: Verify the notification catalog, central policy and committed return UX
+        if: github.head_ref == 'feat/274-notification-return'
+        env:
+          VITE_ASOC_PROFILE: c8-release-v1
+          VITE_ASOC_ISSUANCE: rc255-v1
+          ASOC_ISSUE274: '1'
+        run: |
+          mkdir -p .recording/issue274/java
+          node --test tests/infrastructure/notification-catalog.test.mjs
+          javac -d .recording/issue274/java native/android/app/src/main/java/com/danilah/asocsolitair/NotificationPlanner.java tools/qa/java/NotificationPlannerCheck.java
+          java -cp .recording/issue274/java com.danilah.asocsolitair.NotificationPlannerCheck | tee .recording/issue274/planner.txt
+          npm run build
+          npx playwright test tests/browser/notification-return.spec.ts --output=test-results/issue274
       - name: Verify the archived PR227 profile through the campaign UI
         env:
           VITE_ASOC_PROFILE: c8-release-v1
@@ -433,6 +447,7 @@ jobs:
           path: |
             test-results/
             .recording/layout-audit/
+            .recording/issue274/planner.txt
             .recording/content7-ui/
             .recording/content7-recordings/
             .authoring/hitapps-r4/balance-report.json
@@ -1203,10 +1218,10 @@ jobs:
           retention-days: 14
 
   postplaytest269-native:
-    if: contains(fromJSON('["feat/269-post-playtest","feat/271-russian-cozy"]'), github.head_ref || github.ref_name)
+    if: contains(fromJSON('["feat/269-post-playtest","feat/271-russian-cozy","feat/274-notification-return"]'), github.head_ref || github.ref_name)
     needs: android
     runs-on: ubuntu-24.04
-    timeout-minutes: 28
+    timeout-minutes: 35
     permissions:
       actions: read
       contents: read
@@ -1214,7 +1229,7 @@ jobs:
       VITE_ASOC_PROFILE: c8-release-v1
       VITE_ASOC_ISSUANCE: rc255-v1
       ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
-      ASOC_UPGRADE_BASELINE_SHA: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '4ac7d1e15b4710b90a432a589168a9ec0e5dd02cfc4b39a6f93e0aeac8fe18db' || '728af014df341d6ddb4445a86361811df513f6b267156b3d32cb3fe2f1c95d1c' }}
+      ASOC_UPGRADE_BASELINE_SHA: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '4ac7d1e15b4710b90a432a589168a9ec0e5dd02cfc4b39a6f93e0aeac8fe18db' || (github.head_ref || github.ref_name) == 'feat/274-notification-return' && 'a968458982b1b73d7fe65a34f53c315c2d68040c67f4bbbb08d26ea1c42b5116' || '728af014df341d6ddb4445a86361811df513f6b267156b3d32cb3fe2f1c95d1c' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1237,7 +1252,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 47677901720 || 47417477951 }}
+          run-id: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 47677901720 || (github.head_ref || github.ref_name) == 'feat/274-notification-return' && 47843307383 || 47417477951 }}
           name: android-builds-rc255-v1
           path: .recording/issue271/baseline
       - uses: android-actions/setup-android@v3
@@ -1248,6 +1263,7 @@ jobs:
         run: |
           node --check tools/qa/pf253-native-upgrade.mjs
           node --check tools/qa/treasure-native.mjs
+          node --check tools/qa/notification-native.mjs
           node --test tests/infrastructure/signed-android-retry.test.mjs tests/infrastructure/pf253-native-controls.test.mjs
           node --check tools/qa/issue261-native-opening.mjs
           npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue271/treasure-ssr
@@ -1279,8 +1295,8 @@ jobs:
       - name: Upgrade from the exact signed baseline with native input, two saved boards, Undo and pending rights
         timeout-minutes: 7
         env:
-          ASOC_UPGRADE_CASE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 'code87' || 'code85' }}
-          ASOC_UPGRADE_FROM_CODE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '87' || '85' }}
+          ASOC_UPGRADE_CASE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 'code87' || (github.head_ref || github.ref_name) == 'feat/274-notification-return' && 'code88' || 'code85' }}
+          ASOC_UPGRADE_FROM_CODE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '87' || (github.head_ref || github.ref_name) == 'feat/274-notification-return' && '88' || '85' }}
           ASOC_VERIFY_PENDING_UPGRADE: '1'
           ASOC_UPGRADE_NEW_DIR: .recording/issue271/candidate
           ASOC_NATIVE_OUT: .recording/issue271/upgrade
@@ -1300,7 +1316,7 @@ jobs:
           adb shell pm clear "$ASOC_NATIVE_PACKAGE"
           node tools/qa/issue261-native-opening.mjs
       - name: Check Treasure video reward and notification on the same RC
-        if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' && (github.head_ref || github.ref_name) != 'feat/274-notification-return' }}
         env:
           ASOC_QA_APK_CODE: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && '88' || '86' }}
         run: |
@@ -1308,15 +1324,22 @@ jobs:
           adb install -r "$new_apk"
           export ASOC_QA_APK_COMMIT=$(git rev-parse HEAD)
           node tools/qa/treasure-native.mjs
+      - name: Post a standard Android notification and route the shade tap
+        if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' && (github.head_ref || github.ref_name) == 'feat/274-notification-return' }}
+        timeout-minutes: 6
+        run: |
+          export ASOC_QA_APK_COMMIT=$(git rev-parse HEAD)
+          node tools/qa/notification-native.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 'issue271-native-acceptance' || 'issue269-native-acceptance' }}
+          name: ${{ (github.head_ref || github.ref_name) == 'feat/274-notification-return' && 'issue274-native-acceptance' || (github.head_ref || github.ref_name) == 'feat/271-russian-cozy' && 'issue271-native-acceptance' || 'issue269-native-acceptance' }}
           path: |
             .recording/issue271/emulator.log
             .recording/issue271/upgrade/
             .recording/issue255/issue261-opening/
             .recording/issue266/android/
+            .recording/issue274/android/
           retention-days: 14
 
   release255-economy:

@@ -1,5 +1,9 @@
 # Project contract
 
+## Current scoped assignment · issue274 · 7 December 2026
+
+The owner accepted signed Code88 as the base and directed implementation of [NRE00–NRE12 and A01–A06](https://github.com/DanilaH/asoc-solitair/issues/274). Follow r2 and original R2 with existing SaveStore, Android bridge, ad policy and certified difficulty director. No manual time controls, ease offer or ad pass. Use the existing signing identity and project CI. Preserve all previous open evidence gates and extract verified common mechanisms into mini-games-kit after consumer acceptance. See [consumer evidence](docs/qa/issue274/DELIVERY.md).
+
 ## Current scoped assignment · issue273 · 7 December 2026
 
 Corrective acceptance [C00–C11](https://github.com/DanilaH/asoc-solitair/issues/273) continues PR272 from signed Code87 `963e9c7`. The actual R2 and Treasure v5.1 HTML are the scene authority. Keep Code86/87 field geometry, Rules4, campaign/Daily banks, M1/M2, all source and migration rights, provider cadence and the existing five free cosmetics. The owner accepted the single gameplay art sheet on 7 December before the C10 asset pass. Complete focused checks first, then use one stabilized project CI candidate with the existing signing identity and a version above 87. See [evidence and remaining gates](docs/qa/issue273/DELIVERY.md). Publication and live IDs remain #233. KIT IMPACT: REUSE.

@@ -1,0 +1,365 @@
+{
+  "status": "REVIEW_PENDING_CONSUMER",
+  "sourceRows": [
+    {
+      "sourceId": "bb-notification-central-priority",
+      "evidence": "`PushDispatchCentralTrait` maps ordered unique IDs to AchievementPushMixTrait, SkinChangeAblePushTrait, PreLostUserPushTrait. `PushDispatchCentralInfo.checkPriorityCanTrigger` allows same/empty/unlisted cases, otherwise smaller index supersedes current. Actual active flag/config required.",
+      "limitsAndTransferNotes": "Central arbitration per policy group, no priority inferred for every other Block Blast provider. For kit use explicit deterministic ranking, reject unknown unsafe providers rather than copy unlisted override behavior.",
+      "package": [
+        "NRE01",
+        "NRE03"
+      ],
+      "plan": "центральный выбор, явные приоритеты",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-central-ownership",
+      "evidence": "Stores current trait, opewaynum, taskType, fire time, update time; replacement notifies covered trait; owner-only release and validity check on cold start. Traits reset covered state for future eligibility.",
+      "limitsAndTransferNotes": "Durable candidate ownership, scoped cancel/replace, reevaluate when winner invalid; avoid a canceled old provider removing newer alarm.",
+      "package": [
+        "NRE01",
+        "NRE03",
+        "NRE10"
+      ],
+      "plan": "владелец следующего плана, scoped cancel",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-near-achievement",
+      "evidence": "`AchievementPushMixTrait.getNearPercent` chooses LAST eligible nonzero threshold in configured array, not necessarily numeric maximum; candidate key includes achievement ID/index/threshold. First eligible configured type selected; optional priority/current/repush/always checks; cancellation when reached/invalid. Static 13:00 local request timestamp.",
+      "limitsAndTransferNotes": "Real next achievable threshold (streak/cosmetic/tasks/collection); per-occurrence dedup, invalidate after completion. Exact config order and thresholds unknown. Time supplied as current-date 13:00, handling past date by native side unknown.",
+      "package": [
+        "NRE04"
+      ],
+      "plan": "фактические пороги серии, задач, коллекции и мастерской",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-adventure-mix",
+      "evidence": "Same trait can prefer next Adventure occurrence, replace achievement request, persist travel/period/expiry, cancel when current period becomes active. Route determined by explicit opening scheme.",
+      "limitsAndTransferNotes": "Event rollover, start/last-call with occurrence-specific navigation. Preserve earned rights.",
+      "package": [
+        "NRE04",
+        "NRE12"
+      ],
+      "plan": "фактические начало/конец в Treasure; адаптер Adventure при появлении механики",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-return-ad-relief",
+      "evidence": "`PushBackNoAdTrait` subscribes on cold start at next configured local time (fallback 00:00). Explicit matching click activates stored expiry = now + durationMinutes; fallback duration 30 min, configurable nonnegative clamp; once per local day, showUI default true, shieldType fallback 3.",
+      "limitsAndTransferNotes": "Candidate return pass. Exact formats shielded by active trait/config and live monetization effect UNKNOWN. Do not promise all ads absent; don't change existing ads policy silently. Entitlement issued independently, tap only navigates; optional experiment.",
+      "package": [
+        "NRE08",
+        "NRE12"
+      ],
+      "plan": "сохранить в исследованиях без включения в пилот",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-failed-chapter-targeting",
+      "evidence": "`BackPlayerChapterPushTrait.canTriggerPush`: time since last push request >=259200 s (3 days); failed attempts >= configured threshold; last placement + configured inactivity delay < now. Cancel on first chapter touch resets last push time to 0.",
+      "limitsAndTransferNotes": "Return after frustrating attempts based on genuine progress and inactivity, cancel obsolete plan; don't call 3d universal delivery cap.",
+      "package": [
+        "NRE06",
+        "NRE07"
+      ],
+      "plan": "фактическое отсутствие и игра; не переносить строки рекламы или боевой баланс",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-failed-chapter-assistance",
+      "evidence": "Matching click or shown-list fallback routes Chapter. Collection objective reduction: decrement at most ceil(total*reducePercent), remaining never increases and, if above floor, stays >=ceil(total*0.1); stored remaining and reduction marker. Score objective selects two configured algorithm IDs 70/9 instead; original solver consequences not re-proved.",
+      "limitsAndTransferNotes": "Candidate certified easier retry / explicit assist, no mutation of current solitaire board without consent; preserve puzzle validity, rewards, challenge status. Exact activation/rate unknown.",
+      "package": [
+        "NRE07",
+        "NRE12"
+      ],
+      "plan": "существующий DDA, снижение цели остаётся отдельным кандидатом",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-prelost-return",
+      "evidence": "`PreLostUserPushTrait`: guide step >2, central approval, once per scheduling day, next calendar-day configured timestamp (+86400000). Match on click else shown-list; route Classic, reset persisted board/offers or default board, bypass first-eight-game preset.",
+      "limitsAndTransferNotes": "New optional comeback deal; existing active/parked board MUST stay intact. Don't equate display with click. Original DST behavior/cross-device authority not proven.",
+      "package": [
+        "NRE06",
+        "NRE07",
+        "NRE10"
+      ],
+      "plan": "вход по подлинному поводу, текущая партия сохраняется",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-prelost-generator",
+      "evidence": "Matching entry changes algorithm priority to `ALGO_RANDOM_CLEAR_COMBINATION` for 30+30*Math.random() seconds from game-ready timestamp and has same-block-check bypass for that algorithm.",
+      "limitsAndTransferNotes": "Separate return-assistance policy, bounded duration and gameplay eligibility. Adapt via independently verified DDA/solver; not original solitaire rules or full proof of easier every board.",
+      "package": [
+        "NRE07",
+        "NRE12"
+      ],
+      "plan": "записать как отдельный кандидат, не включать генерацию",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-country-peak-time",
+      "evidence": "`TopDailyActiveCountryOnlinePeakPushTrait` uses `sendTimeList` by country, configured general fallback, default 14:00; next local occurrence. Separate GM 2-minute helper isn't user cadence.",
+      "limitsAndTransferNotes": "Local user preference + permitted aggregate timing experiment; no need collect GPS. Per-user learned activity time is proposal, not proven source.",
+      "package": [
+        "NRE02",
+        "NRE03",
+        "NRE12"
+      ],
+      "plan": "локальные часы активности, агрегатные эксперименты отдельно",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-new-skin",
+      "evidence": "`SkinChangeAblePushTrait` triggers on real skin config readiness and change completion, two variants. One-time first variant; 259200 s gate for non-change repeated path, later change schedules next day; central coverage resets eligibility.",
+      "limitsAndTransferNotes": "Real cosmetic unlock and workshop preview, notify only available/unseen style, cancel on view/apply; no arbitrary fake skin.",
+      "package": [
+        "NRE04",
+        "NRE08"
+      ],
+      "plan": "право на реальный комплект и фактическая отметка просмотра",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-skin-return",
+      "evidence": "`PushBackChangeSkinTrait` checks exact click scheme, loads valid available skin IDs, can choose mapped message_code or random known ID, stores selected skin and applies temporary state; routes Classic.",
+      "limitsAndTransferNotes": "Offer genuine preview, user-controlled apply/revert, preserve old preference. Never silently replace the player's chosen theme. Mapping and actual cohorts unknown.",
+      "package": [
+        "NRE08"
+      ],
+      "plan": "предпросмотр в существующей мастерской без автоматического применения",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-chapter-checkpoint",
+      "evidence": "`Travel_chapter_pushTrait` on chapter success checks next configured checkpoint at current chapter+chapterLimit, persists travel+checkpoint, cancels when reached or 96→1 rollover.",
+      "limitsAndTransferNotes": "Real nearby progression checkpoints and occurrence-aware cancellation.",
+      "package": [
+        "NRE04"
+      ],
+      "plan": "достижимый порог, отмена при достижении либо rollover",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-notification-custom-layout-sound",
+      "evidence": "Base manifest POST_NOTIFICATIONS target 36, Firebase messaging service and dismiss receiver; packaged `res/layout/custom_notification.xml`: one image, title 1 line, body 2 lines. Four `push_voice{1..4}.mp3` durations 1.5399/1.5660/0.9135/0.4176 s.",
+      "limitsAndTransferNotes": "Own branded icons, short readable copy, optional quiet original sound; actual sound/layout use not established. No donor assets or custom layout requirement. OS standard expanded style first; separately evaluate custom rendering.",
+      "package": [
+        "NRE05",
+        "NRE12"
+      ],
+      "plan": "системные BigText и BigPicture, собственный звук; особый макет как будущая возможность",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-ingame-difficulty-indicator",
+      "evidence": "`DifficultProblemReminderTrait` is an in-game animation of difficult algorithm state, not OS push.",
+      "limitsAndTransferNotes": "Separate difficulty UX research; do not misclassify.",
+      "package": [
+        "NRE07",
+        "NRE12"
+      ],
+      "plan": "отдельно от OS уведомлений, без нового UX пилота",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "bb-ad-economy-difficulty-signal",
+      "evidence": "`CTRefactorADPushBackModelModifyTrait` uses persisted eCPM/max, configured multiple/delay/round/hard conditions to select algorithm contexts. Despite name it is not a verified notification provider.",
+      "limitsAndTransferNotes": "Record under commercial/DDA track; reconcile with existing block research; no hidden ad-price manipulation introduced through return framework.",
+      "package": [
+        "NRE07",
+        "NRE12"
+      ],
+      "plan": "в исследовательском реестре отдельно, без связи с eCPM в пилоте",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "tenten-notification-inactivity-d1-d7",
+      "evidence": "`NotificationProvider.OnPause` 0x2100438 invokes schedule only when pause+enabled, otherwise cancel. `ScheduleD1AndD7Notification` 0x21001ec calls DateTime.Now and AddMinutes with literal 1440 (0xa53660, call 0x21002bc) and 10080 (0xa52d90, call 0x21003e0); saves list.",
+      "limitsAndTransferNotes": "Baseline D1/D7 after inactivity. Reconcile only when background; cancel after return. OS execution not proved.",
+      "package": [
+        "NRE03",
+        "NRE06"
+      ],
+      "plan": "отсутствие после осмысленной игры, один повод по ступени",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "tenten-notification-d7-highscore",
+      "evidence": "`GameServices.GetHighScore` call 0x2100320, Int64.ToString 0x21003a0, String.Concat 0x21003b0 prior to second schedule.",
+      "limitsAndTransferNotes": "Personal copy from real progression (next rank, completed puzzles, best streak), truthful, avoid lock-screen sensitive data.",
+      "package": [
+        "NRE04",
+        "NRE12"
+      ],
+      "plan": "только фактический прогресс; highscore для игр с такой метрикой",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "tenten-notification-category-collision",
+      "evidence": "`ScheduleNotification` 0x2100828 includes duplicate-ID guard. At 0x2100b3c–0x2100b48 compares category, then DateTime subtraction, TotalHours, fabs, 4h compare at 0x2100ba4; rejects conflict <4h. At 0x2100d1c chooses 0 vs 2h minimum lead based on flag.",
+      "limitsAndTransferNotes": "Separate per-family collision and global frequency budget, minimum lead, configurable exception. Source not a blanket 4h gap between all pushes. No claim that priority field is actually used for arbitration.",
+      "package": [
+        "NRE03"
+      ],
+      "plan": "различать исходный интервал категории и общий лимит проекта",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "tenten-notification-provider-state",
+      "evidence": "`NotificationData` fields ID/Header/Body/ScheduleTime/Priority/Status/Category/Subcategory. Scheduled/Triggered/Cancelled; list persistence/refresh, enabled setting, cancel delivered and intent provider. Local/push analytics callbacks exist.",
+      "limitsAndTransferNotes": "One persistent plan state machine and OS reconciliation; scheduled is not posted/delivered/read.",
+      "package": [
+        "NRE01",
+        "NRE09",
+        "NRE10"
+      ],
+      "plan": "persisted schedule, claim, posted, failed, route",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "tenten-notification-adventure-cadence",
+      "evidence": "AdventureEventNotifications separate D1, D3/D5/D7, level completion, cancellation. Helper SetupAdventureEventD3andD5andD7Notification contains numeric arguments 2/4/6 (0x1b9256c/8c/b0) for date setup; exact reference boundary/time adjustment still to trace.",
+      "limitsAndTransferNotes": "Distinguish return series from timed event-specific reminders; don't assert exact relative schedule from names alone.",
+      "package": [
+        "NRE04",
+        "NRE12"
+      ],
+      "plan": "адаптер будущего Adventure с собственными периодами",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "tenten-notification-collection-cadence",
+      "evidence": "CollectionEventNotifications methods D1, D3/D5, level completion, cancellation and category channel.",
+      "limitsAndTransferNotes": "Collection-specific near/ready/inactive provider, event dates validated, not fictitious expiring album.",
+      "package": [
+        "NRE04"
+      ],
+      "plan": "готовый и близкий валидный прогресс коллекции",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "tenten-notification-daily-calendar",
+      "evidence": "`DcNotifications.ScheduleFtueNotifications`, `ScheduleMonthlyNotification`, `OnDailyChallengeComplete`; NotificationConstants has FTUE D3/D10, prior-month D1 variants, progress D2/D4/D7/D13/D15/D28/last, empty-last.",
+      "limitsAndTransferNotes": "Calendar-aware state and month transitions, avoid generic same text every day. Names alone don't prove each offset/threshold/message or activation.",
+      "package": [
+        "NRE04"
+      ],
+      "plan": "сегодняшняя календарная раздача и фактическая серия",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "tenten-notification-mini-game-reconcile",
+      "evidence": "`MiniGameIterationNotifications.Reschedule/BuildDesired/IsSame/CancelAll/TryAdd`; ramp/final/daily keys, lead/gap fields. Static initializer makes TimeSpan 2h+1min, exact field usage not yet resolved.",
+      "limitsAndTransferNotes": "Desired-state diff, bounded scheduling horizon, quiet/gap checks, cancel replaced iterations.",
+      "package": [
+        "NRE01",
+        "NRE03"
+      ],
+      "plan": "desired state и пересчёт одного ближайшего будильника",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "tenten-notification-pvp-wallet-full",
+      "evidence": "PvPEventNotifications separate daily, wallet full, final call, next event, cancel each. `TryScheduleTicketWalletFullNotification` at 0x1b972f4.",
+      "limitsAndTransferNotes": "Generic resource cap/replenished adapter for actual lives/tickets systems, not inventing tickets in solitaire. Exact readiness formula still unknown.",
+      "package": [
+        "NRE04",
+        "NRE12"
+      ],
+      "plan": "условный поставщик восстановления жизней; PvP-кошелёк при наличии",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "tenten-notification-final-call",
+      "evidence": "`PvPEventNotifications.ScheduleFinalCallNotification` 0x1b979b0 calls AddHours(-12) at 0x1b97a88; `TimedEventNotifications.ScheduleFinalCallNotification` 0x1b98bbc calls AddHours(-12) at 0x1b98c80. Separate timed event start/new day/cancel.",
+      "limitsAndTransferNotes": "Start/deadline provider; proposed 12h lead candidate alongside our existing 24h Treasure reminder; only actual deadlines. Eligibility and live event frequency unknown.",
+      "package": [
+        "NRE03",
+        "NRE04"
+      ],
+      "plan": "реальный срок Treasure, без ложных дедлайнов",
+      "status": "REVIEW_PENDING_CONSUMER"
+    },
+    {
+      "sourceId": "tenten-notification-native-bridge",
+      "evidence": "Base manifest target36 POST_NOTIFICATIONS, Unity and Zynga messaging components, Unity boot restart receiver; exact scheduling off in manifest. PushNotificationProvider active deep link and click/receive.",
+      "limitsAndTransferNotes": "Keep existing consumer native alarms, no requirement for server or exact-alarm permission. Test OS-specific delivery and route security.",
+      "package": [
+        "NRE01",
+        "NRE10"
+      ],
+      "plan": "переиспользовать native receiver, app state, intents",
+      "status": "REVIEW_PENDING_CONSUMER"
+    }
+  ],
+  "linkedAnchors": [
+    {
+      "source": "Guru",
+      "locator": "crossmath/porting/guru-event-notification-lifecycle-20261125/README.md",
+      "package": [
+        "NRE02",
+        "NRE10"
+      ],
+      "transfer": "Контекст до prompt, валидное состояние отказа, scoped cancel, activity_uuid; исходный интервал не восстановлен."
+    },
+    {
+      "source": "Hitapps",
+      "locator": "association-solitaire/2026-11-26-streak-combo-native/source-catalog.json, WinStreakLocalNotifications.BuildPlans/BuildEndReminderPlans/BuildFutureStartPlans",
+      "package": [
+        "NRE03",
+        "NRE04"
+      ],
+      "transfer": "Фактический WinStreak без придуманной даты; оконное планирование для timed events."
+    },
+    {
+      "source": "Hitapps",
+      "locator": "association-solitaire/2026-11-26-hitapps-events-native/source-catalog.json, WeekendRaceLocalNotifications.BuildPlans",
+      "package": [
+        "NRE04",
+        "NRE12"
+      ],
+      "transfer": "Адаптер событий по occurrence. Race активируется только при наличии права и события."
+    },
+    {
+      "source": "Hitapps",
+      "locator": "association-solitaire/2026-11-18-retention-loops/README.md, minNotifyLevel",
+      "package": [
+        "NRE04"
+      ],
+      "transfer": "Проверка разблокировки коллекции."
+    },
+    {
+      "source": "EasyFun",
+      "locator": "HandlePushMsg RVA 0x143bc94; claim 0x1450a90; consent display 0x144f8f4",
+      "package": [
+        "NRE02",
+        "NRE06",
+        "NRE10"
+      ],
+      "transfer": "Отдельные согласие, право, тап и получение. Consent display не доказывает зачисление, permission reward остаётся исследованием."
+    },
+    {
+      "source": "AZUR",
+      "locator": "AZUR 1.3.3.8 target36 base and scanned splits, RESEARCH-pass2.md",
+      "package": [
+        "NRE01",
+        "NRE12"
+      ],
+      "transfer": "Нет POST_NOTIFICATIONS в проверенных частях; применимо общее разделение eligibility и приоритета offer, не утверждать доставку."
+    },
+    {
+      "source": "Unico",
+      "locator": "RESEARCH.md и RESEARCH-pass2.md",
+      "package": [
+        "NRE00",
+        "NRE12"
+      ],
+      "transfer": "Нет доверенного исходника. Источник и кандидаты остаются открыты."
+    }
+  ]
+}

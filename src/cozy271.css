@@ -583,3 +583,13 @@ html:not([data-collection]) #calendar-date-state { display: none; }
 .calendar-month-nav h3 { grid-column: 2; grid-row: 1; }
 #calendar-prev-month { grid-column: 1; grid-row: 1; }
 #calendar-next-month { grid-column: 3; grid-row: 1; }
+
+#notification-settings fieldset{min-inline-size:0;border:0;margin:0;padding:0}
+#notification-settings legend{padding:0;margin:.75rem 0 .5rem;color:var(--muted)}
+#notification-settings .setting{gap:.8rem;min-height:44px}
+#notification-settings .setting span{min-width:0;overflow-wrap:normal}
+#notification-settings .notification-daily{padding-inline-start:1rem}
+#notification-settings .sheet-actions,#notification-return .sheet-actions{flex-wrap:wrap}
+.notification-gift{display:grid;justify-items:center;text-align:center;gap:.6rem}
+.notification-gift img{max-width:48%;max-height:30vh;object-fit:contain}
+.notification-gift strong{font-size:1.22rem}

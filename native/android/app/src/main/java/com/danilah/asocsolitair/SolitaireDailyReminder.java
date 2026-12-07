@@ -146,6 +146,23 @@ public final class SolitaireDailyReminder extends BroadcastReceiver {
             return "scheduled";
         } catch (RuntimeException ignored) { return "failed"; }
     }
+    static void cancelLegacy(Context c) {
+        AlarmManager alarms = c.getSystemService(AlarmManager.class);
+        for (int id : new int[] { ID, TREASURE_ID }) {
+            String action = id == ID ? ACTION : TREASURE_ACTION;
+            PendingIntent scheduled = PendingIntent.getBroadcast(c, id,
+                new Intent(c, SolitaireDailyReminder.class).setAction(action),
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (scheduled != null) {
+                alarms.cancel(scheduled);
+                scheduled.cancel();
+            }
+            manager(c).cancel(id);
+        }
+        prefs(c).edit().remove("due").remove("treasureDue").remove("entry")
+            .remove("treasureEntry").remove("treasureEntryEnd").apply();
+    }
+
     private static void notifyDaily(Context c, SharedPreferences prefs, String day) {
         if (Build.VERSION.SDK_INT >= 26) manager(c).createNotificationChannel(
             new NotificationChannel(CHANNEL, "Ежедневный уровень", NotificationManager.IMPORTANCE_DEFAULT));

@@ -354,6 +354,12 @@
   "consumerBaseline": "Content8 PR41 current branch a87cc5094e180a8835dd7b485dea48aae6b79b08 before documentation-only audit; source not yet device/owner accepted",
   "coverageDisclaimer": "115 source features after native original AZUR Shuffle & greedy Hint source proof (kit PR #96). C8 P16 Shuffle remains explicitly PRODUCT_ADAPTED. Zero original Android execution and zero owner exclusions. Older 114-feature docs are historical snapshots.",
   "releaseEvidence": "docs/porting/RELEASE_EVIDENCE_2026-11-21.json",
+  "notificationResearchSupplement": {
+    "issue": 274,
+    "sourceMap": "docs/qa/issue274/SOURCE_MAP.json",
+    "evidence": "docs/qa/issue274/DELIVERY.md",
+    "inventoryPolicy": "Supplement to the pinned 115 source IDs; no exclusions or automatic runtime pin changes."
+  },
   "features": [
     {
       "id": "hitapps-stock-dealer",

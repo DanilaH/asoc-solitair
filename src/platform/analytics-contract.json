@@ -491,6 +491,17 @@
       "action": "token",
       "result": "?token"
     },
+    "notification_event": {
+      "action": ["schedule", "cancel", "attempt", "posted", "failed", "tap", "routed", "fallback", "permission", "gift_claimed"],
+      "reason": "?token",
+      "provider": "?token",
+      "template": "?token",
+      "creative": "?token",
+      "version": "?number",
+      "tone": "?string",
+      "tier": "?number",
+      "result": "?token"
+    },
     "runtime_error": {
       "operation": [
         "save",
@@ -521,7 +532,8 @@
     "combo_stage",
     "meta_event",
     "ad_funnel",
-    "engagement_event"
+    "engagement_event",
+    "notification_event"
   ],
   "context": {
     "schema": "number",

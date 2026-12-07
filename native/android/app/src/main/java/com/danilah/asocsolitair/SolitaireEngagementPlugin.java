@@ -2,6 +2,7 @@ package com.danilah.asocsolitair;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
@@ -161,7 +162,7 @@ public class SolitaireEngagementPlugin extends Plugin {
     @PluginMethod public void notificationPermission(PluginCall call) {
         SolitaireStoragePlugin.reconcileReminder(getContext(), null, schedule ->
             handler.post(() -> notifyListeners("reminderSchedule", new JSObject().put("schedule", schedule))));
-        handler.post(() -> call.resolve(new JSObject().put("granted", SolitaireDailyReminder.allowed(getContext()))
+        handler.post(() -> call.resolve(new JSObject().put("granted", SolitaireNotifications.permitted(getContext()))
             .put("foreground", focused()).put("active", notificationRequest)));
     }
     @PluginMethod public void requestNotificationPermission(PluginCall call) { handler.post(() -> {
@@ -180,6 +181,24 @@ public class SolitaireEngagementPlugin extends Plugin {
         externalWindow = launching;
         notificationPermission(call);
     }
+    @PluginMethod public void notificationEvents(PluginCall call) {
+        SolitaireStoragePlugin.notificationEvents(getContext(), call.getLong("after", 0L), rows ->
+            handler.post(() -> call.resolve(new JSObject().put("rows", rows))));
+    }
+    @PluginMethod public void takeNotificationEntry(PluginCall call) { handler.post(() ->
+        SolitaireStoragePlugin.takeNotificationEntry(getContext(), getActivity().getIntent(), result ->
+            handler.post(() -> call.resolve(new JSObject().put("entry", result))))); }
+
+    @PluginMethod public void openNotificationSettings(PluginCall call) { handler.post(() -> {
+        try {
+            Intent settings = new Intent(Build.VERSION.SDK_INT >= 26 ?
+                android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS : android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            settings.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+            if (Build.VERSION.SDK_INT < 26) settings.setData(android.net.Uri.parse("package:" + getContext().getPackageName()));
+            getActivity().startActivity(settings);
+            call.resolve();
+        } catch (RuntimeException ignored) { call.reject("Notification settings unavailable"); }
+    }); }
     @PluginMethod public void takeDailyEntry(PluginCall call) { handler.post(() -> {
         MainActivity host = (MainActivity)getActivity();
         call.resolve(new JSObject().put("entry", SolitaireDailyReminder.takeEntry(getContext(), host.getIntent())));

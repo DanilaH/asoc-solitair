@@ -62,7 +62,7 @@
 <dialog id="settings" aria-labelledby="pause-title"><button class="close" data-close aria-label="Закрыть">×</button><span class="eyebrow" id="pause-level">РУССКИЙ СОЛИТЁР: АССОЦИАЦИИ</span><h2 id="pause-title">Пауза</h2>
 <button class="secondary" id="restart">Начать заново</button>
 <button class="secondary" id="levels-open">Главное меню</button>
-<button class="secondary" id="helpers-open">Помощники</button><details id="pause-options"><summary>Настройки</summary><label class="setting"><span>Звуки</span><input type="checkbox" id="sfx" checked></label><label class="setting"><span>Вибрация</span><input type="checkbox" id="haptics" checked></label><label class="setting"><span>Меньше движения</span><input type="checkbox" id="reduced"></label><section id="card-language-controls" hidden><label for="card-language">Язык карт · уровень 81</label><select id="card-language"><option value="ru">Русский</option><option value="en">English</option></select><button id="locale-restart" class="secondary" hidden>Начать заново с выбранным языком</button></section><button class="secondary" id="appearance-settings">Оформление и положение колоды</button><button class="secondary" id="ad-diagnostics" hidden>Диагностика рекламы</button><div id="ad-diagnostics-output"><p id="ad-diagnostics-status" role="status"></p></div><button class="secondary" id="privacy-open">Конфиденциальность</button></details>
+<button class="secondary" id="helpers-open">Помощники</button><details id="pause-options"><summary>Настройки</summary><label class="setting"><span>Звуки</span><input type="checkbox" id="sfx" checked></label><label class="setting"><span>Вибрация</span><input type="checkbox" id="haptics" checked></label><label class="setting"><span>Меньше движения</span><input type="checkbox" id="reduced"></label><section id="card-language-controls" hidden><label for="card-language">Язык карт · уровень 81</label><select id="card-language"><option value="ru">Русский</option><option value="en">English</option></select><button id="locale-restart" class="secondary" hidden>Начать заново с выбранным языком</button></section><button class="secondary" id="notification-settings-open" hidden>Уведомления</button><button class="secondary" id="appearance-settings">Оформление и положение колоды</button><button class="secondary" id="ad-diagnostics" hidden>Диагностика рекламы</button><div id="ad-diagnostics-output"><p id="ad-diagnostics-status" role="status"></p></div><button class="secondary" id="privacy-open">Конфиденциальность</button></details>
 <button class="primary" id="settings-done" data-close>Продолжить</button></dialog>
 <dialog id="level-picker" aria-labelledby="level-picker-title" class="sheet"><div class="sheet-heading"><button class="close" data-close aria-label="Закрыть">×</button><div class="campaign-heading"><h2 id="level-picker-title">Кампания</h2><span id="campaign-progress">0 / 80</span></div></div><div class="sheet-body"><nav id="chapter-nav" aria-label="Страницы уровней"><button id="chapter-prev" aria-label="Предыдущие уровни">←</button><span><strong id="chapter-label">Уровни 1–20</strong><small id="chapter-name">Первые связи</small></span><button id="chapter-next" aria-label="Следующие уровни">→</button></nav><div id="level-grid" aria-label="Уровни кампании"></div><div id="source-deal-list" aria-label="Проверочные раздачи генератора" hidden></div><p id="campaign-done" class="small" hidden>Все 80 уровней пройдены. Любую раздачу можно сыграть ещё раз.</p></div><div class="sheet-actions"><button class="secondary" data-close>Назад</button></div></dialog>
 <dialog id="inspect-dialog" aria-labelledby="word-title"><button class="close" data-close aria-label="Закрыть">×</button><span class="eyebrow">КАРТОЧКА</span><h2 id="word-title"></h2><img id="word-image" alt="" hidden><p id="word-description"></p><details id="word-stack" hidden><summary></summary><ol></ol></details><button id="definition-refill" class="secondary" hidden>Пополнить объяснения</button><p id="definition-related" role="status" hidden></p><button id="definition-use" class="secondary" hidden>Связанное слово</button><button class="primary" data-close>Понятно</button></dialog>
@@ -108,7 +108,7 @@
 <dialog id="collection-details" class="sheet" aria-labelledby="collection-details-title">
   <div class="sheet-heading"><button type="button" class="close" data-close aria-label="Назад">×</button><h2 id="collection-details-title">Награды и прогресс</h2></div>
   <div class="sheet-body"><div id="collection-details-copy"></div><button type="button" id="collection-inbox-collection" class="secondary" hidden>Награда коллекции</button><div id="collection-inbox-treasure" hidden></div></div>
-  <div class="sheet-actions"><button type="button" id="collection-inbox-bonus" class="secondary" hidden>Бонус дня</button><button type="button" id="collection-inbox-tasks" class="secondary" hidden>Задания и награды</button><button type="button" id="collection-inbox-cycle" class="secondary" hidden>Пять побед</button><button type="button" id="collection-inbox-liveops" class="secondary" hidden>Сохранённые награды</button><button type="button" id="collection-inbox-apply" class="secondary" hidden>Примерить</button><button type="button" data-close class="primary">Готово</button></div>
+  <div class="sheet-actions"><button type="button" id="collection-inbox-bonus" class="secondary" hidden>Бонус дня</button><button type="button" id="collection-inbox-tasks" class="secondary" hidden>Задания и награды</button><button type="button" id="collection-inbox-cycle" class="secondary" hidden>Пять побед</button><button type="button" id="collection-inbox-return" class="secondary" hidden>Подарок за возвращение</button><button type="button" id="collection-inbox-liveops" class="secondary" hidden>Сохранённые награды</button><button type="button" id="collection-inbox-apply" class="secondary" hidden>Примерить</button><button type="button" data-close class="primary">Готово</button></div>
 </dialog>
 <dialog id="bonus-offer" class="sheet" aria-labelledby="bonus-title">
   <div class="sheet-heading"><button class="close" data-close aria-label="Закрыть">×</button><h2 id="bonus-title"></h2></div>
@@ -154,8 +154,37 @@
   </div>
   <div class="sheet-actions">
     <button class="primary" id="daily-reminder-consent" type="button">Напоминать</button>
+    <button class="secondary" id="daily-reminder-later" type="button" hidden>Не сейчас</button>
     <button class="secondary" id="daily-reminder-decline" type="button">Не напоминать</button>
   </div>
+</dialog>
+<dialog id="notification-settings" class="sheet" aria-labelledby="notification-settings-title">
+  <div class="sheet-heading"><button class="close" type="button" data-close aria-label="Назад">×</button><h2 id="notification-settings-title">Уведомления</h2></div>
+  <div class="sheet-body notification-options">
+    <label class="setting"><span>Уведомления игры</span><input id="notification-master" type="checkbox"></label>
+    <p id="notification-status" class="small" role="status" hidden></p>
+    <fieldset id="notification-categories">
+      <legend>О чём напоминать</legend>
+      <label class="setting"><span>Ежедневные раздачи и бонусы</span><input type="checkbox" data-notification-category="daily"></label>
+      <label class="setting notification-daily"><span>Напоминать каждый день</span><input id="notification-explicit-daily" type="checkbox"></label>
+      <label class="setting"><span>Награды и прогресс</span><input type="checkbox" data-notification-category="rewards"></label>
+      <label class="setting"><span>События с ограниченным сроком</span><input type="checkbox" data-notification-category="timed"></label>
+      <label class="setting"><span>Возвращение в игру</span><input type="checkbox" data-notification-category="return"></label>
+      <label class="setting"><span>Звук уведомлений</span><input id="notification-sound" type="checkbox"></label>
+    </fieldset>
+    <p class="small">Игра сама подбирает время, когда напомнить.</p>
+  </div>
+  <div class="sheet-actions"><button class="secondary" id="notification-os-settings" type="button">Настройки Android</button><button class="primary" data-close type="button">Готово</button></div>
+</dialog>
+<dialog id="notification-return" class="sheet" aria-labelledby="notification-return-title">
+  <div class="sheet-heading"><button class="close" type="button" data-close aria-label="Закрыть">×</button><h2 id="notification-return-title">С возвращением!</h2></div>
+  <div class="sheet-body notification-gift">
+    <img src="/art/cozy271/events/bonus-gift.webp" alt="" width="144" height="144">
+    <strong id="notification-return-prize"></strong>
+    <p class="small">Подарок можно забрать и позже в наградах.</p>
+    <p id="notification-return-status" role="status" hidden></p>
+  </div>
+  <div class="sheet-actions"><button class="primary" id="notification-return-claim" type="button">Забрать подарок</button><button class="secondary" id="notification-return-resume" type="button">К сохранённой игре</button></div>
 </dialog>
 <dialog id="replace-daily" aria-labelledby="replace-daily-title"><h2 id="replace-daily-title">Начать новый день?</h2><p>Новый ежедневный уровень заменит незавершённую ежедневную партию. Старую партию можно пока доиграть как тренировку. Кампания сохранится.</p><button id="replace-daily-yes" class="primary">Открыть новую раздачу</button><button class="secondary" data-close>Оставить старую</button></dialog>
 <dialog id="picture-dialog" class="sheet" aria-labelledby="picture-title">

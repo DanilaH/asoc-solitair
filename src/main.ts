@@ -1,3 +1,6 @@
+import { createNotificationPresentation } from './app/notification-ui';
+import { claimReturnGift, giftReceipt, notificationExperience, notificationState, qualifyNotificationGuide,
+  recordMeaningfulPlay, type ClockSample } from './domain/notifications/state';
 import { themedSubjectArt } from './game/art';
 import { activeCozyCosmetic, cozyCosmetics } from './domain/cozy-cosmetics';
 import { applyCozySelection, createCozyWorkshop } from './app/cozy-workshop';
@@ -59,7 +62,7 @@ import { CAMPAIGN_CURRICULUM } from './domain/campaign-curriculum';
 import { startCampaignDirector, updateCampaignDirector } from './domain/campaign-director';
 import { dailyForCurriculum } from './content/daily';
 import { switchMode } from './domain/sessions';
-import { cosmeticUnlocked, currentDailyStreak, dailyRewardEligible, localDay } from './domain/meta';
+import { campaignCount, cosmeticUnlocked, currentDailyStreak, dailyRewardEligible, localDay } from './domain/meta';
 import { WalletPresentation } from './app/wallet-presentation';
 import { unlockTrack, unlockedBetween } from './app/unlock-track';
 import { ContinueCheck } from './app/continue-check';
@@ -979,6 +982,107 @@ try {
   }, undefined, (feature, action, result) => trackProduct('engagement_event', {
     feature, action, ...(result && { result }),
   }));
+  let drainingNotifications = false;
+  let openNotificationBonus: (() => Promise<void>) | undefined;
+  let openNotificationTasks: (() => Promise<void>) | undefined;
+  const notificationUi: ReturnType<typeof createNotificationPresentation> | undefined = notificationExperience ? createNotificationPresentation(engagement, {
+    state: () => save,
+    update: change => store.mutate(change),
+    safe: () => alive && ready && !saving && !serviceBusy && !store.needsRecovery && !ads.showing &&
+      !document.hidden && !activePointers.size && !inspectMode && !dialogs.some(dialog => dialog.open) &&
+      (screen !== 'game' || !currentLesson()) && !runtime.activity.getBlockReasons().some(reason => reason !== 'screen'),
+    home: () => screen === 'home',
+    clock: notificationClock,
+    refreshClock: () => recoveryTime.refresh(),
+    open: (selector, back) => openDialog(selector, false, back),
+    settings: opener => openChildDialog('#notification-settings', '#settings', opener),
+    close: () => closeDialogs(),
+    resume: () => { if (save.attempt.board.phase === 'playing') showGame(); },
+    fallback: () => { if (screen !== 'home') goHome(); },
+    async route(fact): Promise<boolean> {
+      const currentResume = fact.route === 'resume' && save.attempt.id === fact.target;
+      if (!currentResume && screen !== 'home') goHome();
+      switch (fact.route) {
+        case 'daily': await activateMode('daily'); break;
+        case 'bonus': await openNotificationBonus?.(); break;
+        case 'tasks': await openNotificationTasks?.(); break;
+        case 'treasure': await openTreasure(); break;
+        case 'treasure-archive': {
+          const right = save.events?.treasure?.archive.find(row => row.kind === 'gift' &&
+            row.origin.start + ':' + row.origin.item === fact.target);
+          if (right?.kind === 'gift') await openTreasure(undefined, right.origin);
+          break;
+        }
+        case 'streak': $('#win-cycle-open').click(); break;
+        case 'collection': openCollectionAlbum(); break;
+        case 'workshop': {
+          const item = cozyCosmetics.find(row => row.id === fact.target);
+          if (item) {
+            workshop?.open(item.id);
+            openDialog('#appearance');
+            renderMeta(save, saving);
+            workshop?.render();
+            markWorkshopSeen();
+          }
+          break;
+        }
+        case 'resume': {
+          const original = [save.attempt, save.parked?.campaign, save.parked?.daily].find(item => item?.id === fact.target);
+          if (original) await activateMode(original.daily ? 'daily' : 'campaign', Boolean(original.daily));
+          break;
+        }
+        case 'gift': return notificationUi?.openGift() ?? false;
+        case 'lives': openLives(); break;
+        case 'return': return true;
+      }
+      return (fact.route === 'daily' || fact.route === 'resume') && $('#app').dataset.screen === 'game' ||
+        dialogs.some(dialog => dialog.open);
+    },
+    async claim(episode, origin) {
+      if (saving || serviceBusy) return false;
+      const previous = save, tier = previous.notifications?.gift?.tier;
+      const granted = await write((next, _grants, now) => {
+        const reward = claimReturnGift(next, episode, now);
+        if (reward && tier) productCommit(next, 'notification_event', { action: 'gift_claimed', tier }, giftReceipt(episode));
+        return reward;
+      }, economy('return_gift', 'free'));
+      if (!granted) return false;
+      runtime.play('cozy-medal', 'ui');
+      presentRewardDeltas('#notification-return', origin, previous);
+      return true;
+    },
+    track(action, entry) {
+      trackProduct('notification_event', { action, provider: entry.provider, reason: entry.reason, template: entry.template,
+        ...(entry.creative && { creative: entry.creative }), version: entry.version });
+    },
+    observePermission: result => trackProduct('notification_event', { action: 'permission', result }),
+  }, abort.signal) : undefined;
+  async function collectNotificationEvents() {
+    if (!notificationExperience || !engagement.available || drainingNotifications) return;
+    drainingNotifications = true;
+    try {
+      const rows = await engagement.notificationEvents(save.notifications?.nativeCursor ?? 0);
+      if (!alive || !rows.length) return;
+      await store.mutate(next => {
+        const state = notificationState(next);
+        for (const { sequence, ...fields } of rows) {
+          if (!Number.isSafeInteger(sequence) || sequence <= (state.nativeCursor ?? 0)) continue;
+          productCommit(next, 'notification_event', fields, 'notification-native:' + sequence);
+          state.nativeCursor = sequence;
+        }
+      });
+    } catch { /* The bounded native journal stays readable on the next foreground. */ }
+    finally { drainingNotifications = false; }
+  }
+  function notificationClock(): ClockSample | undefined {
+    const clock = recoveryTime.read();
+    const boot = /^android-(\d+)$/.exec(clock.timeline);
+    return boot ? { boot: Number(boot[1]), elapsed: clock.elapsed } : undefined;
+  }
+  function markWorkshopSeen() {
+    if (!notificationExperience || (save.notifications?.workshopSeen ?? 0) >= campaignCount(save)) return;
+    void store.mutate(next => { notificationState(next).workshopSeen = campaignCount(next); }).catch(() => undefined);
+  }
   let reviewActiveSince: number | undefined, reviewActiveMs = 0;
   const reviewSession = crypto.randomUUID();
   let answeringReminder = false;
@@ -1031,6 +1135,7 @@ try {
     finally { answeringReminder = false; }
   }
   function promptForReminder() {
+    if (notificationUi) { void notificationUi.present(); return; }
     if (!engagement.available || !alive || !ready || saving || serviceBusy || store.needsRecovery || ads.showing ||
         save.dailyReminder?.enabled || save.dailyReminder?.entryAnswered === true || dialogs.some(dialog => dialog.open) ||
         runtime.activity.getBlockReasons().some(reason => reason !== 'screen')) return;
@@ -1038,6 +1143,7 @@ try {
     trackProduct('engagement_event', { feature: 'reminder', action: 'prompt_shown' });
   }
   async function openReminderEntry() {
+    if (notificationUi) { await notificationUi.present(); return; }
     const allowed = () => alive && ready && !saving && !serviceBusy && !store.needsRecovery && !ads.showing &&
       !runtime.activity.getBlockReasons().some(reason => !['screen', 'modal'].includes(reason));
     if (dailyModeAvailable(save) && await engagement.takeDailyEntry(allowed) && allowed()) {
@@ -1240,6 +1346,7 @@ try {
       const opened = await write((next, _grants, now) => {
         const progress = observeTreasureSave(next, now);
         if (!progress || !(archive ? progress.archive.some(right => right.kind === 'gift' && sameTreasure(right.origin, archive)) : progress.current)) return false;
+        if (notificationExperience && !progress.opened) qualifyNotificationGuide(next, now);
         progress.opened = progress.introSeen = true;
         const start = archive?.start ?? progress.current!.start;
         productCommit(next, 'meta_event', { feature: 'treasure', action: 'opened', itemId: 'treasure',
@@ -1259,7 +1366,7 @@ try {
     // Historical offline browser matrices exercise their original entry paths.
     // Treasure remains available there, but its one-time overlay must not
     // intercept unrelated archived touch scenarios.
-    if (archiveGameplay267) return;
+    if (archiveGameplay267 || notificationUi?.processing()) return;
     const safe = () => Boolean(treasureUi && ready && alive && screen === 'home' && !saving && !serviceBusy &&
       !store.needsRecovery && !document.hidden && document.hasFocus() && !dialogs.some(dialog => dialog.open));
     if (!safe() || showingTreasureIntro || treasurePreview(Date.now()).introSeen || !treasurePreview(Date.now()).current) return;
@@ -1380,6 +1487,7 @@ try {
     $('#collection-inbox-tasks').hidden = result || !state.tasks;
     $('#collection-inbox-cycle').hidden = result || !state.cycle;
     $('#collection-inbox-liveops').hidden = result || !state.legacy;
+    $('#collection-inbox-return').hidden = result || !notificationUi || !save.notifications?.gift;
     const claim = $('#collection-inbox-collection');
     claim.hidden = result || !state.collection;
     if (state.collection) claim.textContent = { picture: 'Готовая картина', album: 'Готовый альбом', final: 'Суперфинал коллекции' }[state.collection.kind];
@@ -1907,8 +2015,13 @@ try {
   committed.notify();
   void engagement.recoverReview();
   if (save.dailyReminder?.enabled || save.events?.treasure?.reminders) void engagement.syncNotificationPermission();
-  $('#daily-reminder-consent').addEventListener('click', () => { void answerReminder(true); }, domOptions);
-  $('#daily-reminder-decline').addEventListener('click', () => { void answerReminder(false); }, domOptions);
+  if (notificationUi) {
+    $('#collection-inbox-return').addEventListener('click', () => notificationUi.openGift(returnToInbox()), domOptions);
+    if (save.notifications?.enabled) void notificationUi.refreshPermission();
+  } else {
+    $('#daily-reminder-consent').addEventListener('click', () => { void answerReminder(true); }, domOptions);
+    $('#daily-reminder-decline').addEventListener('click', () => { void answerReminder(false); }, domOptions);
+  }
   $('#ad-diagnostics').addEventListener('click', async () => {
     const native = await withinDeadline(ads.bridge?.bannerDiagnostics?.().catch(() => undefined) ?? Promise.resolve(undefined), 800);
     const method = await diagnostics.export($('#ad-diagnostics-output'), native);
@@ -2896,6 +3009,9 @@ try {
         }
         Object.assign(next, result.next);
         if (result.accepted) {
+          if (notificationExperience && ordinary) recordMeaningfulPlay(next, now, notificationClock());
+          if (notificationExperience && next.attempt.daily && beforeBoard.phase !== 'won' && next.attempt.board.phase === 'won')
+            qualifyNotificationGuide(next, now);
           if (collectionHome && recordCollectionWin(store.state, next, deal)) {
             const migrated = !store.state.events?.collections?.campaign
               ? (next.events?.collections?.campaign?.legacy ?? 0) * 2 : 0;
@@ -3914,7 +4030,7 @@ try {
     const legacy = legacyLiveOpsRewards(save).length;
     const collection = collectionHome ? collectionView(save).claim : undefined;
     const treasure = unlockedTreasureActions(now);
-    return { bonus, tasks, cycle, legacy, collection, treasure, total: bonus + tasks + cycle + legacy + Number(Boolean(collection)) + treasure.length };
+    return { bonus, tasks, cycle, legacy, collection, treasure, total: bonus + tasks + cycle + legacy + Number(Boolean(collection)) + treasure.length + Number(Boolean(notificationUi && save.notifications?.gift)) };
   }
 
   function postCampaignAction() {
@@ -3994,7 +4110,7 @@ try {
       const view = collectionView(save);
       const period = treasurePreview(Date.now()).current;
       if (treasureReminder && treasureReminderInput) {
-        treasureReminder.hidden = !period || !engagement.available;
+        treasureReminder.hidden = notificationExperience || !period || !engagement.available;
         treasureReminderInput.checked = Boolean(save.events?.treasure?.reminders);
       }
       collectionHome.treasure.hidden = !period;
@@ -4336,7 +4452,10 @@ try {
         $('#app').dataset.presentedDeal = renderedDealId;
         if (holdingResult()) clearDialogs();
         startup.mark('renderer');
-        requestAnimationFrame(() => { void openReminderEntry().then(maybeTreasureIntro); });
+        requestAnimationFrame(() => {
+          void openReminderEntry().then(maybeTreasureIntro);
+          void collectNotificationEvents();
+        });
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (!alive || startup.has('paint')) return;
           startup.mark('paint');
@@ -4352,7 +4471,7 @@ try {
         if (firstLaunch) { firstLaunch = false; showGame(); active.presentDeal(); announceDeal(); }
         else if (screen === 'game') { if (newDeal) announceDeal(); showGuidance(); }
         if (screen === 'game' && save.attempt.board.phase !== 'playing') outcome();
-        promptForReminder();
+        if (!notificationUi) promptForReminder();
       });
     },
   });
@@ -4409,8 +4528,11 @@ try {
     wasBackground = background;
     if (resumed) {
       committed.resume();
+      void collectNotificationEvents();
       if (save.dailyReminder?.enabled || save.events?.treasure?.reminders) void engagement.syncNotificationPermission();
-      void openReminderEntry().then(promptForReminder);
+      if (notificationUi && save.notifications?.enabled) void notificationUi.refreshPermission();
+      if (notificationUi) void notificationUi.present();
+      else void openReminderEntry().then(promptForReminder);
       if (!saving && (dailyBonusEnabled || freeSeasonalTrack)) void write(next => syncRetention(next, Date.now())).catch(() => undefined);
       if (dailyBonusEnabled) renderDailyBonus();
       if (TASKS_PREVIEW) renderTasks();
@@ -4527,7 +4649,7 @@ try {
       if (dialog === '#appearance') workshop?.open();
       openDialog(dialog);
       renderMeta(save, saving);
-      if (dialog === '#appearance') workshop?.render();
+      if (dialog === '#appearance') { workshop?.render(); markWorkshopSeen(); }
     }, domOptions);
   function openWallet(back?: () => void) {
     if (!casual) { openHelpers(); return; }
@@ -4547,6 +4669,7 @@ try {
     renderMeta(save, saving);
     workshop?.open();
     openChildDialog('#appearance', '#settings', $('#appearance-settings'));
+    markWorkshopSeen();
   }, domOptions);
   $('#apply-unlock').addEventListener('click', async () => {
     const choice = unlockChoice; if (!choice || saving || !cosmeticUnlocked(save, choice)) return;
@@ -4588,6 +4711,7 @@ try {
         }
       } catch { message('Не удалось открыть ежедневный бонус.', true); }
     }
+    openNotificationBonus = showDailyBonus;
     $('#collection-inbox-bonus').addEventListener('click', () => { void showDailyBonus(false, returnToInbox()); }, domOptions);
     $('#daily-bonus-open').addEventListener('click', () => { void showDailyBonus(); }, domOptions);
     $('#context-bonus-open').addEventListener('click', () => { void showDailyBonus(true); }, domOptions);
@@ -4606,6 +4730,7 @@ try {
           syncRetention(next, now);
           const prize = claimDailyBonus(next, id, now);
           if (!prize) return;
+          if (notificationExperience) qualifyNotificationGuide(next, now);
           recordTaskSignal(next, now, { id: `bonus:${id}`, kind: 'CollectDailyBonuses', channel: 'daily-bonus', amount: 1 });
           if (prize.kind === 'Coins') recordTaskSignal(next, now, { id: `bonus-coins:${id}`, kind: 'EarnCoins', channel: 'wallet', amount: prize.quantity });
           return prize;
@@ -4674,12 +4799,14 @@ try {
           const now = Date.now();
           scheduleTaskDay(next, now);
           logTaskAction(next, 'DailyLogin', 'login');
+          if (notificationExperience && taskRewardState(next, now).readyCount) qualifyNotificationGuide(next, now);
         });
         openDialog('#daily-tasks-dialog', false, back);
         tasksEntering = true;
         try { renderTasks(); } finally { tasksEntering = false; }
       } catch { message('Не удалось открыть задачи.', true); }
     }
+    openNotificationTasks = openDailyTasks;
     $('#daily-tasks-open').addEventListener('click', () => { void openDailyTasks(); }, domOptions);
     $('#collection-inbox-tasks').addEventListener('click', () => { void openDailyTasks(returnToInbox()); }, domOptions);
     $('#daily-tasks-weekly').addEventListener('click', () => {

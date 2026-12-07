@@ -181,6 +181,7 @@ export interface Save {
   parked?: { campaign?: Attempt; daily?: Attempt };
   analyticsJournal?: AnalyticsJournal;
   dailyReminder?: DailyReminderSettings;
+  notifications?: import('./notifications/state').NotificationState;
   reviewExperience?: ReviewExperience;
   unlockSchedule?: { version: 1; legacyDaily?: true; legacyTasks?: true };
   platform?: PlatformState;

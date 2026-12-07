@@ -62,6 +62,32 @@ final class NotificationPlannerCheck {
             clock = Math.max(clock, limit - 1);
         }
         check(history.size() == 5, "one comeback per reached stage across 35 days");
+        List<Dispatch> regular = new ArrayList<>();
+        int maximum = 0, quiet = 0;
+        for (int day = 0; day < 35; day++) {
+            long open = START + day * DAY, end = open + 12 * HOUR;
+            List<Candidate> reasons = new ArrayList<>();
+            if (day % 5 != 4) {
+                reasons.add(candidate("daily:" + day, 110, open, end, false, false));
+                reasons.add(candidate("tasks.chest:" + day, 90, open, end, true, false));
+            }
+            if (day % 5 == 0) reasons.add(candidate("treasure.expiry:" + day, 100, open, end, true, false));
+            long time = open;
+            int delivered = 0;
+            Plan plan;
+            while ((plan = next(reasons, regular, CHANNELS, time, open, open, 38, UTC)) != null && plan.due() < end) {
+                int slot = delivered + 1;
+                check(slot <= 3, "multi-provider daily cap");
+                check(slot < 3 || plan.candidate().major(), "third is major");
+                time = plan.due();
+                regular.add(new Dispatch(plan.candidate().dedup(), time, true, true));
+                delivered++;
+            }
+            maximum = Math.max(maximum, delivered);
+            if (delivered == 0) quiet++;
+        }
+        check(maximum == 3 && quiet == 7, "regular play during 35 days permits valuable third slots and silent days");
+        System.out.println("regular days=35 posted=" + regular.size() + " quiet=" + quiet + " max=" + maximum);
         System.out.println("PASS native planner policy and civil-time boundaries");
     }
 }

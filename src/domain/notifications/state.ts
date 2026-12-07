@@ -1,3 +1,4 @@
+import { LIVES_RULES } from '../campaign-lives';
 import { releaseProfile } from '../../config/profile';
 import { localDay } from '../meta';
 import type { Save } from '../types';
@@ -28,6 +29,8 @@ export interface NotificationState {
   lastGiftClaimAt: number;
   workshopSeen: number;
   nativeCursor?: number;
+  treasureSeen?: number;
+  lifeCycle?: { fullAt: number };
 }
 
 export const giftRewards = {
@@ -54,7 +57,8 @@ export function validNotifications(state: NotificationState) {
     ['unknown', 'granted', 'denied', 'system-blocked', 'unavailable'].includes(state.permission) &&
     state.guide && ['pending', 'later', 'disabled', 'enabled'].includes(state.guide.answer) &&
     [state.guide.shown, state.guide.lastAt, state.guide.qualifiedAt, state.lastPlay, state.lastGiftClaimAt, state.workshopSeen].every(natural) &&
-    state.guide.shown <= 2 && (state.nativeCursor === undefined || natural(state.nativeCursor)) &&
+    state.guide.shown <= 2 && [state.nativeCursor, state.treasureSeen].every(value => value === undefined || natural(value)) &&
+    (state.lifeCycle === undefined || natural(state.lifeCycle?.fullAt) && state.lifeCycle.fullAt > 0) &&
     Array.isArray(state.playDays) && state.playDays.length <= 14 &&
     state.playDays.every(row => row && /^\d{4}-\d\d-\d\d$/.test(row.date) && natural(row.bin) && row.bin < 48) &&
     new Set(state.playDays.map(row => row.date)).size === state.playDays.length &&
@@ -114,4 +118,19 @@ export function claimReturnGift(save: Save, episode: number, now: number) {
   state.lastGiftClaimAt = now;
   delete state.gift;
   return reward;
+}
+
+
+/** The existing timer is the authority. A paid or earned life cancels an
+ * outstanding notification plan instead of masquerading as a timer refill. */
+export function trackLifeNotification(before: Save, save: Save, now: number, source?: string) {
+  const current = save.campaignLives, previous = before.campaignLives;
+  if (!current || current.remaining === previous?.remaining && current.refillAt === previous?.refillAt) return;
+  const existing = save.notifications?.lifeCycle;
+  if (current.remaining === 0 && current.refillAt !== undefined) {
+    notificationState(save).lifeCycle = { fullAt: current.refillAt + (LIVES_RULES.max - 1) * LIVES_RULES.refillMs };
+  } else if (existing && (source !== 'life_timer' ||
+    current.remaining === LIVES_RULES.max && now < existing.fullAt)) {
+    delete save.notifications!.lifeCycle;
+  }
 }

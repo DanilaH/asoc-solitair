@@ -1,6 +1,6 @@
 import { createNotificationPresentation } from './app/notification-ui';
 import { claimReturnGift, giftReceipt, notificationExperience, notificationState, qualifyNotificationGuide,
-  recordMeaningfulPlay, type ClockSample } from './domain/notifications/state';
+  recordMeaningfulPlay, trackLifeNotification, type ClockSample } from './domain/notifications/state';
 import { themedSubjectArt } from './game/art';
 import { activeCozyCosmetic, cozyCosmetics } from './domain/cozy-cosmetics';
 import { applyCozySelection, createCozyWorkshop } from './app/cozy-workshop';
@@ -1032,7 +1032,10 @@ try {
           break;
         }
         case 'gift': return notificationUi?.openGift() ?? false;
-        case 'lives': openLives(); break;
+        case 'lives':
+          await write(next => refreshCampaignLives(next, Date.now()), economy('life_timer', 'free'));
+          openLives();
+          break;
         case 'return': return true;
       }
       return (fact.route === 'daily' || fact.route === 'resume') && $('#app').dataset.screen === 'game' ||
@@ -1346,7 +1349,10 @@ try {
       const opened = await write((next, _grants, now) => {
         const progress = observeTreasureSave(next, now);
         if (!progress || !(archive ? progress.archive.some(right => right.kind === 'gift' && sameTreasure(right.origin, archive)) : progress.current)) return false;
-        if (notificationExperience && !progress.opened) qualifyNotificationGuide(next, now);
+        if (notificationExperience) {
+          if (!progress.opened) qualifyNotificationGuide(next, now);
+          if (!archive && progress.current) notificationState(next).treasureSeen = progress.current.start;
+        }
         progress.opened = progress.introSeen = true;
         const start = archive?.start ?? progress.current!.start;
         productCommit(next, 'meta_event', { feature: 'treasure', action: 'opened', itemId: 'treasure',
@@ -1791,6 +1797,7 @@ try {
         const now = Date.now(), grant = freeSeasonalTrack ? settleFreeCampaignBonus(next, now) : undefined;
         const grants = grant ? [grant] : [];
         const value = change(next, grants, now);
+        if (notificationExperience) trackLifeNotification(before, next, now, operation?.source);
         if (next.attempt.id === before.attempt.id && rejectedTotal > (next.attempt.telemetry?.counts?.rejected ?? 0))
           attemptCounts(next.attempt).rejected = rejectedTotal;
         recordProductTransaction(before, next, operation, grants);

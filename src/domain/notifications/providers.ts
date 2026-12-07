@@ -1,3 +1,4 @@
+import { LIVES_PREVIEW, LIVES_RULES } from '../campaign-lives';
 import { cozyCosmetics } from '../cozy-cosmetics';
 import { dailyBonusState } from '../events/daily-bonus';
 import { collectionView } from '../events/collection';
@@ -96,8 +97,9 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
   if (prefix >= 15 && now >= (save.events?.clocks.local ?? 0)) {
     const window = treasureWindow(now);
     if (window && (!period || period.start <= window.start)) {
-      add('timed', 'treasure.start', 'treasure', String(window.start), 70,
-        { ...major, available: window.start, expires: Math.min(window.start + DAY, activeUntil) });
+      if (window.start > (state.treasureSeen ?? 0))
+        add('timed', 'treasure.start', 'treasure', String(window.start), 70,
+          { ...major, available: window.start, expires: Math.min(window.start + DAY, activeUntil) });
       const next = treasureWindow(window.end);
       if (next) add('timed', 'treasure.start', 'treasure', String(next.start), 70,
         { ...major, available: next.start, expires: Math.min(next.start + DAY, activeUntil) });
@@ -141,6 +143,14 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
     if (remaining === 1 || remaining === 2)
       add('rewards', 'cosmetic.near', 'workshop', cosmetic.id, 80,
         { values: { ...values, winsPhrase: firstWins(remaining) }, art: `cosmetic.${cosmetic.id}` });
+  }
+
+  const lives = save.campaignLives, refill = state.lifeCycle;
+  if (LIVES_PREVIEW && lives && refill && !lives.pending) {
+    const forecast = lives.refillAt === undefined ? lives.remaining === LIVES_RULES.max :
+      lives.refillAt + (LIVES_RULES.max - lives.remaining - 1) * LIVES_RULES.refillMs === refill.fullAt;
+    if (forecast) add('rewards', 'lives.refill', 'lives', String(refill.fullAt), 60,
+      { available: refill.fullAt, expires: Math.min(refill.fullAt + DAY, activeUntil) });
   }
 
   const resumed = [save.attempt, save.parked?.campaign, save.parked?.daily].find(item =>

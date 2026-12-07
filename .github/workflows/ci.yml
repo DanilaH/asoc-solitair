@@ -1324,12 +1324,13 @@ jobs:
           adb install -r "$new_apk"
           export ASOC_QA_APK_COMMIT=$(git rev-parse HEAD)
           node tools/qa/treasure-native.mjs
-      - name: Post a standard Android notification and route the shade tap
+      - name: Post actual Daily and Treasure Android notifications and route shade taps
         if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' && (github.head_ref || github.ref_name) == 'feat/274-notification-return' }}
-        timeout-minutes: 6
+        timeout-minutes: 9
         run: |
           export ASOC_QA_APK_COMMIT=$(git rev-parse HEAD)
           node tools/qa/notification-native.mjs
+          ASOC_NRE_ANDROID_TREASURE=1 node tools/qa/notification-native.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

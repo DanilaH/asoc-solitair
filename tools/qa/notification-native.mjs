@@ -6,7 +6,8 @@ import { adb, installNativeFixture, nativeStatePath } from './native-canonical-f
 import { androidWebView } from './pf253-android-webview.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
-const out = '.recording/issue274/android';
+const treasure = process.env.ASOC_NRE_ANDROID_TREASURE === '1';
+const out = '.recording/issue274/android/' + (treasure ? 'treasure' : 'daily');
 const stateFile = 'shared_prefs/solitaire_notifications_v1.xml';
 const remote = '/sdcard/asoc-274-notification.mp4';
 const permission = 'android.permission.POST_NOTIFICATIONS';
@@ -45,12 +46,16 @@ try {
   adb('shell', 'settings', 'put', 'global', 'auto_time', '0');
   adb('shell', 'settings', 'put', 'global', 'auto_time_zone', '0');
   adb('shell', 'cmd', 'alarm', 'set-timezone', 'UTC');
-  const stamp = Date.UTC(2026, 11, 8, 18, 59);
+  adb('shell', 'cmd', 'uimode', 'night', treasure ? 'yes' : 'no');
+  adb('shell', 'settings', 'put', 'system', 'font_scale', treasure ? '1.5' : '1.0');
+  const stamp = treasure ? Date.UTC(2026, 11, 13, 11, 58, 50) : Date.UTC(2026, 11, 8, 18, 58, 50);
+  const expectedDue = treasure ? Date.UTC(2026, 11, 13, 12) : Date.UTC(2026, 11, 8, 19);
+  const reasonPrefix = treasure ? 'treasure.expiry:' : 'daily.';
   adb('shell', 'cmd', 'alarm', 'set-time', String(stamp));
   assert(Math.abs(Number(adb('shell', 'date', '+%s')) * 1000 - stamp) < 30_000);
   adb('shell', 'pm', 'clear', pkg);
-  const fixture = JSON.parse(readFileSync('.recording/issue266/native-fixture.json', 'utf8'));
-  fixture.dailyReminder.enabled = true;
+  const fixture = JSON.parse(readFileSync('.recording/issue266/' + (treasure ? 'notification-treasure' : 'native-fixture') + '.json', 'utf8'));
+  fixture.dailyReminder.enabled = !treasure;
   fixture.dailyReminder.time = '12:15';
   installNativeFixture(pkg, fixture, mark);
   adb('shell', 'pm', 'grant', pkg, permission);
@@ -65,17 +70,17 @@ try {
   const before = readSave();
   const posted = text => text.split('\n').some(line => line.includes(pkg) && /\bid=6800\b/.test(line));
   assert.equal(before.dailyReminder.time, '12:15');
-  assert.equal(before.notifications.explicitDaily, true);
-  assert.deepEqual(before.notifications.categories, { daily: true, rewards: false, timed: false, return: false });
+  assert.equal(before.notifications.explicitDaily, !treasure);
+  assert.deepEqual(before.notifications.categories, { daily: !treasure, rewards: false, timed: treasure, return: false });
   assert.equal(before.notificationProjection.revision, before.revision);
   await browser.close();
   browser = undefined;
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
   const alarm = await until(() => {
     const current = readPlan();
-    return current.due > 0 && current.key.startsWith('daily.') && current;
-  }, 'No single planned Daily notification');
-  assert.equal(alarm.due, Date.UTC(2026, 11, 8, 19));
+    return current.due > 0 && current.key.startsWith(reasonPrefix) && current;
+  }, 'No single planned notification for ' + reasonPrefix);
+  assert.equal(alarm.due, expectedDue);
   mark('actual scheduled alarm', { ...alarm, testWallClock: true, preservedLegacyTime: '12:15' });
 
   adb('shell', 'rm', '-f', remote);
@@ -100,7 +105,12 @@ try {
   writeFileSync(out + '/notification-dumpsys.txt', notifications.split('\n').filter(line => line.includes(pkg)).join('\n'));
   adb('shell', 'cmd', 'statusbar', 'expand-notifications');
   await wait(700);
-  screenshot('system-shade');
+  screenshot('system-shade-compact');
+  if (treasure) {
+    adb('shell', 'input', 'swipe', '400', '390', '400', '710', '470');
+    await wait(600);
+    screenshot('system-shade-expanded-attempt');
+  }
   adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-window.xml');
   const tree = adb('shell', 'cat', '/sdcard/asoc-nre-window.xml');
   const catalog = JSON.parse(readFileSync('public/notifications/ru-v1.json', 'utf8'));
@@ -114,13 +124,18 @@ try {
   browser = await androidWebView(pkg, mark, { outDir: out });
   const launched = browser.contexts().flatMap(context => context.pages()).find(view => /^https?:\/\/localhost/.test(view.url()));
   assert(launched);
-  await launched.locator('#app[data-screen=game]').waitFor({ timeout: 35_000 });
+  await launched.locator(treasure ? '#treasure-path[open]' : '#app[data-screen=game]').waitFor({ timeout: 35_000 });
   const after = readSave();
-  assert.equal(after.attempt.daily?.dayId, '2026-12-08');
-  assert.deepEqual(after.parked.campaign.board, before.attempt.board);
+  if (treasure) {
+    assert.equal(after.events.treasure.current.step, before.events.treasure.current.step);
+    assert.deepEqual(after.attempt.board, before.attempt.board);
+  } else {
+    assert.equal(after.attempt.daily?.dayId, '2026-12-08');
+    assert.deepEqual(after.parked.campaign.board, before.attempt.board);
+  }
   assert.deepEqual(after.profile, before.profile);
-  screenshot('actual-daily-route');
-  mark('actual Android tap routed without reward or changed parked game', { route: 'daily', date: after.attempt.daily.dayId });
+  screenshot('actual-route');
+  mark('actual Android tap routed without reward or changed parked game', { route: treasure ? 'treasure' : 'daily' });
 } finally {
   if (browser) await browser.close();
   if (screenrecord) {

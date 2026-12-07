@@ -1,3 +1,4 @@
+import { M2_BONUS_CATALOG, openDailyBonusRound } from '../../src/domain/events/daily-bonus';
 import { expect, test, type Page } from '@playwright/test';
 import { campaignDeals, campaignIssuance, selectCampaignDeal } from '../../src/content/campaign';
 import { profileAt } from '../fixtures/functional-audit-225';
@@ -177,7 +178,9 @@ test('bonus receipt and exit fit above the reserved banner after a real claim', 
   const compact = info.project.name === 'compact';
   const size = compact ? { width: 320, height: 480, banner: 90 } : { width: 390, height: 844, banner: 60 };
   await page.setViewportSize({ width: size.width, height: size.height });
-  await open(page, fixture(19));
+  const save = fixture(19);
+  openDailyBonusRound(save, Date.parse('2026-11-30T12:00:00Z'), 'cozy271-receipt-coins', () => 0, M2_BONUS_CATALOG);
+  await open(page, save);
   await page.locator('#banner-slot').evaluate((slot, banner) => {
     slot.removeAttribute('hidden');
     slot.style.height = `${banner}px`;

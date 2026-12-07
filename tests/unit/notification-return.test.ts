@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { LIVES_PREVIEW, LIVES_RULES } from '../../src/domain/campaign-lives';
 import { campaignId } from '../../src/domain/progression';
 import type { Save } from '../../src/domain/types';
 import { DAY, claimReturnGift, giftReceipt, mayShowNotificationGuide, notificationState,
-  observeReturnGift, qualifyNotificationGuide, recordMeaningfulPlay, validNotifications } from '../../src/domain/notifications/state';
+  observeReturnGift, qualifyNotificationGuide, recordMeaningfulPlay, trackLifeNotification, validNotifications } from '../../src/domain/notifications/state';
 import { notificationFacts } from '../../src/domain/notifications/providers';
 
 const now = Date.UTC(2026, 11, 7, 12);
@@ -87,4 +88,23 @@ describe('notification preferences and return rights', () => {
     expect(returned).toHaveLength(1);
     expect(returned[0]).toMatchObject({ reason: 'return.gift', route: 'gift', values: { giftContents: '100 монет и отмена' } });
   });
+
+  it('projects real timer restoration only on the live lives profile and invalidates a paid change', () => {
+    const before = fixture(), save = structuredClone(before), state = notificationState(save);
+    state.enabled = true;
+    state.categories.rewards = true;
+    save.campaignLives = { version: 2, remaining: 0, observedAt: now, refillAt: now + LIVES_RULES.refillMs, earnedCredits: 0 };
+    trackLifeNotification(before, save, now, 'mode_switch');
+    const fullAt = now + LIVES_RULES.max * LIVES_RULES.refillMs;
+    expect(state.lifeCycle).toEqual({ fullAt });
+    const planned = notificationFacts(save, state, now).find(row => row.reason === 'lives.refill');
+    if (LIVES_PREVIEW) expect(planned).toMatchObject({ route: 'lives', target: String(fullAt), available: fullAt });
+    else expect(planned).toBeUndefined();
+    const depleted = structuredClone(save);
+    save.campaignLives = { ...save.campaignLives, remaining: 1 };
+    trackLifeNotification(depleted, save, now + 5000, 'life_refill');
+    expect(state.lifeCycle).toBeUndefined();
+    expect(notificationFacts(save, state, now).some(row => row.reason === 'lives.refill')).toBe(false);
+  });
+
 });

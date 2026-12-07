@@ -414,7 +414,9 @@ jobs:
         run: |
           npx vite build --ssr tools/qa/verify-cozy-topics.ts --outDir .recording/u271-topic-proof
           node .recording/u271-topic-proof/verify-cozy-topics.js
-          npx playwright test tests/browser/cozy271.spec.ts --output=test-results/issue271
+          npx vite build --ssr tools/qa/cozy-card-art-fixtures.ts --outDir .recording/issue273-art-build
+          node .recording/issue273-art-build/cozy-card-art-fixtures.js
+          npx playwright test tests/browser/cozy271.spec.ts tests/browser/cozy-art.spec.ts --output=test-results/issue271
       - name: Verify the archived PR227 profile through the campaign UI
         env:
           VITE_ASOC_PROFILE: c8-release-v1

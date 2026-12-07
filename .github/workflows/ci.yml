@@ -1122,12 +1122,6 @@ jobs:
         with:
           name: android-builds-azur21-v1
           path: .recording/r255-installed-a
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 46463287382
-          name: android-builds-rc255-v1
-          path: .recording/r257-old-apk
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -1193,8 +1187,17 @@ jobs:
           ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
           ASOC_NATIVE_OUT: .recording/issue255/actual-no-earned
         run: node tools/qa/pf253-native-no-reward.mjs
-      - name: Upgrade the exact signed code65 package with retained L6, parked Daily, Undo and claims
+      - name: Fetch the historical signed Code65 package for its upgrade test
+        id: r257-code65
         if: ${{ !cancelled() && steps.r257-device.outcome == 'success' }}
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46463287382
+          name: android-builds-rc255-v1
+          path: .recording/r257-old-apk
+      - name: Upgrade the exact signed code65 package with retained L6, parked Daily, Undo and claims
+        if: ${{ !cancelled() && steps.r257-code65.outcome == 'success' }}
         env:
           ASOC_UPGRADE_CASE: heritage
           ASOC_UPGRADE_FROM_CODE: '65'

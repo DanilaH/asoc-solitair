@@ -147,9 +147,17 @@
 </dialog>
 <dialog id="restart-confirm" aria-labelledby="restart-confirm-title"><h2 id="restart-confirm-title">Начать заново?</h2><p id="restart-confirm-copy">Карты вернутся на исходные места. Потраченные помощники не восстановятся, текущие отметки пяти побед сбросятся.</p><button id="restart-confirm-yes" class="primary">Начать заново</button><button class="secondary" data-close>Продолжить партию</button></dialog>
 <dialog id="daily-reminder-dialog" class="sheet" aria-labelledby="daily-reminder-title" aria-describedby="daily-reminder-copy">
-  <div class="sheet-heading"><h2 id="daily-reminder-title">Напоминать о ежедневном уровне?</h2></div>
+  <div class="sheet-heading">
+    <img class="notification-hero" id="notification-guide-art" src="./art/cozy271/events/gift.webp" alt="" hidden>
+    <h2 id="daily-reminder-title">Напоминать о ежедневном уровне?</h2>
+  </div>
   <div class="sheet-body">
     <p id="daily-reminder-copy">Когда откроется ежедневный уровень, будем напоминать о нём в 19:00 по местному времени, если он ещё не пройден.</p>
+    <ul id="notification-guide-benefits" class="notification-benefits" hidden>
+      <li><img src="./art/cozy271/events/calendar.webp" alt="">Новая ежедневная раздача</li>
+      <li><img src="./art/rewards269/larets-closed.webp" alt="">Готовые награды и ларцы</li>
+      <li><img src="./art/cozy271/events/medal.webp" alt="">Интересные события и цели</li>
+    </ul>
     <p id="daily-reminder-error" role="alert" hidden>Не удалось сохранить выбор. Попробуйте ещё раз.</p>
   </div>
   <div class="sheet-actions">
@@ -177,10 +185,9 @@
   <div class="sheet-actions"><button class="secondary" id="notification-os-settings" type="button">Настройки Android</button><button class="primary" data-close type="button">Готово</button></div>
 </dialog>
 <dialog id="notification-return" class="sheet" aria-labelledby="notification-return-title">
-  <div class="sheet-heading"><button class="close" type="button" data-close aria-label="Закрыть">×</button><h2 id="notification-return-title">С возвращением!</h2></div>
+  <div class="sheet-heading"><button class="close" type="button" data-close aria-label="Закрыть">×</button><img class="notification-hero" src="./art/rewards269/larets-closed.webp" alt=""><h2 id="notification-return-title">С возвращением!</h2></div>
   <div class="sheet-body notification-gift">
-    <img src="./art/cozy271/events/gift.webp" alt="" width="144" height="144">
-    <strong id="notification-return-prize"></strong>
+    <div id="notification-return-prize" class="notification-prize" role="group"></div>
     <p class="small">Подарок можно забрать и позже в наградах.</p>
     <p id="notification-return-status" role="status" hidden></p>
   </div>

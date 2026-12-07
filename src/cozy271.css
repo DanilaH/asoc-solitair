@@ -591,5 +591,15 @@ html:not([data-collection]) #calendar-date-state { display: none; }
 #notification-settings .notification-daily{padding-inline-start:1rem}
 #notification-settings .sheet-actions,#notification-return .sheet-actions{flex-wrap:wrap}
 .notification-gift{display:grid;justify-items:center;text-align:center;gap:.6rem}
-.notification-gift img{display:block;width:clamp(64px,19vh,144px);height:auto;aspect-ratio:1;max-width:48%;object-fit:contain}
-.notification-gift strong{font-size:1.22rem}
+#notification-return .sheet-heading,#daily-reminder-dialog[data-notification-guide] .sheet-heading{text-align:center}
+.notification-hero:not([hidden]){display:block;width:clamp(58px,16vh,132px);height:auto;aspect-ratio:1;margin:0 auto .2rem;object-fit:contain}
+#notification-return .sheet-heading h2,#daily-reminder-dialog[data-notification-guide] h2{margin-inline:0}
+.notification-prize{width:min(100%,22rem);display:flex;justify-content:center;gap:.8rem;flex-wrap:wrap;padding:.55rem;border:1px solid #deb877;background:#fff1ce;border-radius:.7rem}
+.notification-prize strong{display:flex;align-items:center;gap:.3rem;font-size:1.2rem}
+.notification-prize img,.notification-benefits img{width:2rem;height:2rem;object-fit:contain}
+.notification-benefits:not([hidden]){display:grid;gap:0;list-style:none;padding:0;margin:0}
+.notification-benefits li{display:flex;align-items:center;gap:.65rem;min-height:2.65rem;border-top:1px solid #d8be8b;padding-block:.3rem}
+#daily-reminder-dialog[data-notification-guide] .sheet-body>p:first-child{text-align:center}
+#notification-return .primary,#notification-settings .primary,#daily-reminder-dialog[data-notification-guide] .primary{
+  background:linear-gradient(#35775a,#194936);color:#fff6df;border-color:#224938;box-shadow:0 3px 0 #153c2e
+}

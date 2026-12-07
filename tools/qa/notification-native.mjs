@@ -82,6 +82,12 @@ try {
   }, 'No single planned notification for ' + reasonPrefix);
   assert.equal(alarm.due, expectedDue);
   mark('actual scheduled alarm', { ...alarm, testWallClock: true, preservedLegacyTime: '12:15' });
+  if (treasure) {
+    adb('shell', 'am', 'kill', pkg);
+    await until(() => !adb('shell', 'pidof ' + pkg + ' || true'), 'Background app process did not die');
+    assert.deepEqual(readPlan(), alarm);
+    mark('cold tap setup', { processDead: true, forceStopped: false });
+  }
 
   adb('shell', 'rm', '-f', remote);
   screenrecord = spawn('adb', ['shell', 'screenrecord', '--size', '540x1200', '--time-limit', '120', remote]);

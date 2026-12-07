@@ -1,3 +1,4 @@
+import { prizeIcon } from './casual-ui';
 import type { Save } from '../domain/types';
 import { notificationFacts, type NotificationFact } from '../domain/notifications/providers';
 import { DAY, giftRewards, mayShowNotificationGuide, notificationCategories, notificationState, observeReturnGift,
@@ -84,7 +85,17 @@ export function createNotificationPresentation(engagement: Engagement, ui: Notif
     const gift = state()?.gift;
     if (!gift) return false;
     giftPresented = gift.episode;
-    get('#notification-return-prize').textContent = giftRewards[gift.tier].label;
+    const reward = giftRewards[gift.tier], prize = get('#notification-return-prize');
+    prize.setAttribute('aria-label', reward.label);
+    prize.replaceChildren(...([['Coins', reward.coins], ['MoveHint', reward.hints], ['Undo', reward.undos]] as const)
+      .filter(([, amount]) => amount > 0).map(([kind, amount]) => {
+        const part = document.createElement('strong');
+        const icon = prizeIcon(kind);
+        icon.alt = '';
+        part.setAttribute('aria-hidden', 'true');
+        part.append(icon, String(amount));
+        return part;
+      }));
     get('#notification-return-status').hidden = true;
     get<HTMLButtonElement>('#notification-return-claim').disabled = false;
     ui.open('#notification-return', back);
@@ -131,8 +142,12 @@ export function createNotificationPresentation(engagement: Engagement, ui: Notif
     finally { working = false; }
   }
 
-  get('#daily-reminder-title').textContent = 'Напоминать об игре?';
-  get('#daily-reminder-copy').textContent = 'Напомним о новых раздачах, готовых наградах и событиях. Вы сами выбираете, о чём напоминать.';
+  get('#daily-reminder-dialog').dataset.notificationGuide = '';
+  get('#daily-reminder-title').textContent = 'Не пропустите подарки';
+  get('#daily-reminder-copy').textContent = 'Будем напоминать о том, что действительно ждёт вас в игре.';
+  get('#daily-reminder-consent').textContent = 'Разрешить уведомления';
+  get('#notification-guide-art').hidden = false;
+  get('#notification-guide-benefits').hidden = false;
   get('#daily-reminder-later').hidden = false;
   on('#daily-reminder-consent', 'click', () => { void answer(true); });
   on('#daily-reminder-later', 'click', () => { void answer(false, true); });

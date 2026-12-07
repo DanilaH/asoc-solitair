@@ -363,9 +363,10 @@ export class SaveStore {
       const projection = { version: 1, revision: save.revision, observed, enabled: settings.enabled,
         sound: settings.sound, lastPlay: settings.lastPlay, activity: settings.playDays,
         facts: notificationFacts(save, settings, observed) };
-      return raw.slice(0, -1) + ',"notificationProjection":' + JSON.stringify(projection) + '}';
+      const projected = raw.slice(0, -1) + ',"notificationProjection":' + JSON.stringify(projection) + '}';
+      return new TextEncoder().encode(projected).byteLength <= 4_194_304 ? projected : raw;
     } catch {
-      return raw.slice(0, -1) + ',"notificationProjection":null}';
+      return raw;
     }
   }
   private async persist(raw: string) {

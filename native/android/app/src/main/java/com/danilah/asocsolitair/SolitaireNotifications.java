@@ -180,13 +180,17 @@ final class SolitaireNotifications {
     }
 
     private static void cancelAlarm(Context c, SharedPreferences state) {
+        if (state.contains("due")) event(state, "cancel", state.getString("dueReason", ""), null);
+        clearAlarm(c, state);
+    }
+
+    private static void clearAlarm(Context c, SharedPreferences state) {
         PendingIntent old = PendingIntent.getBroadcast(c, ALARM_ID, alarm(c),
             PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
         if (old != null) {
             c.getSystemService(AlarmManager.class).cancel(old);
             old.cancel();
         }
-        if (state.contains("due")) event(state, "cancel", state.getString("dueReason", ""), null);
         state.edit().remove("due").remove("dueKey").remove("dueReason").apply();
     }
 
@@ -246,7 +250,7 @@ final class SolitaireNotifications {
             }
             boolean delivered = false;
             if (ourAlarm && trigger.getLongExtra("due", -2) == prior && key.equals(trigger.getStringExtra("key"))) {
-                cancelAlarm(c, state);
+                clearAlarm(c, state);
                 if (priorFact != null && now >= prior && now - prior <= NotificationPlanner.LATE &&
                     allowed.contains(priorFact.candidate().channel()) && !blocked() &&
                     NotificationPlanner.permits(priorFact.candidate(), journal, now, current.lastPlay(), zone)) {

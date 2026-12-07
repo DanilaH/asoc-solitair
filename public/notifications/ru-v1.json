@@ -1,7 +1,7 @@
 {
-  "revision": "ru-nre-r2-A-review-1",
-  "status": "PREPRODUCTION_REVIEW",
-  "productCheckpoint": "b5ffc534c82b0fcf821f9d9876ff87c6c7020760",
+  "revision": "ru-nre-r2-A-1",
+  "status": "CANDIDATE_INTEGRATED",
+  "productCheckpoint": "63c8c10cfa0c6650f483d57afb900ef3708fef7a",
   "normativeIssue": 274,
   "typedFields": {
     "duration": "LocalisedDurationPhrase, именительный/мерный оборот от actual expiresAt, срок ещё не истёк",

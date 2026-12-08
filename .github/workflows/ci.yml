@@ -261,8 +261,12 @@ jobs:
             .recording/pf253-upgrade/
             .recording/pf253-emulator.log
           retention-days: 14
-  pf253-evidence:
+  pf253-lanes:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [domain, baseline, candidate-ink, gameplay]
     env:
       VITE_ASOC_PROFILE: c8-release-v1
       VITE_ASOC_CAMPAIGN_PLAYTEST: azur21-v1
@@ -283,8 +287,11 @@ jobs:
           MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
           ASOC_KIT_OFFLINE_CACHE: '1'
       - run: npm run typecheck
+        if: matrix.lane == 'domain'
       - run: npx vitest run tests/unit/pf253-semantic.test.ts tests/unit/pf253-slot-state.test.ts tests/unit/pf253-helper-gates.test.ts tests/unit/mvp-random-joker-rights.test.ts tests/unit/pf253-reader.test.ts tests/unit/player-packets.test.ts tests/unit/interstitial-reservation.test.ts tests/unit/banner.test.ts
+        if: matrix.lane == 'domain'
       - name: PF02 inventory and PF07 bounded density and seed comparison
+        if: matrix.lane == 'domain'
         run: |
           npx vite build --ssr tools/qa/audit-pf253-packets.ts --outDir .recording/pf253-packet-build
           PF253_POLICY=owner node .recording/pf253-packet-build/audit-pf253-packets.js
@@ -297,7 +304,9 @@ jobs:
           npx vite build --ssr tools/qa/audit-pf253-comparison.ts --outDir .recording/pf253-comparison-build
           node .recording/pf253-comparison-build/audit-pf253-comparison.js
       - run: npx playwright install --with-deps chromium
+        if: matrix.lane != 'domain'
       - name: Capture PR252 actual baseline ink at all six portrait densities
+        if: matrix.lane == 'baseline'
         run: |
           git fetch --no-tags origin 1be918304b00391bd4ea80c41f6f599e85723f5d
           git worktree add --detach .recording/pf253-before 1be918304b00391bd4ea80c41f6f599e85723f5d
@@ -307,38 +316,65 @@ jobs:
           npm run build
           ASOC_PF253_UI=1 ASOC_PF253_PHASE=before ASOC_PF253_OUT="$GITHUB_WORKSPACE/.recording/pf253-ui-before" npx playwright test tests/browser/pf253-ui.spec.ts --project=phone --workers=1
       - run: npm run build
+        if: matrix.lane == 'candidate-ink' || matrix.lane == 'gameplay'
       - name: PF10 actual HUD values0/9/10/99/100/unlimited, timer and full fan at six densities
+        if: matrix.lane == 'gameplay'
         run: ASOC_PF253_HUD=1 npx playwright test tests/browser/pf253-hud.spec.ts --project=phone --workers=1 --output=test-results/pf253-hud
       - name: PF01 actual scene0/10,1/10,9/10 and completion10/10 at six densities
+        if: matrix.lane == 'gameplay'
         run: ASOC_PF253_TEN=1 npx playwright test tests/browser/pf253-ten-counter.spec.ts --project=phone --workers=1 --output=test-results/pf253-ten
       - name: PF02 actual top, middle and bottom touch for whole packets2–5
+        if: matrix.lane == 'gameplay'
         run: ASOC_PF253_PACKETS=1 npx playwright test tests/browser/pf253-packets.spec.ts --project=phone --workers=1 --output=test-results/pf253-packets
       - name: PF02 retained ordered save, finite Hint, repeat, settlement and reload
+        if: matrix.lane == 'gameplay'
         run: ASOC_PF253_SAVED=1 npx playwright test tests/browser/pf253-saved-player.spec.ts --project=phone --workers=1 --output=test-results/pf253-saved-player
       - name: PF09 actual stock2–0 and restore0/100/150, refund and reload in four orientations
+        if: matrix.lane == 'gameplay'
         run: ASOC_PF253_STOCK=1 npx playwright test tests/browser/pf253-stock.spec.ts --project=phone --workers=1 --output=test-results/pf253-stock
       - name: Capture and measure the candidate ink, HUD and stock regions
+        if: matrix.lane == 'candidate-ink'
         run: ASOC_PF253_UI=1 npx playwright test tests/browser/pf253-ui.spec.ts --project=phone --workers=1 --output=test-results/pf253-ui
+      - name: Stage evidence with its original repository-relative paths
+        if: ${{ !cancelled() }}
+        run: |
+          dest=.recording/pf253-evidence-upload
+          mkdir -p "$dest"
+          for path in .recording/{pf253,pf253-ui-before,pf253-ui-after,issue253,pf253-ten,pf253-hud} \
+                      .authoring/pf253-density test-results/{pf253-ui,pf253-packets,pf253-saved-player,pf253-stock,pf253-ten,pf253-hud}; do
+            if [[ -d "$path" ]]; then
+              cp -a --parents "$path" "$dest"
+            fi
+          done
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() }}
+        with:
+          name: pf253-evidence-part-${{ matrix.lane }}
+          path: .recording/pf253-evidence-upload/
+          include-hidden-files: true
+          retention-days: 14
+  pf253-evidence:
+    needs: pf253-lanes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pf253-evidence-part-*
+          path: pf253-evidence
+          merge-multiple: true
+      - uses: actions/upload-artifact@v4
         with:
           name: pf253-browser-domain-evidence
-          path: |
-            .recording/pf253/
-            .recording/pf253-ui-before/
-            .recording/pf253-ui-after/
-            .recording/issue253/
-            .authoring/pf253-density/
-            test-results/pf253-ui/
-            test-results/pf253-packets/
-            test-results/pf253-saved-player/
-            test-results/pf253-stock/
-            test-results/pf253-ten/
-            .recording/pf253-ten/
-            .recording/pf253-hud/
-            test-results/pf253-hud/
+          path: pf253-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 14
-  web:
+      - name: Require every PF253 lane to pass
+        env:
+          PF253_RESULT: ${{ needs.pf253-lanes.result }}
+        run: test "$PF253_RESULT" = success
+  web-checks:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -391,12 +427,8 @@ jobs:
       - run: npm run qa:prototypes:validate
       - run: npx playwright install --with-deps chromium
       - run: npm run qa:layout
-      - name: Check the compact result action before the full browser suite
+      - name: Check the compact result action at 320x480
         run: npx playwright test tests/browser/ui-coherence.spec.ts --grep 'dialog actions stay reachable before scroll at 320x480'
-      - run: npm run test:browser
-      - run: npm run qa:content7
-        env:
-          C7_REQUIRE_UI: '1'
       - name: Validate current collection geometry and committed browser transitions
         env:
           VITE_ASOC_PROFILE: c8-release-v1
@@ -448,12 +480,91 @@ jobs:
             test-results/
             .recording/layout-audit/
             .recording/issue274/planner.txt
-            .recording/content7-ui/
             .recording/content7-recordings/
             .authoring/hitapps-r4/balance-report.json
             .authoring/content8/campaign-decisions.json
             .authoring/content8/campaign-decision-cost.json
             .authoring/content8/campaign-unknown-transfer-deep.json
+          retention-days: 7
+  web-browser:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Run one shard of the full browser suite
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/playwright-results.json
+        run: npm run test:browser -- --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=dot,json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: browser-evidence-shard-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('.recording/content7-ui/*.json') != '' }}
+        with:
+          name: content7-touch-shard-${{ matrix.shard }}
+          path: .recording/content7-ui/
+          include-hidden-files: true
+          retention-days: 7
+  web:
+    needs: [web-checks, web-browser]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require the web checks and all browser shards to pass
+        env:
+          WEB_RESULT: ${{ needs.web-checks.result }}
+          BROWSER_RESULT: ${{ needs.web-browser.result }}
+        run: test "$WEB_RESULT" = success && test "$BROWSER_RESULT" = success
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: content7-touch-shard-*
+          path: .recording/content7-ui/
+          merge-multiple: true
+      - run: npm run build
+      - run: npm run qa:content7
+        env:
+          C7_REQUIRE_UI: '1'
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: browser-content7-ui
+          path: .recording/content7-ui/
+          include-hidden-files: true
           retention-days: 7
   campaign-playtests:
     runs-on: ubuntu-24.04

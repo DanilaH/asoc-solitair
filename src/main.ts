@@ -2666,7 +2666,10 @@ try {
     }
     const words = $<HTMLButtonElement>('#helper-use-words');
     words.disabled = !here || blocked || save.attempt.board.phase !== 'playing';
-    words.replaceChildren(casualIcon('book'), document.createTextNode('Рассмотреть слова · бесплатно'));
+    const journal = casualIcon('book');
+    // Preserve the intrinsic icon box of the original helper when the casual CSS is inactive.
+    journal.width = journal.height = 176;
+    words.replaceChildren(journal, document.createTextNode('Рассмотреть слова · бесплатно'));
     for (const kind of ['foundation', 'tableau'] as const) {
       const offer = $<HTMLButtonElement>('#bonus-' + kind), button = $<HTMLButtonElement>('#helper-use-' + kind);
       const state = bonusSlotState(save, deal, kind), credits = bonusSlotCreditCount(save, kind);

@@ -16,9 +16,9 @@ jobs:
       VITE_ASOC_PROFILE: c8-release-v1
       VITE_ASOC_ISSUANCE: rc255-v1
       ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
-      ASOC_QA_APK_COMMIT: 253f6a2eec6b9c2892c7e35dbb6c365c927abfdb
-      ASOC_QA_APK_CODE: '91'
-      ASOC_QA_APK_SHA: 02a198218a1a5f4f9831e9517291586b81b783403e1c0294b9b99cd18eb60f1b
+      ASOC_QA_APK_COMMIT: 8de3a36d66767a2f0c1a8ed739dc56c53664473c
+      ASOC_QA_APK_CODE: "92"
+      ASOC_QA_APK_SHA: 47eae1578d68652f86a67fb5c158f77a6f128e7ab53c11f0e29614701e717491
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 48052303422
+          run-id: 48054530543
           name: android-builds-rc255-v1
           path: .recording/exact-rc
       - uses: android-actions/setup-android@v3
@@ -95,6 +95,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue276-signed-notifications
+          name: issue276-code92-signed-replay
           path: .recording/issue274/android/
           retention-days: 14

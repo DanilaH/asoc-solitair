@@ -1013,7 +1013,8 @@ try {
           return $('#app').dataset.screen === 'game' && save.attempt.daily?.dayId === fact.target;
         case 'bonus':
           await openNotificationBonus?.();
-          return opened('#daily-bonus-dialog');
+          return opened('#daily-bonus-dialog') && (fact.reason !== 'bonus.ready' ||
+            dailyBonusState(save, Date.now()).roundId === fact.target);
         case 'tasks': {
           await openNotificationTasks?.();
           if (!opened('#daily-tasks-dialog')) return false;
@@ -1045,7 +1046,7 @@ try {
             workshop?.render();
             markWorkshopSeen();
           }
-          return Boolean(item && workshop && opened('#appearance'));
+          return Boolean(item && workshop && opened('#appearance') && $('#appearance-preview').dataset.cozy === fact.target);
         }
         case 'resume': {
           const original = [save.attempt, save.parked?.campaign, save.parked?.daily].find(item => item?.id === fact.target);
@@ -3471,6 +3472,7 @@ try {
     chest.disabled = busy;
     chest.textContent = chestCount > 1 ? `Открыть сундук · ${chestCount}` : 'Открыть сундук';
     weeklyMain.toggleAttribute('data-week-ladder', casual && multiWeek);
+    weeklyMain.toggleAttribute('data-week-inline', inlineWeek);
     if (inlineWeek) {
       taskBody.prepend(weeklyMain);
       if (!weeklyMain.contains(medals)) $('#daily-tasks-week-title').parentElement!.after(medals);

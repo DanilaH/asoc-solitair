@@ -1,6 +1,6 @@
 /** Android's active list only. An enqueue, history line or another app's ID is not a post. */
 export function activeNotification(dump, packageName, expectedId) {
-  const start = dump.search(/^\s*Notification List:\s*$/m);
+  const start = dump.search(/^[ \t]*Notification List:[ \t]*$/m);
   if (start < 0) return undefined;
   const active = dump.slice(start).split('\n').slice(1);
   for (const line of active) {

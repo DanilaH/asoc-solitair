@@ -1072,7 +1072,7 @@ jobs:
         working-directory: native/android
         env:
           ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
-        run: ./gradlew --no-daemon --init-script ci-maven-mirror.gradle assembleDebugAndroidTest
+        run: ./gradlew --no-daemon --init-script ci-maven-mirror.gradle :app:assembleDebugAndroidTest
       - name: Record packaged image dimensions, alpha and font license
         if: matrix.profile == 'rc255-v1'
         run: node tools/qa/issue261-asset-audit.mjs

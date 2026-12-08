@@ -136,7 +136,9 @@ final class SolitaireNotifications {
             clock.lastClaim() > 0 && now - clock.lastClaim() < 30 * NotificationPlanner.DAY ||
             (tier != 7 && tier != 14 && tier != 30) ||
             !fact.candidate().reason().equals("return.d" + tier) ||
-            !fact.target().equals(String.valueOf(current.lastPlay())) ||
+            current.lastPlay() <= 0 || !fact.target().equals(String.valueOf(current.lastPlay())) ||
+            fact.candidate().available() - current.lastPlay() != tier * NotificationPlanner.DAY ||
+            fact.candidate().expires() - fact.candidate().available() != NotificationPlanner.DAY ||
             now < fact.candidate().available() || now >= fact.candidate().expires()) return false;
         try {
             int boot = Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, -1);

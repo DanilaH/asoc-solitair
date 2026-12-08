@@ -4,7 +4,7 @@ import { activeNotification } from '../../tools/qa/notification-records.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
 const row = (name, id) => `    NotificationRecord(0x444: pkg=${name} user=UserHandle{0} id=${id} tag=null)`;
-const dump = (visible, queued = []) => 'Current Notification Manager state:\n  Notification List:\n' +
+const dump = (visible, queued = []) => 'Current Notification Manager state:\n\n  Notification List:\n' +
   visible.join('\n') + '\n  Enqueued Notification List:\n' + queued.join('\n');
 
 test('real package and ID match only a posted active Android record', () => {

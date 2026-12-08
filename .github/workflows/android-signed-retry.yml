@@ -1,4 +1,4 @@
-name: Verify Code92 upgrades from both signed baselines
+name: Retry the verified Code90 to Code92 upgrade
 on:
   push:
     branches: ['qa/android-retry/issue276-code92-upgrade']
@@ -13,9 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - code: '88'
-            run: 47843307383
-            sha: a968458982b1b73d7fe65a34f53c315c2d68040c67f4bbbb08d26ea1c42b5116
           - code: '90'
             run: 47884919910
             sha: c609aee03d52817bb5270223090b558ba30ad0e2d7da381a0cf7610a9354495c
@@ -80,9 +77,11 @@ jobs:
             sleep 2
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
           adb shell input keyevent 82
           old_apk=$(find .recording/previous -name app-debug.apk -print -quit)
           adb install "$old_apk"
+          adb shell am start -W -n "$ASOC_NATIVE_PACKAGE/com.danilah.asocsolitair.MainActivity"
       - name: Verify the real update with active and parked boards, Undo and pending rights
         run: |
           export ASOC_NATIVE_FIXTURES=$(find "$ASOC_UPGRADE_NEW_DIR" -name r255-native-fixtures.json -print -quit)

@@ -2,6 +2,7 @@ import { observeTreasureSave } from '../../src/domain/events/treasure-settlement
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { treasureFixture } from '../../tests/fixtures/treasure-266';
 import { claimTask, claimTaskMilestone, recordTaskSignal, scheduleTasks } from '../../src/domain/events/daily-tasks';
+import { grantShuffleIntro } from '../../src/domain/shuffle-progression';
 
 mkdirSync('.recording/issue266', { recursive: true });
 writeFileSync('.recording/issue266/native-fixture.json', JSON.stringify(treasureFixture()));
@@ -23,4 +24,6 @@ if (!week) throw Error('Missing task week');
 recordTaskSignal(reward, rewardTime, { id: 'login:2026-12-08', kind: 'DailyLogin', amount: 1, channel: 'login' });
 if (!claimTask(reward, '2026-12-08', 'login') || !claimTaskMilestone(reward, week.startUtc, 'earned-chest'))
   throw Error('Missing earned chest');
+// The previous session already earned the one-time helper intro. A cold tap must not rerun that migration.
+if (!grantShuffleIntro(reward)) throw Error('Missing canonical helper intro');
 writeFileSync('.recording/issue266/notification-reward.json', JSON.stringify(reward));

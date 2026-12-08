@@ -22,18 +22,21 @@ function attribute(node, name) {
   });
 }
 
-/** Read only a title node inside the specified app's actual SystemUI notification row. */
-export function shadeNotification(tree, appLabel, titles) {
+/** Bind visually unlabeled compact rows to the title already read from the active package/ID. */
+export function shadeNotification(tree, appLabel, titles, exactPostedTitle) {
   const rows = tree.split('resource-id="com.android.systemui:id/expandableNotificationRow"').slice(1);
+  const matches = [];
   for (const row of rows) {
     const nodes = row.match(/<node [^>]+/g) ?? [];
     const byId = id => nodes.find(node => attribute(node, 'resource-id') === 'android:id/' + id);
-    if (attribute(byId('app_name_text') ?? '', 'text') !== appLabel) continue;
+    const app = attribute(byId('app_name_text') ?? '', 'text');
     const title = byId('title');
     const label = attribute(title ?? '', 'text');
     if (!title || !titles.includes(label)) continue;
     const toggle = byId('expand_button');
     const mode = attribute(toggle ?? '', 'content-desc');
-    return { title, label, toggle, mode, largeIcon: Boolean(byId('right_icon')), bigPicture: Boolean(byId('big_picture')) };
+    if (app !== appLabel && (app || mode !== 'Expand' || label !== exactPostedTitle)) continue;
+    matches.push({ title, label, toggle, mode, largeIcon: Boolean(byId('right_icon')), bigPicture: Boolean(byId('big_picture')) });
   }
+  if (matches.length === 1) return matches[0];
 }

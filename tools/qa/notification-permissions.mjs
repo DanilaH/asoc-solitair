@@ -58,6 +58,8 @@ assert.equal(adb('shell', 'sha256sum', installed).split(/\s+/)[0], sha(apk));
 let failed = false;
 for (const mode of ['dismiss', 'deny', 'allow']) {
   try {
+    adb('shell', 'cmd', 'statusbar', 'collapse');
+    adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
     adb('shell', 'pm', 'clear', pkg);
     adb('shell', 'pm', 'revoke', pkg, permission);
     adb('shell', 'pm', 'clear-permission-flags', pkg, permission, 'user-set', 'user-fixed');

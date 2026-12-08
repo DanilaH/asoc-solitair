@@ -21,6 +21,10 @@ test('Android XML emoji and entities match only the exact app title inside the s
   assert.equal(found.label,titles[0]);
   assert.equal(found.mode,'Collapse');
   assert(found.largeIcon && found.bigPicture);
+  const compact = row('', '&#127873; Подарок &amp; отмена','Expand');
+  assert.equal(shadeNotification(compact,label,titles), undefined);
+  assert.equal(shadeNotification(compact,label,titles,titles[0])?.mode, 'Expand');
+  assert.equal(shadeNotification(compact + compact,label,titles,titles[0]), undefined);
 });
 
 test('real package and ID match only a posted active Android record', () => {

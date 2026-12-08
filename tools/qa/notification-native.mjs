@@ -188,12 +188,14 @@ try {
   await wait(700);
   const catalog = JSON.parse(readFileSync('public/notifications/ru-v1.json', 'utf8'));
   const labels = catalog.copy[alarm.key.slice(0, alarm.key.indexOf(':'))].map(copy => copy.title);
+  const exactPostedTitle = recordText.match(/android\.title=String \(([^\n]*)\)\s*$/m)?.[1];
+  assert(labels.includes(exactPostedTitle), 'The active notification must have a catalog title');
   const readShade = () => {
     try {
       adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-window.xml');
       const tree = adb('shell', 'cat', '/sdcard/asoc-nre-window.xml');
       writeFileSync(out + '/system-shade.xml', tree);
-      return shadeNotification(tree, 'Ассоциации · L1 RC', labels);
+      return shadeNotification(tree, 'Ассоциации · L1 RC', labels, exactPostedTitle);
     } catch { return false; }
   };
   async function shadeMode(want) {
@@ -236,13 +238,15 @@ try {
   }
   assert.deepEqual(after.profile, before.profile);
   mark('actual Android tap preserved wallet before confirmation', { route: scenario });
-  const expectedScene = gift ? 'С возвращением!' : treasure ? 'Путь сокровищ' : reward ? 'Задания' : 'Ежедневный уровень';
+  const expectedScene = gift ? 'С возвращением!' : treasure ? 'Путь сокровищ' : reward ? 'Задания' :
+    'ДЕНЬ · ' + after.attempt.daily.dayId;
   await until(() => {
     try {
       adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-route.xml');
       const tree = adb('shell', 'cat', '/sdcard/asoc-nre-route.xml');
       writeFileSync(out + '/actual-route.xml', tree);
-      return tree.includes('text="' + expectedScene + '"') && !tree.includes('text="Открываем стол…');
+      return tree.includes('text="' + expectedScene + '"') && !tree.includes('text="Открываем стол…') &&
+        (!daily || tree.includes('resource-id="level-number"') && tree.includes('text="Карточное поле"'));
     } catch { return false; }
   }, 'Committed route never became visible on Android: ' + expectedScene, 14);
   await wait(1800);

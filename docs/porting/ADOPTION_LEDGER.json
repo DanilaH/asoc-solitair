@@ -358,6 +358,8 @@
     "issue": 274,
     "sourceMap": "docs/qa/issue274/SOURCE_MAP.json",
     "evidence": "docs/qa/issue274/DELIVERY.md",
+    "correctionIssue": 276,
+    "correctionEvidence": "docs/qa/issue276/DELIVERY.md",
     "inventoryPolicy": "Supplement to the pinned 115 source IDs; no exclusions or automatic runtime pin changes."
   },
   "features": [

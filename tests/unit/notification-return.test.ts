@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { LIVES_PREVIEW, LIVES_RULES } from '../../src/domain/campaign-lives';
 import { campaignId } from '../../src/domain/progression';
+import { m1WeekRows, scheduleTasks, taskRewardState } from '../../src/domain/events/daily-tasks';
 import type { Save } from '../../src/domain/types';
 import { DAY, claimReturnGift, giftReceipt, mayShowNotificationGuide, notificationState,
   observeReturnGift, qualifyNotificationGuide, recordMeaningfulPlay, trackLifeNotification, validNotifications } from '../../src/domain/notifications/state';
-import { notificationFacts } from '../../src/domain/notifications/providers';
+import { notificationCount, notificationFacts } from '../../src/domain/notifications/providers';
 
 const now = Date.UTC(2026, 11, 7, 12);
 function fixture(): Save {
@@ -82,12 +83,53 @@ describe('notification preferences and return rights', () => {
       'daily.new', 'cosmetic.near', 'resume.saved', 'return.d1', 'return.d3', 'return.d7', 'return.d14', 'return.d30',
     ]));
     expect(facts.some(row => row.reason === 'return.gift' || row.reason === 'lives.refill')).toBe(false);
-    expect(facts.find(row => row.reason === 'cosmetic.near')).toMatchObject({ target: 'rowan', values: { winsPhrase: '1 первая победа' } });
+    expect(facts.find(row => row.reason === 'cosmetic.near')).toMatchObject({ target: 'rowan', values: { winsPhrase: 'одна первая победа' } });
     observeReturnGift(save, now + 7 * DAY);
     const returned = notificationFacts(save, state, now + 7 * DAY).filter(row => row.comeback);
     expect(returned).toHaveLength(1);
     expect(returned[0]).toMatchObject({ reason: 'return.gift', route: 'gift', values: { giftContents: '100 монет и отмена' } });
   });
+
+  it('forecasts only a claimable tier and leaves wallet and episode unchanged', () => {
+    const save = fixture(), state = notificationState(save);
+    recordMeaningfulPlay(save, now, { boot: 1, elapsed: 5000 });
+    state.enabled = state.categories.return = true;
+    const readTiers = () => notificationFacts(save, state, now).filter(row => row.forecastTier).map(row => row.forecastTier);
+    const wallet = structuredClone(save.profile);
+    expect(readTiers()).toEqual([7, 14, 30]);
+    expect(save.profile).toEqual(wallet);
+    expect(state.gift).toBeUndefined();
+    state.lastGiftClaimAt = now - 15 * DAY;
+    expect(readTiers()).toEqual([30]);
+    state.lastGiftClaimAt = 0;
+    save.profile.rewards.push(giftReceipt(now));
+    expect(readTiers()).toEqual([]);
+    save.profile.rewards.pop();
+    observeReturnGift(save, now + 30 * DAY, { boot: 1, elapsed: 30 * DAY + 5000 });
+    expect(readTiers()).toEqual([]);
+    expect(state.gift?.tier).toBe(30);
+  });
+
+  it('uses separate UTC week-ending and week-start occurrences', () => {
+    const save = fixture(), state = notificationState(save);
+    const sunday = Date.UTC(2026, 11, 6, 19), monday = Date.UTC(2026, 11, 7);
+    state.enabled = state.categories.rewards = true;
+    recordMeaningfulPlay(save, sunday);
+    scheduleTasks(save, sunday, m1WeekRows(6));
+    const before = notificationFacts(save, state, sunday);
+    expect(before.find(row => row.reason === 'tasks.rollover')).toMatchObject({ expires: monday, target: 'week:2026-11-30' });
+    expect(before.find(row => row.reason === 'tasks.weekstart')).toMatchObject({ available: monday, target: 'week:2026-12-07' });
+    const after = notificationFacts(save, state, monday);
+    expect(after.some(row => row.reason === 'tasks.rollover')).toBe(false);
+    expect(after.find(row => row.reason === 'tasks.weekstart')?.available).toBe(monday);
+    scheduleTasks(save, monday, m1WeekRows(0));
+    expect(taskRewardState(save, monday).week?.startUtc).toBe('2026-12-07');
+    expect(save.dailyTasks?.weeks.map(week => week.startUtc)).toEqual(['2026-11-30', '2026-12-07']);
+  });
+
+  it.each([[1, 'монета'], [2, 'монеты'], [5, 'монет'], [11, 'монет'], [21, 'монета']] as const)(
+    'declines %d correctly in notification values', (amount, word) =>
+      expect(notificationCount(amount, 'монета', 'монеты', 'монет')).toBe(amount + ' ' + word));
 
   it('projects real timer restoration only on the live lives profile and invalidates a paid change', () => {
     const before = fixture(), save = structuredClone(before), state = notificationState(save);

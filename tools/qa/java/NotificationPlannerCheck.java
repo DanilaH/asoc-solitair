@@ -35,6 +35,11 @@ final class NotificationPlannerCheck {
         check(permits(earned, posts, at(17), at(9), UTC), "earned third slot");
         check(!permits(normal, posts, at(17), at(9), UTC), "ordinary reason cannot occupy third slot");
         check(!permits(earned, List.of(new Dispatch("claim", at(9), true, true)), at(17), at(9), UTC), "dedup");
+        check(permits(earned, List.of(new Dispatch("claim", at(17), false, false)), at(17), at(9), UTC),
+            "failed attempts do not consume a reason or block a delivery slot");
+        check(giftClockAgrees(7 * DAY, 9, 1000, 9, 1000 + 7 * DAY), "same-boot gift forecast");
+        check(!giftClockAgrees(14 * DAY, 9, 1000, 10, 1000 + 14 * DAY), "reboot requires generic copy");
+        check(!giftClockAgrees(30 * DAY, 9, 1000, 9, 1000 + 7 * DAY), "wall shift requires generic copy");
         check(!permits(daily, List.of(new Dispatch("future", at(19), false, true)), at(18), at(9), UTC), "backwards clock");
         check(!permits(earned, List.of(new Dispatch("x", at(17) - DAY + HOUR, true, true),
             new Dispatch("y", at(9), true, true), new Dispatch("z", at(13), true, true)), at(17), at(9), UTC), "rolling cap");

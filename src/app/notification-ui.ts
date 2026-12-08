@@ -112,16 +112,25 @@ export function createNotificationPresentation(engagement: Engagement, ui: Notif
         const current = state(), now = Date.now();
         const fact = current?.enabled && entry.expires > now && notificationFacts(ui.state(), current, now).find(row =>
           row.key === entry.key && row.reason === entry.reason && row.route === entry.route && row.target === entry.target && row.available <= now);
-        const routed = fact ? await ui.route(fact) : false;
+        let routed = false;
+        const returning = /^return\.d(?:7|14|30)$/.test(entry.reason) && entry.route === 'return';
+        const matchingGift = () => state()?.gift?.episode === Number(entry.target);
+        if (returning && current?.enabled && current.categories.return && entry.expires > now &&
+            (fact || matchingGift())) {
+          if (fact && !matchingGift()) await materializeGift(now);
+          if (matchingGift() && ui.safe()) {
+            if (!ui.home()) ui.fallback();
+            routed = openGift();
+          }
+        }
+        if (!routed && fact) routed = await ui.route(fact);
         if (!routed) ui.fallback();
         ui.track(routed ? 'routed' : 'fallback', entry);
         return;
       }
 
-      const before = state(), now = Date.now();
-      if (before && !before.gift && before.lastPlay && now - before.lastPlay >= 7 * DAY &&
-          (await ui.refreshClock() || !before.playClock) && ui.safe())
-        await ui.update(save => observeReturnGift(save, Date.now(), ui.clock()));
+      const now = Date.now();
+      await materializeGift(now);
       const current = state();
       if (!current || !ui.safe() || !ui.home()) return;
       if (current.gift && current.gift.episode !== giftPresented) {
@@ -140,6 +149,13 @@ export function createNotificationPresentation(engagement: Engagement, ui: Notif
       }
     } catch { /* Optional engagement must never block a session. */ }
     finally { working = false; }
+  }
+
+  async function materializeGift(now: number) {
+    const before = state();
+    if (before && !before.gift && before.lastPlay && now - before.lastPlay >= 7 * DAY &&
+        (await ui.refreshClock() || !before.playClock) && ui.safe())
+      await ui.update(save => observeReturnGift(save, Date.now(), ui.clock()));
   }
 
   get('#daily-reminder-dialog').dataset.notificationGuide = '';

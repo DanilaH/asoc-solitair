@@ -361,5 +361,11 @@
       ],
       "transfer": "Нет доверенного исходника. Источник и кандидаты остаются открыты."
     }
-  ]
+  ],
+  "correction276": {
+    "review": "docs/qa/issue276/DELIVERY.md",
+    "consumer": "SaveStore facts, Android delivery and Russian editorial catalogue R3",
+    "verification": "Native planner proof, notification unit tests, Android recording and bitmap probe",
+    "status": "R3_CANDIDATE_DEVICE_ACCEPTANCE_OPEN"
+  }
 }

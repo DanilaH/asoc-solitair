@@ -376,7 +376,7 @@ html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] 
 }
 #weekly-main #daily-tasks-medals.weekscore { display: flex; justify-content: center; align-items: center; gap: 7px; margin: 4px auto; color: #3a3326; background: #f4dfae; border-radius: 9px; padding: 4px 10px; width: max-content; max-width: 100%; font-size: clamp(17px,5vw,24px); font-variant-numeric: tabular-nums; }
 #daily-tasks-medals > .casual-icon { width: 27px; height: 27px; }
-html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #daily-tasks-week-details > summary { display: none; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #weekly-main[data-week-inline] #daily-tasks-week-details > summary { display: none; }
 html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #daily-tasks-milestones {
   position: relative; isolation: isolate; display: grid;
   grid-template-columns: none; grid-auto-columns: minmax(0,1fr); grid-auto-flow: column; gap: 3px;

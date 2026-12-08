@@ -1,14 +1,15 @@
 import { LIVES_PREVIEW, LIVES_RULES } from '../campaign-lives';
+import { BALANCE } from '../balance';
 import { cozyCosmetics } from '../cozy-cosmetics';
 import { dailyBonusState } from '../events/daily-bonus';
 import { collectionView } from '../events/collection';
-import { pendingTaskRewards, taskRewardState } from '../events/daily-tasks';
+import { pendingTaskRewards, taskRewardState, type TaskPrize } from '../events/daily-tasks';
 import { treasureAction, treasureWindow } from '../events/treasure';
-import { streakStatus } from '../events/win-streak';
+import { streakStatus, WIN_STREAK } from '../events/win-streak';
 import { campaignCount, dayNumber, localDay } from '../meta';
 import { dailyModeAvailable, dailyTasksAvailable } from '../progression';
 import type { Save } from '../types';
-import { DAY, giftRewards, type Category, type NotificationState } from './state';
+import { DAY, HOUR, giftRewards, returnGiftTierAt, type Category, type GiftTier, type NotificationState } from './state';
 
 export type NotificationRoute = 'daily' | 'bonus' | 'tasks' | 'treasure' | 'treasure-archive' | 'streak' |
   'collection' | 'workshop' | 'resume' | 'return' | 'gift' | 'lives';
@@ -28,16 +29,34 @@ export interface NotificationFact {
   art?: string;
   civilDay?: string;
   comeback?: true;
+  forecastTier?: GiftTier;
 }
-type Options = Pick<NotificationFact, 'major' | 'repeat' | 'values' | 'art' | 'civilDay' | 'comeback'> &
+type Options = Pick<NotificationFact, 'major' | 'repeat' | 'values' | 'art' | 'civilDay' | 'comeback' | 'forecastTier'> &
   { available?: number; expires?: number };
 const major = { major: true } as const, repeat = { repeat: true } as const;
-const firstWins = (n: number) => n === 1 ? '1 первая победа' : '2 первые победы';
+const plural = new Intl.PluralRules('ru');
+export function notificationCount(n: number, one: string, few: string, many: string) {
+  return `${n} ${{ one, few, many, other: many }[plural.select(n) as 'one' | 'few' | 'many' | 'other']}`;
+}
+const coins = (n: number) => notificationCount(n, 'монета', 'монеты', 'монет');
+const hints = (n: number) => notificationCount(n, 'подсказка', 'подсказки', 'подсказок');
+const undos = (n: number) => notificationCount(n, 'отмена', 'отмены', 'отмен');
+const tasksLeft = (n: number) => notificationCount(n, 'задание', 'задания', 'заданий');
+const prizeQuantity = {
+  Coins: coins, MoveHint: hints, Undo: undos,
+  Definition: (n: number) => notificationCount(n, 'определение', 'определения', 'определений'),
+  Shuffle: (n: number) => notificationCount(n, 'перемешивание', 'перемешивания', 'перемешиваний'),
+  Joker: (n: number) => notificationCount(n, 'джокер', 'джокера', 'джокеров'),
+  Medals: (n: number) => notificationCount(n, 'медаль', 'медали', 'медалей'),
+};
+const rewardPhrase = (prizes: TaskPrize[]) => prizes.map(prize =>
+  prize.kind === 'RandomBoostersChest' ? 'сундук' : prize.kind === 'CardBack' ? 'рубашка карт' :
+    prizeQuantity[prize.kind](prize.quantity)).join(' + ');
 
 export function notificationFacts(save: Save, state: NotificationState, now: number): NotificationFact[] {
   if (!state.enabled || now < state.lastPlay) return [];
-  const facts: NotificationFact[] = [], hour = 3_600_000;
-  const day = localDay(new Date(now)), utc = new Date(now).toISOString().slice(0, 10);
+  const facts: NotificationFact[] = [];
+  const utc = new Date(now).toISOString().slice(0, 10);
   const activeUntil = state.lastPlay ? state.lastPlay + DAY : now + DAY;
   const endOfDay = (dayNumber(utc) + 1) * DAY;
   const add = (category: Category, reason: string, route: NotificationRoute, target: string, priority: number, options: Options = {}) => {
@@ -60,9 +79,15 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
       const inProgress = daily?.daily?.dayId === occurrence && daily.board.phase === 'playing' && daily.telemetry?.started;
       const streak = save.meta?.lastDaily && dayNumber(occurrence) - dayNumber(save.meta.lastDaily) === 1 ? save.meta.dailyStreak + 1 : 0;
       const milestone = streak === 3 || streak > 0 && streak % 7 === 0;
+      const milestoneValues = milestone ? {
+        milestoneDay: String(streak),
+        rewardPhrase: streak === 3 ? coins(BALANCE.meta.day3Coins) :
+          coins(BALANCE.meta.day7Coins) + ' + ' + undos(BALANCE.meta.day7Undos),
+      } : undefined;
       add('daily', milestone ? 'daily.milestone' : inProgress ? 'daily.resume' : 'daily.new', 'daily', occurrence,
         state.explicitDaily ? 110 : milestone ? 80 : 60,
-        { available: date.getTime(), expires: state.explicitDaily ? next : Math.min(next, activeUntil), civilDay: occurrence });
+        { available: date.getTime(), expires: state.explicitDaily ? next : Math.min(next, activeUntil),
+          civilDay: occurrence, ...(milestoneValues && { values: milestoneValues }) });
     }
   }
   const bonus = dailyBonusState(save, now);
@@ -76,12 +101,12 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
     const outstanding = (tasks.todayTotal ?? 0) - (tasks.todayCompleted ?? 0);
     if (tasks.clock === 'current' && outstanding > 0)
       add('rewards', outstanding === 1 ? 'tasks.near' : 'tasks.current', 'tasks', utc, outstanding === 1 ? 80 : 60,
-        { expires: Math.min(endOfDay, activeUntil) });
-    if (tasks.clock !== 'future') {
+        { expires: Math.min(endOfDay, activeUntil), values: { tasksLeft: tasksLeft(outstanding) } });
+    if (tasks.clock !== 'future' && tasks.clock !== 'invalid') {
       for (const kind of ['task', 'milestone'] as const) {
         const reward = pendingTaskRewards(save).find(row => row.kind === kind);
         if (reward) add('rewards', kind === 'task' ? 'tasks.ready' : 'tasks.weekly', 'tasks', reward.key, 90,
-          { ...major, ...repeat, expires: now + 31 * DAY });
+          { ...major, ...repeat, expires: now + 31 * DAY, values: { rewardPhrase: rewardPhrase(reward.prizes) } });
       }
       const chest = Object.keys(save.dailyTasks?.inventory.weeklyChests ?? {}).sort()[0];
       if (chest) add('rewards', 'tasks.chest', 'tasks', chest, 90,
@@ -89,7 +114,16 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
       const next = tasks.nextWeekAt;
       if (next && tasks.clock === 'current' && outstanding > 0 && tasks.nextDayAt === next)
         add('rewards', 'tasks.rollover', 'tasks', `week:${tasks.week?.startUtc}`, 100,
-          { ...major, available: next - 6 * hour, expires: Math.min(next, activeUntil) });
+          { ...major, available: next - 6 * HOUR, expires: Math.min(next, activeUntil),
+            values: { tasksLeft: tasksLeft(outstanding) } });
+      if (next && tasks.nextDayAt === next && tasks.week?.days.length)
+        add('rewards', 'tasks.weekstart', 'tasks', `week:${new Date(next).toISOString().slice(0, 10)}`, 80,
+          { available: next, expires: Math.min(next + DAY, activeUntil) });
+      const weekStart = next === undefined ? undefined : next - 7 * DAY;
+      if (weekStart !== undefined && now < weekStart + DAY && save.dailyTasks?.weeks.some(week =>
+        week.startUtc < utc && week.days.length))
+        add('rewards', 'tasks.weekstart', 'tasks', `week:${utc}`, 80,
+          { available: weekStart, expires: Math.min(weekStart + DAY, activeUntil) });
     }
   }
 
@@ -119,8 +153,12 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
       `${archived.origin.start}:${archived.origin.item}`, 90, { ...major, ...repeat, expires: now + 31 * DAY });
   }
   const streak = save.meta?.winStreak, stage = streakStatus(save);
-  if (streak && stage.ready) add('rewards', 'streak.ready', 'streak', String(streak.claimed), 90,
-    { ...major, ...repeat, expires: now + 31 * DAY });
+  if (streak && stage.ready) {
+    const prize = WIN_STREAK[streak.claimed % WIN_STREAK.length];
+    const values = stage.ready === 1 ? { rewardPhrase: [coins(prize.coins), ...(prize.hints ? [hints(prize.hints)] : [])].join(' + ') } :
+      { rewardPhrase: notificationCount(stage.ready, 'награда', 'награды', 'наград') + ' за серию' };
+    add('rewards', 'streak.ready', 'streak', String(streak.claimed), 90, { ...major, ...repeat, expires: now + 31 * DAY, values });
+  }
   if (streak?.progress && stage.goal - stage.progress === 1)
     add('rewards', 'streak.near', 'streak', String(streak.earned), 80);
 
@@ -130,9 +168,11 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
       const { kind, id } = view.claim;
       add('rewards', kind === 'final' ? 'collection.finale' : `collection.${kind}`, 'collection', id, 90,
         { ...major, ...repeat, expires: now + 31 * DAY, art: kind === 'final' ? 'collection.finale' :
-          `collection.${id}${kind === 'album' ? '-G' : ''}` });
+          `collection.${id}${kind === 'album' ? '-G' : ''}`,
+          ...(kind !== 'final' && { values: { workName: (kind === 'picture' ? view.picture : view.album)?.title ?? '' } }) });
     } else if (view.readyToSpend && view.picture)
-      add('rewards', 'collection.fragment', 'collection', `${view.picture.id}:${view.mask}`, 40, { art: `collection.${view.picture.id}` });
+      add('rewards', 'collection.fragment', 'collection', `${view.picture.id}:${view.mask}`, 40,
+        { art: `collection.${view.picture.id}`, values: { workName: view.picture.title } });
   }
 
   for (const cosmetic of cozyCosmetics) {
@@ -142,7 +182,7 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
       add('rewards', 'cosmetic.unlocked', 'workshop', cosmetic.id, 90, { ...major, values, art: `cosmetic.${cosmetic.id}` });
     if (remaining === 1 || remaining === 2)
       add('rewards', 'cosmetic.near', 'workshop', cosmetic.id, 80,
-        { values: { ...values, winsPhrase: firstWins(remaining) }, art: `cosmetic.${cosmetic.id}` });
+        { values: { ...values, winsPhrase: remaining === 1 ? 'одна первая победа' : 'две первые победы' }, art: `cosmetic.${cosmetic.id}` });
   }
 
   const lives = save.campaignLives, refill = state.lifeCycle;
@@ -160,8 +200,10 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
     { comeback: true, expires: now + 31 * DAY, values: { giftContents: giftRewards[state.gift.tier].label } });
   else if (state.lastPlay) for (const age of [1, 3, 7, 14, 30] as const) {
     const available = state.lastPlay + age * DAY;
+    const forecastTier = state.playClock && returnGiftTierAt(save, state, available);
     add('return', `return.d${age}`, 'return', String(state.lastPlay), 20,
-      { comeback: true, available, expires: available + DAY });
+      { comeback: true, available, expires: available + DAY,
+        ...(forecastTier && { forecastTier, values: { giftContents: giftRewards[forecastTier].label } }) });
   }
   return facts;
 }

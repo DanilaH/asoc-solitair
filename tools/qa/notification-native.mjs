@@ -2,11 +2,17 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { activeNotification } from './notification-records.mjs';
 import { adb, installNativeFixture, nativeStatePath } from './native-canonical-fixture.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
 const treasure = process.env.ASOC_NRE_ANDROID_TREASURE === '1';
-const out = '.recording/issue274/android/' + (treasure ? 'treasure' : 'daily');
+const gift = process.env.ASOC_NRE_ANDROID_GIFT === '1';
+const reward = process.env.ASOC_NRE_ANDROID_REWARD === '1';
+const scenario = gift ? 'gift' : treasure ? 'treasure' : reward ? 'reward' : 'daily';
+const daily = scenario === 'daily';
+const cold = !daily;
+const out = '.recording/issue274/android/' + scenario;
 const stateFile = 'shared_prefs/solitaire_notifications_v1.xml';
 const remote = '/sdcard/asoc-274-notification.mp4';
 const permission = 'android.permission.POST_NOTIFICATIONS';
@@ -36,7 +42,24 @@ const readPlan = () => {
   return { due: Number(xml.match(/name="due" value="(\d+)"/)?.[1] ?? 0),
     key: xml.match(/name="dueKey">([^<]+)/)?.[1] ?? '' };
 };
-const shellWait = () => new Promise(resolve => setTimeout(resolve, 800));
+const getNotifications = () => adb('shell', 'dumpsys', 'notification', '--noredact');
+const posted = dump => activeNotification(dump, pkg);
+const appPid = () => adb('shell', 'pidof ' + pkg + ' || true');
+async function endBackgroundProcess(stage) {
+  assert.equal(adb('shell', 'id', '-u'), '0');
+  const pid = appPid();
+  if (pid) {
+    assert.match(pid, /^\d+$/);
+    adb('shell', 'kill', '-9', pid);
+  }
+  await until(() => !appPid(), 'Background app process did not die');
+  mark(stage, { processDead: true, forceStopped: false, pid: pid || null });
+}
+function tapNode(node) {
+  const box = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  assert(box, 'No actual target in the Android UI tree');
+  adb('shell', 'input', 'tap', String(Math.floor((+box[1] + +box[3]) / 2)), String(Math.floor((+box[2] + +box[4]) / 2)));
+}
 const verifyPackage = () => {
   const apk = process.env.ASOC_QA_APK;
   assert(apk, 'CI must supply the exact candidate APK');
@@ -58,19 +81,40 @@ try {
   adb('wait-for-device');
   adb('shell', 'settings', 'put', 'global', 'auto_time', '0');
   adb('shell', 'settings', 'put', 'global', 'auto_time_zone', '0');
+  adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
   adb('shell', 'cmd', 'alarm', 'set-timezone', 'UTC');
   adb('shell', 'cmd', 'uimode', 'night', treasure ? 'yes' : 'no');
   adb('shell', 'settings', 'put', 'system', 'font_scale', treasure ? '1.5' : '1.0');
-  const stamp = treasure ? Date.UTC(2026, 11, 13, 11, 58, 20) : Date.UTC(2026, 11, 8, 18, 58, 20);
+  const stamp = gift || reward ? Date.UTC(2026, 11, 8, 16, 10) :
+    treasure ? Date.UTC(2026, 11, 13, 11, 58, 20) : Date.UTC(2026, 11, 8, 18, 58, 20);
   const expectedDue = treasure ? Date.UTC(2026, 11, 13, 12) : Date.UTC(2026, 11, 8, 19);
-  const reasonPrefix = treasure ? 'treasure.expiry:' : 'daily.';
-  adb('shell', 'cmd', 'alarm', 'set-time', String(stamp));
-  assert(Math.abs(Number(adb('shell', 'date', '+%s')) * 1000 - stamp) < 30_000);
+  const reasonPrefix = gift ? 'return.gift:' : treasure ? 'treasure.expiry:' : reward ? 'tasks.chest:' : 'daily.';
+  const clockRead = () => Number(adb('shell', 'date', '+%s')) * 1000;
+  const clockResponse = adb('shell', 'cmd', 'alarm', 'set-time', String(stamp));
+  let observed = clockRead();
+  if (Math.abs(observed - stamp) >= 30_000) {
+    const retryResponse = adb('shell', 'date', '-u', '-s', '@' + (stamp / 1000));
+    observed = clockRead();
+    mark('emulator wall clock retry', { clockResponse, retryResponse, observed, stamp });
+  }
+  assert(Math.abs(observed - stamp) < 30_000, 'Emulator date ' + observed + ' refused target ' + stamp);
   verifyPackage();
   adb('shell', 'pm', 'clear', pkg);
-  const fixture = JSON.parse(readFileSync('.recording/issue266/' + (treasure ? 'notification-treasure' : 'native-fixture') + '.json', 'utf8'));
-  fixture.dailyReminder.enabled = !treasure;
+  const fixture = JSON.parse(readFileSync('.recording/issue266/' +
+    (reward ? 'notification-reward' : cold ? 'notification-treasure' : 'native-fixture') + '.json', 'utf8'));
+  fixture.dailyReminder.enabled = daily;
   fixture.dailyReminder.time = '12:15';
+  const categories = { daily, rewards: reward, timed: treasure, return: gift };
+  if (gift || reward) {
+    const episode = stamp - 7 * 86_400_000;
+    fixture.notifications = {
+      version: 1, enabled: true, explicitDaily: false, sound: true, permission: 'granted',
+      categories,
+      guide: { shown: 0, lastAt: 0, answer: 'enabled', qualifiedAt: 0 },
+      lastPlay: gift ? episode : 0, playDays: [], lastGiftClaimAt: 0, workshopSeen: reward ? 200 : 0,
+      ...(gift && { gift: { episode, tier: 7 } }),
+    };
+  }
   installNativeFixture(pkg, fixture, mark);
   adb('shell', 'pm', 'grant', pkg, permission);
   adb('shell', 'am', 'start', '-W', '-n', activity);
@@ -81,8 +125,8 @@ try {
     } catch { return false; }
   }, 'Native SaveStore did not commit an eligible projection', 150);
   assert.equal(before.dailyReminder.time, '12:15');
-  assert.equal(before.notifications.explicitDaily, !treasure);
-  assert.deepEqual(before.notifications.categories, { daily: !treasure, rewards: false, timed: treasure, return: false });
+  assert.equal(before.notifications.explicitDaily, daily);
+  assert.deepEqual(before.notifications.categories, categories);
   assert.equal(before.notificationProjection.revision, before.revision);
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
   const alarm = await until(() => {
@@ -91,69 +135,152 @@ try {
   }, 'No single planned notification for ' + reasonPrefix);
   assert.equal(alarm.due, expectedDue);
   mark('actual scheduled alarm', { ...alarm, testWallClock: true, preservedLegacyTime: '12:15' });
-  if (treasure) {
-    adb('shell', 'am', 'kill', pkg);
-    await until(() => !adb('shell', 'pidof ' + pkg + ' || true'), 'Background app process did not die');
+  if (gift || reward) {
+    const controlled = alarm.due - 60_000;
+    adb('shell', 'cmd', 'alarm', 'set-time', String(controlled));
+    assert(Math.abs(clockRead() - controlled) < 20_000);
+    await until(() => readPlan().due === alarm.due && readPlan().key === alarm.key, 'The earned alarm did not survive time reconciliation');
+  }
+  if (cold) {
+    await endBackgroundProcess('cold receiver setup');
     assert.deepEqual(readPlan(), alarm);
-    mark('cold tap setup', { processDead: true, forceStopped: false });
   }
 
+  await until(() => clockRead() >= alarm.due - 8000,
+    'Emulated clock did not approach the due time', 280);
   adb('shell', 'rm', '-f', remote);
-  screenrecord = spawn('adb', ['shell', 'screenrecord', '--size', '540x1200', '--time-limit', '120', remote]);
+  screenrecord = spawn('adb', ['shell', 'screenrecord', '--size', '540x1200', '--time-limit', '150', remote]);
   recordingDone = once(screenrecord, 'exit');
-  await until(() => Number(adb('shell', 'date', '+%s')) * 1000 >= alarm.due,
-    'Emulated clock did not reach the due time', 280);
-  let notifications = adb('shell', 'dumpsys', 'notification');
+  await until(() => clockRead() >= alarm.due,
+    'Emulated clock did not reach the due time');
+  let notifications = await until(() => {
+    const dump = getNotifications();
+    return posted(dump) && dump;
+  }, 'OS delivery is still pending', 10).catch(() => '');
   // Inexact OS delivery may be batched beyond a CI job. Replaying the
   // already-armed immutable envelope via the same receiver is explicitly
   // labeled. The shade, posting call and tap are real Android UI.
-  if (!posted(notifications)) {
+  if (!notifications) {
     const result = adb('shell', 'run-as', pkg, '/system/bin/am', 'broadcast',
-      '-n', receiver, '-a', 'com.danilah.asocsolitair.NOTIFICATION_ALARM',
+      '--user', '0', '-n', receiver, '-a', 'com.danilah.asocsolitair.NOTIFICATION_ALARM',
       '--el', 'due', String(alarm.due), '--es', 'key', alarm.key);
     mark('receiver timing diagnostic', { result, suppliedAlarm: alarm, authority: 'SAME_UID_DIAGNOSTIC' });
+  } else {
+    mark('Android AlarmManager delivered the armed notification', { ...alarm, authority: 'ANDROID_ALARM_MANAGER' });
   }
-  notifications = await until(() => {
-    const text = adb('shell', 'dumpsys', 'notification');
+  notifications ||= await until(() => {
+    const text = getNotifications();
     return posted(text) && text;
   }, 'No Android notification for the candidate package');
-  writeFileSync(out + '/notification-dumpsys.txt', notifications.split('\n').filter(line => line.includes(pkg)).join('\n'));
+  const postedRecord = posted(notifications);
+  assert(postedRecord);
+  const recordText = notifications.slice(notifications.indexOf(postedRecord.line))
+    .split(/\n\s*NotificationRecord\(/, 1)[0];
+  writeFileSync(out + '/notification-dumpsys.txt', recordText);
+  mark('actual active Android notification', { id: postedRecord.id, packageId: pkg });
+  if (cold) {
+    await endBackgroundProcess('cold tap setup');
+    assert(posted(getNotifications()), 'Android must retain the posted notification across process death');
+  }
   adb('shell', 'cmd', 'statusbar', 'expand-notifications');
   await wait(700);
-  screenshot('system-shade-compact');
-  if (treasure) {
-    adb('shell', 'input', 'swipe', '400', '390', '400', '710', '470');
-    await wait(600);
-    screenshot('system-shade-expanded-attempt');
-  }
-  adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-window.xml');
-  const tree = adb('shell', 'cat', '/sdcard/asoc-nre-window.xml');
   const catalog = JSON.parse(readFileSync('public/notifications/ru-v1.json', 'utf8'));
   const labels = catalog.copy[alarm.key.slice(0, alarm.key.indexOf(':'))].map(copy => copy.title);
-  const nodes = tree.match(/<node [^>]+/g) ?? [];
-  const title = nodes.find(node => labels.some(text => node.includes('text="' + text + '"')));
-  assert(title, 'The actual standard Android shade must show a catalog title');
-  const box = title.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-  assert(box, 'No actual target in the Android UI tree');
-  adb('shell', 'input', 'tap', String(Math.floor((+box[1] + +box[3]) / 2)), String(Math.floor((+box[2] + +box[4]) / 2)));
+  const readShade = () => {
+    try {
+      adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-window.xml');
+      const tree = adb('shell', 'cat', '/sdcard/asoc-nre-window.xml');
+      writeFileSync(out + '/system-shade.xml', tree);
+      const row = tree.split('resource-id="com.android.systemui:id/expandableNotificationRow"')
+        .find(section => labels.some(text => section.includes('text="' + text + '"')));
+      const nodes = row?.match(/<node [^>]+/g) ?? [];
+      const title = nodes.find(node => labels.some(text => node.includes('text="' + text + '"')));
+      const expand = nodes.find(node => node.includes('resource-id="android:id/expand_button"') &&
+        node.includes('content-desc="Expand"'));
+      return title && { title, expand };
+    } catch { return false; }
+  };
+  let shade = await until(readShade, 'The actual standard Android shade must show a catalog title', 5);
+  screenshot('system-shade-compact');
+  if (cold) {
+    if (shade.expand) {
+      tapNode(shade.expand);
+      await wait(700);
+      shade = await until(() => {
+        const current = readShade();
+        return current && !current.expand && current;
+      }, 'The OS notification did not expand', 5);
+    }
+    screenshot('system-shade-expanded');
+    assert.equal(appPid(), '', 'The shade tap must start a dead process');
+  }
+  tapNode(shade.title);
   const after = await until(() => {
     try {
       const save = readSave();
-      return (treasure ? save.events.treasure.opened && save.notifications.treasureSeen === save.events.treasure.current.start :
+      return (gift ? save.notifications.gift?.episode === before.notifications.gift.episode :
+        treasure ? save.events.treasure.opened && save.notifications.treasureSeen === save.events.treasure.current.start :
+        reward ? save.dailyTasks?.inventory.weeklyChests?.[alarm.key.slice(reasonPrefix.length)] :
         save.attempt.daily?.dayId === '2026-12-08') && save;
     } catch { return false; }
   }, 'Shade tap did not reach the expected committed route');
-  await shellWait();
-  if (treasure) {
+  if (gift) {
+    assert.deepEqual(after.attempt.board, before.attempt.board);
+    assert.deepEqual(after.notifications.gift, before.notifications.gift);
+  } else if (treasure) {
     assert.equal(after.events.treasure.current.step, before.events.treasure.current.step);
+    assert.deepEqual(after.attempt.board, before.attempt.board);
+  } else if (reward) {
     assert.deepEqual(after.attempt.board, before.attempt.board);
   } else {
     assert.equal(after.attempt.daily?.dayId, '2026-12-08');
     assert.deepEqual(after.parked.campaign.board, before.attempt.board);
   }
   assert.deepEqual(after.profile, before.profile);
+  mark('actual Android tap preserved wallet before confirmation', { route: scenario });
+  const expectedScene = gift ? 'С возвращением!' : treasure ? 'Путь сокровищ' : reward ? 'Задания' : 'Ежедневный уровень';
+  await until(() => {
+    try {
+      adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-route.xml');
+      const tree = adb('shell', 'cat', '/sdcard/asoc-nre-route.xml');
+      writeFileSync(out + '/actual-route.xml', tree);
+      return tree.includes('text="' + expectedScene + '"') && !tree.includes('text="Открываем стол…');
+    } catch { return false; }
+  }, 'Committed route never became visible on Android: ' + expectedScene, 14);
+  await wait(1800);
   screenshot('actual-route');
-  mark('actual Android tap routed without reward or changed parked game', { route: treasure ? 'treasure' : 'daily' });
+  mark('actual destination visible in Android accessibility tree', { scene: expectedScene });
+  if (gift) {
+    const tree = adb('shell', 'cat', '/sdcard/asoc-nre-route.xml');
+    const claim = (tree.match(/<node [^>]+/g) ?? []).find(node => node.includes('text="Забрать подарок"'));
+    assert(claim, 'The real gift claim button must be present');
+    tapNode(claim);
+    const claimed = await until(() => {
+      const save = readSave();
+      return save.profile.rewards.includes('return-gift:1:' + before.notifications.gift.episode) && save;
+    }, 'No committed return-gift receipt');
+    assert.equal(claimed.profile.coins, before.profile.coins + 100);
+    assert.equal(claimed.profile.undos, before.profile.undos + 1);
+    assert.equal(claimed.profile.hints, before.profile.hints);
+    assert.deepEqual(claimed.attempt.board, before.attempt.board);
+    screenshot('claimed');
+    mark('one earned gift receipt', { coins: 100, undos: 1 });
+  }
+  if (reward) {
+    const key = alarm.key.slice(reasonPrefix.length);
+    const tree = adb('shell', 'cat', '/sdcard/asoc-nre-route.xml');
+    const claim = (tree.match(/<node [^>]+/g) ?? []).find(node => node.includes('text="Открыть сундук"'));
+    assert(claim, 'The earned chest action must be present');
+    tapNode(claim);
+    const claimed = await until(() => {
+      const save = readSave();
+      return !save.dailyTasks?.inventory.weeklyChests?.[key] && save;
+    }, 'The earned chest was not durably consumed');
+    assert.deepEqual(claimed.profile, { ...before.profile, undos: before.profile.undos + 1 });
+    assert.deepEqual(claimed.attempt.board, before.attempt.board);
+    screenshot('claimed');
+    mark('one committed weekly chest', { key, undos: 1 });
+  }
 } catch (error) {
   mark('failure', { message: String(error) });
   try { screenshot('failure'); } catch {}

@@ -457,13 +457,14 @@ jobs:
           VITE_ASOC_PROFILE: c8-release-v1
           VITE_ASOC_ISSUANCE: rc255-v1
           ASOC_ISSUE274: '1'
+          ASOC_ISSUE271: '1'
         run: |
           mkdir -p .recording/issue274/java
-          node --test tests/infrastructure/notification-catalog.test.mjs
+          node --test tests/infrastructure/notification-catalog.test.mjs tests/infrastructure/notification-records.test.mjs
           javac -d .recording/issue274/java native/android/app/src/main/java/com/danilah/asocsolitair/NotificationPlanner.java tools/qa/java/NotificationPlannerCheck.java
           java -cp .recording/issue274/java com.danilah.asocsolitair.NotificationPlannerCheck | tee .recording/issue274/planner.txt
           npm run build
-          npx playwright test tests/browser/notification-return.spec.ts --output=test-results/issue274
+          npx playwright test tests/browser/notification-return.spec.ts tests/browser/cozy271.spec.ts --output=test-results/issue274
       - name: Verify the archived PR227 profile through the campaign UI
         env:
           VITE_ASOC_PROFILE: c8-release-v1
@@ -1066,6 +1067,12 @@ jobs:
         env:
           ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
           APPMETRICA_DEBUG_API_KEY: ${{ matrix.profile == 'rc255-v1' && secrets.APPMETRICA_DEBUG_API_KEY || '' }}
+      - name: Build a separate decoder probe for the signed notification RC
+        if: matrix.profile == 'rc255-v1' && (github.head_ref || github.ref_name) == 'feat/274-notification-return'
+        working-directory: native/android
+        env:
+          ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+        run: ./gradlew --no-daemon --init-script ci-maven-mirror.gradle :app:assembleDebugAndroidTest
       - name: Record packaged image dimensions, alpha and font license
         if: matrix.profile == 'rc255-v1'
         run: node tools/qa/issue261-asset-audit.mjs
@@ -1378,7 +1385,7 @@ jobs:
           node --check tools/qa/pf253-native-upgrade.mjs
           node --check tools/qa/treasure-native.mjs
           node --check tools/qa/notification-native.mjs
-          node --test tests/infrastructure/signed-android-retry.test.mjs tests/infrastructure/pf253-native-controls.test.mjs
+          node --test tests/infrastructure/signed-android-retry.test.mjs tests/infrastructure/pf253-native-controls.test.mjs tests/infrastructure/notification-records.test.mjs
           node --check tools/qa/issue261-native-opening.mjs
           npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue271/treasure-ssr
           node .recording/issue271/treasure-ssr/treasure-native-fixture.js
@@ -1418,6 +1425,31 @@ jobs:
           export ASOC_NATIVE_FIXTURES=$(find "$ASOC_UPGRADE_NEW_DIR" -name r255-native-fixtures.json -print -quit)
           test -s "$ASOC_NATIVE_FIXTURES"
           node tools/qa/pf253-native-upgrade.mjs
+      - uses: actions/download-artifact@v4
+        if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' && (github.head_ref || github.ref_name) == 'feat/274-notification-return' }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 47884919910
+          name: android-builds-rc255-v1
+          path: .recording/issue276/code90
+      - name: Upgrade from the exact signed Code90 and retain personalized notification preferences
+        if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' && (github.head_ref || github.ref_name) == 'feat/274-notification-return' }}
+        timeout-minutes: 7
+        env:
+          ASOC_UPGRADE_CASE: code88
+          ASOC_UPGRADE_FROM_CODE: '90'
+          ASOC_VERIFY_PENDING_UPGRADE: '1'
+          ASOC_UPGRADE_NEW_DIR: .recording/issue271/candidate
+          ASOC_NATIVE_OUT: .recording/issue276/upgrade-code90
+        run: |
+          old_apk=$(find .recording/issue276/code90 -name app-debug.apk -print -quit)
+          test "$(sha256sum "$old_apk" | cut -d ' ' -f1)" = 'c609aee03d52817bb5270223090b558ba30ad0e2d7da381a0cf7610a9354495c'
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$old_apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
+          adb uninstall "$ASOC_NATIVE_PACKAGE"
+          adb install "$old_apk"
+          export ASOC_NATIVE_FIXTURES=$(find "$ASOC_UPGRADE_NEW_DIR" -name r255-native-fixtures.json -print -quit)
+          test -s "$ASOC_NATIVE_FIXTURES"
+          node tools/qa/pf253-native-upgrade.mjs
       - name: Record the clean L1 gesture and victory from actual Android input
         if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' }}
         env:
@@ -1438,15 +1470,32 @@ jobs:
           adb install -r "$new_apk"
           export ASOC_QA_APK_COMMIT=$(git rev-parse HEAD)
           node tools/qa/treasure-native.mjs
-      - name: Post actual Daily and Treasure Android notifications and route shade taps
+      - name: Decode the catalogue and verify system timeouts inside the exact Android candidate
         if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' && (github.head_ref || github.ref_name) == 'feat/274-notification-return' }}
-        timeout-minutes: 9
+        run: |
+          apk=$(find .recording/issue271/candidate -name app-debug.apk -print -quit)
+          probe=$(find .recording/issue271/candidate -name '*androidTest.apk' -print -quit)
+          test -s "$probe"
+          adb install -r "$apk"
+          adb install -r "$probe"
+          mkdir -p .recording/issue274/android
+          adb shell pm clear "$ASOC_NATIVE_PACKAGE"
+          adb shell pm grant "$ASOC_NATIVE_PACKAGE" android.permission.POST_NOTIFICATIONS
+          adb shell am instrument -w -e class com.danilah.asocsolitair.NotificationArtTest,com.danilah.asocsolitair.NotificationDeliveryTest "$ASOC_NATIVE_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee .recording/issue274/android/bitmap-and-expiry-probe.txt
+          grep -F 'OK (2 tests)' .recording/issue274/android/bitmap-and-expiry-probe.txt
+      - name: Post actual Daily, Treasure, earned chest and return gift notifications and route shade taps
+        if: ${{ !cancelled() && steps.prerelease-device.outcome == 'success' && (github.head_ref || github.ref_name) == 'feat/274-notification-return' }}
+        timeout-minutes: 12
         run: |
           export ASOC_QA_APK_COMMIT=$(git rev-parse HEAD)
           export ASOC_QA_APK=$(find .recording/issue271/candidate -name app-debug.apk -print -quit)
           export ASOC_QA_APK_CODE=$(awk '/^[[:space:]]+versionCode / {print $2}' native/android/app/build.gradle)
-          node tools/qa/notification-native.mjs
-          ASOC_NRE_ANDROID_TREASURE=1 node tools/qa/notification-native.mjs
+          result=0
+          node tools/qa/notification-native.mjs || result=1
+          ASOC_NRE_ANDROID_TREASURE=1 node tools/qa/notification-native.mjs || result=1
+          ASOC_NRE_ANDROID_GIFT=1 node tools/qa/notification-native.mjs || result=1
+          ASOC_NRE_ANDROID_REWARD=1 node tools/qa/notification-native.mjs || result=1
+          exit "$result"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -1454,6 +1503,7 @@ jobs:
           path: |
             .recording/issue271/emulator.log
             .recording/issue271/upgrade/
+            .recording/issue276/upgrade-code90/
             .recording/issue255/issue261-opening/
             .recording/issue266/android/
             .recording/issue274/android/

@@ -81,15 +81,21 @@ export function mayShowNotificationGuide(state: NotificationState, now: number) 
 export function observeReturnGift(save: Save, now: number, clock?: ClockSample): Gift | undefined {
   const state = notificationState(save);
   if (state.gift) return state.gift;
+  const tier = returnGiftTierAt(save, state, now);
+  if (!tier) return;
   const absence = now - state.lastPlay;
-  if (!natural(now) || !state.lastPlay || absence < 7 * DAY ||
-      state.lastGiftClaimAt > 0 && now - state.lastGiftClaimAt < 30 * DAY) return;
   const previous = state.playClock;
   if (previous && clock && previous.boot === clock.boot &&
       (clock.elapsed < previous.elapsed || Math.abs(absence - (clock.elapsed - previous.elapsed)) > 5 * 60_000)) return;
-  const tier = absence >= 30 * DAY ? 30 : absence >= 14 * DAY ? 14 : 7;
-  if (save.profile.rewards.includes(giftReceipt(state.lastPlay))) return;
   return state.gift = { episode: state.lastPlay, tier };
+}
+
+export function returnGiftTierAt(save: Save, state: NotificationState, now: number): GiftTier | undefined {
+  if (!natural(now) || !state.lastPlay || state.gift || now - state.lastPlay < 7 * DAY ||
+      state.lastGiftClaimAt > 0 && now - state.lastGiftClaimAt < 30 * DAY ||
+      save.profile.rewards.includes(giftReceipt(state.lastPlay))) return;
+  const absence = now - state.lastPlay;
+  return absence >= 30 * DAY ? 30 : absence >= 14 * DAY ? 14 : 7;
 }
 
 export function recordMeaningfulPlay(save: Save, now: number, clock?: ClockSample) {

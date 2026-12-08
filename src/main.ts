@@ -78,7 +78,7 @@ import { AZUR_VICTORY_DEFAULTS, AZUR_VICTORY_QA, AZUR_VICTORY_SAVE_KEY, quoteVic
 import { frozenLayers } from './domain/frozen-cards';
 import { isBoundCard } from './domain/bound-cards';
 import { collectedGold, goldenRewardKey } from './domain/golden-cards';
-import { TASKS_PREVIEW, M2_WEEK_CATALOG, acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, taskRewardState, recordTaskSignal, releaseTasks, shouldScheduleTasks, updatePreviewTasks, type TaskSignal } from './domain/events/daily-tasks';
+import { TASKS_PREVIEW, M2_WEEK_CATALOG, acceptedTaskSignals, claimTask, claimTaskMilestone, openWeeklyChest, pendingTaskRewards, taskRewardState, recordTaskSignal, releaseTasks, shouldScheduleTasks, updatePreviewTasks, type TaskSignal } from './domain/events/daily-tasks';
 import { PICTURE_PREVIEW, PICTURE_PRICES, PICTURE_TITLE, claimPicture, observePictureClock, openPictureEvent, pictureClosed, pictureTokens, recordPictureWin, revealPicturePart } from './domain/events/picture';
 import { observeTreasure, treasureAction, treasureRequest, type TreasureAction, type TreasureOrigin } from './domain/events/treasure';
 import { claimTreasureOnSave, discardTreasureOnSave, observeTreasureSave, reserveTreasureOnSave } from './domain/events/treasure-settlement';
@@ -254,6 +254,10 @@ function openDialog(selector: string, preserveCoins = false, back?: () => void) 
   const entering = !dialogs.some(d => d.open);
   peekCard(null); clearPraise(); scene?.clearFeedback(); clearDialogs(preserveCoins); scene?.cancel();
   const dialog = $<HTMLDialogElement>(selector);
+  if (archiveGameplay267 && selector === '#appearance') {
+    const deckSettings = dialog.querySelector<HTMLDetailsElement>('.workshop-board-settings');
+    if (deckSettings) deckSettings.open = true;
+  }
   dialog.removeAttribute('data-sheet-exit');
   if (selector === '#settings') dialog.toggleAttribute('data-direct-settings', screen === 'home');
   dialog.toggleAttribute('data-backdrop-enter', entering);
@@ -998,23 +1002,56 @@ try {
     settings: opener => openChildDialog('#notification-settings', '#settings', opener),
     close: () => closeDialogs(),
     resume: () => { if (save.attempt.board.phase === 'playing') showGame(); },
-    fallback: () => { if (screen !== 'home') goHome(); },
+    fallback: () => {
+      if (screen !== 'home') goHome();
+      else if (dialogs.some(dialog => dialog.open)) closeDialogs();
+    },
     async route(fact): Promise<boolean> {
       const currentResume = fact.route === 'resume' && save.attempt.id === fact.target;
       if (!currentResume && screen !== 'home') goHome();
+      const opened = (selector: string) => $<HTMLDialogElement>(selector).open;
       switch (fact.route) {
-        case 'daily': await activateMode('daily'); break;
-        case 'bonus': await openNotificationBonus?.(); break;
-        case 'tasks': await openNotificationTasks?.(); break;
-        case 'treasure': await openTreasure(); break;
+        case 'daily':
+          await activateMode('daily');
+          return $('#app').dataset.screen === 'game' && save.attempt.daily?.dayId === fact.target;
+        case 'bonus':
+          await openNotificationBonus?.();
+          return opened('#daily-bonus-dialog') && (fact.reason === 'bonus.ready' ?
+            dailyBonusState(save, Date.now()).roundId === fact.target : new Date().toISOString().slice(0, 10) === fact.target);
+        case 'tasks': {
+          await openNotificationTasks?.();
+          if (!opened('#daily-tasks-dialog')) return false;
+          const tasks = taskRewardState(save, Date.now());
+          if (fact.reason === 'tasks.weekstart')
+            return 'week:' + tasks.today?.utc === fact.target && 'week:' + tasks.week?.startUtc === fact.target;
+          if (fact.reason === 'tasks.rollover') return 'week:' + tasks.week?.startUtc === fact.target;
+          if (fact.reason === 'tasks.ready' || fact.reason === 'tasks.weekly')
+            return pendingTaskRewards(save).some(reward => reward.key === fact.target);
+          if (fact.reason === 'tasks.chest') return Boolean(save.dailyTasks?.inventory.weeklyChests?.[fact.target]);
+          return tasks.today?.utc === fact.target;
+        }
+        case 'treasure': {
+          await openTreasure();
+          const view = currentTreasure();
+          const [period, item] = fact.target.split(':');
+          return opened('#treasure-path') && Number(period) === view.period?.start && (!item || view.action?.origin.item === item);
+        }
         case 'treasure-archive': {
           const right = save.events?.treasure?.archive.find(row => row.kind === 'gift' &&
             row.origin.start + ':' + row.origin.item === fact.target);
           if (right?.kind === 'gift') await openTreasure(undefined, right.origin);
-          break;
+          return Boolean(right && opened('#treasure-path'));
         }
-        case 'streak': $('#win-cycle-open').click(); break;
-        case 'collection': openCollectionAlbum(); break;
+        case 'streak':
+          $('#win-cycle-open').click();
+          return opened('#cycle-info') && fact.target === String(fact.reason === 'streak.ready' ?
+            save.meta?.winStreak?.claimed : save.meta?.winStreak?.earned);
+        case 'collection': {
+          openCollectionAlbum();
+          const view = collectionView(save);
+          return opened('#collection-album') && fact.target === (fact.reason === 'collection.fragment' ?
+            view.picture?.id + ':' + view.mask : view.claim?.id);
+        }
         case 'workshop': {
           const item = cozyCosmetics.find(row => row.id === fact.target);
           if (item) {
@@ -1024,22 +1061,20 @@ try {
             workshop?.render();
             markWorkshopSeen();
           }
-          break;
+          return Boolean(item && workshop && opened('#appearance') && $('#appearance-preview').dataset.cozy === fact.target);
         }
         case 'resume': {
           const original = [save.attempt, save.parked?.campaign, save.parked?.daily].find(item => item?.id === fact.target);
           if (original) await activateMode(original.daily ? 'daily' : 'campaign', Boolean(original.daily));
-          break;
+          return $('#app').dataset.screen === 'game' && save.attempt.id === fact.target;
         }
         case 'gift': return notificationUi?.openGift() ?? false;
         case 'lives':
           await write(next => refreshCampaignLives(next, Date.now()), economy('life_timer', 'free'));
           openLives();
-          break;
+          return opened('#campaign-lives') && String(save.notifications?.lifeCycle?.fullAt) === fact.target;
         case 'return': return true;
       }
-      return (fact.route === 'daily' || fact.route === 'resume') && $('#app').dataset.screen === 'game' ||
-        dialogs.some(dialog => dialog.open);
     },
     async claim(episode, origin) {
       if (saving || serviceBusy) return false;
@@ -3419,11 +3454,12 @@ try {
       } else row.append(label, button);
       return row;
     }));
+    const inlineWeek = Boolean(collectionHome && !archiveGameplay267);
     const weekly = $<HTMLButtonElement>('#daily-tasks-weekly');
     weekly.hidden = !week || week.milestones.length !== 1;
     const single = week?.milestones.find(entry => entry.id === 'week');
     const weeklyClaimed = Boolean(week?.claimedMilestones.includes('week'));
-    if (casual && !collectionHome) {
+    if (casual && !inlineWeek) {
       const heading = $('#daily-tasks-dialog .sheet-heading');
       const readyRow = $('#daily-tasks-ready');
       const ready = !weekly.hidden && Boolean(single && week && week.totalMedals >= single.medals && !weeklyClaimed);
@@ -3451,7 +3487,8 @@ try {
     chest.disabled = busy;
     chest.textContent = chestCount > 1 ? `Открыть сундук · ${chestCount}` : 'Открыть сундук';
     weeklyMain.toggleAttribute('data-week-ladder', casual && multiWeek);
-    if (collectionHome) {
+    weeklyMain.toggleAttribute('data-week-inline', inlineWeek);
+    if (inlineWeek) {
       taskBody.prepend(weeklyMain);
       if (!weeklyMain.contains(medals)) $('#daily-tasks-week-title').parentElement!.after(medals);
     } else if (casual && multiWeek) {
@@ -3475,7 +3512,7 @@ try {
         const threshold = document.createElement('strong'); threshold.textContent = entry.medals + ' мед.';
         const prize = document.createElement('small'); prize.textContent = rewards;
         description.append(threshold, prize);
-        if (collectionHome) {
+        if (inlineWeek) {
           const art = prizeIcon(entry.chest ? 'RandomBoostersChest' : entry.prize.kind);
           if (entry.chest) art.src = laretsClosed;
           const amounts = document.createElement('span'); amounts.className = 'weektrack-rewards';
@@ -3496,8 +3533,8 @@ try {
     }) : []));
     const weekDetails = $<HTMLDetailsElement>('#daily-tasks-week-details');
     weekDetails.hidden = !multiWeek;
-    if (collectionHome || week?.catalog !== M1_RETENTION.id && week?.catalog !== M2_WEEK_CATALOG) weekDetails.open = true;
-    if (collectionHome && week && multiWeek) {
+    if (inlineWeek || week?.catalog !== M1_RETENTION.id && week?.catalog !== M2_WEEK_CATALOG) weekDetails.open = true;
+    if (inlineWeek && week && multiWeek) {
       // R2 spaces the five subject rewards evenly, then interpolates between their real thresholds.
       const points = week.milestones.map(entry => entry.medals);
       const next = points.findIndex(value => value > week.totalMedals);
@@ -3519,7 +3556,7 @@ try {
       }
     }
     readyMilestone.onclick = () => firstReady?.click();
-    if (casual && multiWeek && !collectionHome) {
+    if (casual && multiWeek && !inlineWeek) {
       const readyRow = $('#daily-tasks-ready');
       readyRow.hidden = false;
       readyRow.replaceChildren(medals, readyMilestone);

@@ -1,6 +1,7 @@
 import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { treasureFixture } from '../../tests/fixtures/treasure-266';
+import { claimTask, claimTaskMilestone, recordTaskSignal, scheduleTasks } from '../../src/domain/events/daily-tasks';
 
 mkdirSync('.recording/issue266', { recursive: true });
 writeFileSync('.recording/issue266/native-fixture.json', JSON.stringify(treasureFixture()));
@@ -12,3 +13,14 @@ if (!progress?.current) throw Error('No Treasure occurrence for native notificat
 progress.introSeen = true;
 progress.reminders = true;
 writeFileSync('.recording/issue266/notification-treasure.json', JSON.stringify(notification));
+
+const reward = treasureFixture();
+const rewardTime = Date.UTC(2026, 11, 8, 16, 10);
+scheduleTasks(reward, rewardTime, [{ id: 'login', kind: 'DailyLogin', target: 1, prize: { kind: 'Medals', quantity: 1 } }],
+  [{ id: 'earned-chest', medals: 1, prize: { kind: 'Coins', quantity: 1 }, chest: { kind: 'Undo', quantity: 1 } }]);
+const week = reward.dailyTasks?.weeks[0];
+if (!week) throw Error('Missing task week');
+recordTaskSignal(reward, rewardTime, { id: 'login:2026-12-08', kind: 'DailyLogin', amount: 1, channel: 'login' });
+if (!claimTask(reward, '2026-12-08', 'login') || !claimTaskMilestone(reward, week.startUtc, 'earned-chest'))
+  throw Error('Missing earned chest');
+writeFileSync('.recording/issue266/notification-reward.json', JSON.stringify(reward));

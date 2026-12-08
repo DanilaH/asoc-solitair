@@ -12,6 +12,8 @@ import android.graphics.BitmapFactory;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
+import android.os.SystemClock;
+import android.provider.Settings;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import java.io.InputStream;
@@ -40,6 +42,7 @@ final class SolitaireNotifications {
     private static final String ENTRY = "solitaire_notification_entry";
     private static final int ALARM_ID = 6710;
     private static final int MAX_HISTORY = 128;
+    private static final String EXPIRE = "@expiry";
     private static final String DAILY = "solitaire-daily-v1", TREASURE = "solitaire-treasure-v1";
     private static final String REWARDS = "solitaire-rewards-v1", RETURN = "solitaire-return-v1";
     private static final Set<String> CHANNELS = new HashSet<>(Arrays.asList(DAILY, TREASURE, REWARDS, RETURN));
@@ -48,11 +51,13 @@ final class SolitaireNotifications {
     private static final Pattern FIELD = Pattern.compile(Pattern.quote("{") + "([A-Za-z][A-Za-z0-9_]*)" + Pattern.quote("}"));
     private static JSONObject catalog;
 
-    private record Fact(NotificationPlanner.Candidate candidate, String route, String target, String art, JSONObject values) {}
+    private record Fact(NotificationPlanner.Candidate candidate, String route, String target, String art,
+                        JSONObject values, int forecastTier) {}
+    private record GiftClock(long boot, long elapsed, long lastClaim, boolean outstandingOrClaimed) {}
     private record Projection(long observed, long lastPlay, boolean enabled, boolean sound, List<Fact> facts,
-                              List<NotificationPlanner.ActivityBin> bins) {}
+                              List<NotificationPlanner.ActivityBin> bins, GiftClock giftClock) {}
     private record Copy(String template, String creative, String title, String body, String titleDigest, String bodyDigest,
-                        String provider, String tone, String locale, int version) {}
+                        String provider, String tone, String locale, int version, boolean giftForecast) {}
 
     private SolitaireNotifications() {}
 
@@ -102,14 +107,44 @@ final class SolitaireNotifications {
             if (start < 0 || end <= start || end > observed + 32 * NotificationPlanner.DAY) return null;
             facts.add(new Fact(new NotificationPlanner.Candidate(key, dedup, reason, channel, priority, start, end, civilDay,
                 row.optBoolean("major"), row.optBoolean("repeat"), row.optBoolean("comeback")), route, target,
-                row.optString("art"), row.optJSONObject("values")));
+                row.optString("art"), row.optJSONObject("values"), row.optInt("forecastTier")));
         }
         List<NotificationPlanner.ActivityBin> bins = new ArrayList<>();
         for (int i = 0; i < activity.length(); i++) {
             JSONObject row = activity.getJSONObject(i);
             bins.add(new NotificationPlanner.ActivityBin(row.getString("date"), row.getInt("bin")));
         }
-        return new Projection(observed, lastPlay, value.getBoolean("enabled"), value.getBoolean("sound"), facts, bins);
+        GiftClock giftClock = null;
+        JSONObject settings = save.optJSONObject("notifications");
+        JSONObject clock = settings == null ? null : settings.optJSONObject("playClock");
+        JSONObject profile = save.optJSONObject("profile");
+        JSONArray receipts = profile == null ? null : profile.optJSONArray("rewards");
+        if (clock != null && receipts != null && settings.optLong("lastPlay") == lastPlay) {
+            boolean hasRight = settings.optJSONObject("gift") != null;
+            for (int i = 0; !hasRight && i < receipts.length(); i++)
+                hasRight = ("return-gift:1:" + lastPlay).equals(receipts.optString(i));
+            giftClock = new GiftClock(clock.optLong("boot", -1), clock.optLong("elapsed", -1),
+                settings.optLong("lastGiftClaimAt", -1), hasRight);
+        }
+        return new Projection(observed, lastPlay, value.getBoolean("enabled"), value.getBoolean("sound"), facts, bins, giftClock);
+    }
+
+    private static boolean canPromise(Context c, Projection current, Fact fact, long now) {
+        GiftClock clock = current.giftClock();
+        int tier = fact.forecastTier();
+        if (clock == null || clock.outstandingOrClaimed() || clock.lastClaim() < 0 ||
+            clock.lastClaim() > 0 && now - clock.lastClaim() < 30 * NotificationPlanner.DAY ||
+            (tier != 7 && tier != 14 && tier != 30) ||
+            !fact.candidate().reason().equals("return.d" + tier) ||
+            current.lastPlay() <= 0 || !fact.target().equals(String.valueOf(current.lastPlay())) ||
+            fact.candidate().available() - current.lastPlay() != tier * NotificationPlanner.DAY ||
+            fact.candidate().expires() - fact.candidate().available() != NotificationPlanner.DAY ||
+            now < fact.candidate().available() || now >= fact.candidate().expires()) return false;
+        try {
+            int boot = Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, -1);
+            return NotificationPlanner.giftClockAgrees(now - current.lastPlay(), clock.boot(), clock.elapsed(),
+                boot, SystemClock.elapsedRealtime());
+        } catch (RuntimeException ignored) { return false; }
     }
 
     private static JSONArray history(SharedPreferences state) throws Exception {
@@ -209,16 +244,38 @@ final class SolitaireNotifications {
             JSONObject row = entries.getJSONObject(i);
             if (!row.has("token") || row.optBoolean("opened")) continue;
             Fact fact = current == null ? null : find(current, row.getString("key"));
-            if (fact != null && now < fact.candidate().expires() && channels.contains(fact.candidate().channel())) continue;
+            if (fact != null && now >= row.getLong("at") && now < row.getLong("expires") &&
+                row.getLong("expires") <= fact.candidate().expires() && now >= fact.candidate().available() &&
+                row.optInt("version") >= 2 && channels.contains(fact.candidate().channel()) &&
+                row.optString("contentDigest").equals(contentDigest(fact)) &&
+                (row.optInt("promisedTier") == 0 || canPromise(c, current, fact, now))) continue;
             manager(c).cancel(row.getInt("id"));
-            // An already-tapped entry still takes the safe fallback if its
-            // occurrence went away during cold start. Turning off master revokes it.
-            if (current == null || !channels.contains(row.optString("channel"))) {
-                row.remove("token");
-                changed = true;
-            }
+            row.remove("token");
+            changed = true;
         }
         if (changed) state.edit().putString("history", entries.toString()).commit();
+    }
+
+    private static long legacyExpiry(JSONArray entries, long now) {
+        if (Build.VERSION.SDK_INT >= 26) return Long.MAX_VALUE;
+        long earliest = Long.MAX_VALUE;
+        for (int i = 0; i < entries.length(); i++) {
+            JSONObject row = entries.optJSONObject(i);
+            if (row == null || !row.has("token") || !"posted".equals(row.optString("state"))) continue;
+            long expires = row.optLong("expires");
+            if (expires > now) earliest = Math.min(earliest, expires);
+        }
+        return earliest;
+    }
+
+    private static boolean arm(Context c, SharedPreferences state, long due, String key, String reason) {
+        PendingIntent next = PendingIntent.getBroadcast(c, ALARM_ID, alarm(c).putExtra("due", due)
+            .putExtra("key", key), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (!state.edit().putLong("due", due).putString("dueKey", key).putString("dueReason", reason).commit()) return false;
+        AlarmManager alarms = c.getSystemService(AlarmManager.class);
+        if (EXPIRE.equals(key)) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, next);
+        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, next);
+        return true;
     }
 
     static String reconcile(Context c, String raw, Intent trigger) {
@@ -236,7 +293,9 @@ final class SolitaireNotifications {
             }
             pruneDisplayed(c, current, entries, now, allowed);
             if (blocked()) {
-                cancelAlarm(c, state);
+                long expires = legacyExpiry(entries, now);
+                if (expires < Long.MAX_VALUE) arm(c, state, expires, EXPIRE, "expiry");
+                else cancelAlarm(c, state);
                 return "foreground_or_external_window";
             }
             List<NotificationPlanner.Dispatch> journal = dispatches(entries);
@@ -271,19 +330,20 @@ final class SolitaireNotifications {
                 preferred = NotificationPlanner.preferredBin(current.bins(), local, zone, preferred);
                 state.edit().putInt("preferred", preferred).putString("preferredDay", local).apply();
             }
-            long first = ourAlarm && !delivered ? now + NotificationPlanner.LATE : now;
             NotificationPlanner.Plan next = NotificationPlanner.next(current.facts().stream().map(Fact::candidate).collect(Collectors.toList()),
-                journal, allowed, first, current.observed(), current.lastPlay(), preferred, zone);
+                journal, allowed, now, current.observed(), current.lastPlay(), preferred, zone);
+            long expires = legacyExpiry(entries, now);
+            if (expires < Long.MAX_VALUE && (next == null || expires <= next.due())) {
+                if (prior != expires || !EXPIRE.equals(key))
+                    if (!arm(c, state, expires, EXPIRE, "expiry")) return "failed";
+                return delivered ? "posted" : "expiry_scheduled";
+            }
             if (next == null) {
                 cancelAlarm(c, state);
                 return delivered ? "posted" : "not_scheduled";
             }
             if (prior == next.due() && key.equals(next.candidate().key())) return "already_scheduled";
-            PendingIntent alarm = PendingIntent.getBroadcast(c, ALARM_ID, alarm(c).putExtra("due", next.due())
-                .putExtra("key", next.candidate().key()), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            if (!state.edit().putLong("due", next.due()).putString("dueKey", next.candidate().key())
-                .putString("dueReason", next.candidate().reason()).commit()) return "failed";
-            c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.due(), alarm);
+            if (!arm(c, state, next.due(), next.candidate().key(), next.candidate().reason())) return "failed";
             event(state, "schedule", next.candidate().reason(), null);
             return delivered ? "posted" : "scheduled";
         } catch (Exception ignored) {
@@ -311,6 +371,10 @@ final class SolitaireNotifications {
         return result.toString();
     }
 
+    private static String contentDigest(Fact fact) throws Exception {
+        return digest(fact.art() + " " + (fact.values() == null ? "" : fact.values().toString()));
+    }
+
     private static String fill(String template, JSONObject values) {
         Matcher matcher = FIELD.matcher(template);
         StringBuffer text = new StringBuffer();
@@ -324,13 +388,13 @@ final class SolitaireNotifications {
     }
 
     private static String duration(long delta) {
-        long hours = Math.max(1, (delta + NotificationPlanner.HOUR - 1) / NotificationPlanner.HOUR);
-        long last = hours % 10, dozens = hours % 100;
-        return hours + (last == 1 && dozens != 11 ? " час" : last >= 2 && last <= 4 &&
-            (dozens < 12 || dozens > 14) ? " часа" : " часов");
+        long minutes = delta / 60_000;
+        if (minutes < 1) return "меньше минуты";
+        if (minutes < 60) return minutes + " мин";
+        return minutes / 60 + " ч" + (minutes % 60 == 0 ? "" : " " + minutes % 60 + " мин");
     }
 
-    private static Copy creative(Context c, Fact fact, JSONArray history, long now) throws Exception {
+    private static Copy creative(Context c, Fact fact, JSONArray history, long now, boolean promise) throws Exception {
         JSONObject catalog = catalog(c), values = fact.values() == null ? new JSONObject() : new JSONObject(fact.values().toString());
         String reason = fact.candidate().reason();
         if (reason.equals("treasure.expiry")) values.put("duration", duration(fact.candidate().expires() - now));
@@ -345,8 +409,15 @@ final class SolitaireNotifications {
         List<Copy> variants = new ArrayList<>();
         for (int i = 0; i < copy.length(); i++) {
             JSONObject pair = copy.getJSONObject(i);
+            if (fact.forecastTier() != 0 && promise != pair.optBoolean("giftForecast")) continue;
+            if (!promise && pair.optBoolean("giftForecast")) continue;
             String title = fill(pair.getString("title"), values), body = fill(pair.getString("body"), values);
-            if (title == null || body == null) continue;
+            if (title == null || body == null || title.codePointCount(0, title.length()) > 54 ||
+                body.codePointCount(0, body.length()) > 132) {
+                if (pair.optBoolean("giftForecast")) continue;
+                title = pair.getString("fallbackTitle");
+                body = pair.getString("fallbackBody");
+            }
             JSONArray ids = pair.getJSONArray("compatibleCreativeIds");
             List<String> arts = new ArrayList<>();
             for (int j = 0; j < ids.length(); j++) {
@@ -356,15 +427,17 @@ final class SolitaireNotifications {
             arts.sort(Comparator.<String>comparingInt(id -> !family.isEmpty() && id.equals(family.get(0).optString("creative")) ? 1 : 0)
                 .thenComparingLong(id -> lastUse(posted, "creative", id)).thenComparingInt(id -> (fact.candidate().key() + id).hashCode()));
             variants.add(new Copy(pair.getString("templateId"), arts.isEmpty() ? "" : arts.get(0), title, body, digest(title),
-                digest(body), pair.getString("providerId"), pair.getString("tone"), pair.getString("locale"), pair.getInt("version")));
+                digest(body), pair.getString("providerId"), pair.getString("tone"), pair.getString("locale"), pair.getInt("version"),
+                pair.optBoolean("giftForecast")));
         }
-        return variants.stream().min(Comparator
+        Copy selected = variants.stream().min(Comparator
             .comparingInt((Copy choice) -> !family.isEmpty() && choice.template().equals(family.get(0).optString("template")) ? 1 : 0)
             .thenComparingInt(choice -> family.stream().limit(3).anyMatch(row -> choice.template().equals(row.optString("template"))) ? 1 : 0)
             .thenComparingInt(choice -> posted.stream().limit(12).anyMatch(row -> choice.titleDigest().equals(row.optString("titleDigest")) ||
                 choice.bodyDigest().equals(row.optString("bodyDigest"))) ? 1 : 0)
             .thenComparingLong(choice -> lastUse(posted, "template", choice.template()))
             .thenComparingInt(choice -> (fact.candidate().key() + choice.template()).hashCode())).orElse(null);
+        return selected == null && promise ? creative(c, fact, history, now, false) : selected;
     }
 
     private static long lastUse(List<JSONObject> entries, String field, String value) {
@@ -380,6 +453,7 @@ final class SolitaireNotifications {
             BitmapFactory.Options opts = new BitmapFactory.Options();
             opts.inJustDecodeBounds = true;
             BitmapFactory.decodeStream(first, null, opts);
+            if (opts.outWidth <= 0 || opts.outHeight <= 0) return null;
             opts.inSampleSize = 1;
             while (Math.max(opts.outWidth, opts.outHeight) / opts.inSampleSize > 2 * width) opts.inSampleSize *= 2;
             opts.inJustDecodeBounds = false;
@@ -405,7 +479,7 @@ final class SolitaireNotifications {
 
     private static boolean post(Context c, SharedPreferences state, JSONArray entries, Projection current, Fact fact, long now)
         throws Exception {
-        Copy copy = creative(c, fact, entries, now);
+        Copy copy = creative(c, fact, entries, now, canPromise(c, current, fact, now));
         if (copy == null) return false;
         String channel = fact.candidate().channel();
         ensureChannel(c, channel);
@@ -417,7 +491,9 @@ final class SolitaireNotifications {
             .put("tone", copy.tone()).put("locale", copy.locale()).put("version", copy.version())
             .put("titleDigest", copy.titleDigest()).put("bodyDigest", copy.bodyDigest()).put("at", now)
             .put("route", fact.route()).put("target", fact.target()).put("channel", channel)
-            .put("state", "attempt").put("id", id).put("token", token).put("expires", fact.candidate().expires());
+            .put("state", "attempt").put("id", id).put("token", token).put("expires", fact.candidate().expires())
+            .put("contentDigest", contentDigest(fact))
+            .put("promisedTier", copy.giftForecast() ? fact.forecastTier() : 0);
         while (entries.length() >= MAX_HISTORY) entries.remove(0);
         entries.put(row);
         if (!state.edit().putString("history", entries.toString()).putInt("nextId", id == 7100 ? 6800 : id + 1).commit()) return false;
@@ -438,8 +514,11 @@ final class SolitaireNotifications {
                 .setSummaryText(copy.body()));
         }
         try {
-            if (blocked() || !channels(c).contains(channel)) throw new IllegalStateException("Presentation changed");
-            manager(c).notify(id, notification.build());
+            long postingAt = System.currentTimeMillis(), ttl = fact.candidate().expires() - postingAt;
+            if (blocked() || !channels(c).contains(channel) || ttl <= 0 ||
+                copy.giftForecast() && !canPromise(c, current, fact, postingAt))
+                throw new IllegalStateException("Presentation changed");
+            manager(c).notify(id, notification.setTimeoutAfter(ttl).build());
             row.put("state", "posted");
         } catch (RuntimeException ignored) {
             row.put("state", "failed");
@@ -461,6 +540,13 @@ final class SolitaireNotifications {
             for (int i = journal.length() - 1; i >= 0; i--) {
                 JSONObject row = journal.getJSONObject(i);
                 if (!token.equals(row.optString("token")) || row.optBoolean("opened") || !"posted".equals(row.optString("state"))) continue;
+                if (System.currentTimeMillis() >= row.getLong("expires") || System.currentTimeMillis() < row.getLong("at") ||
+                    !channels(c).contains(row.getString("channel"))) {
+                    row.remove("token");
+                    state.edit().putString("history", journal.toString()).commit();
+                    manager(c).cancel(row.getInt("id"));
+                    return new JSONObject();
+                }
                 row.put("opened", true);
                 row.remove("token");
                 if (!state.edit().putString("history", journal.toString()).commit()) return new JSONObject();

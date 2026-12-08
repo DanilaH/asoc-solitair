@@ -8,6 +8,7 @@ import {installNativeFixture} from './native-canonical-fixture.mjs';
 const upgradeCase=process.env.ASOC_UPGRADE_CASE??'azur';
 const oldVersion=Number(process.env.ASOC_UPGRADE_FROM_CODE??62);
 const pendingUpgrade=process.env.ASOC_VERIFY_PENDING_UPGRADE==='1';
+const existingNotifications=upgradeCase==='code88'&&oldVersion>=90;
 const out=process.env.ASOC_NATIVE_OUT??'.recording/pf253-upgrade',pkg=process.env.ASOC_NATIVE_PACKAGE??'com.danilah.asocsolitair.debug.azur';mkdirSync(out,{recursive:true});
 const captureOptions={maxBuffer:32*1024*1024,timeout:30000};
 const adb=(...args)=>execFileSync('adb',args,{...captureOptions,encoding:'utf8'}).trim();
@@ -33,6 +34,12 @@ try{
   event('old-fresh-start',{version:adb('shell','dumpsys','package',pkg).match(/versionCode=\d+[^\n]*/)?.[0],dealId:cold.attempt.dealId,wallet:cold.profile.coins,completed:upgradeCase==='azur'?80:0});
   if(process.env.ASOC_NATIVE_FIXTURES){
     const fixtures=JSON.parse(readFileSync(process.env.ASOC_NATIVE_FIXTURES,'utf8')),fixture=fixtures[upgradeCase];assert(fixture);assert.equal(fixture.packageId,pkg);
+    if(existingNotifications)fixture.save.notifications={
+      version:1,enabled:true,explicitDaily:true,sound:false,permission:'unknown',
+      categories:{daily:true,timed:false,rewards:true,return:true},
+      guide:{shown:1,lastAt:0,answer:'enabled',qualifiedAt:0},
+      lastPlay:0,playDays:[],lastGiftClaimAt:0,workshopSeen:0,
+    };
     await browser.close();browser=undefined;installNativeFixture(pkg,fixture.save,event);await connect();cold=await saved();
     assert.equal(cold.attempt.dealId,fixture.save.attempt.dealId);assert.deepEqual(cold.parked?.daily?.board,fixture.save.parked?.daily?.board);
     event('old-canonical-active-and-parked-loaded',{dealId:cold.attempt.dealId,parkedId:cold.parked?.daily?.dealId,canonicalFixture:true});
@@ -98,12 +105,21 @@ try{
   if(upgradeCase==='code88'){
     const migrated=after.notifications;
     assert.equal(migrated.version,1);
-    assert.equal(migrated.explicitDaily,before.dailyReminder?.enabled===true);
-    assert.equal(migrated.categories.timed,before.events?.treasure?.reminders===true);
-    assert.equal(migrated.categories.rewards,false);
-    assert.equal(migrated.categories.return,false);
+    if(existingNotifications){
+      assert.deepEqual(migrated.categories,before.notifications.categories);
+      assert.equal(migrated.explicitDaily,before.notifications.explicitDaily);
+      assert.equal(migrated.enabled,before.notifications.enabled);
+      assert.equal(migrated.sound,before.notifications.sound);
+      assert.equal(migrated.categories.rewards,true);
+      assert.equal(migrated.categories.return,true);
+    }else{
+      assert.equal(migrated.explicitDaily,before.dailyReminder?.enabled===true);
+      assert.equal(migrated.categories.timed,before.events?.treasure?.reminders===true);
+      assert.equal(migrated.categories.rewards,false);
+      assert.equal(migrated.categories.return,false);
+    }
     assert.equal(after.notificationProjection.revision,after.revision);
-    event('notification-preferences-migration-PASS',{preservedLegacyDaily:migrated.explicitDaily,preservedLegacyTreasure:migrated.categories.timed});
+    event('notification-preferences-migration-PASS',{oldVersion,explicitDaily:migrated.explicitDaily,categories:migrated.categories,sound:migrated.sound});
   }
   event('upgrade-PASS',{versionCode:Number(version),sameAttempt:true,sameDeal:true,sameBoard:true,sameUndo:true,sameProfile:true,sameParked:true,sameSettings:true,earnedPendingGrant:receipt?2:0});
   if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');await nativeTap(page,'#undo');

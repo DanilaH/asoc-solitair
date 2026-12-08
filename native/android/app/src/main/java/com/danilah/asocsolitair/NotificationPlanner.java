@@ -31,6 +31,11 @@ final class NotificationPlanner {
 
     private NotificationPlanner() {}
 
+    static boolean giftClockAgrees(long sincePlay, long playBoot, long playElapsed, long boot, long elapsed) {
+        return sincePlay >= 7 * DAY && playBoot >= 0 && boot == playBoot && playElapsed >= 0 &&
+            elapsed >= playElapsed && Math.abs(sincePlay - (elapsed - playElapsed)) <= 300_000;
+    }
+
     static int preferredBin(List<ActivityBin> entries, String today, TimeZone zone, int previous) {
         int[] count = new int[48];
         int days = 0;
@@ -147,10 +152,10 @@ final class NotificationPlanner {
             candidate.civilDay() != null && !candidate.civilDay().equals(localDate)) return false;
         int rolling = 0, today = 0, ignored = 0;
         for (Dispatch entry : journal) {
+            if (!entry.mayHavePosted()) continue;
             if (entry.at() > at) return false;
             long elapsed = at - entry.at();
             if (entry.key().equals(candidate.dedup()) && (!candidate.repeat() || elapsed < 7 * DAY)) return false;
-            if (!entry.mayHavePosted()) continue;
             if (!entry.consumed() && entry.at() >= lastPlay) ignored++;
             if (elapsed < 4 * HOUR) return false;
             if (elapsed < DAY) rolling++;

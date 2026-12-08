@@ -1,5 +1,7 @@
 # №274 · Notification & Return Experience
 
+The Code90 account below is historical. Continue with the [Code91 R3 correction](../issue276/DELIVERY.md).
+
 Owner accepted signed Code88 as the integration base on 7 December 2026. [Accepted source](https://github.com/DanilaH/asoc-solitair/commit/63c8c10cfa0c6650f483d57afb900ef3708fef7a) · [exact signed baseline run](https://github.com/DanilaH/asoc-solitair/actions/runs/47843307383/artifacts/16071261550). The previous CI and physical-phone gaps remain recorded under [issue273](../issue273/DELIVERY.md). Test/CI repair commits descended from Code88 and are included in the development base.
 
 Policy and UX authority are [r2 with addendum A](https://github.com/DanilaH/asoc-solitair/issues/274), original interactive R2 and the staged contact sheet. This uses 09–21 local, a 19:00 fallback, five-day learning, 4h global spacing and at most three posts per local or rolling day. The three offline gift tiers use 100+Undo, 150+Hint, 200+Hint+Undo. The documented parameter set is the r2 proposal carried into the owner-authorized implementation. These principles are called product adaptations in the reference map.

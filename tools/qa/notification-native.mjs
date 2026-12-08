@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { activeNotification } from './notification-records.mjs';
+import { activeNotification, shadeNotification } from './notification-records.mjs';
 import { adb, installNativeFixture, nativeStatePath } from './native-canonical-fixture.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
@@ -75,6 +75,8 @@ const verifyPackage = () => {
 let screenrecord, recordingDone;
 try {
   assert.equal(adb('shell', 'getprop', 'ro.kernel.qemu'), '1');
+  mark('emulator environment', { android: adb('shell', 'getprop', 'ro.build.version.release'),
+    api: Number(adb('shell', 'getprop', 'ro.build.version.sdk')), theme: treasure ? 'dark' : 'light', textScale: treasure ? 1.5 : 1 });
   // Set the emulator clock before scheduling. The committed projection and
   // the production alarm/receiver/notification renderer remain in use.
   adb('root');
@@ -191,29 +193,25 @@ try {
       adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-window.xml');
       const tree = adb('shell', 'cat', '/sdcard/asoc-nre-window.xml');
       writeFileSync(out + '/system-shade.xml', tree);
-      const row = tree.split('resource-id="com.android.systemui:id/expandableNotificationRow"')
-        .find(section => labels.some(text => section.includes('text="' + text + '"')));
-      const nodes = row?.match(/<node [^>]+/g) ?? [];
-      const title = nodes.find(node => labels.some(text => node.includes('text="' + text + '"')));
-      const expand = nodes.find(node => node.includes('resource-id="android:id/expand_button"') &&
-        node.includes('content-desc="Expand"'));
-      return title && { title, expand };
+      return shadeNotification(tree, 'Ассоциации · L1 RC', labels);
     } catch { return false; }
   };
-  let shade = await until(readShade, 'The actual standard Android shade must show a catalog title', 5);
-  screenshot('system-shade-compact');
-  if (cold) {
-    if (shade.expand) {
-      tapNode(shade.expand);
-      await wait(700);
-      shade = await until(() => {
-        const current = readShade();
-        return current && !current.expand && current;
-      }, 'The OS notification did not expand', 5);
-    }
-    screenshot('system-shade-expanded');
-    assert.equal(appPid(), '', 'The shade tap must start a dead process');
+  async function shadeMode(want) {
+    return until(() => { const current = readShade(); return current?.mode === want && current; },
+      'The actual Android notification did not reach ' + want, 5);
   }
+  let shade = await until(readShade, 'The actual standard Android shade must show a catalog title', 5);
+  if (shade.mode === 'Collapse') { tapNode(shade.toggle); shade = await shadeMode('Expand'); }
+  assert.equal(shade.mode, 'Expand');
+  assert(shade.largeIcon, 'The compact OS notification must show the large icon');
+  screenshot('system-shade-compact');
+  tapNode(shade.toggle);
+  shade = await shadeMode('Collapse');
+  assert(shade.largeIcon || shade.bigPicture, 'The expanded OS notification must show its artwork');
+  screenshot('system-shade-expanded');
+  mark('visible compact and expanded Android row', { label: shade.label, largeIcon: shade.largeIcon, bigPicture: shade.bigPicture });
+  if (cold) assert.equal(appPid(), '', 'The shade tap must start a dead process');
+  else assert.match(appPid(), /^\d+$/, 'The warm tap must resume the still-running app');
   tapNode(shade.title);
   const after = await until(() => {
     try {

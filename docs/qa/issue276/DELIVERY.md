@@ -1,6 +1,6 @@
 # №276 · корректирующая приёмка R3
 
-База Code90 и параллельный CI [62e5677](https://github.com/DanilaH/asoc-solitair/commit/62e5677ed8bcb1d1e64a23d7910ed49dc92e5fe9). Кандидат 0.22.11, Code91. [ТЗ R01–R08](https://github.com/DanilaH/asoc-solitair/issues/276) · [PR275](https://github.com/DanilaH/asoc-solitair/pull/275)
+База Code90 и параллельный CI [62e5677](https://github.com/DanilaH/asoc-solitair/commit/62e5677ed8bcb1d1e64a23d7910ed49dc92e5fe9). Кандидат 0.22.12, Code92. [ТЗ R01–R08](https://github.com/DanilaH/asoc-solitair/issues/276) · [PR275](https://github.com/DanilaH/asoc-solitair/pull/275)
 
 | Проверка | Изменение | Условие приёмки |
 |---|---|---|

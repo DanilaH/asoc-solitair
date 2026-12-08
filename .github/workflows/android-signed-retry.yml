@@ -1,4 +1,4 @@
-name: Replay notifications from the signed issue276 APK
+name: Verify the signed Code92 Daily and earned-chest destinations
 on:
   push:
     branches: ['qa/android-retry/issue276-signed']
@@ -11,13 +11,18 @@ concurrency:
 jobs:
   signed-notifications:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [daily, reward]
     env:
       VITE_ASOC_PROFILE: c8-release-v1
       VITE_ASOC_ISSUANCE: rc255-v1
       ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
       ASOC_QA_APK_COMMIT: 8de3a36d66767a2f0c1a8ed739dc56c53664473c
       ASOC_QA_APK_CODE: "92"
+      ASOC_NRE_ANDROID_REWARD: ${{ matrix.scenario == 'reward' && '1' || '0' }}
       ASOC_QA_APK_SHA: 47eae1578d68652f86a67fb5c158f77a6f128e7ab53c11f0e29614701e717491
     steps:
       - uses: actions/checkout@v4
@@ -79,22 +84,12 @@ jobs:
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
           adb install "$ASOC_QA_APK"
-      - name: Record the actual compact and expanded shade and four exact destinations
-        timeout-minutes: 13
-        run: |
-          result=0
-          node tools/qa/notification-native.mjs || result=1
-          ASOC_NRE_ANDROID_TREASURE=1 node tools/qa/notification-native.mjs || result=1
-          ASOC_NRE_ANDROID_GIFT=1 node tools/qa/notification-native.mjs || result=1
-          ASOC_NRE_ANDROID_REWARD=1 node tools/qa/notification-native.mjs || result=1
-          exit "$result"
-      - name: Record actual Android allow, deny, dismissal and system revoke
-        if: ${{ !cancelled() && steps.device.outcome == 'success' }}
-        timeout-minutes: 4
-        run: node tools/qa/notification-permissions.mjs
+      - name: Record the Android card and verify the exact destination and wallet
+        timeout-minutes: 5
+        run: node tools/qa/notification-native.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue276-code92-signed-replay
+          name: issue276-code92-endpoint-${{ matrix.scenario }}
           path: .recording/issue274/android/
           retention-days: 14

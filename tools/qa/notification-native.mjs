@@ -238,13 +238,15 @@ try {
   }
   assert.deepEqual(after.profile, before.profile);
   mark('actual Android tap preserved wallet before confirmation', { route: scenario });
-  const expectedScene = gift ? 'С возвращением!' : treasure ? 'Путь сокровищ' : reward ? 'Задания' : 'Ежедневный уровень';
+  const expectedScene = gift ? 'С возвращением!' : treasure ? 'Путь сокровищ' : reward ? 'Задания' :
+    'ДЕНЬ · ' + after.attempt.daily.dayId;
   await until(() => {
     try {
       adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-route.xml');
       const tree = adb('shell', 'cat', '/sdcard/asoc-nre-route.xml');
       writeFileSync(out + '/actual-route.xml', tree);
-      return tree.includes('text="' + expectedScene + '"') && !tree.includes('text="Открываем стол…');
+      return tree.includes('text="' + expectedScene + '"') && !tree.includes('text="Открываем стол…') &&
+        (!daily || tree.includes('resource-id="level-number"') && tree.includes('text="Карточное поле"'));
     } catch { return false; }
   }, 'Committed route never became visible on Android: ' + expectedScene, 14);
   await wait(1800);

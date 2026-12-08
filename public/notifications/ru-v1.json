@@ -4601,9 +4601,9 @@
       "template": "BigPicture",
       "largeIcon": {
         "path": "art/notifications276/treasure-chest.webp",
-        "sha256": "01338dfbb6dacdcbcba20d52d739ab5a9c10ecd29b865174977207bb6b392850",
-        "bytes": 21270,
-        "source": "art/rewards269/larets-opening.webp",
+        "sha256": "1c20afdbf0ea6c4bea03d61d770c780cf8e0897a2da9ada843beb25a5be71110",
+        "bytes": 17574,
+        "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/rewards269/larets-open.webp",
         "rights": "Собственные предметные иллюстрации и производные внутренних ассетов игры."
       },
       "bigPicture": {
@@ -4830,10 +4830,10 @@
         "rights": "Собственный ассет игры, переиспользование внутри проекта, без ассетов референсов"
       },
       "bigPicture": {
-        "path": "art/rewards269/larets-opening.webp",
-        "sha256": "43d99cdb9221608a677b95b2d8115ff116ec6642589d33936a4192499a1144c1",
-        "bytes": 225032,
-        "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/rewards269/larets-opening.webp",
+        "path": "art/rewards269/larets-open.webp",
+        "sha256": "49c7ea1e5e43d789a5351593a6c539c4d7162cc6591ab9ea6d5d89e199d4c4b6",
+        "bytes": 31200,
+        "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/rewards269/larets-open.webp",
         "rights": "Собственный ассет игры, переиспользование внутри проекта, без ассетов референсов"
       },
       "smallIconPolicy": "Стабильный монохромный альфа-контур приложения в Android",

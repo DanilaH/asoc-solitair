@@ -223,9 +223,9 @@
         "treasure.archive",
         "treasure.chest"
       ],
-      "reason": "У earned-сундука корпус и внутренняя отделка ларца из игры.",
-      "source": "art/rewards269/larets-opening.webp",
-      "sha256": "01338dfbb6dacdcbcba20d52d739ab5a9c10ecd29b865174977207bb6b392850"
+      "reason": "Силуэт открытого игрового ларца. Отдельный статичный кадр для малой миниатюры.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/rewards269/larets-open.webp",
+      "sha256": "1c20afdbf0ea6c4bea03d61d770c780cf8e0897a2da9ada843beb25a5be71110"
     },
     {
       "creativeId": "treasure.chest",
@@ -429,18 +429,21 @@
       "creativeId": "return.chest",
       "slot": "bigPicture",
       "before": "art/rewards269/larets-opening.webp",
-      "after": "art/rewards269/larets-opening.webp",
-      "decision": "KEEP",
-      "scene": [],
+      "after": "art/rewards269/larets-open.webp",
+      "decision": "DERIVATIVE",
+      "scene": [
+        "Путь сокровищ",
+        "Окно подарка"
+      ],
       "reasons": [
         "return.gift",
         "return.d7",
         "return.d14",
         "return.d30"
       ],
-      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
-      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/rewards269/larets-opening.webp",
-      "sha256": "43d99cdb9221608a677b95b2d8115ff116ec6642589d33936a4192499a1144c1"
+      "reason": "Развёрнутое уведомление показывает один открытый игровой ларец.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/rewards269/larets-open.webp",
+      "sha256": "49c7ea1e5e43d789a5351593a6c539c4d7162cc6591ab9ea6d5d89e199d4c4b6"
     },
     {
       "creativeId": "lives.heart",

@@ -48,5 +48,8 @@ test('all creative portraits and expansions match the shipped original asset byt
     assert.equal(bytes.subarray(8, 12).toString(), 'WEBP', asset.path);
     assert.equal(bytes.length, asset.bytes, asset.path);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), asset.sha256, asset.path);
+    assert.notEqual(asset.path, 'art/rewards269/larets-opening.webp', 'Android shows static artwork, never the chest animation sheet');
   }
+  assert.equal(catalog.creatives['treasure.chest'].largeIcon.path, 'art/notifications276/treasure-chest.webp');
+  assert.equal(catalog.creatives['return.chest'].bigPicture.path, 'art/rewards269/larets-open.webp');
 });

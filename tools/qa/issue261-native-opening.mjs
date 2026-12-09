@@ -135,6 +135,7 @@ async function finishFullscreen(kind, offset, earn = false) {
         for (const selector of [
           { text: /^(skip|close|пропустить|закрыть)$/i }, { desc: /^(skip|close|пропустить|закрыть)$/i },
           { res: /.*(close(?:_button|_with_padding)?|skip|button_close)$/ }, { observedDemoChrome: true },
+          { observedDemoVideoAdvance: true },
         ]) {
           let control;
           try { control = await browser.nativeInfo({ pkg, enabled: true, clickable: true, ...selector }); } catch { continue; }
@@ -145,11 +146,11 @@ async function finishFullscreen(kind, offset, earn = false) {
           break;
         }
       }
-      if (earn && !backSent && phase(text, kind, 'earned') && Date.now() - openedAt >= 90_000 &&
+      if (!backSent && (!earn || phase(text, kind, 'earned')) && Date.now() - openedAt >= 90_000 &&
           focus?.includes(pkg + '/com.yandex.mobile.ads.common.AdActivity')) {
         backSent = true;
         adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
-        record('actual-system-back-after-earned', { kind });
+        record('actual-sdk-system-back', { kind, earned: earn, focus });
       }
       return false;
     }, 150000, kind + ' actual terminal callback or native foreground absent');

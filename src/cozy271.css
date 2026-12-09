@@ -415,6 +415,18 @@ html[data-casual][data-collection] #daily-tasks-dialog .sheet-body .task-card {
   min-height: 54px; gap: 6px; padding: 4px 6px;
   border: 0; border-bottom: 1px solid #dbc49d; border-radius: 0;
 }
+/* One reward column across all rows, sized for the longest visible claim. */
+@supports (grid-template-columns: subgrid) {
+  html[data-casual][data-collection] #daily-tasks-dialog #daily-tasks-list {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) minmax(24%, max-content);
+    column-gap: 6px;
+  }
+  html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .sheet-body .task-card {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+}
 #daily-tasks-dialog .task-card strong { font-size: clamp(13px,3.65vw,16px); overflow-wrap: normal; color: #24483a; }
 html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .task-card button {
   min-width: 0;

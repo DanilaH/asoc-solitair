@@ -20,6 +20,10 @@ mkdirSync(out, { recursive: true });
 const report = { manifest, sha256, original, cases: {}, events: [] };
 const save = JSON.parse(readFileSync('.recording/issue266/native-fixture.json', 'utf8'));
 save.settings.reducedMotion = true;
+// Keep the same returning L16 player at every scale. The one-time Treasure
+// introduction can otherwise cover the Home tab after the first frame.
+save.events ??= { schema: 1, events: [], clocks: {} };
+save.events.treasure = { archive: [], introSeen: true };
 const reportPath = out + '/geometry.json';
 const flush = () => writeFileSync(reportPath, JSON.stringify(report, null, 2));
 const record = (name, data) => { report.events.push({ name, ...data }); flush(); };
@@ -77,6 +81,14 @@ async function connect() {
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
+async function waitBanner(page) {
+  await page.waitForFunction(async () => {
+    const slot = document.querySelector('#banner-slot');
+    const native = await window.Capacitor.nativePromise('SolitaireAds', 'bannerDiagnostics', {});
+    return !slot.hidden && native.visible && window.getComputedStyle(document.documentElement)
+      .getPropertyValue('--banner-slot-height').trim();
+  }, null, { timeout: 35000 });
+}
 async function waitZoom(page, scale) {
   for (let i = 0; i < 25; i++) {
     const native = await readNative(page);
@@ -98,6 +110,8 @@ try {
     adb('shell', 'am', 'start', '-W', '-n', activity);
     const page = await connect();
     const data = { native: await waitZoom(page, scale) };
+    record('native-font-scale', { scale, textZoom: data.native.textZoom });
+    await waitBanner(page);
     async function sample(target, name, ...selectors) {
       await target.waitForTimeout(200);
       data[name] = await snapshot(target, selectors);
@@ -107,11 +121,13 @@ try {
     }
     await sample(page, 'home', '#app', '#home-play', '.home-v5-nav', '#coins');
     await nativeTap(page, '#menu-events');
+    await page.waitForSelector('#home[data-destination="events"]');
     if (!await page.locator('#daily-tasks-open').isVisible()) await nativeTap(page, '#events-view-all');
     await nativeTap(page, '#daily-tasks-open');
     await sample(page, 'tasks', '#daily-tasks-title', '#daily-tasks-list', '#daily-tasks-dialog .sheet-actions');
     await nativeTap(page, '#daily-tasks-dialog .close');
     await nativeTap(page, '#menu-collection');
+    await page.waitForSelector('#home[data-destination="collection"]');
     await nativeTap(page, '#appearance-open');
     await sample(page, 'workshop', '#appearance-title', '#appearance-preview', '#cozy-workshop-grid', '#appearance-done');
     await nativeTap(page, '#appearance-done');
@@ -156,6 +172,7 @@ try {
     adb('shell', 'am', 'start', '-W', '-n', activity);
     const result = await connect();
     await waitZoom(result, scale);
+    await waitBanner(result);
     await enterNativeCampaign(result);
     await result.locator('#result[open]').waitFor({ timeout: 20000 });
     await sample(result, 'result', '#result-title', '#result .sheet-body', '#result .sheet-actions');
@@ -166,6 +183,10 @@ try {
     await browser.close();
     browser = undefined;
   }
+} catch (error) {
+  record('font-scale-failure', { reason: String(error) });
+  try { capture('failure'); } catch { /* Keep the partial geometry report. */ }
+  throw error;
 } finally {
   try { await browser?.close(); }
   finally {

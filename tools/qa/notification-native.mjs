@@ -150,8 +150,24 @@ try {
     assert.equal(forecast?.target, String(episode));
     mark('committed forecast before entitlement', { tier: returnTier, episode, previousBoot: fixture.notifications.playClock.boot });
   }
+  if (!cold && returnTier) {
+    // A committed projection precedes the last startup writes. Jumping the
+    // clock before the game renders can move those writes into the alarm's
+    // lead window and replace the envelope while it is being recorded.
+    await until(() => {
+      try {
+        adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-startup.xml');
+        return /resource-id="(?:home-play|treasure-intro-open)"/.test(
+          adb('shell', 'cat', '/sdcard/asoc-nre-startup.xml'));
+      } catch { return false; }
+    }, 'Warm return did not finish the actual Home startup', 15);
+  }
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
   if (returnTier) {
+    await until(() => {
+      const focus = adb('shell', 'dumpsys', 'window').split('\n').find(line => line.includes('mCurrentFocus='));
+      return focus && !focus.includes(pkg) && focus;
+    }, 'The game did not leave the foreground before changing the clock', 20);
     const controlled = expectedDue - 60_000;
     adb('shell', 'cmd', 'alarm', 'set-time', String(controlled));
     assert(Math.abs(clockRead() - controlled) < 20_000);
@@ -188,6 +204,7 @@ try {
   // already-armed immutable envelope via the same receiver is explicitly
   // labeled. The shade, posting call and tap are real Android UI.
   if (!notifications) {
+    assert.deepEqual(readPlan(), alarm, 'The original alarm was replaced before diagnostic delivery');
     const result = adb('shell', 'run-as', pkg, '/system/bin/am', 'broadcast',
       '--user', '0', '-n', receiver, '-a', 'com.danilah.asocsolitair.NOTIFICATION_ALARM',
       '--el', 'due', String(alarm.due), '--es', 'key', alarm.key);
@@ -347,7 +364,15 @@ try {
     mark('one committed weekly chest', { key, undos: 1 });
   }
 } catch (error) {
-  mark('failure', { message: String(error) });
+  let actual;
+  try {
+    const save = readSave();
+    actual = { revision: save.revision, projectionObserved: save.notificationProjection?.observed,
+      reasons: save.notificationProjection?.facts?.map(({ key, available, expires }) => ({ key, available, expires })),
+      treasure: save.events?.treasure?.current?.start, introSeen: save.events?.treasure?.introSeen,
+      gift: save.notifications?.gift, pendingGift: save.notifications?.pendingGift };
+  } catch { /* The failure can occur before SaveStore opens. */ }
+  mark('failure', { message: String(error), actual, plan: readPlan() });
   try { screenshot('failure'); } catch {}
   try { writeFileSync(out + '/error-logcat.txt', adb('logcat', '-d', '-t', '1800', '-s', 'Chromium', 'chromium', 'AndroidRuntime', 'Capacitor', 'Capacitor/Console')); } catch {}
   try { writeFileSync(out + '/error-windows.txt', adb('shell', 'dumpsys', 'window').split('\n')

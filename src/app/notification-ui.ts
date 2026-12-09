@@ -158,7 +158,11 @@ export function createNotificationPresentation(engagement: Engagement, ui: Notif
   async function materializeGift(now: number) {
     const before = state();
     if (!before || before.gift || !before.pendingGift && (!before.lastPlay || now - before.lastPlay < 7 * DAY)) return;
-    if ((await ui.refreshClock() || !before.playClock && !before.pendingGift) && ui.safe())
+    const previous = before.pendingGift?.clock ?? before.playClock;
+    const sampled = ui.clock();
+    // The boot identity stays constant in a WebView process. A different boot
+    // already establishes the wall-clock path, even if the bridge is busy.
+    if ((!previous || sampled && sampled.boot !== previous.boot || await ui.refreshClock()) && ui.safe())
       await ui.update(save => observeReturnGift(save, Date.now(), ui.clock()));
   }
 

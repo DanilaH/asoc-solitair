@@ -17,12 +17,13 @@ progress.reminders = true;
 writeFileSync('.recording/issue266/notification-treasure.json', JSON.stringify(notification));
 
 const rollover = treasureFixture();
-const earned = observeTreasureSave(rollover, Date.UTC(2026, 11, 13, 18, 58))!;
+const earned = observeTreasureSave(rollover, Date.UTC(2026, 11, 13, 16, 8))!;
 const helpers = earned.current!;
 if (helpers.config.id !== 'helpers') throw Error('Unexpected Treasure occurrence');
 helpers.step = 3;
 helpers.progress = helpers.config.gifts[0].target;
 earned.introSeen = true;
+earned.reminders = true;
 const rolloverNotifications = notificationState(rollover);
 rolloverNotifications.enabled = rolloverNotifications.categories.timed = true;
 writeFileSync('.recording/issue266/notification-rollover.json', JSON.stringify(rollover));

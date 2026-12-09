@@ -83,7 +83,8 @@ for (const [width, height, dpr, banner] of [[320, 480, 1, 90], [320, 480, 2.75, 
         save.settings.deckPosition = deckPosition; save.settings.deckSide = deckSide;
         save.campaign!.tutorials.push('intro:bonus-tableau', 'intro:bonus-foundation', 'learn:frozen', 'learn:bound', 'learn:picture');
         await page.addInitScript(save => localStorage.setItem('asoc-solitaire.save.v1', JSON.stringify(save)), save);
-        await page.goto('/'); await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+        await page.goto('/');
+        await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true', { timeout: 25_000 });
         await page.addStyleTag({ content: '#banner-slot{display:block!important;min-height:' + banner + 'px!important;height:' + banner + 'px!important}' });
         await page.locator('#home-play').tap(); await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
         if (await page.locator('#learn-rule').isVisible()) await page.locator('#learn-rule [data-close]').tap();

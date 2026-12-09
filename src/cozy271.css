@@ -301,7 +301,7 @@ html[data-casual][data-collection] :is(#daily-bonus-dialog,#daily-tasks-dialog,#
 html[data-casual][data-collection] :is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info) .sheet-actions > .primary { width: 100%; }
 
 /* R2 bonus: separate flip cards, a stable four-combination tray and a prize at the CTA. */
-html[data-collection] #daily-bonus-dialog .sheet-body { display: flex; flex-direction: column; align-items: center; gap: clamp(5px,1.3dvh,13px); }
+:where(html[data-collection]) #daily-bonus-dialog .sheet-body { display: flex; flex-direction: column; align-items: center; gap: clamp(5px,1.3dvh,13px); }
 #daily-bonus-dialog .bonus-top { display: grid; justify-items: center; gap: 5px; }
 #daily-bonus-status { margin: 0; text-align: center; color: var(--cozy-paper); font-weight: 750; }
 .cozy-beads { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }

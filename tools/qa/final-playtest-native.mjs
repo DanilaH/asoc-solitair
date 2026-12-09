@@ -10,6 +10,8 @@ const baseline = process.env.ASOC_FINAL_BASELINE === '1';
 const expectedVersionCode = baseline ? 71 : Number(process.env.ASOC_FINAL_EXPECTED_CODE ?? 72);
 const resumeAtL100 = process.env.ASOC_FINAL_NATIVE_RESUME_L100 === '1';
 const walletOnly = process.env.ASOC_FINAL_NATIVE_WALLET === '1';
+const homePanelsOnly = process.env.ASOC_FINAL_NATIVE_HOME_PANELS === '1';
+const separateHomePanels = process.env.ASOC_FINAL_NATIVE_SEPARATE_PANELS === '1';
 const out = '.recording/final-playtest/android';
 const fixtures = JSON.parse(readFileSync(process.env.ASOC_FINAL_FIXTURES, 'utf8'));
 const events = [];
@@ -52,6 +54,10 @@ async function waitBanner() {
   }
   assert.fail('The actual test banner was not visible');
 }
+function screenshot(label, timeout = 30000) {
+  writeFileSync(out + '/' + label + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'],
+    { timeout, maxBuffer: 16 * 1024 * 1024 }));
+}
 async function shot(label, before, expectedDialog) {
   const shape = await page.evaluate(() => {
     const open = document.querySelector('dialog[open]');
@@ -66,8 +72,7 @@ async function shot(label, before, expectedDialog) {
           first: button.firstElementChild?.classList.contains('video-glyph'), disabled: button.disabled })) };
   });
   const diagnostics = await banner();
-  writeFileSync(out + '/' + label + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'],
-    { timeout: 30000, maxBuffer: 16 * 1024 * 1024 }));
+  screenshot(label);
   record(label, { shape, diagnostics });
   if (expectedDialog) assert.equal(shape.dialog, expectedDialog, label + ' active dialog');
   if (before) {
@@ -97,6 +102,10 @@ async function captureDialog(trigger, id, before, close, label = id) {
   await opener.click({ trial: true });
   await nativeTap(page, opener);
   const dialog = page.locator('dialog#' + id + '[open]');
+  if (homePanelsOnly) {
+    await dialog.waitFor({ state: 'visible' });
+    screenshot(label + '-opening', 10000);
+  }
   const heading = dialog.getByRole('heading', { level: 2 });
   await heading.click({ trial: true });
   await shot(label, before, id);
@@ -157,6 +166,17 @@ async function captureWallet(before) {
   await nativeTap(page, '#coins-return');
 }
 
+async function captureHomePanels() {
+  // Daily Tasks requires 18 clears in the ordinary curriculum.
+  await connect(fixtures.home[22]);
+  const homeBanner = await waitBanner();
+  for (const [trigger, id] of [
+    ['#campaign-lives-open', 'campaign-lives'], ['#calendar-open', 'calendar'],
+    ['#daily-bonus-open', 'daily-bonus-dialog'], ['#daily-tasks-open', 'daily-tasks-dialog'],
+    ['#appearance-open', 'appearance'], ['#win-cycle-open', 'cycle-info'],
+  ]) await captureDialog(trigger, id, homeBanner, 'dialog#' + id + ' [data-close]:visible');
+}
+
 try {
   await connect();
   const manifest = await page.evaluate(() => fetch('/release-manifest.json').then(response => response.json()));
@@ -165,6 +185,12 @@ try {
   assert.equal(manifest.sdkMode, 'test');
   assert.equal(manifest.fixtureNavigation, false);
   record('signed-payload', { manifest });
+  if (homePanelsOnly) {
+    await captureHomePanels();
+    record('pass');
+    await browser.close();
+    process.exit(0);
+  }
   if (walletOnly) {
     // The prerelease curriculum unlocks Daily Tasks after level 18.
     await connect(fixtures.home[22]);
@@ -220,14 +246,7 @@ try {
     await captureDialog('#bonus-foundation', 'bonus-offer', before, bonusClose, 'bonus-theme-slot');
     await captureDialog('#bonus-tableau', 'bonus-offer', before, bonusClose, 'bonus-column');
 
-    // Daily Tasks requires 18 clears in the ordinary curriculum.
-    await connect(fixtures.home[22]);
-    const homeBanner = await waitBanner();
-    for (const [trigger, id] of [
-      ['#campaign-lives-open', 'campaign-lives'], ['#calendar-open', 'calendar'],
-      ['#daily-bonus-open', 'daily-bonus-dialog'], ['#daily-tasks-open', 'daily-tasks-dialog'],
-      ['#appearance-open', 'appearance'], ['#win-cycle-open', 'cycle-info'],
-    ]) await captureDialog(trigger, id, homeBanner, 'dialog#' + id + ' [data-close]:visible');
+    if (!separateHomePanels) await captureHomePanels();
 
     adb('shell', 'svc', 'wifi', 'disable');
     adb('shell', 'svc', 'data', 'disable');
@@ -246,8 +265,7 @@ try {
 } catch (error) {
   record('failure', { message: String(error), stack: error.stack });
   try {
-    writeFileSync(out + '/failure.png', execFileSync('adb', ['exec-out', 'screencap', '-p'],
-      { timeout: 10000, maxBuffer: 16 * 1024 * 1024 }));
+    screenshot('failure', 10000);
   } catch (captureError) {
     record('failure-screenshot-unavailable', { message: String(captureError) });
   }

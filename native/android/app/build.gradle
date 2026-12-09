@@ -11,8 +11,8 @@ android {
         applicationId "com.danilah.asocsolitair"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 93
-        versionName "0.22.13"
+        versionCode 94
+        versionName "0.22.14"
         manifestPlaceholders = [asocAppLabel: '@string/app_name']
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

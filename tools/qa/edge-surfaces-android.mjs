@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
+import playwrightUtils from 'playwright-core/lib/utilsBundle';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { adb, installNativeFixture } from './native-canonical-fixture.mjs';
 import { androidWebView } from './pf253-android-webview.mjs';
@@ -11,6 +12,8 @@ const out = '.recording/issue276/edges';
 const code92 = '47eae1578d68652f86a67fb5c158f77a6f128e7ab53c11f0e29614701e717491';
 const fixture = JSON.parse(readFileSync('.recording/issue266/native-fixture.json', 'utf8'));
 const [baseline, candidate] = process.argv.slice(2);
+const expectedProduct = process.env.ASOC_EDGE_PRODUCT_COMMIT ||
+  execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const sha = file => execFileSync('sha256sum', [file], { encoding: 'utf8' }).split(' ')[0];
 const records = [];
 mkdirSync(out, { recursive: true });
@@ -41,6 +44,21 @@ function install(apk, replaceWithOlder) {
 }
 
 const start = () => adb('shell', 'am', 'start', '-W', '-n', activity);
+
+async function settleComposition(page) {
+  // ADB can capture a previous hardware-composited frame even after the
+  // expected DOM state is visible to CDP. Wait for finite modal animations
+  // and a fresh frame to be submitted before measuring or capturing.
+  await page.evaluate(async () => {
+    const presentation = document.getAnimations().filter(animation => {
+      const effect = animation.effect;
+      return effect?.target instanceof HTMLDialogElement && Number.isFinite(effect.getComputedTiming().endTime);
+    });
+    await Promise.allSettled(presentation.map(animation => animation.finished));
+    for (let frame = 0; frame < 3; frame++) await new Promise(resolve => requestAnimationFrame(resolve));
+  });
+  await wait(120);
+}
 const screen = (file) => {
   const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 20_000, maxBuffer: 24 * 1024 * 1024 });
   writeFileSync(file, png);
@@ -68,6 +86,7 @@ async function recordShade(page, prefix, read, original) {
     screen(out + '/' + prefix + '-quick-settings.png');
     adb('shell', 'cmd', 'statusbar', 'collapse');
     await until(async () => (await read()).banner.visible, 'Native banner did not return after the Android shade');
+    await settleComposition(page);
     const after = await read();
     assert.equal(after.banner.requests, original.banner.requests, 'Returning from SystemUI requested another SDK banner');
     assert.deepEqual(after.banner.rect, original.banner.rect);
@@ -101,6 +120,8 @@ async function collect(prefix, seeded) {
           board: rect('#game'), dock: rect('#dock'), footer: rect('dialog[open] .sheet-actions'),
           navColor: nav && getComputedStyle(nav).backgroundColor,
           dialog: document.querySelector('dialog[open]')?.id ?? null,
+          scene: document.querySelector('#app').dataset.screen,
+          tab: document.querySelector('#home').dataset.destination,
         };
       })]);
       return { window, banner, layout };
@@ -117,28 +138,45 @@ async function collect(prefix, seeded) {
       adb('shell', 'input', 'tap', String(Math.round(w.webX + x * scale)), String(Math.round(w.webY + y * scale)));
     }
     async function capture(name) {
+      await settleComposition(page);
       const sample = await read();
       const image = out + '/' + prefix + '-' + name + '.png';
       const dimensions = screen(image);
       record(prefix + '-' + name, { ...sample, dimensions });
       return { ...sample, dimensions, image };
     }
-    await page.locator('.home-v5-nav').waitFor({ state: 'visible' });
+    const game = page.locator('#app[data-screen=game]');
+    if (await game.isVisible()) {
+      await page.locator('#game-root[data-dealing="0"]').waitFor({ timeout: 15_000 });
+      if (await page.locator('#learn-rule[open]').isVisible()) await tap('#learn-rule [data-lesson-close]:visible');
+      await tap('#menu');
+      await tap('#levels-open');
+    }
+    await page.locator('#home:not([hidden]) .home-v5-nav').waitFor({ state: 'visible' });
     if (seeded) await until(async () => (await bannerInfo()).visible, prefix + ' demo banner not visible');
+    if (await page.locator('#treasure-intro[open]').isVisible()) await tap('#treasure-intro [data-close]:visible');
+    if (prefix.startsWith('after')) {
+      await until(async () => {
+        const w = await windowInfo();
+        return w.darkNavigationIcons && !w.darkStatusIcons;
+      }, 'Home must use independent status and navigation icon appearances');
+    }
     const home = await capture('home');
     assert.equal(home.banner.visible, seeded);
     assert.equal(home.layout.slot.height > 0, seeded);
-    if (seeded && prefix.startsWith('after')) {
+    if (prefix.startsWith('after')) {
       const rgb = home.layout.navColor.match(/\d+/g).map(Number);
       const { width, height } = home.dimensions;
       assert.equal(width, home.window.windowWidth);
       assert.equal(height, home.window.windowHeight);
-      const pixels = execFileSync('ffmpeg', ['-v', 'error', '-i', home.image, '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'],
-        { timeout: 20_000, maxBuffer: width * height * 4 });
-      const x = Math.max(1, home.banner.rect.x - 3);
-      const y = home.banner.rect.y + Math.floor(home.banner.rect.height / 2);
-      const pixel = Array.from(pixels.subarray((y * width + x) * 3, (y * width + x) * 3 + 3));
-      assert(x < home.banner.rect.x && y < height, 'Require an app-owned sample outside the creative');
+      const { data: pixels } = playwrightUtils.PNG.sync.read(readFileSync(home.image));
+      const x = seeded ? Math.max(1, home.banner.rect.x - 3) : 4;
+      const y = seeded ? home.banner.rect.y + Math.floor(home.banner.rect.height / 2) :
+        height - Math.max(2, Math.floor(home.window.bottom / 2));
+      const offset = (y * width + x) * 4;
+      const pixel = Array.from(pixels.subarray(offset, offset + 3));
+      assert((!seeded || x < home.banner.rect.x) && y < height, 'Require an app-owned sample outside the creative');
+      if (!seeded) assert(home.window.bottom > 2, 'Require an actual lower system inset at L1');
       assert(pixel.every((value, channel) => Math.abs(value - rgb[channel]) <= 3),
         'Native pixels next to the banner must match the Home navigation: ' + JSON.stringify({ pixel, rgb, x, y }));
       record(prefix + '-home-pixel', { pixel, rgb, x, y });
@@ -146,14 +184,31 @@ async function collect(prefix, seeded) {
     const cases = { home };
     if (seeded) {
       await tap('#menu-events');
+      await page.locator('#home[data-destination=events]').waitFor();
       cases.events = await capture('events');
+      await tap('#calendar-open');
+      await page.locator('#calendar[open]').waitFor();
+      cases.calendar = await capture('calendar');
+      await tap('#calendar .close');
+      await page.locator('#calendar[open]').waitFor({ state: 'hidden' });
       await tap('#menu-collection');
+      await page.locator('#home[data-destination=collection]').waitFor();
       cases.collection = await capture('collection');
+      await tap('#appearance-open');
+      await page.locator('#appearance[open]').waitFor();
+      cases.workshop = await capture('workshop');
+      await tap('#appearance-done');
+      await page.locator('#appearance[open]').waitFor({ state: 'hidden' });
       await tap('#menu-home');
-      if (prefix.startsWith('after')) await recordShade(page, prefix, read, home);
+      await page.locator('#home[data-destination=home]').waitFor();
+      await recordShade(page, prefix, read, home);
     }
     await tap('#home-play');
-    await page.locator('#app[data-screen=game]').waitFor({ timeout: 15_000 });
+    await game.waitFor({ timeout: 15_000 });
+    await page.locator('#game-root[data-dealing="0"]').waitFor({ timeout: 15_000 });
+    if (await page.locator('#learn-rule[open]').isVisible()) await tap('#learn-rule [data-lesson-close]:visible');
+    await page.locator('#game-surface canvas').waitFor({ state: 'visible' });
+    await wait(750);
     cases.game = await capture('game');
     await tap('#menu');
     await page.locator('#settings[open]').waitFor();
@@ -171,14 +226,19 @@ assert.equal(adb('shell', 'getprop', 'ro.kernel.qemu'), '1', 'CI emulator only')
 assert.equal(sha(baseline), code92);
 record('android', { api: adb('shell', 'getprop', 'ro.build.version.sdk'), size: adb('shell', 'wm', 'size'),
   density: adb('shell', 'wm', 'density'), navigation: adb('shell', 'settings', 'get', 'secure', 'navigation_mode') });
+if (process.env.ASOC_EDGE_APK_SHA) assert.equal(sha(candidate), process.env.ASOC_EDGE_APK_SHA);
+adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
 install(baseline, true);
 const before = [await collect('before-L1', false), await collect('before-L16', true)];
 const manifest = install(candidate, false);
-assert.equal(manifest.commit, execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim());
+assert.equal(manifest.commit, expectedProduct);
 const after = [await collect('after-L1', false), await collect('after-L16', true)];
 for (const [index, comparison] of before.entries()) {
   for (const [name, row] of Object.entries(comparison)) {
     const actual = after[index][name];
+    for (const state of ['scene', 'tab', 'dialog']) {
+      assert.equal(actual.layout[state], row.layout[state], name + ' matched state ' + state);
+    }
     for (const [key, expected] of Object.entries(row.layout)) {
       if (!expected || typeof expected !== 'object') continue;
       assert(actual.layout[key], name + '/' + key);

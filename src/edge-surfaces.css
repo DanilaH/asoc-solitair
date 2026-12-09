@@ -24,25 +24,25 @@ body.platform-native:has(#app[data-casual][data-screen=home] #home[data-collecti
   --edge-bottom: var(--home-nav-surface);
 }
 
-/* A sheet and its top-layer backdrop share the scene paint. The scene stays
-   in its original rectangle. Only short terminal fades meet the solid edges. */
+/* Paint a full-height sheet and its system inset on one top-layer plane.
+   Cover the drawable scene once so seasonal art continues through the top. */
 html[data-collection] :is(dialog#result[data-larets], .collection-window),
 html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] {
   --edge-top: var(--edge-scene-top);
   --edge-side: var(--edge-scene-side);
   --edge-bottom: var(--edge-sheet-bottom);
   --edge-sheet-art:
-    linear-gradient(var(--edge-scene-top), transparent 10px calc(100% - 12px), var(--edge-scene-bottom)),
+    linear-gradient(transparent calc(100% - 12px), var(--edge-scene-bottom)),
     var(--edge-side-fade, linear-gradient(transparent, transparent)),
     var(--edge-scene-art);
-  &[open] { background: var(--edge-sheet-art), var(--edge-scene-side); }
+  &[open] { background: transparent; }
+  &[open][data-backdrop-enter]::backdrop { animation: none; }
   &::backdrop {
-    padding: var(--collection-safe-top) max(0px, calc((100vw - 520px) / 2)) var(--collection-safe-bottom);
+    padding: 0 max(0px, calc((100vw - 520px) / 2)) var(--collection-safe-bottom);
     background:
-      linear-gradient(to bottom, var(--edge-top) var(--collection-safe-top), transparent var(--collection-safe-top)),
       linear-gradient(to top, var(--edge-bottom) var(--edge-band, var(--collection-safe-bottom)), transparent var(--edge-band, var(--collection-safe-bottom))),
       var(--edge-sheet-art), var(--edge-side);
-    background-origin: border-box, border-box, content-box, content-box, content-box, content-box, content-box;
+    background-origin: border-box, content-box, content-box, content-box, content-box, content-box;
     background-repeat: no-repeat;
   }
 }

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import { treasureFixture } from '../fixtures/treasure-266';
 
-test.skip(process.env.ASOC_ISSUE276 !== '1', 'Use the Code93 release profile');
+test.skip(process.env.ASOC_ISSUE276 !== '1', 'Use the current issue276 release profile');
 
 const sizes = [[320, 480], [320, 568], [360, 640], [390, 844], [412, 915]];
 for (const [width, height] of sizes) {
@@ -57,13 +57,14 @@ for (const [width, height] of sizes) {
     const panel = await calendar.boundingBox();
     expect(Math.abs(panel!.y + panel!.height - band!.y)).toBeLessThan(.5);
     const paint = await calendar.evaluate(el => ({
-      surface: getComputedStyle(el).backgroundImage,
-      backdrop: getComputedStyle(el, '::backdrop').backgroundImage,
+      surface: getComputedStyle(el).backgroundColor,
+      image: getComputedStyle(el, '::backdrop').backgroundImage,
+      topPadding: getComputedStyle(el, '::backdrop').paddingTop,
     }));
-    const artwork = paint.surface.match(/url\("[^"]+cozy271\/scenes\/[^"]+"\)/)?.[0];
-    expect(artwork).toBeTruthy();
-    expect(paint.backdrop).toContain(artwork!);
-    expect(paint.backdrop).toContain('84px');
+    expect(paint.surface).toBe('rgba(0, 0, 0, 0)');
+    expect(paint.image).toContain('/art/cozy271/scenes/');
+    expect(paint.image).toContain('84px');
+    expect(paint.topPadding).toBe('0px');
     if (width === 390) await page.screenshot({ path: info.outputPath('calendar-reserved.png') });
     await calendar.locator('.close').tap();
     await expect(calendar).toBeHidden();

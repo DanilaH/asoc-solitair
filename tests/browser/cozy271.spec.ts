@@ -106,7 +106,7 @@ test('the five screens use actual state, with a committed Treasure free step and
     await page.locator(entry).tap();
     const dialog = page.locator(panel);
     await expect(dialog).toBeVisible();
-    expect(await dialog.evaluate(node => getComputedStyle(node).backgroundImage)).toContain('/art/cozy271/scenes/');
+    expect(await dialog.evaluate(node => getComputedStyle(node, '::backdrop').backgroundImage)).toContain('/art/cozy271/scenes/');
     await page.screenshot({ path: info.outputPath(name + '.png') });
     await dialog.locator('.close').tap();
   }

@@ -52,7 +52,7 @@ async function waitBanner() {
   }
   assert.fail('The actual test banner was not visible');
 }
-async function shot(label, before) {
+async function shot(label, before, expectedDialog) {
   const shape = await page.evaluate(() => {
     const open = document.querySelector('dialog[open]');
     const slot = document.querySelector('#banner-slot');
@@ -69,6 +69,7 @@ async function shot(label, before) {
   writeFileSync(out + '/' + label + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'],
     { timeout: 30000, maxBuffer: 16 * 1024 * 1024 }));
   record(label, { shape, diagnostics });
+  if (expectedDialog) assert.equal(shape.dialog, expectedDialog, label + ' active dialog');
   if (before) {
     assert(diagnostics.visible, label);
     for (const key of ['view', 'requests', 'loads', 'hiddenTransitions', 'rect'])
@@ -92,12 +93,19 @@ async function captureDialog(trigger, id, before, close, label = id) {
       if (!await page.locator(trigger).isVisible()) await nativeTap(page, '#events-view-all');
     }
   }
-  await nativeTap(page, trigger);
+  const opener = page.locator(trigger);
+  await opener.click({ trial: true });
+  await nativeTap(page, opener);
   const dialog = page.locator('dialog#' + id + '[open]');
-  await dialog.waitFor();
-  await dialog.evaluate(panel => Promise.allSettled(panel.getAnimations().map(animation => animation.finished)));
-  await shot(label, before);
-  if (close) await nativeTap(page, page.locator(close).first());
+  const heading = dialog.getByRole('heading', { level: 2 });
+  await heading.click({ trial: true });
+  await shot(label, before, id);
+  if (close) {
+    const closer = page.locator(close).first();
+    await closer.click({ trial: true });
+    await nativeTap(page, closer);
+    await page.locator('dialog#' + id).waitFor({ state: 'hidden' });
+  }
 }
 async function enterGame() {
   await enterNativeCampaign(page);
@@ -237,6 +245,12 @@ try {
   record('pass');
 } catch (error) {
   record('failure', { message: String(error), stack: error.stack });
+  try {
+    writeFileSync(out + '/failure.png', execFileSync('adb', ['exec-out', 'screencap', '-p'],
+      { timeout: 10000, maxBuffer: 16 * 1024 * 1024 }));
+  } catch (captureError) {
+    record('failure-screenshot-unavailable', { message: String(captureError) });
+  }
   process.exitCode = 1;
 } finally {
   if (browser) await Promise.race([browser.close().catch(() => {}), new Promise(resolve => setTimeout(resolve, 5000))]);

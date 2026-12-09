@@ -30,6 +30,11 @@ permissions:
   contents: read
 jobs:
   android-evidence:
+    name: ${{ matrix.lane == 'playtest' && 'android-evidence' || 'android-upgrade' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: ${{ fromJSON(inputs.candidate && !inputs.candidate_run && '["playtest", "upgrade"]' || '["playtest"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
@@ -117,7 +122,7 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --force --name final-playtest --path "$ANDROID_AVD_HOME/final-playtest.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
           sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -avd final-playtest -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$root/emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd final-playtest -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -memory 3072 -cores 2 > "$root/emulator.log" 2>&1 &
           timeout 180 adb wait-for-device
           for i in $(seq 1 150); do
             [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
@@ -131,18 +136,19 @@ jobs:
           adb install "$(jq -er '.candidate.apk' .recording/final-playtest/signed-baseline.json)"
           ASOC_FINAL_BASELINE=1 node tools/qa/final-playtest-native.mjs
       - name: Capture the fixed app on the signed candidate
-        if: inputs.candidate
-        id: final-native
+        if: inputs.candidate && matrix.lane == 'playtest'
+        timeout-minutes: 12
         env:
           ASOC_FINAL_NATIVE_RESUME_L100: ${{ inputs.candidate_run && '1' || '0' }}
           ASOC_FINAL_NATIVE_WALLET: ${{ inputs.wallet_only && '1' || '0' }}
         run: |
           evidence=.recording/final-playtest/signed-candidate.json
           export ASOC_FINAL_EXPECTED_CODE="$(jq -er '.candidate.code' "$evidence")"
-          adb install "$(jq -er '.candidate.apk' "$evidence")"
+          timeout 60 adb install "$(jq -er '.candidate.apk' "$evidence")"
           node tools/qa/final-playtest-native.mjs
       - name: Verify code71 to candidate in-place upgrade
-        if: ${{ !cancelled() && inputs.candidate && !inputs.candidate_run && steps.final-native.outcome != 'skipped' }}
+        if: matrix.lane == 'upgrade'
+        timeout-minutes: 8
         env:
           ASOC_UPGRADE_CASE: heritage
           ASOC_VERIFY_PENDING_UPGRADE: '1'
@@ -151,15 +157,14 @@ jobs:
           ASOC_NATIVE_OUT: .recording/final-playtest/upgrade
         run: |
           evidence=.recording/final-playtest/signed-candidate.json
-          adb uninstall "$ASOC_NATIVE_PACKAGE"
-          adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
+          timeout 30 adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
           export ASOC_NATIVE_FIXTURES="$(jq -er '.fixturePath' "$evidence")"
-          adb install "$(jq -er '.baseline.apk' "$evidence")"
+          timeout 60 adb install "$(jq -er '.baseline.apk' "$evidence")"
           node tools/qa/pf253-native-upgrade.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: final-playtest-android
+          name: ${{ matrix.lane == 'playtest' && 'final-playtest-android' || 'final-playtest-android-upgrade' }}
           path: |
             .recording/final-playtest/android/
             .recording/final-playtest/upgrade/

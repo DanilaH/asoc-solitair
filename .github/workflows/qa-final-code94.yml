@@ -1,8 +1,8 @@
-name: Verify isolated Code94 home panels
+name: Compare independent Android rendering backends on Code94
 'on':
   push:
     branches:
-    - qa/android-retry/code94-home-panels-proof
+    - qa/android-retry/code94-panel-renderers
 permissions:
   actions: read
   contents: read
@@ -91,7 +91,7 @@ jobs:
         mkdir -p "$ANDROID_AVD_HOME"
         echo no | avdmanager create avd --force --name final-playtest --path "$ANDROID_AVD_HOME/final-playtest.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
         sudo chmod 666 /dev/kvm
-        "$ANDROID_HOME/emulator/emulator" -avd final-playtest -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -memory 3072 -cores 2 > "$root/emulator.log" 2>&1 &
+        "$ANDROID_HOME/emulator/emulator" -avd final-playtest -no-window -no-audio -no-snapshot -no-boot-anim -gpu "$ANDROID_EMULATOR_RENDERER" -memory 4096 -cores 2 > "$root/emulator.log" 2>&1 &
         timeout 180 adb wait-for-device
         for i in $(seq 1 150); do
           [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
@@ -99,6 +99,8 @@ jobs:
         done
         test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
         adb shell input keyevent 82
+      env:
+        ANDROID_EMULATOR_RENDERER: ${{ matrix.renderer }}
     - name: Capture the fixed app on the signed candidate
       id: final-native
       run: |
@@ -109,10 +111,16 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: code94-isolated-home-panels
+        name: code94-renderer-${{ matrix.renderer }}
         path: |
           .recording/final-playtest/android/
           .recording/final-playtest/upgrade/
           .recording/final-playtest/signed-*.json
           .recording/final-playtest/emulator.log
         retention-days: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer:
+        - swangle
+        - lavapipe

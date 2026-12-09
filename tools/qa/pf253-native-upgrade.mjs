@@ -1,4 +1,4 @@
-import {androidWebView,nativeTap,nativeTouch} from './pf253-android-webview.mjs';
+import {androidWebView,enterNativeCampaign,nativeTap,nativeTouch} from './pf253-android-webview.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,writeFileSync,readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -44,7 +44,9 @@ try{
     assert.equal(cold.attempt.dealId,fixture.save.attempt.dealId);assert.deepEqual(cold.parked?.daily?.board,fixture.save.parked?.daily?.board);
     event('old-canonical-active-and-parked-loaded',{dealId:cold.attempt.dealId,parkedId:cold.parked?.daily?.dealId,canonicalFixture:true});
   }
-  if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');await page.waitForSelector('#game-root[data-dealing="0"]');await page.waitForTimeout(1000);
+  await enterNativeCampaign(page);
+  await page.waitForSelector('#game-root[data-dealing="0"]');
+  await page.waitForTimeout(1000);
   const r=await page.locator('#game-root').boundingBox();await nativeTouch(page,r.x+r.width*.87,r.y+r.height*.12);
   let before=cold;for(let i=0;i<30;i++){before=await saved();if(before.attempt.board.stock.length===cold.attempt.board.stock.length-1)break;await page.waitForTimeout(200);}
   assert.equal(before.attempt.board.stock.length,cold.attempt.board.stock.length-1,'Old A accepts a real draw before upgrade');assert.equal(before.attempt.undo.length,1);
@@ -122,7 +124,9 @@ try{
     event('notification-preferences-migration-PASS',{oldVersion,explicitDaily:migrated.explicitDaily,categories:migrated.categories,sound:migrated.sound});
   }
   event('upgrade-PASS',{versionCode:Number(version),sameAttempt:true,sameDeal:true,sameBoard:true,sameUndo:true,sameProfile:true,sameParked:true,sameSettings:true,earnedPendingGrant:receipt?2:0});
-  if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');await nativeTap(page,'#undo');
+  await enterNativeCampaign(page);
+  await page.waitForSelector('#game-root[data-dealing="0"]');
+  await nativeTap(page,'#undo');
   let undone=after;for(let i=0;i<30;i++){undone=await saved();if(!undone.attempt.undo.length)break;await page.waitForTimeout(200);}
   assert.deepEqual(undone.attempt.board,cold.attempt.board);await capture('undo-after-update');event('retained-Undo-PASS',{undo:undone.attempt.undo.length,stock:undone.attempt.board.stock.length});
 }catch(error){event('failure',{status:String(error).includes('BLOCKED_DEVICE')?'BLOCKED_DEVICE':'FAIL',reason:String(error)});process.exitCode=1;}

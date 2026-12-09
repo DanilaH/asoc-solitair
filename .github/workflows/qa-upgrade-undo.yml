@@ -1,0 +1,87 @@
+name: Replay Code62 to Code94 retained Undo
+'on':
+  push:
+    branches:
+    - qa/android-retry/upgrade-card-layout
+jobs:
+  ordinary-undo:
+    runs-on: ubuntu-24.04
+    env:
+      ASOC_UPGRADE_CASE: ordinary
+      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug
+    timeout-minutes: 9
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+    - uses: actions/download-artifact@v4
+      with:
+        name: android-builds-ordinary
+        path: .recording/pf253-apk
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        run-id: 48272778894
+    - uses: actions/download-artifact@v4
+      with:
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        run-id: 48272539018
+        name: android-upgrade-baseline-ordinary
+        path: .recording/pf253-old-apk
+    - uses: actions/download-artifact@v4
+      with:
+        name: android-builds-rc255-v1
+        path: .recording/r255-upgrade-fixtures
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        run-id: 48272778894
+    - name: Locate canonical native active and parked fixtures
+      run: |
+        asoc_fixture_path=$(find .recording/r255-upgrade-fixtures -name r255-native-fixtures.json -print -quit)
+        test -n "$asoc_fixture_path"
+        echo "ASOC_NATIVE_FIXTURES=$asoc_fixture_path" >> "$GITHUB_ENV"
+    - uses: android-actions/setup-android@v3
+      with:
+        packages: platform-tools
+        log-accepted-android-sdk-licenses: false
+    - name: Prepare an actual Android API35 device
+      run: |
+        sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
+        export ANDROID_AVD_HOME="$RUNNER_TEMP/pf253-avd"
+        mkdir -p "$ANDROID_AVD_HOME"
+        echo no | avdmanager create avd --force --name pf253 --path "$ANDROID_AVD_HOME/pf253.avd" --device pixel_7 --package 'system-images;android-35;google_apis;x86_64'
+        test -s "$ANDROID_AVD_HOME/pf253.ini"
+        "$ANDROID_HOME/emulator/emulator" -list-avds
+        sudo chmod 666 /dev/kvm
+        "$ANDROID_HOME/emulator/emulator" -avd pf253 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/pf253-emulator.log 2>&1 &
+        timeout 180 adb wait-for-device
+        for i in $(seq 1 150); do
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+          sleep 2
+        done
+        test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+        adb shell settings put global window_animation_scale 0
+        adb shell input keyevent 82
+        (cd .recording/pf253-old-apk && sha256sum -c SHA256SUMS)
+        adb install -r .recording/pf253-old-apk/app-debug.apk
+    - name: Install the recording client only
+      run: npm install --prefix .recording/pf253-client --no-package-lock --ignore-scripts @playwright/test@1.56.1
+    - name: Verify the exact signed candidate APK
+      run: |
+        apk=$(find .recording/pf253-apk -name app-debug.apk -print -quit)
+        printf "%s  %s\n" 46691b449419ad5921a1e6e5fcf834078c4cff0ef9b00bd3fd402c6e6c36f92c "$apk" | sha256sum -c
+    - name: Upgrade the installed original62 with real input, active/parked saves and retained Undo
+      run: |
+        ln -s "$PWD/.recording/pf253-client/node_modules" node_modules
+        node tools/qa/pf253-native-upgrade.mjs
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: exact-code62-code94-undo
+        path: |
+          .recording/pf253-upgrade/
+          .recording/pf253-emulator.log
+        retention-days: 14

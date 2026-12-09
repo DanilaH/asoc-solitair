@@ -249,7 +249,7 @@ jobs:
             .recording/issue266/emulator.log
           include-hidden-files: true
   replay:
-    if: github.ref_name != 'qa/android-retry/treasure-rc'
+    if: github.ref_name != 'qa/android-retry/treasure-rc' && github.ref_name != 'qa/android-retry/issue276-edges-code94'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
@@ -369,4 +369,78 @@ jobs:
           name: signed-android-replay-${{ steps.request.outputs.scenario || 'preflight' }}
           path: .recording/issue255/
           include-hidden-files: true
+          retention-days: 14
+
+  issue276-edges:
+    if: github.ref_name == 'qa/android-retry/issue276-edges-code94'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_ISSUANCE: rc255-v1
+      ASOC_EDGE_PRODUCT_COMMIT: b835c2856362ef26be8868d261a24888604cd9e4
+      ASOC_EDGE_APK_SHA: 944ddc29e7b0b7c646fbe57eb915b5d1989987073f4f30eb770ea571216aaedb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 48054530543
+          name: android-builds-rc255-v1
+          path: .recording/issue276/code92
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 48257612498
+          name: android-builds-rc255-v1
+          path: .recording/issue276/code94
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;36.0.0
+          log-accepted-android-sdk-licenses: false
+      - name: Verify the recorder and boot Android 16
+        run: |
+          node --check tools/qa/edge-surfaces-android.mjs
+          node --test tests/infrastructure/pf253-native-controls.test.mjs tests/infrastructure/signed-android-retry.test.mjs
+          npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/issue266/fixture-ssr
+          node .recording/issue266/fixture-ssr/treasure-native-fixture.js
+          npx playwright install android
+          sdkmanager emulator 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/r09-avd"
+          mkdir -p "$ANDROID_AVD_HOME" .recording/issue276/edges
+          echo no | avdmanager create avd --force --name edges --path "$ANDROID_AVD_HOME/edges.avd" --package 'system-images;android-36;google_apis;x86_64' --device pixel_7
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd edges -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/issue276/edges/emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+      - name: Compare the two already signed builds
+        shell: bash
+        run: |
+          before=$(find .recording/issue276/code92 -name app-debug.apk -print -quit)
+          after=$(find .recording/issue276/code94 -name app-debug.apk -print -quit)
+          for apk in "$before" "$after"; do
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
+          done
+          node tools/qa/edge-surfaces-android.mjs "$before" "$after" 2>&1 | tee .recording/issue276/edges/recorder.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue276-native-edges-code94
+          path: .recording/issue276/edges/
           retention-days: 14

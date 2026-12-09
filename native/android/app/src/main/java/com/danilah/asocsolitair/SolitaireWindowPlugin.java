@@ -1,8 +1,11 @@
 package com.danilah.asocsolitair;
 
 import android.view.View;
+import android.graphics.Color;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -10,7 +13,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/** Window geometry only. SDK presentation, storage and rewards have other owners. */
+/** Window geometry and app-owned edges. SDK presentation has its own owner. */
 @CapacitorPlugin(name = "SolitaireWindow")
 public class SolitaireWindowPlugin extends Plugin {
     private View content;
@@ -56,7 +59,32 @@ public class SolitaireWindowPlugin extends Plugin {
         JSObject value = snapshot(); String key = value.toString();
         if (!key.equals(previous)) { previous = key; notifyListeners("insetsChanged", value); }
     }
-    @PluginMethod public void insets(PluginCall call) { getActivity().runOnUiThread(() -> call.resolve(snapshot())); }
+    @PluginMethod public void insets(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            JSObject value = snapshot();
+            WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getActivity().getWindow(), getActivity().getWindow().getDecorView());
+            value.put("darkStatusIcons", controller.isAppearanceLightStatusBars());
+            value.put("darkNavigationIcons", controller.isAppearanceLightNavigationBars());
+            call.resolve(value);
+        });
+    }
+    @PluginMethod public void paintEdges(PluginCall call) {
+        try {
+            int top = opaqueColor(call.getString("top"));
+            int bottom = opaqueColor(call.getString("bottom"));
+            int side = opaqueColor(call.getString("side"));
+            getActivity().runOnUiThread(() -> {
+                ((MainActivity) getActivity()).paintEdges(top, bottom, side);
+                call.resolve();
+            });
+        } catch (IllegalArgumentException error) {
+            call.reject("Expected opaque edge colors");
+        }
+    }
+    private static int opaqueColor(String value) {
+        if (value == null || value.length() != 7 || value.charAt(0) != '#') throw new IllegalArgumentException();
+        return Color.parseColor(value);
+    }
     @Override protected void handleOnDestroy() {
         if (content != null) { content.removeOnLayoutChangeListener(geometry); ViewCompat.setOnApplyWindowInsetsListener(content, null); }
         if (webView != null) webView.removeOnLayoutChangeListener(geometry);

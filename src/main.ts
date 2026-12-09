@@ -113,6 +113,7 @@ import './playtest260.css';
 import './collection.css';
 import './treasure.css';
 import './cozy271.css';
+import './edge-surfaces.css';
 import {configureReleasePanels,syncCoinPanels} from './app/release-panels';
 import { finishStartup, showStartupFailure } from './app/startup';
 import { casualIcon, configureCasualDialogs, configureCasualHome, markVideoAction, prizeIcon, prizeToken, progressTrack, taskProgressBaseline, winStamps } from './app/casual-ui';
@@ -532,9 +533,6 @@ try {
     const root=$('#app');
     root.dataset.homeMotion=String(casual&&screen==='home'&&!document.hidden&&!reducedMotion()&&
       runtime.activity.getBlockReasons().every(reason=>reason==='screen'));
-    const tray=document.querySelector('.casual-tray');
-    if(screen==='home'&&tray){const top=tray.getBoundingClientRect().bottom-root.getBoundingClientRect().top;
-      if(top>0)root.style.setProperty('--home-cream-start',top+'px');}
   }
   let presentingCommand = false;
   wallet = new WalletPresentation(save.profile.coins, $('#coin-layer'), $('#coins'), $('#helper-wallet-amount'), $('#wallet-open'), animated => {

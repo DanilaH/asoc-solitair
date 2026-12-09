@@ -4,10 +4,11 @@
   --coral:#eb7757;--lavender:#a19bd2;--table:#126b71;
 }
 #app{
-  background:radial-gradient(ellipse at 45% 22%,#237d80 0%,#166d73 48%,#104c5b 100%);
+  --edge-top:#166d73;--edge-side:#104c5b;--edge-bottom:var(--edge-side);
+  background:radial-gradient(ellipse at 45% 22%,#237d80 0%,var(--edge-top) 48%,var(--edge-side) 100%);
 }
-#app[data-screen=home]{background:radial-gradient(ellipse at 50% 30%,#fffcf3 15%,#eee5d4 100%);color:var(--ink)}
-#app[data-palette=ink][data-screen=game]{background:radial-gradient(ellipse at 45% 20%,#666a97,#44496e 60%,#303650)}
+#app[data-screen=home]{--edge-top:#eee5d4;--edge-side:var(--edge-top);background:radial-gradient(ellipse at 50% 30%,#fffcf3 15%,var(--edge-top) 100%);color:var(--ink)}
+#app[data-palette=ink][data-screen=game]{--edge-top:#44496e;--edge-side:#303650;background:radial-gradient(ellipse at 45% 20%,#666a97,var(--edge-top) 60%,var(--edge-side))}
 .wallet{background:#104c58;color:#fff9e9;border-radius:9px;box-shadow:inset 0 1px 0 #ffffff14,0 2px 2px #073b4433}
 #app[data-screen=home] .wallet{background:#6c9291;color:#fffdf1}
 .coin-icon{background:url('/art/generated/coin.webp') center/contain no-repeat;border:0;box-shadow:none;color:transparent;font-size:0;flex-shrink:0}

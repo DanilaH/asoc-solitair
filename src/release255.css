@@ -1,7 +1,3 @@
-/* R02: extend the existing cream Home surface below its measured bottom.
-   The hero and the banner creative keep their own existing backgrounds. */
-body.platform-native #app[data-casual][data-screen=home]{background:linear-gradient(to bottom,transparent 0 var(--home-cream-start,100%),#f1e4cc var(--home-cream-start,100%) 100%),radial-gradient(ellipse at 50% 22%,#267f80 0,#155861 62%,#144753)}
-body.platform-native:has(#app[data-casual][data-screen=home]){background:#f1e4cc}
 /* R05: bounded transform/opacity loops only; no action-button animation. */
 [data-casual] #home>.brand-scene .linked-emblem{animation:home255-float 7s ease-in-out infinite;animation-play-state:paused;transform-origin:50% 55%}
 [data-casual] #home>.brand-scene::before{animation:home255-halo 8.5s -2.1s ease-in-out infinite;animation-play-state:paused;transform-origin:50% 40%}

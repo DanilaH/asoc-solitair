@@ -2,6 +2,8 @@
 
 База Code90 и параллельный CI [62e5677](https://github.com/DanilaH/asoc-solitair/commit/62e5677ed8bcb1d1e64a23d7910ed49dc92e5fe9). Кандидат 0.22.12, Code92. [ТЗ R01–R08](https://github.com/DanilaH/asoc-solitair/issues/276) · [PR275](https://github.com/DanilaH/asoc-solitair/pull/275)
 
+Отдельная [приёмка R09 · поверхности краёв](EDGE_SURFACES.md).
+
 | Проверка | Изменение | Условие приёмки |
 |---|---|---|
 | R01 | Четыре собственные упрощённые иконки, R3 с золотым кубком. Остальные решения зафиксированы в [манифесте](ART_MANIFEST.json). | Сравнение в игре и в реальной шторке. |

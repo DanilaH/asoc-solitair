@@ -3,16 +3,11 @@ html[data-collection] {
   --heritage-paper: #fff1d2;
   --heritage-ink: #214c48;
   --heritage-brass: #cda65d;
+  --home-nav-surface: #f4ead4;
   --collection-safe-top: var(--native-safe-top, env(safe-area-inset-top, 0px));
   --collection-safe-bottom: var(--native-safe-bottom, env(safe-area-inset-bottom, 0px));
 }
 html[data-collection][data-banner-slot] { --collection-safe-bottom: var(--dialog-bottom-available); }
-html[data-collection] body.platform-native:has(#app[data-screen=home]) {
-  background: linear-gradient(to top,#f4ead4 0 var(--collection-safe-bottom),#16515d var(--collection-safe-bottom));
-}
-html[data-collection] body.platform-native:has(#app[data-screen=game]) {
-  background: linear-gradient(to top,#20575b 0 var(--collection-safe-bottom),#1c676b var(--collection-safe-bottom));
-}
 #app[data-casual][data-screen=home] #home[data-collection-shell] {
   display: grid; grid-template-rows: minmax(0,1fr) auto; overflow: hidden;
   padding: 0; margin: 0 -12px; color: var(--heritage-paper); background: radial-gradient(ellipse at 50% 40%, #2a7776, #16515d 68%, #143f4b);
@@ -73,7 +68,7 @@ html[data-collection] body.platform-native:has(#app[data-screen=game]) {
 .home-v5-shortcut:active img { transform: scale(.91); }
 .home-v5-shortcut.shortcut-ghost { position: absolute; pointer-events: none; animation: shortcut-out 140ms ease both; }
 .home-v5-badge { position: absolute; top: 0; right: 0; min-width: 17px; padding: 1px 4px; border-radius: 20px; color: #fff3da; background: #9b3d31; border: 1px solid #ffde9b; }
-.home-v5-nav { grid-row: 2; display: grid; grid-template-columns: repeat(3,1fr); color: #375e54; background: #f4ead4; border-top: 1px solid #dcc498; padding: 4px 5px; gap: 3px; }
+.home-v5-nav { grid-row: 2; display: grid; grid-template-columns: repeat(3,1fr); color: #375e54; background: var(--home-nav-surface); border-top: 1px solid #dcc498; padding: 4px 5px; gap: 3px; }
 .home-v5-tab {
   display: grid; place-items: center; gap: 2px; padding: 4px 2px; background: transparent; border: 1px solid transparent;
   color: #375e54; min-height: 49px; border-radius: 11px; font: inherit; font-size: max(11px,.78rem); line-height: 1.2; font-weight: 800;
@@ -110,20 +105,24 @@ html[data-collection] body.platform-native:has(#app[data-screen=game]) {
   .collection-v5 :is(.milestone-details,#milestone-progress) { display: none; }
 }
 
+html[data-collection] :is(dialog#result[data-larets], .collection-window) {
+  --edge-scene-top: #1b5e65;
+  --edge-scene-side: #154955;
+  --edge-scene-bottom: var(--edge-scene-side);
+  --edge-scene-art: radial-gradient(ellipse at 50% 30%,#337e79 0,var(--edge-scene-top) 55%,var(--edge-scene-side));
+  --edge-sheet-bottom: var(--edge-scene-bottom);
+}
+html[data-collection] dialog#result[data-larets] {
+  --result-footer-surface: #f1e3c7;
+  --edge-sheet-bottom: var(--result-footer-surface);
+}
 html[data-collection] dialog#result[data-larets][open], html[data-collection] .collection-window[open] {
   position: fixed; inset: var(--collection-safe-top) 0 var(--collection-safe-bottom); width: min(100%,520px);
   height: calc(100dvh - var(--collection-safe-top) - var(--collection-safe-bottom)); max-height: none; margin: 0 auto; max-width: none; overflow: hidden; padding: 0;
   border: 0; border-radius: 0; transform: none; box-shadow: none; color: var(--heritage-paper);
-  background: radial-gradient(ellipse at 50% 30%,#337e79 0,#1b5e65 55%,#154955);
   display: grid; z-index: 8; container: collection-screen / size;
 }
 html[data-collection] dialog#result[data-larets][open] { display: grid !important; height: calc(100dvh - var(--collection-safe-top) - var(--collection-safe-bottom)); grid-template-rows: minmax(0,1fr) auto auto; animation: collection-fade 160ms ease both; }
-html[data-collection] dialog#result[data-larets]::backdrop {
-  background: linear-gradient(to top,#f1e3c7 0 var(--collection-safe-bottom),transparent var(--collection-safe-bottom)),
-    radial-gradient(ellipse at 50% 30%,#337e79 0,#1b5e65 55%,#154955);
-}
-.collection-window::backdrop { background: #154955; }
-#treasure-path::backdrop { background: #154850; }
 html[data-collection] dialog#result[data-larets] .sheet-heading {
   background: none; border: none; justify-self: stretch; align-self: stretch; min-height: 0; padding: 52px 12px 5px;
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 2px;
@@ -217,7 +216,7 @@ html[data-collection] dialog#result[data-larets] #result-total { font-size: inhe
 #larets-details { grid-column: 1/-1; min-height: 44px; width: max-content; max-width: 100%; margin: 0; padding: 3px 14px; color: #2c5751; font-size: .83rem; white-space: normal; overflow-wrap: anywhere; }
 html[data-collection] dialog#result[data-larets] .sheet-actions {
   display: grid; grid-template-columns: minmax(0,1fr); align-items: stretch; padding: 6px 12px 10px;
-  gap: 6px; background: #f1e3c7; max-height: none; overflow: visible; position: relative;
+  gap: 6px; background: var(--result-footer-surface); max-height: none; overflow: visible; position: relative;
   padding-inline: calc(12px + var(--native-safe-left,0px)) calc(12px + var(--native-safe-right,0px));
 }
 html[data-collection] dialog#result[data-larets] .sheet-actions #win-video-panel { display: none; padding: 0; margin: 0; }

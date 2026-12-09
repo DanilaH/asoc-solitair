@@ -29,13 +29,13 @@ html[data-collection] :is(.collection-window-header h2, #appearance-title, #cale
 html[data-collection] dialog#result[data-larets][data-won=true] #result-title { font-family: var(--cozy-display); font-weight: 400; }
 #action-feedback[data-tone=success], .board-praise { font-family: var(--cozy-display); }
 
-[data-cozy=linen] { --cozy-table: url('/art/cozy271/tables/linen-table.webp'); --cozy-back: url('/art/cozy271/tables/linen-back.webp'); --cozy-table-tint: #5e463653; }
-[data-cozy=rowan] { --cozy-table: url('/art/cozy271/tables/rowan-table.webp'); --cozy-back: url('/art/cozy271/tables/rowan-back.webp'); --cozy-table-tint: #1b443831; }
-[data-cozy=embroidery] { --cozy-table: url('/art/cozy271/tables/embroidery-table.webp'); --cozy-back: url('/art/cozy271/tables/embroidery-back.webp'); --cozy-table-tint: #622f4b4d; }
-[data-cozy=gzhel] { --cozy-table: url('/art/cozy271/tables/gzhel-table.webp'); --cozy-back: url('/art/cozy271/tables/gzhel-back.webp'); --cozy-table-tint: #26527454; }
-[data-cozy=palekh] { --cozy-table: url('/art/cozy271/tables/palekh-table.webp'); --cozy-back: url('/art/cozy271/tables/palekh-back.webp'); --cozy-table-tint: #18131d48; }
+[data-cozy=linen] { --cozy-table: url('/art/cozy271/tables/linen-table.webp'); --cozy-back: url('/art/cozy271/tables/linen-back.webp'); --cozy-table-tint: #5e463653; --cozy-table-material: #9a795c; }
+[data-cozy=rowan] { --cozy-table: url('/art/cozy271/tables/rowan-table.webp'); --cozy-back: url('/art/cozy271/tables/rowan-back.webp'); --cozy-table-tint: #1b443831; --cozy-table-material: #2f5040; }
+[data-cozy=embroidery] { --cozy-table: url('/art/cozy271/tables/embroidery-table.webp'); --cozy-back: url('/art/cozy271/tables/embroidery-back.webp'); --cozy-table-tint: #622f4b4d; --cozy-table-material: #69404d; }
+[data-cozy=gzhel] { --cozy-table: url('/art/cozy271/tables/gzhel-table.webp'); --cozy-back: url('/art/cozy271/tables/gzhel-back.webp'); --cozy-table-tint: #26527454; --cozy-table-material: #426881; }
+[data-cozy=palekh] { --cozy-table: url('/art/cozy271/tables/palekh-table.webp'); --cozy-back: url('/art/cozy271/tables/palekh-back.webp'); --cozy-table-tint: #18131d48; --cozy-table-material: #272128; }
 #app[data-screen=game][data-cozy]:not([data-reward-theme]), html[data-casual][data-collection] dialog#appearance[data-panel-family] #appearance-preview[data-cozy] {
-  background: linear-gradient(var(--cozy-table-tint), var(--cozy-table-tint)), var(--cozy-table) center / 100% 100% no-repeat;
+  background: linear-gradient(var(--cozy-table-tint), var(--cozy-table-tint)), var(--cozy-table) center / 100% 100% no-repeat var(--cozy-table-material);
 }
 html[data-casual][data-collection] dialog#appearance[data-panel-family] #appearance-preview { height: clamp(174px,34dvh,282px); border: 1px solid #a17e4d; }
 
@@ -64,12 +64,11 @@ html[data-casual][data-collection] dialog#appearance[data-panel-family] #appeara
 }
 
 html[data-collection] #treasure-path[open] {
-  background: linear-gradient(#10392f36, #0b302655 37%, #0c3428a1), url('/art/cozy271/scenes/woodland.webp') center / cover, #12372f;
+  --edge-scene-top: #244637;
+  --edge-scene-side: #12372f;
+  --edge-scene-art: linear-gradient(#10392f36, #0b302655 37%, #0c3428a1), url('/art/cozy271/scenes/woodland.webp') center / cover;
   grid-template-rows: auto auto minmax(0,1fr) auto auto;
   padding-inline: max(10px,var(--native-safe-left,0px)) max(10px,var(--native-safe-right,0px)) !important;
-}
-html[data-collection] #treasure-path::backdrop {
-  background: linear-gradient(#10392f46, #0b302686 60%, #0c3428c1), url('/art/cozy271/scenes/woodland.webp') center / cover, #12372f;
 }
 #treasure-path :is(h2,.treasure-topline strong) { font-family: var(--cozy-display); text-shadow: 0 2px 4px #122b22; }
 #treasure-path .collection-window-header h2 { font-size: clamp(24px, 7.2vw, 36px); }
@@ -96,15 +95,18 @@ html[data-collection] #treasure-path::backdrop {
 
 html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family][open] {
   --cozy-scene: url('/art/cozy271/scenes/evening.webp');
+  --edge-scene-side: #183c37;
+  --edge-scene-top: #244940;
+  --edge-scene-bottom: #11362d;
+  --edge-scene-art: linear-gradient(#0e342e50,#102f2788 55%,#11362ddd), var(--cozy-scene) center / cover;
+  --cozy-sheet-footer: #0e342c;
+  --cozy-sheet-footer-strength: 46.67%;
+  --edge-sheet-bottom: color-mix(in srgb, var(--cozy-sheet-footer) var(--cozy-sheet-footer-strength), var(--edge-scene-bottom));
   display: grid; grid-template-rows: auto minmax(0,1fr) auto;
   position: fixed; inset: var(--collection-safe-top) 0 var(--collection-safe-bottom);
   width: min(100%,520px); height: calc(100dvh - var(--collection-safe-top) - var(--collection-safe-bottom));
   max-width: none; max-height: none; margin: 0 auto; padding: 0; border: 0; border-radius: 0; transform: none;
   overflow: hidden; color: var(--cozy-paper);
-  background: linear-gradient(#0e342e50,#102f2788 55%,#11362ddd), var(--cozy-scene) center / cover, #183c37;
-}
-html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family]::backdrop {
-  background: linear-gradient(#0e342e80,#102f2794), var(--cozy-scene,url('/art/cozy271/scenes/evening.webp')) center / cover, #183c37;
 }
 html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading {
   position: relative; padding: 9px max(12px,var(--native-safe-right,0px)) 6px max(12px,var(--native-safe-left,0px));
@@ -125,7 +127,7 @@ html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-di
 }
 html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-actions {
   padding: 7px max(12px,var(--native-safe-right,0px)) 9px max(12px,var(--native-safe-left,0px));
-  background: #0e342c77; color: var(--cozy-paper); border: none; max-height: none;
+  background: color-mix(in srgb, var(--cozy-sheet-footer) var(--cozy-sheet-footer-strength), transparent); color: var(--cozy-paper); border: none; max-height: none;
 }
 html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-actions button { min-height: 44px; }
 html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] :is(.small, .small p) { color: #f1dfb5; }

@@ -366,6 +366,8 @@
     "review": "docs/qa/issue276/DELIVERY.md",
     "consumer": "SaveStore facts, Android delivery and Russian editorial catalogue R3",
     "verification": "Native planner proof, notification unit tests, Android recording and bitmap probe",
-    "status": "R3_CANDIDATE_DEVICE_ACCEPTANCE_OPEN"
+    "status": "R3_CANDIDATE_DEVICE_ACCEPTANCE_OPEN",
+    "delta": "R10 competing windows, R11 previous episode settlement, R12 durable earned occurrence, R13 native composition",
+    "layoutAcceptance": "docs/qa/issue277/ACCEPTANCE.md"
   }
 }

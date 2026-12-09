@@ -1,5 +1,6 @@
 package com.danilah.asocsolitair;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -16,7 +17,11 @@ final class NotificationPlanner {
     private static final long HORIZON = 31 * DAY;
 
     record Candidate(String key, String dedup, String reason, String channel, int priority, long available, long expires,
-                     String civilDay, boolean major, boolean repeat, boolean comeback) {}
+                     String civilDay, boolean major, boolean repeat, boolean comeback) {
+        Candidate withPriority(int value) {
+            return new Candidate(key, dedup, reason, channel, value, available, expires, civilDay, major, repeat, comeback);
+        }
+    }
     record Dispatch(String key, long at, boolean consumed, boolean mayHavePosted) {}
     record ActivityBin(String date, int bin) {}
     record Plan(Candidate candidate, long due) {}
@@ -54,7 +59,7 @@ final class NotificationPlanner {
 
     static Plan next(List<Candidate> candidates, List<Dispatch> journal, Set<String> channels, long now,
                      long observed, long lastPlay, int preferred, TimeZone zone) {
-        Plan best = null;
+        List<Plan> proposals = new ArrayList<>();
         java.util.Map<String, Integer> anchors = new java.util.HashMap<>();
         for (Candidate candidate : candidates) {
             if (!channels.contains(candidate.channel())) continue;
@@ -70,12 +75,107 @@ final class NotificationPlanner {
                     anchors.computeIfAbsent(day, date -> pressureAnchor(candidates, journal, channels, observed, lastPlay, preferred, zone, date));
                 long due = slot(candidate, journal, start, end, lastPlay, anchor, zone, day);
                 if (due > 0) {
-                    Plan proposal = new Plan(candidate, due);
-                    if (best == null || ORDER.compare(proposal, best) < 0) best = proposal;
+                    proposals.add(new Plan(candidate, due));
                     break;
                 }
             }
         }
+        proposals.sort(ORDER);
+        if (proposals.isEmpty()) return null;
+        Plan first = proposals.get(0);
+        for (Plan comeback : proposals) {
+            if (!comeback.candidate().comeback() || comeback.candidate().available() >= first.due() + DAY) continue;
+            Plan adjusted = shareWindow(comeback, proposals, journal, now, observed, lastPlay, preferred, zone);
+            if (adjusted != null) return adjusted;
+        }
+        return first;
+    }
+
+    private static Plan shareWindow(Plan comeback, List<Plan> proposals, List<Dispatch> journal,
+                                    long now, long observed, long lastPlay, int preferred, TimeZone zone) {
+        Candidate reason = comeback.candidate();
+        List<Plan> competing = new ArrayList<>();
+        for (Plan plan : proposals) {
+            if ((plan.candidate().priority() == 110 || plan == proposals.get(0)) &&
+                plan != comeback && plan.due() > reason.available() - DAY && plan.due() < reason.expires() + DAY)
+                competing.add(plan);
+        }
+        if (competing.stream().noneMatch(plan -> plan.candidate().priority() == 110)) return null;
+        List<Plan> proposed = new ArrayList<>(competing);
+        proposed.add(comeback);
+        if (compatible(proposed, journal, lastPlay, zone)) return null;
+
+        List<Plan> returnSlots = choices(comeback, journal, now, observed, lastPlay, preferred, zone, reason.expires());
+        // First preserve existing regular slots. Only move a regular slot
+        // when that is necessary to preserve both reasons.
+        for (Plan slot : returnSlots) {
+            proposed.set(proposed.size() - 1, slot);
+            if (compatible(proposed, journal, lastPlay, zone)) return earliest(proposed, competing, comeback, proposals);
+        }
+        List<List<Plan>> alternatives = new ArrayList<>();
+        for (Plan plan : competing)
+            alternatives.add(choices(plan, journal, now, observed, lastPlay, preferred, zone, reason.expires() + DAY));
+        for (Plan slot : returnSlots) {
+            proposed.clear();
+            proposed.add(slot);
+            if (fit(alternatives, 0, proposed, journal, lastPlay, zone))
+                return earliest(proposed, competing, comeback, proposals);
+        }
+        return null;
+    }
+
+    private static List<Plan> choices(Plan original, List<Dispatch> journal, long now, long observed,
+                                      long lastPlay, int preferred, TimeZone zone, long latest) {
+        List<Plan> slots = new ArrayList<>();
+        slots.add(original);
+        Candidate candidate = original.candidate();
+        long start = Math.max(Math.max(now + 1, observed + (candidate.priority() >= 100 ? 0 : 2 * HOUR)),
+            candidate.available());
+        long end = Math.min(Math.min(candidate.expires(), now + HORIZON), latest);
+        String last = date(end - 1, zone);
+        for (String day = date(start, zone); day.compareTo(last) <= 0; day = addDays(day, 1, zone)) {
+            if (candidate.civilDay() != null && !day.equals(candidate.civilDay())) continue;
+            for (int bin = preferred; bin < 42; bin++) addSlot(slots, original, journal, start, end, lastPlay, zone, day, bin);
+            for (int bin = preferred - 1; bin >= 18; bin--) addSlot(slots, original, journal, start, end, lastPlay, zone, day, bin);
+        }
+        return slots;
+    }
+
+    private static void addSlot(List<Plan> slots, Plan original, List<Dispatch> journal, long start, long end,
+                                long lastPlay, TimeZone zone, String day, int bin) {
+        long due = slotTime(day, bin, zone);
+        if (due != original.due() && due >= start && due < end && permits(original.candidate(), journal, due, lastPlay, zone))
+            slots.add(new Plan(original.candidate(), due));
+    }
+
+    private static boolean fit(List<List<Plan>> choices, int index, List<Plan> selected, List<Dispatch> journal,
+                               long lastPlay, TimeZone zone) {
+        if (index == choices.size()) return true;
+        for (Plan plan : choices.get(index)) {
+            selected.add(plan);
+            if (compatible(selected, journal, lastPlay, zone) && fit(choices, index + 1, selected, journal, lastPlay, zone)) return true;
+            selected.remove(selected.size() - 1);
+        }
+        return false;
+    }
+
+    private static boolean compatible(List<Plan> plans, List<Dispatch> journal, long lastPlay, TimeZone zone) {
+        List<Plan> chronological = new ArrayList<>(plans);
+        chronological.sort(ORDER);
+        List<Dispatch> prefix = new ArrayList<>(journal);
+        for (Plan plan : chronological) {
+            if (!permits(plan.candidate(), prefix, plan.due(), lastPlay, zone)) return false;
+            // A simulated delivery is used for spacing, caps and dedup only.
+            // The real ignored streak is evaluated from the durable journal.
+            prefix.add(new Dispatch(plan.candidate().dedup(), plan.due(), true, true));
+        }
+        return true;
+    }
+
+    private static Plan earliest(List<Plan> adjusted, List<Plan> competing, Plan comeback, List<Plan> proposals) {
+        Plan best = adjusted.stream().min(ORDER).orElseThrow();
+        for (Plan original : proposals)
+            if (original != comeback && !competing.contains(original) && ORDER.compare(original, best) < 0) return original;
         return best;
     }
 

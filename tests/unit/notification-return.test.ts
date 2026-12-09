@@ -5,7 +5,9 @@ import { m1WeekRows, scheduleTasks, taskRewardState } from '../../src/domain/eve
 import type { Save } from '../../src/domain/types';
 import { DAY, claimReturnGift, giftReceipt, mayShowNotificationGuide, notificationState,
   observeReturnGift, qualifyNotificationGuide, recordMeaningfulPlay, trackLifeNotification, validNotifications } from '../../src/domain/notifications/state';
-import { notificationCount, notificationFacts } from '../../src/domain/notifications/providers';
+import { notificationCount, notificationFacts, resolveTreasureEntry, treasureNotificationTarget } from '../../src/domain/notifications/providers';
+
+import { observeTreasureSave, claimTreasureOnSave } from '../../src/domain/events/treasure-settlement';
 
 const now = Date.UTC(2026, 11, 7, 12);
 function fixture(): Save {
@@ -64,6 +66,74 @@ describe('notification preferences and return rights', () => {
       expect(observeReturnGift(restarted, date + 30 * DAY)?.tier).toBe(30);
     });
   }
+
+  it.each([7, 14, 30] as const)('preserves D%d when a move wins the race with presentation', tier => {
+    const save = fixture(), state = notificationState(save);
+    const nowElapsed = 42_000;
+    recordMeaningfulPlay(save, now, { boot: 7, elapsed: nowElapsed });
+    state.permission = 'denied';
+    const returnAt = now + tier * DAY;
+    const clock = { boot: 7, elapsed: nowElapsed + tier * DAY };
+    const before = structuredClone(save);
+    observeReturnGift(before, returnAt, clock);
+    recordMeaningfulPlay(before, returnAt, clock);
+    recordMeaningfulPlay(save, returnAt, clock, false);
+    expect(state.lastPlay).toBe(returnAt);
+    expect(state.gift).toBeUndefined();
+    expect(state.pendingGift?.gift).toEqual(before.notifications?.gift);
+    const restarted = JSON.parse(JSON.stringify(save)) as Save;
+    expect(validNotifications(restarted.notifications!)).toBe(true);
+    expect(observeReturnGift(restarted, returnAt, clock)).toEqual(before.notifications?.gift);
+    expect(restarted.profile).toEqual(before.profile);
+    expect(claimReturnGift(restarted, now, returnAt)).toBeDefined();
+    expect(claimReturnGift(restarted, now, returnAt)).toBeUndefined();
+  });
+
+  it('validates deferred clocks before issuing or upgrading a right', () => {
+    const save = fixture(), state = notificationState(save);
+    state.enabled = state.categories.return = true;
+    recordMeaningfulPlay(save, now, { boot: 10, elapsed: 5000 });
+    recordMeaningfulPlay(save, now + 7 * DAY, undefined, false);
+    expect(observeReturnGift(save, now + 7 * DAY)).toBeUndefined();
+    expect(observeReturnGift(save, now + 7 * DAY, { boot: 10, elapsed: 10_000 })).toBeUndefined();
+    expect(state.pendingGift).toBeUndefined();
+    expect(state.gift).toBeUndefined();
+    expect(save.profile.rewards).toEqual([]);
+  });
+
+  it('moves an earned Treasure notification through rollover without changing its right or wallet', () => {
+    const save = fixture(), state = notificationState(save);
+    state.enabled = state.categories.timed = true;
+    const start = Date.UTC(2026, 11, 7), end = start + 7 * DAY;
+    const progress = observeTreasureSave(save, now)!;
+    const period = progress.current!;
+    const gift = period.config.gifts[0];
+    period.progress = gift.target;
+    const origin = { start, version: period.config.version, item: gift.id };
+    const target = treasureNotificationTarget(origin);
+    const initial = structuredClone(save);
+    const projected = notificationFacts(save, state, end - 1);
+    const first = projected.find(fact => fact.reason === 'treasure.chest')!;
+    const forecast = projected.find(fact => fact.reason === 'treasure.archive')!;
+    expect(first).toMatchObject({ route: 'treasure', target, expires: end });
+    expect(forecast).toMatchObject({ route: 'treasure-archive', target, available: end, dedup: first.dedup });
+    expect(resolveTreasureEntry(save, state, end - 1, { ...first, expires: first.entryExpires! })?.route).toBe('treasure');
+    const after = notificationFacts(save, state, end);
+    expect(after.find(fact => fact.reason === 'treasure.chest')).toBeUndefined();
+    expect(after.find(fact => fact.reason === 'treasure.archive')).toMatchObject({ target, dedup: first.dedup });
+    const legacyTarget = start + ':' + gift.id;
+    expect(resolveTreasureEntry(save, state, end, {
+      reason: 'treasure.chest', route: 'treasure', key: 'treasure.chest:' + legacyTarget,
+      target: legacyTarget, expires: end + DAY,
+    })).toMatchObject({ route: 'treasure-archive', target });
+    expect(resolveTreasureEntry(save, state, end, { ...first, expires: first.entryExpires! }))
+      .toMatchObject({ route: 'treasure-archive', target });
+    expect(save).toEqual(initial);
+    expect(claimTreasureOnSave(save, origin, end)?.origin).toEqual(origin);
+    expect(claimTreasureOnSave(save, origin, end)).toBeUndefined();
+    expect(resolveTreasureEntry(save, state, end, { ...first, expires: first.entryExpires! })).toBeUndefined();
+    expect(save.attempt).toEqual(initial.attempt);
+  });
 
   it('checks monotonic age and cannot grant after a backwards wall clock', () => {
     const save = fixture();

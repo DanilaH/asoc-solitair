@@ -9,10 +9,11 @@ const pkg = 'com.danilah.asocsolitair.debug.rc';
 const treasure = process.env.ASOC_NRE_ANDROID_TREASURE === '1';
 const gift = process.env.ASOC_NRE_ANDROID_GIFT === '1';
 const reward = process.env.ASOC_NRE_ANDROID_REWARD === '1';
-const scenario = gift ? 'gift' : treasure ? 'treasure' : reward ? 'reward' : 'daily';
+const rollover = process.env.ASOC_NRE_ANDROID_ROLLOVER === '1';
+const scenario = rollover ? 'rollover' : gift ? 'gift' : treasure ? 'treasure' : reward ? 'reward' : 'daily';
 const daily = scenario === 'daily';
-const cold = !daily;
-const out = '.recording/issue274/android/' + scenario;
+const cold = !daily && process.env.ASOC_NRE_ANDROID_WARM !== '1';
+const out = '.recording/issue274/android/' + scenario + (rollover && !cold ? '-warm' : '');
 const stateFile = 'shared_prefs/solitaire_notifications_v1.xml';
 const remote = '/sdcard/asoc-274-notification.mp4';
 const permission = 'android.permission.POST_NOTIFICATIONS';
@@ -76,7 +77,7 @@ let screenrecord, recordingDone;
 try {
   assert.equal(adb('shell', 'getprop', 'ro.kernel.qemu'), '1');
   mark('emulator environment', { android: adb('shell', 'getprop', 'ro.build.version.release'),
-    api: Number(adb('shell', 'getprop', 'ro.build.version.sdk')), theme: treasure ? 'dark' : 'light', textScale: treasure ? 1.5 : 1 });
+    api: Number(adb('shell', 'getprop', 'ro.build.version.sdk')), theme: treasure || rollover ? 'dark' : 'light', textScale: treasure || rollover ? 1.5 : 1 });
   // Set the emulator clock before scheduling. The committed projection and
   // the production alarm/receiver/notification renderer remain in use.
   adb('root');
@@ -85,12 +86,13 @@ try {
   adb('shell', 'settings', 'put', 'global', 'auto_time_zone', '0');
   adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
   adb('shell', 'cmd', 'alarm', 'set-timezone', 'UTC');
-  adb('shell', 'cmd', 'uimode', 'night', treasure ? 'yes' : 'no');
-  adb('shell', 'settings', 'put', 'system', 'font_scale', treasure ? '1.5' : '1.0');
+  adb('shell', 'cmd', 'uimode', 'night', treasure || rollover ? 'yes' : 'no');
+  adb('shell', 'settings', 'put', 'system', 'font_scale', treasure || rollover ? '1.5' : '1.0');
   const stamp = gift || reward ? Date.UTC(2026, 11, 8, 16, 10) :
+    rollover ? Date.UTC(2026, 11, 13, 16, 10) :
     treasure ? Date.UTC(2026, 11, 13, 11, 58, 20) : Date.UTC(2026, 11, 8, 18, 58, 20);
-  const expectedDue = treasure ? Date.UTC(2026, 11, 13, 12) : Date.UTC(2026, 11, 8, 19);
-  const reasonPrefix = gift ? 'return.gift:' : treasure ? 'treasure.expiry:' : reward ? 'tasks.chest:' : 'daily.';
+  const expectedDue = rollover ? Date.UTC(2026, 11, 13, 19) : treasure ? Date.UTC(2026, 11, 13, 12) : Date.UTC(2026, 11, 8, 19);
+  const reasonPrefix = rollover ? 'treasure.chest:' : gift ? 'return.gift:' : treasure ? 'treasure.expiry:' : reward ? 'tasks.chest:' : 'daily.';
   const clockRead = () => Number(adb('shell', 'date', '+%s')) * 1000;
   const clockResponse = adb('shell', 'cmd', 'alarm', 'set-time', String(stamp));
   let observed = clockRead();
@@ -103,10 +105,10 @@ try {
   verifyPackage();
   adb('shell', 'pm', 'clear', pkg);
   const fixture = JSON.parse(readFileSync('.recording/issue266/' +
-    (reward ? 'notification-reward' : cold ? 'notification-treasure' : 'native-fixture') + '.json', 'utf8'));
+    (rollover ? 'notification-rollover' : reward ? 'notification-reward' : !daily ? 'notification-treasure' : 'native-fixture') + '.json', 'utf8'));
   fixture.dailyReminder.enabled = daily;
   fixture.dailyReminder.time = '12:15';
-  const categories = { daily, rewards: reward, timed: treasure, return: gift };
+  const categories = { daily, rewards: reward, timed: treasure || rollover, return: gift };
   if (gift || reward) {
     const episode = stamp - 7 * 86_400_000;
     fixture.notifications = {
@@ -137,7 +139,7 @@ try {
   }, 'No single planned notification for ' + reasonPrefix);
   assert.equal(alarm.due, expectedDue);
   mark('actual scheduled alarm', { ...alarm, testWallClock: true, preservedLegacyTime: '12:15' });
-  if (gift || reward) {
+  if (gift || reward || rollover) {
     const controlled = alarm.due - 60_000;
     adb('shell', 'cmd', 'alarm', 'set-time', String(controlled));
     assert(Math.abs(clockRead() - controlled) < 20_000);
@@ -184,6 +186,15 @@ try {
     await endBackgroundProcess('cold tap setup');
     assert(posted(getNotifications()), 'Android must retain the posted notification across process death');
   }
+  if (rollover) {
+    const boundary = Date.UTC(2026, 11, 14);
+    adb('shell', 'cmd', 'alarm', 'set-time', String(boundary));
+    assert(Math.abs(clockRead() - boundary) < 20_000);
+    await wait(1800);
+    assert.equal(posted(getNotifications())?.id, postedRecord.id, 'Keeps the original earned card after rollover');
+    if (cold) await endBackgroundProcess('cold tap after rollover reconciliation');
+    mark('rollover kept the same signed notification', { boundary, id: postedRecord.id });
+  }
   adb('shell', 'cmd', 'statusbar', 'expand-notifications');
   await wait(700);
   const catalog = JSON.parse(readFileSync('public/notifications/ru-v1.json', 'utf8'));
@@ -219,6 +230,7 @@ try {
     try {
       const save = readSave();
       return (gift ? save.notifications.gift?.episode === before.notifications.gift.episode :
+        rollover ? save.events.treasure.opened && save.events.treasure.archive.some(row => row.kind === 'gift' && row.origin.item === 'helpers-g1') :
         treasure ? save.events.treasure.opened && save.notifications.treasureSeen === save.events.treasure.current.start :
         reward ? save.dailyTasks?.inventory.weeklyChests?.[alarm.key.slice(reasonPrefix.length)] :
         save.attempt.daily?.dayId === '2026-12-08') && save;
@@ -230,15 +242,16 @@ try {
   } else if (treasure) {
     assert.equal(after.events.treasure.current.step, before.events.treasure.current.step);
     assert.deepEqual(after.attempt.board, before.attempt.board);
-  } else if (reward) {
+  } else if (reward || rollover) {
     assert.deepEqual(after.attempt.board, before.attempt.board);
+    assert.deepEqual(after.parked, before.parked);
   } else {
     assert.equal(after.attempt.daily?.dayId, '2026-12-08');
     assert.deepEqual(after.parked.campaign.board, before.attempt.board);
   }
   assert.deepEqual(after.profile, before.profile);
   mark('actual Android tap preserved wallet before confirmation', { route: scenario });
-  const expectedScene = gift ? 'С возвращением!' : treasure ? 'Путь сокровищ' : reward ? 'Задания' :
+  const expectedScene = rollover ? 'Сундук прошлой недели' : gift ? 'С возвращением!' : treasure ? 'Путь сокровищ' : reward ? 'Задания' :
     'ДЕНЬ · ' + after.attempt.daily.dayId;
   await until(() => {
     try {
@@ -267,6 +280,21 @@ try {
     assert.deepEqual(claimed.attempt.board, before.attempt.board);
     screenshot('claimed');
     mark('one earned gift receipt', { coins: 100, undos: 1 });
+  }
+  if (rollover) {
+    const tree = adb('shell', 'cat', '/sdcard/asoc-nre-route.xml');
+    const claim = (tree.match(/<node [^>]+/g) ?? []).find(node => node.includes('text="Открыть сундук"'));
+    assert(claim, 'Archive claim must be visible');
+    tapNode(claim);
+    const claimed = await until(() => {
+      const save = readSave();
+      return !save.events.treasure.archive.some(row => row.kind === 'gift' && row.origin.item === 'helpers-g1') && save;
+    }, 'Archived Treasure right was not consumed');
+    assert.deepEqual(claimed.profile, { ...before.profile, coins: before.profile.coins + 100 });
+    assert.deepEqual(claimed.attempt.board, before.attempt.board);
+    assert.deepEqual(claimed.parked, before.parked);
+    screenshot('claimed');
+    mark('original archived right claimed once', { item: 'helpers-g1', coins: 100 });
   }
   if (reward) {
     const key = alarm.key.slice(reasonPrefix.length);

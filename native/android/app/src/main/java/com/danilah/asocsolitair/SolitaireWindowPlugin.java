@@ -63,6 +63,8 @@ public class SolitaireWindowPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             JSObject value = snapshot();
             WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getActivity().getWindow(), getActivity().getWindow().getDecorView());
+            value.put("fontScale", getActivity().getResources().getConfiguration().fontScale);
+            value.put("textZoom", getBridge().getWebView().getSettings().getTextZoom());
             value.put("darkStatusIcons", controller.isAppearanceLightStatusBars());
             value.put("darkNavigationIcons", controller.isAppearanceLightNavigationBars());
             call.resolve(value);

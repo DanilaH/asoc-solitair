@@ -663,7 +663,7 @@ html[data-reduced=true] .coin-debit{animation:none}
 
 
 /* R02: one HTML surface to the physical edge; safe bounds belong to controls. */
-body.platform-native #app{padding:var(--native-safe-top,0px) calc(12px + var(--native-safe-right,0px)) var(--native-safe-bottom,0px) calc(12px + var(--native-safe-left,0px))}
+body.platform-native #app{padding:var(--native-safe-top,0px) calc(12px + var(--native-app-safe-right,0px)) var(--native-safe-bottom,0px) calc(12px + var(--native-app-safe-left,0px))}
 body.platform-native{background:#1c676b}
 body.platform-native:has(#app[data-screen=home]){background:#f2ead8}
 body.platform-native dialog{max-height:calc(100dvh - var(--native-safe-top,0px) - var(--native-safe-bottom,0px) - 24px)}

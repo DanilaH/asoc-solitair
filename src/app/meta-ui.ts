@@ -180,7 +180,12 @@ export function renderMeta(save: Save, busy: boolean) {
     nextMonth.disabled = year === date.getFullYear() && month === date.getMonth();
     grid.replaceChildren();
     const weekday = (new Date(year, month, 1).getDay() + 6) % 7;
-    for (let i = 0; i < weekday; i++) grid.append(document.createElement('span'));
+    function appendBlank() {
+      const blank = document.createElement('span');
+      blank.setAttribute('aria-hidden', 'true');
+      grid.append(blank);
+    }
+    for (let i = 0; i < weekday; i++) appendBlank();
     for (let day = 1; day <= new Date(year, month + 1, 0).getDate(); day++) {
       const id = localDay(new Date(year, month, day)), cell = document.createElement(collection ? 'button' : 'span');
       const complete = meta.dailyDates.includes(id), future = dayNumber(id) > dayNumber(today);
@@ -200,6 +205,7 @@ export function renderMeta(save: Save, busy: boolean) {
       cell.setAttribute('aria-label', `${id}${complete ? ', выполнено' : id === today ? ', сегодня' : future ? ', будущая раздача' : ''}`);
       grid.append(cell);
     }
+    while (grid.childElementCount < 42) appendBlank();
   }
   const turnMonth = (delta: number) => {
     const from = viewedMonth ?? date;

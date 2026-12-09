@@ -124,7 +124,14 @@ async function collect(prefix, seeded) {
           tab: document.querySelector('#home').dataset.destination,
         };
       })]);
-      return { window, banner, layout };
+      const safe = await page.evaluate(() => {
+        const root = document.documentElement;
+        const { width, height } = root.getBoundingClientRect();
+        const style = getComputedStyle(root);
+        return { width, height, ...Object.fromEntries(['left', 'top', 'right', 'bottom']
+          .map(edge => [edge, parseFloat(style.getPropertyValue('--native-safe-' + edge)) || 0])) };
+      });
+      return { window, banner, layout, safe };
     };
     async function tap(selector) {
       const button = page.locator(selector).first();
@@ -239,14 +246,45 @@ for (const [index, comparison] of before.entries()) {
     for (const state of ['scene', 'tab', 'dialog']) {
       assert.equal(actual.layout[state], row.layout[state], name + ' matched state ' + state);
     }
+    const project = typeof actual.window.textZoom === 'number';
+    if (project) {
+      const { window: measured, safe } = actual;
+      const scale = measured.webWidth / safe.width;
+      const inside = {
+        top: Math.max(measured.webY, measured.top),
+        bottom: Math.min(measured.webY + measured.webHeight, measured.windowHeight - measured.bottom),
+        left: Math.max(measured.webX, measured.left),
+        right: Math.min(measured.webX + measured.webWidth, measured.windowWidth - measured.right),
+      };
+      assert(measured.webY + safe.top * scale >= inside.top - .01);
+      assert(measured.webY + (safe.height - safe.bottom) * scale <= inside.bottom + .01);
+      assert(measured.webX + safe.left * scale >= inside.left - .01);
+      assert(measured.webX + (safe.width - safe.right) * scale <= inside.right + .01);
+    }
+    const horizontal = project ? Math.abs(actual.safe.left - row.safe.left) + Math.abs(actual.safe.right - row.safe.right) : 0;
+    const vertical = project ? Math.abs(actual.safe.top - row.safe.top) + Math.abs(actual.safe.bottom - row.safe.bottom) : 0;
+    if (project) {
+      assert(horizontal <= 2 && vertical <= 2, name + ' conservative inset delta');
+      record('conservative inset geometry comparison', { name, before: row.safe, after: actual.safe, horizontal, vertical });
+    }
     for (const [key, expected] of Object.entries(row.layout)) {
       if (!expected || typeof expected !== 'object') continue;
       assert(actual.layout[key], name + '/' + key);
       for (const axis of ['x', 'y', 'width', 'height']) {
-        assert(Math.abs(actual.layout[key][axis] - expected[axis]) <= .5, name + '/' + key + '/' + axis);
+        const allowance = axis === 'x' || axis === 'width' ? horizontal : vertical;
+        const calendarFooter = project && name === 'calendar' && key === 'footer' && (axis === 'y' || axis === 'height');
+        assert(Math.abs(actual.layout[key][axis] - expected[axis]) <= .5 + allowance + (calendarFooter ? 8 : 0),
+          name + '/' + key + '/' + axis);
       }
     }
-    assert.deepEqual(actual.banner.rect, row.banner.rect, name + ' native placement');
+    if (!project || !row.banner.visible) assert.deepEqual(actual.banner.rect, row.banner.rect, name + ' native placement');
+    else {
+      const scale = actual.window.webWidth / actual.safe.width;
+      assert.equal(actual.banner.rect.height, row.banner.rect.height, name + ' SDK height');
+      assert(Math.abs(actual.banner.rect.y - row.banner.rect.y) <= Math.ceil(vertical * scale), name + ' SDK y');
+      for (const axis of ['x', 'width'])
+        assert(Math.abs(actual.banner.rect[axis] - row.banner.rect[axis]) <= Math.ceil(horizontal * scale), name + ' SDK ' + axis);
+    }
   }
 }
 record('matched geometry', { cases: before.map(sample => Object.keys(sample)) });

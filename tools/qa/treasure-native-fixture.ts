@@ -1,3 +1,4 @@
+import { notificationState } from '../../src/domain/notifications/state';
 import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { treasureFixture } from '../../tests/fixtures/treasure-266';
@@ -14,6 +15,17 @@ if (!progress?.current) throw Error('No Treasure occurrence for native notificat
 progress.introSeen = true;
 progress.reminders = true;
 writeFileSync('.recording/issue266/notification-treasure.json', JSON.stringify(notification));
+
+const rollover = treasureFixture();
+const earned = observeTreasureSave(rollover, Date.UTC(2026, 11, 13, 18, 58))!;
+const helpers = earned.current!;
+if (helpers.config.id !== 'helpers') throw Error('Unexpected Treasure occurrence');
+helpers.step = 3;
+helpers.progress = helpers.config.gifts[0].target;
+earned.introSeen = true;
+const rolloverNotifications = notificationState(rollover);
+rolloverNotifications.enabled = rolloverNotifications.categories.timed = true;
+writeFileSync('.recording/issue266/notification-rollover.json', JSON.stringify(rollover));
 
 const reward = treasureFixture();
 const rewardTime = Date.UTC(2026, 11, 8, 16, 10);

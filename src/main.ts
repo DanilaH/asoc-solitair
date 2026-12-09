@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { matchTreasureNotification } from './domain/notifications/providers';
 import { createNotificationPresentation } from './app/notification-ui';
 import { claimReturnGift, giftReceipt, notificationExperience, notificationState, qualifyNotificationGuide,
   recordMeaningfulPlay, trackLifeNotification, type ClockSample } from './domain/notifications/state';
@@ -1029,16 +1031,27 @@ try {
           return tasks.today?.utc === fact.target;
         }
         case 'treasure': {
+          if (fact.reason === 'treasure.chest') {
+            const origin = matchTreasureNotification(unlockedTreasureActions(Date.now())
+              .filter(action => action.kind === 'gift').map(action => action.origin), fact.target);
+            if (!origin) return false;
+            await openTreasure(undefined, undefined, origin);
+            const action = currentTreasure().action;
+            return opened('#treasure-path') && action?.kind === 'gift' && sameTreasure(action.origin, origin);
+          }
           await openTreasure();
           const view = currentTreasure();
-          const [period, item] = fact.target.split(':');
-          return opened('#treasure-path') && Number(period) === view.period?.start && (!item || view.action?.origin.item === item);
+          return opened('#treasure-path') && (fact.reason === 'treasure.start' ?
+            Number(fact.target) === view.period?.start : view.action?.kind === 'free' &&
+            !!matchTreasureNotification([view.action.origin], fact.target));
         }
         case 'treasure-archive': {
-          const right = save.events?.treasure?.archive.find(row => row.kind === 'gift' &&
-            row.origin.start + ':' + row.origin.item === fact.target);
-          if (right?.kind === 'gift') await openTreasure(undefined, right.origin);
-          return Boolean(right && opened('#treasure-path'));
+          const origin = matchTreasureNotification(treasurePreview(Date.now()).archive.flatMap(
+            row => row.kind === 'gift' ? [row.origin] : []), fact.target);
+          if (!origin) return false;
+          await openTreasure(undefined, origin);
+          const action = currentTreasure().action;
+          return opened('#treasure-path') && action?.kind === 'gift' && sameTreasure(action.origin, origin);
         }
         case 'streak':
           $('#win-cycle-open').click();
@@ -1376,12 +1389,19 @@ try {
         emit('ready', right.origin, 'gift');
     }
   }
-  async function openTreasure(back?: () => void, archive?: TreasureOrigin) {
+  async function openTreasure(back?: () => void, archive?: TreasureOrigin, earned?: TreasureOrigin) {
     if (!treasureUi || !ready || saving || serviceBusy || store.needsRecovery || screen !== 'home') return;
     try {
       const opened = await write((next, _grants, now) => {
         const progress = observeTreasureSave(next, now);
-        if (!progress || !(archive ? progress.archive.some(right => right.kind === 'gift' && sameTreasure(right.origin, archive)) : progress.current)) return false;
+        if (earned && progress) {
+          if (progress.archive.some(right => right.kind === 'gift' && sameTreasure(right.origin, earned))) archive = earned;
+          else {
+            const current = progress.current && treasureAction(progress.current, now, next.events?.clocks.local ?? 0);
+            if (current?.kind !== 'gift' || !sameTreasure(current.origin, earned)) return false;
+          }
+        }
+        if (!progress || !(archive ? progress.archive.some(right => right.kind === 'gift' && sameTreasure(right.origin, archive!)) : progress.current)) return false;
         if (notificationExperience) {
           if (!progress.opened) qualifyNotificationGuide(next, now);
           if (!archive && progress.current) notificationState(next).treasureSeen = progress.current.start;
@@ -3052,7 +3072,7 @@ try {
         }
         Object.assign(next, result.next);
         if (result.accepted) {
-          if (notificationExperience && ordinary) recordMeaningfulPlay(next, now, notificationClock());
+          if (notificationExperience && ordinary) recordMeaningfulPlay(next, now, notificationClock(), !Capacitor.isNativePlatform());
           if (notificationExperience && next.attempt.daily && beforeBoard.phase !== 'won' && next.attempt.board.phase === 'won')
             qualifyNotificationGuide(next, now);
           if (collectionHome && recordCollectionWin(store.state, next, deal)) {
@@ -3356,6 +3376,16 @@ try {
     }
     if (changed) { runtime.play('coins', 'ui'); runtime.pulse('complete'); }
   }
+  function layoutTaskWeek() {
+    const weekly = $('#weekly-main');
+    if (!weekly.hasAttribute('data-week-inline')) return;
+    const freeHeight = document.documentElement.getBoundingClientRect().height - $('#banner-slot').getBoundingClientRect().height;
+    const list = $('#daily-tasks-list');
+    if (freeHeight <= 540) {
+      if (weekly.previousElementSibling !== list) list.after(weekly);
+    } else if (weekly.parentElement?.firstElementChild !== weekly) weekly.parentElement?.prepend(weekly);
+  }
+
   function renderTasks() {
     const now = Date.now(), state = taskRewardState(save, now), busy = saving || serviceBusy || store.needsRecovery;
     $('#daily-tasks-open').hidden = !TASKS_PREVIEW || (releaseTasks || sourceDailyTasks) && !dailyTasksAvailable(save);
@@ -3490,7 +3520,7 @@ try {
     weeklyMain.toggleAttribute('data-week-ladder', casual && multiWeek);
     weeklyMain.toggleAttribute('data-week-inline', inlineWeek);
     if (inlineWeek) {
-      taskBody.prepend(weeklyMain);
+      layoutTaskWeek();
       if (!weeklyMain.contains(medals)) $('#daily-tasks-week-title').parentElement!.after(medals);
     } else if (casual && multiWeek) {
       $('#daily-tasks-list').after(weeklyMain);
@@ -4554,6 +4584,12 @@ try {
   const homeSurfaceResize=new ResizeObserver(syncHomePresentation);
   const homeTray=document.querySelector('.casual-tray');if(homeTray)homeSurfaceResize.observe(homeTray);
   homeSurfaceResize.observe($('#app'));abort.signal.addEventListener('abort',()=>homeSurfaceResize.disconnect(),{once:true});
+  const taskLayout = new ResizeObserver(layoutTaskWeek);
+  if (collectionHome) {
+    taskLayout.observe($('#app'));
+    taskLayout.observe($('#banner-slot'));
+    abort.signal.addEventListener('abort', () => taskLayout.disconnect(), { once: true });
+  }
   window.addEventListener('resize', () => {
     cancelCoins(); clearPraise(); $('#result').removeAttribute('data-chest-motion');
     if (!casual && $<HTMLDialogElement>('#result').open) pinLegacyResultWallet();

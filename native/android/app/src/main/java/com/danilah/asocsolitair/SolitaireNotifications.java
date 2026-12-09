@@ -9,6 +9,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
@@ -52,7 +56,7 @@ final class SolitaireNotifications {
     private static JSONObject catalog;
 
     private record Fact(NotificationPlanner.Candidate candidate, String route, String target, String art,
-                        JSONObject values, int forecastTier) {}
+                        JSONObject values, int forecastTier, long entryExpires, boolean delivery) {}
     private record GiftClock(long boot, long elapsed, long lastClaim, boolean outstandingOrClaimed) {}
     private record Projection(long observed, long lastPlay, boolean enabled, boolean sound, List<Fact> facts,
                               List<NotificationPlanner.ActivityBin> bins, GiftClock giftClock) {}
@@ -105,9 +109,12 @@ final class SolitaireNotifications {
                 end = NotificationPlanner.slotTime(NotificationPlanner.addDays(civilDay, 1, zone), 0, zone);
             }
             if (start < 0 || end <= start || end > observed + 32 * NotificationPlanner.DAY) return null;
+            long entryExpires = row.optLong("entryExpires", end);
+            if (entryExpires < end || entryExpires > observed + 32 * NotificationPlanner.DAY ||
+                entryExpires > end && !reason.equals("treasure.chest")) return null;
             facts.add(new Fact(new NotificationPlanner.Candidate(key, dedup, reason, channel, priority, start, end, civilDay,
                 row.optBoolean("major"), row.optBoolean("repeat"), row.optBoolean("comeback")), route, target,
-                row.optString("art"), row.optJSONObject("values"), row.optInt("forecastTier")));
+                row.optString("art"), row.optJSONObject("values"), row.optInt("forecastTier"), entryExpires, row.optBoolean("delivery", true)));
         }
         List<NotificationPlanner.ActivityBin> bins = new ArrayList<>();
         for (int i = 0; i < activity.length(); i++) {
@@ -120,7 +127,7 @@ final class SolitaireNotifications {
         JSONObject profile = save.optJSONObject("profile");
         JSONArray receipts = profile == null ? null : profile.optJSONArray("rewards");
         if (clock != null && receipts != null && settings.optLong("lastPlay") == lastPlay) {
-            boolean hasRight = settings.optJSONObject("gift") != null;
+            boolean hasRight = settings.optJSONObject("gift") != null || settings.optJSONObject("pendingGift") != null;
             for (int i = 0; !hasRight && i < receipts.length(); i++)
                 hasRight = ("return-gift:1:" + lastPlay).equals(receipts.optString(i));
             giftClock = new GiftClock(clock.optLong("boot", -1), clock.optLong("elapsed", -1),
@@ -130,21 +137,39 @@ final class SolitaireNotifications {
     }
 
     private static boolean canPromise(Context c, Projection current, Fact fact, long now) {
+        return canPromiseAt(c, current, fact, now, now);
+    }
+
+    private static boolean canPromiseAt(Context c, Projection current, Fact fact, long now, long at) {
         GiftClock clock = current.giftClock();
         int tier = fact.forecastTier();
         if (clock == null || clock.outstandingOrClaimed() || clock.lastClaim() < 0 ||
-            clock.lastClaim() > 0 && now - clock.lastClaim() < 30 * NotificationPlanner.DAY ||
+            clock.lastClaim() > 0 && at - clock.lastClaim() < 30 * NotificationPlanner.DAY ||
             (tier != 7 && tier != 14 && tier != 30) ||
             !fact.candidate().reason().equals("return.d" + tier) ||
             current.lastPlay() <= 0 || !fact.target().equals(String.valueOf(current.lastPlay())) ||
             fact.candidate().available() - current.lastPlay() != tier * NotificationPlanner.DAY ||
             fact.candidate().expires() - fact.candidate().available() != NotificationPlanner.DAY ||
-            now < fact.candidate().available() || now >= fact.candidate().expires()) return false;
+            now < current.lastPlay() || at < fact.candidate().available() || at >= fact.candidate().expires()) return false;
         try {
             int boot = Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, -1);
-            return NotificationPlanner.giftClockAgrees(now - current.lastPlay(), clock.boot(), clock.elapsed(),
-                boot, SystemClock.elapsedRealtime());
+            return NotificationPlanner.giftClockAgrees(at - current.lastPlay(), clock.boot(), clock.elapsed(),
+                boot, SystemClock.elapsedRealtime() + (at - now));
         } catch (RuntimeException ignored) { return false; }
+    }
+
+    private static NotificationPlanner.Candidate planningCandidate(Context c, Projection current, Fact fact, long now) {
+        NotificationPlanner.Candidate candidate = fact.candidate();
+        long first = Math.max(candidate.available(), now);
+        if (candidate.priority() == 20 && canPromiseAt(c, current, fact, now, first))
+            return candidate.withPriority(85);
+        return candidate;
+    }
+
+    private static String dispatchKey(String dedup) {
+        // Code94 journal used a separate prefix for the same archived right.
+        return dedup.startsWith("treasure.archive:") ?
+            "treasure.chest:" + dedup.substring("treasure.archive:".length()) : dedup;
     }
 
     private static JSONArray history(SharedPreferences state) throws Exception {
@@ -155,7 +180,7 @@ final class SolitaireNotifications {
         List<NotificationPlanner.Dispatch> result = new ArrayList<>();
         for (int i = 0; i < entries.length(); i++) {
             JSONObject row = entries.getJSONObject(i);
-            result.add(new NotificationPlanner.Dispatch(row.optString("dedup", row.getString("key")), row.getLong("at"),
+            result.add(new NotificationPlanner.Dispatch(dispatchKey(row.optString("dedup", row.getString("key"))), row.getLong("at"),
                 row.optBoolean("opened"), !row.optString("state").equals("failed")));
         }
         return result;
@@ -236,6 +261,19 @@ final class SolitaireNotifications {
         catch (Exception ignored) { /* Corrupt history must not enable posting. */ }
     }
 
+    private static Fact displayedFact(Projection current, JSONObject row, long now) throws Exception {
+        if (current == null) return null;
+        Fact fact = find(current, row.getString("key"));
+        if (fact != null && now >= fact.candidate().available() && now < fact.candidate().expires()) return fact;
+        String dedup = dispatchKey(row.optString("dedup", row.getString("key")));
+        if (!dedup.startsWith("treasure.chest:")) return null;
+        for (Fact replacement : current.facts()) {
+            NotificationPlanner.Candidate candidate = replacement.candidate();
+            if (dedup.equals(candidate.dedup()) && now >= candidate.available() && now < candidate.expires()) return replacement;
+        }
+        return null;
+    }
+
     private static void pruneDisplayed(Context c, Projection current, JSONArray entries, long now, Set<String> channels)
         throws Exception {
         SharedPreferences state = prefs(c);
@@ -243,9 +281,9 @@ final class SolitaireNotifications {
         for (int i = 0; i < entries.length(); i++) {
             JSONObject row = entries.getJSONObject(i);
             if (!row.has("token") || row.optBoolean("opened")) continue;
-            Fact fact = current == null ? null : find(current, row.getString("key"));
+            Fact fact = displayedFact(current, row, now);
             if (fact != null && now >= row.getLong("at") && now < row.getLong("expires") &&
-                row.getLong("expires") <= fact.candidate().expires() && now >= fact.candidate().available() &&
+                row.getLong("expires") <= fact.entryExpires() && now >= fact.candidate().available() &&
                 row.optInt("version") >= 2 && channels.contains(fact.candidate().channel()) &&
                 row.optString("contentDigest").equals(contentDigest(fact)) &&
                 (row.optInt("promisedTier") == 0 || canPromise(c, current, fact, now))) continue;
@@ -310,7 +348,7 @@ final class SolitaireNotifications {
             boolean delivered = false;
             if (ourAlarm && trigger.getLongExtra("due", -2) == prior && key.equals(trigger.getStringExtra("key"))) {
                 clearAlarm(c, state);
-                if (priorFact != null && now >= prior && now - prior <= NotificationPlanner.LATE &&
+                if (priorFact != null && priorFact.delivery() && now >= prior && now - prior <= NotificationPlanner.LATE &&
                     allowed.contains(priorFact.candidate().channel()) && !blocked() &&
                     NotificationPlanner.permits(priorFact.candidate(), journal, now, current.lastPlay(), zone)) {
                     delivered = post(c, state, entries, current, priorFact, now);
@@ -318,7 +356,7 @@ final class SolitaireNotifications {
                 }
                 prior = -1;
             }
-            if (priorFact != null && prior >= 0 && now >= prior && now - prior <= NotificationPlanner.LATE &&
+            if (priorFact != null && priorFact.delivery() && prior >= 0 && now >= prior && now - prior <= NotificationPlanner.LATE &&
                 allowed.contains(priorFact.candidate().channel()) &&
                 NotificationPlanner.permits(priorFact.candidate(), journal, now, current.lastPlay(), zone))
                 return "already_scheduled";
@@ -330,7 +368,7 @@ final class SolitaireNotifications {
                 preferred = NotificationPlanner.preferredBin(current.bins(), local, zone, preferred);
                 state.edit().putInt("preferred", preferred).putString("preferredDay", local).apply();
             }
-            NotificationPlanner.Plan next = NotificationPlanner.next(current.facts().stream().map(Fact::candidate).collect(Collectors.toList()),
+            NotificationPlanner.Plan next = NotificationPlanner.next(current.facts().stream().filter(Fact::delivery).map(fact -> planningCandidate(c, current, fact, now)).collect(Collectors.toList()),
                 journal, allowed, now, current.observed(), current.lastPlay(), preferred, zone);
             long expires = legacyExpiry(entries, now);
             if (expires < Long.MAX_VALUE && (next == null || expires <= next.due())) {
@@ -461,6 +499,37 @@ final class SolitaireNotifications {
         } catch (Exception ignored) { return null; }
     }
 
+    private static Bitmap expandedArt(Context c, JSONObject visual) {
+        Bitmap background = art(c, visual.optJSONObject("bigPicture"), 640);
+        if (background == null || !visual.optBoolean("focusObject")) return background;
+        Bitmap object = art(c, visual.optJSONObject("largeIcon"), 320);
+        if (object == null) return background;
+
+        // The standard Android template owns the final crop. Keep the approved
+        // item in the centre of a landscape picture with a subdued backdrop.
+        int width = 640, height = 320;
+        Bitmap picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(picture);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        float scale = Math.max((float) width / background.getWidth(), (float) height / background.getHeight());
+        int cropWidth = Math.max(1, Math.round(width / scale));
+        int cropHeight = Math.max(1, Math.round(height / scale));
+        int x = (background.getWidth() - cropWidth) / 2;
+        int y = (background.getHeight() - cropHeight) / 2;
+        canvas.drawBitmap(background, new Rect(x, y, x + cropWidth, y + cropHeight),
+            new Rect(0, 0, width, height), paint);
+        canvas.drawColor(0x480B211C);
+        float itemScale = 260f / Math.max(object.getWidth(), object.getHeight());
+        float halfWidth = object.getWidth() * itemScale / 2;
+        float halfHeight = object.getHeight() * itemScale / 2;
+        paint.setColor(0x5507110D);
+        canvas.drawOval(new RectF(205, 251, 435, 282), paint);
+        paint.setAlpha(255);
+        canvas.drawBitmap(object, null, new RectF(320 - halfWidth, 152 - halfHeight,
+            320 + halfWidth, 152 + halfHeight), paint);
+        return picture;
+    }
+
     private static void ensureChannel(Context c, String channel) {
         if (Build.VERSION.SDK_INT < 26 || manager(c).getNotificationChannel(channel) != null) return;
         String name = switch (channel) {
@@ -491,7 +560,7 @@ final class SolitaireNotifications {
             .put("tone", copy.tone()).put("locale", copy.locale()).put("version", copy.version())
             .put("titleDigest", copy.titleDigest()).put("bodyDigest", copy.bodyDigest()).put("at", now)
             .put("route", fact.route()).put("target", fact.target()).put("channel", channel)
-            .put("state", "attempt").put("id", id).put("token", token).put("expires", fact.candidate().expires())
+            .put("state", "attempt").put("id", id).put("token", token).put("expires", fact.entryExpires())
             .put("contentDigest", contentDigest(fact))
             .put("promisedTier", copy.giftForecast() ? fact.forecastTier() : 0);
         while (entries.length() >= MAX_HISTORY) entries.remove(0);
@@ -509,13 +578,13 @@ final class SolitaireNotifications {
         if (visual != null) {
             Bitmap icon = art(c, visual.optJSONObject("largeIcon"), 144);
             if (icon != null) notification.setLargeIcon(icon);
-            Bitmap picture = art(c, visual.optJSONObject("bigPicture"), 640);
+            Bitmap picture = expandedArt(c, visual);
             if (picture != null) notification.setStyle(new NotificationCompat.BigPictureStyle().bigPicture(picture)
                 .setSummaryText(copy.body()));
         }
         try {
-            long postingAt = System.currentTimeMillis(), ttl = fact.candidate().expires() - postingAt;
-            if (blocked() || !channels(c).contains(channel) || ttl <= 0 ||
+            long postingAt = System.currentTimeMillis(), ttl = fact.entryExpires() - postingAt;
+            if (blocked() || !channels(c).contains(channel) || ttl <= 0 || postingAt >= fact.candidate().expires() ||
                 copy.giftForecast() && !canPromise(c, current, fact, postingAt))
                 throw new IllegalStateException("Presentation changed");
             manager(c).notify(id, notification.setTimeoutAfter(ttl).build());

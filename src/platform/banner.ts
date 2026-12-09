@@ -1,5 +1,6 @@
 import { resolveNativeBannerPlacement } from '@danilah/mini-games-kit/layout';
 import type { AdsBridge } from './ads';
+import { readLayoutViewport } from './window';
 
 /** A single geometry flight; visibility epochs also cross the native bridge. */
 export class NativeBanner {
@@ -62,15 +63,14 @@ export class NativeBanner {
     try {
       // The full document root and the slot share one fractional CSS space in the native WebView.
       const rect = this.slot.getBoundingClientRect();
-      const { width, height } = document.documentElement.getBoundingClientRect();
-      const viewport = { width, height };
+      const viewport = readLayoutViewport();
       if (rect.width <= 0 || rect.height <= 0) { this.hide(); return; }
-      const geometry = [width, height, rect.x, rect.y, rect.width, rect.height].join(':');
+      const geometry = [viewport.width, viewport.height, rect.x, rect.y, rect.width, rect.height].join(':');
       if (geometry === this.appliedGeometry) return;
       const measurement = await this.bridge.measureBanner({ viewportWidth: viewport.width, slotX: rect.x, slotWidth: rect.width });
       if (!this.alive || !this.visible || generation !== this.generation) return;
       const current = this.slot.getBoundingClientRect();
-      const root = document.documentElement.getBoundingClientRect();
+      const root = readLayoutViewport();
       if (geometry !== [root.width, root.height, current.x, current.y, current.width, current.height].join(':')) {
         this.dirty = true;
         return;

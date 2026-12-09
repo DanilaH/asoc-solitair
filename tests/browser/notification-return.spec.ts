@@ -55,7 +55,10 @@ test('return gift persists across dismiss and reload and pays once without notif
   await expect(gift).toBeVisible();
   await gift.locator('#notification-return-claim').tap();
   await expect(gift.locator('#notification-return-status')).toHaveText('Подарок получен');
-  await expect(gift.locator('#notification-return-claim')).toBeDisabled();
+  await expect(gift.locator('#notification-return-claim')).toBeHidden();
+  await expect(gift.locator('#notification-return-copy')).toBeHidden();
+  await expect(gift.locator('#notification-return-resume')).toBeEnabled();
+  await page.screenshot({ path: info.outputPath('return-gift-claimed.png') });
   const after = await read();
   expect(after.profile.coins).toBe(initial.coins + expected.coins);
   expect(after.profile.hints).toBe(initial.hints + expected.hints);

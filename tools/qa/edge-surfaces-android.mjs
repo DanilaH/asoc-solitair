@@ -44,13 +44,28 @@ function install(apk, replaceWithOlder) {
 }
 
 const start = () => adb('shell', 'am', 'start', '-W', '-n', activity);
+
+async function settleComposition(page) {
+  // ADB can capture a previous hardware-composited frame even after the
+  // expected DOM state is visible to CDP. Wait for finite modal animations
+  // and a fresh frame to be submitted before measuring or capturing.
+  await page.evaluate(async () => {
+    const presentation = document.getAnimations().filter(animation => {
+      const effect = animation.effect;
+      return effect?.target instanceof HTMLDialogElement && Number.isFinite(effect.getComputedTiming().endTime);
+    });
+    await Promise.allSettled(presentation.map(animation => animation.finished));
+    for (let frame = 0; frame < 3; frame++) await new Promise(resolve => requestAnimationFrame(resolve));
+  });
+  await wait(120);
+}
 const screen = (file) => {
   const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 20_000, maxBuffer: 24 * 1024 * 1024 });
   writeFileSync(file, png);
   return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
 };
 
-async function recordShade(prefix, read, original) {
+async function recordShade(page, prefix, read, original) {
   const remote = '/sdcard/solitaire-edge-transitions.mp4';
   adb('shell', 'rm', '-f', remote);
   const process = spawn('adb', ['shell', 'echo $$; exec screenrecord --size 540x1200 --time-limit 65 ' + remote]);
@@ -71,6 +86,7 @@ async function recordShade(prefix, read, original) {
     screen(out + '/' + prefix + '-quick-settings.png');
     adb('shell', 'cmd', 'statusbar', 'collapse');
     await until(async () => (await read()).banner.visible, 'Native banner did not return after the Android shade');
+    await settleComposition(page);
     const after = await read();
     assert.equal(after.banner.requests, original.banner.requests, 'Returning from SystemUI requested another SDK banner');
     assert.deepEqual(after.banner.rect, original.banner.rect);
@@ -104,6 +120,8 @@ async function collect(prefix, seeded) {
           board: rect('#game'), dock: rect('#dock'), footer: rect('dialog[open] .sheet-actions'),
           navColor: nav && getComputedStyle(nav).backgroundColor,
           dialog: document.querySelector('dialog[open]')?.id ?? null,
+          scene: document.querySelector('#app').dataset.screen,
+          tab: document.querySelector('#home').dataset.destination,
         };
       })]);
       return { window, banner, layout };
@@ -120,6 +138,7 @@ async function collect(prefix, seeded) {
       adb('shell', 'input', 'tap', String(Math.round(w.webX + x * scale)), String(Math.round(w.webY + y * scale)));
     }
     async function capture(name) {
+      await settleComposition(page);
       const sample = await read();
       const image = out + '/' + prefix + '-' + name + '.png';
       const dimensions = screen(image);
@@ -165,6 +184,7 @@ async function collect(prefix, seeded) {
     const cases = { home };
     if (seeded) {
       await tap('#menu-events');
+      await page.locator('#home[data-destination=events]').waitFor();
       cases.events = await capture('events');
       await tap('#calendar-open');
       await page.locator('#calendar[open]').waitFor();
@@ -172,6 +192,7 @@ async function collect(prefix, seeded) {
       await tap('#calendar .close');
       await page.locator('#calendar[open]').waitFor({ state: 'hidden' });
       await tap('#menu-collection');
+      await page.locator('#home[data-destination=collection]').waitFor();
       cases.collection = await capture('collection');
       await tap('#appearance-open');
       await page.locator('#appearance[open]').waitFor();
@@ -179,7 +200,8 @@ async function collect(prefix, seeded) {
       await tap('#appearance-done');
       await page.locator('#appearance[open]').waitFor({ state: 'hidden' });
       await tap('#menu-home');
-      await recordShade(prefix, read, home);
+      await page.locator('#home[data-destination=home]').waitFor();
+      await recordShade(page, prefix, read, home);
     }
     await tap('#home-play');
     await game.waitFor({ timeout: 15_000 });
@@ -212,6 +234,9 @@ const after = [await collect('after-L1', false), await collect('after-L16', true
 for (const [index, comparison] of before.entries()) {
   for (const [name, row] of Object.entries(comparison)) {
     const actual = after[index][name];
+    for (const state of ['scene', 'tab', 'dialog']) {
+      assert.equal(actual.layout[state], row.layout[state], name + ' matched state ' + state);
+    }
     for (const [key, expected] of Object.entries(row.layout)) {
       if (!expected || typeof expected !== 'object') continue;
       assert(actual.layout[key], name + '/' + key);

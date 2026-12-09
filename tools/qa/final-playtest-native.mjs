@@ -96,8 +96,12 @@ async function captureDialog(trigger, id, before, close, label = id) {
   const opener = page.locator(trigger);
   await opener.click({ trial: true });
   await nativeTap(page, opener);
-  await page.locator('dialog#' + id + '[open]').evaluate(panel =>
-    Promise.allSettled(panel.getAnimations().map(animation => animation.finished)));
+  await page.locator('dialog#' + id + '[open]').evaluate(panel => {
+    // The Bonus and streak panels have decorative loops on their pseudo-elements.
+    const transitions = panel.getAnimations().filter(animation =>
+      animation.playState !== 'paused' && Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    return Promise.allSettled(transitions.map(animation => animation.finished));
+  });
   await shot(label, before, id);
   if (close) {
     const closer = page.locator(close).first();

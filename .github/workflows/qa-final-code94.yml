@@ -1,8 +1,8 @@
-name: Replay Code94 panel sequence
+name: Replay Code94 panels with software GLES
 'on':
   push:
     branches:
-    - qa/android-retry/code94-panel-sequence
+    - qa/android-retry/code94-panel-gles
 permissions:
   actions: read
   contents: read
@@ -89,7 +89,7 @@ jobs:
         mkdir -p "$ANDROID_AVD_HOME"
         echo no | avdmanager create avd --force --name final-playtest --path "$ANDROID_AVD_HOME/final-playtest.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
         sudo chmod 666 /dev/kvm
-        "$ANDROID_HOME/emulator/emulator" -avd final-playtest -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$root/emulator.log" 2>&1 &
+        "$ANDROID_HOME/emulator/emulator" -avd final-playtest -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -memory 3072 -cores 2 > "$root/emulator.log" 2>&1 &
         timeout 180 adb wait-for-device
         for i in $(seq 1 150); do
           [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
@@ -107,7 +107,7 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: code94-panel-sequence
+        name: code94-panel-gles
         path: |
           .recording/final-playtest/android/
           .recording/final-playtest/upgrade/

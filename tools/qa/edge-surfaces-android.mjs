@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
+import playwrightUtils from 'playwright-core/lib/utilsBundle';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { adb, installNativeFixture } from './native-canonical-fixture.mjs';
 import { androidWebView } from './pf253-android-webview.mjs';
@@ -149,12 +150,12 @@ async function collect(prefix, seeded) {
       const { width, height } = home.dimensions;
       assert.equal(width, home.window.windowWidth);
       assert.equal(height, home.window.windowHeight);
-      const pixels = execFileSync('ffmpeg', ['-v', 'error', '-i', home.image, '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'],
-        { timeout: 20_000, maxBuffer: width * height * 4 });
+      const { data: pixels } = playwrightUtils.PNG.sync.read(readFileSync(home.image));
       const x = seeded ? Math.max(1, home.banner.rect.x - 3) : 4;
       const y = seeded ? home.banner.rect.y + Math.floor(home.banner.rect.height / 2) :
         height - Math.max(2, Math.floor(home.window.bottom / 2));
-      const pixel = Array.from(pixels.subarray((y * width + x) * 3, (y * width + x) * 3 + 3));
+      const offset = (y * width + x) * 4;
+      const pixel = Array.from(pixels.subarray(offset, offset + 3));
       assert((!seeded || x < home.banner.rect.x) && y < height, 'Require an app-owned sample outside the creative');
       if (!seeded) assert(home.window.bottom > 2, 'Require an actual lower system inset at L1');
       assert(pixel.every((value, channel) => Math.abs(value - rgb[channel]) <= 3),

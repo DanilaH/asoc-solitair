@@ -430,6 +430,7 @@ jobs:
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
       - name: Compare the two already signed builds
+        shell: bash
         run: |
           before=$(find .recording/issue276/code92 -name app-debug.apk -print -quit)
           after=$(find .recording/issue276/code93 -name app-debug.apk -print -quit)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { androidWebView, nativeTap } from './pf253-android-webview.mjs';
+import { androidWebView, dismissTreasureIntro, enterNativeCampaign, nativeTap } from './pf253-android-webview.mjs';
 import { adb, installNativeFixture } from './native-canonical-fixture.mjs';
 import { recordAndroidTransition } from './android-transition-video.mjs';
 
@@ -41,6 +41,7 @@ async function connect(save) {
   [page] = browser.contexts().flatMap(context => context.pages()).filter(target => /^https?:\/\/localhost/.test(target.url()));
   assert(page);
   await page.evaluate(() => document.fonts.ready);
+  await dismissTreasureIntro(page);
 }
 async function waitBanner() {
   const start = Date.now();
@@ -81,6 +82,7 @@ async function shot(label, before) {
   if (!baseline) assert(shape.actions.every(action => action.glyphs === 1 && action.first), label + ' video glyph order');
 }
 async function captureDialog(trigger, id, before, close, label = id) {
+  await dismissTreasureIntro(page);
   if (await page.locator('#menu-events').isVisible()) {
     if (trigger === '#appearance-open') await nativeTap(page, '#menu-collection');
     else if (['#calendar-open', '#daily-bonus-open', '#daily-tasks-open', '#win-cycle-open'].includes(trigger)) {
@@ -98,7 +100,7 @@ async function captureDialog(trigger, id, before, close, label = id) {
   if (close) await nativeTap(page, page.locator(close).first());
 }
 async function enterGame() {
-  if (await page.locator('#home-play').isVisible()) await nativeTap(page, '#home-play');
+  await enterNativeCampaign(page);
 }
 async function waitForSaveDelay() {
   await page.evaluate(() => {
@@ -210,7 +212,8 @@ try {
     await captureDialog('#bonus-foundation', 'bonus-offer', before, bonusClose, 'bonus-theme-slot');
     await captureDialog('#bonus-tableau', 'bonus-offer', before, bonusClose, 'bonus-column');
 
-    await connect(fixtures.home[10]);
+    // Daily Tasks requires 18 clears in the ordinary curriculum.
+    await connect(fixtures.home[22]);
     const homeBanner = await waitBanner();
     for (const [trigger, id] of [
       ['#campaign-lives-open', 'campaign-lives'], ['#calendar-open', 'calendar'],

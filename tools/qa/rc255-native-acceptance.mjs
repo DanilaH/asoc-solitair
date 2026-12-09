@@ -1,5 +1,5 @@
 /** Actual API36 window/input/Home motion. Test fixtures are transported offline. */
-import {androidWebView,nativeTap,nativeTouch} from './pf253-android-webview.mjs';
+import {androidWebView,enterNativeCampaign,nativeTap,nativeTouch} from './pf253-android-webview.mjs';
 import {adb,installNativeFixture,nativeStatePath} from './native-canonical-fixture.mjs';
 import {execFileSync,spawn} from 'node:child_process';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
@@ -34,7 +34,10 @@ const insets=()=>page.evaluate(()=>window.Capacitor.nativePromise('SolitaireWind
 async function capture(stage){const native=await insets(),css=await page.evaluate(()=>({viewport:[innerWidth,innerHeight],scale:devicePixelRatio,screen:document.querySelector('#app').dataset.screen,immersive:document.documentElement.dataset.immersive,ime:document.documentElement.dataset.ime,safe:Object.fromEntries(['top','right','bottom','left'].map(edge=>[edge,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--native-safe-'+edge))||0])),background:getComputedStyle(document.querySelector('#app')).background,homeCreamStart:getComputedStyle(document.querySelector('#app')).getPropertyValue('--home-cream-start'),banner:document.querySelector('#banner-slot').getBoundingClientRect().toJSON()}));record(stage,{native,css,window:adb('shell','dumpsys','window').split('\n').filter(l=>/mCurrentFocus|mFocusedApp/.test(l))});screenshot(stage);return {native,css};}
 async function hiddenBars(stage){for(let n=0;n<40;n++){if(!(await insets()).barsVisible)break;await pause(100);}const current=await capture(stage);assert.equal(current.native.barsVisible,false,'Own Activity must restore immersive');assert.equal(current.native.webY,0,'WebView background must reach the physical top edge without decor padding');const scale=current.native.webWidth/current.css.viewport[0];assert(Math.abs(current.css.safe.top-Math.max(0,current.native.top-current.native.webY)/scale)<1,'Measured native/CSS top without double scale');return current;}
 async function home(){if(await page.locator('#home-play').isVisible())return;await nativeTap(page,'#menu');await nativeTap(page,'#levels-open');await page.waitForFunction(()=>document.querySelector('#app').dataset.screen==='home');}
-async function game(){if(await page.locator('#home-play').isVisible())await nativeTap(page,'#home-play');await page.waitForSelector('#game-root[data-dealing="0"]');}
+async function game() {
+  await enterNativeCampaign(page);
+  await page.waitForSelector('#game-root[data-dealing="0"]');
+}
 async function setReduced(value){
  await nativeTap(page,'#menu');await page.waitForSelector('#settings[open]');
  // Raw CDP input does not wait for the opening sheet to stop moving. Use

@@ -9,7 +9,7 @@ on:
         required: true
       candidate_code:
         type: number
-        default: 72
+        default: 0
       wallet_only:
         type: boolean
         default: false
@@ -93,13 +93,21 @@ jobs:
           node tools/qa/signed-android-retry.mjs verify "$root/code71" > "$root/signed-baseline.json"
           jq -e '.candidate.code == 71 and .candidate.commit == "f0aa4f4e78f17814542e70f81e8301bf761246c0"' "$root/signed-baseline.json"
           if [ "$ASOC_FINAL_CANDIDATE" = true ]; then
+            code="$ASOC_FINAL_CODE"
+            if [ "$code" = 0 ]; then
+              git cat-file -e "$ASOC_FINAL_COMMIT:native/android/app/build.gradle" ||
+                git fetch --no-tags --depth=1 origin "$ASOC_FINAL_COMMIT"
+              git show "$ASOC_FINAL_COMMIT:native/android/app/build.gradle" > "$root/candidate-build.gradle"
+              code=$(awk '/^[[:space:]]+versionCode / {print $2}' "$root/candidate-build.gradle")
+            fi
+            [[ "$code" =~ ^[1-9][0-9]*$ ]]
             apk=$(find "$root/code72" -name app-debug.apk -print -quit)
             export QA_SCENARIO=upgrade QA_BUILD_RUN="$ASOC_FINAL_BUILD_RUN" QA_BASELINE_RUN=46678639864
             export QA_BASELINE_SHA256="$QA_APK_SHA256"
             export QA_APK_SHA256="$(sha256sum "$apk" | cut -d' ' -f1)"
             test -z "$ASOC_FINAL_EXPECTED_SHA" || test "$QA_APK_SHA256" = "$ASOC_FINAL_EXPECTED_SHA"
             node tools/qa/signed-android-retry.mjs verify "$root/code72" "$root/code71" > "$root/signed-candidate.json"
-            jq -e --arg sha "$ASOC_FINAL_COMMIT" --argjson code "$ASOC_FINAL_CODE" '.candidate.code == $code and .candidate.commit == $sha' "$root/signed-candidate.json"
+            jq -e --arg sha "$ASOC_FINAL_COMMIT" --argjson code "$code" '.candidate.code == $code and .candidate.commit == $sha' "$root/signed-candidate.json"
           fi
       - name: Start the target API Android emulator
         run: |
@@ -127,10 +135,11 @@ jobs:
         id: final-native
         env:
           ASOC_FINAL_NATIVE_RESUME_L100: ${{ inputs.candidate_run && '1' || '0' }}
-          ASOC_FINAL_EXPECTED_CODE: ${{ inputs.candidate_code }}
           ASOC_FINAL_NATIVE_WALLET: ${{ inputs.wallet_only && '1' || '0' }}
         run: |
-          adb install "$(jq -er '.candidate.apk' .recording/final-playtest/signed-candidate.json)"
+          evidence=.recording/final-playtest/signed-candidate.json
+          export ASOC_FINAL_EXPECTED_CODE="$(jq -er '.candidate.code' "$evidence")"
+          adb install "$(jq -er '.candidate.apk' "$evidence")"
           node tools/qa/final-playtest-native.mjs
       - name: Verify code71 to candidate in-place upgrade
         if: ${{ !cancelled() && inputs.candidate && !inputs.candidate_run && steps.final-native.outcome != 'skipped' }}

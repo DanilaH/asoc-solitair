@@ -121,6 +121,26 @@ export async function nativeTap(page,target){
  await tapWebView(page,target);
 }
 
+export async function dismissTreasureIntro(page) {
+ const intro = page.locator('#treasure-intro[open]');
+ if (!await intro.isVisible()) return false;
+ const later = intro.locator('.sheet-actions [data-close]');
+ await later.click({ trial: true, timeout: 10000 });
+ await nativeTap(page, later);
+ await intro.waitFor({ state: 'hidden', timeout: 10000 });
+ return true;
+}
+
+export async function enterNativeCampaign(page) {
+ const play = page.locator('#home-play');
+ if (!await play.isVisible()) return;
+ await dismissTreasureIntro(page);
+ await nativeTap(page, play);
+ await page.locator('#app[data-screen=game], #treasure-intro[open]').first().waitFor({ timeout: 15000 });
+ // The intro can be presented while the first tap is in flight.
+ if (await dismissTreasureIntro(page)) await nativeTap(page, play);
+}
+
 async function dismissStartupReminder(page){
  const prompt=page.locator('#daily-reminder-dialog[open]');
  if(!await prompt.isVisible())return;

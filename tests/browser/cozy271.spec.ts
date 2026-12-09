@@ -200,6 +200,16 @@ test('bonus receipt and exit fit above the reserved banner after a real claim', 
     document.body.append(reserve);
     reserve.showPopover();
   }, size.banner);
+  const sizes = await panel.locator('.daily-bonus-card').evaluateAll(cards =>
+    cards.map(card => {
+      const { width, height } = card.getBoundingClientRect();
+      return { width, height };
+    }));
+  expect(sizes).toHaveLength(12);
+  for (const { width, height } of sizes) {
+    expect(width).toBeGreaterThanOrEqual(44);
+    expect(height).toBeGreaterThanOrEqual(44);
+  }
   const before = await read(page);
   const round = before.dailyBonus!;
   const column = round.columns.findIndex(prize => prize.kind === 'Coins');

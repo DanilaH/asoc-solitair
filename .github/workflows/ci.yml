@@ -122,7 +122,6 @@ jobs:
       contents: read
     with:
       candidate: true
-      candidate_code: 87
     secrets: inherit
   pf253-native-demo:
     needs: android
@@ -210,8 +209,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 46248616636
-          name: android-builds-${{ matrix.artifact }}
+          run-id: 48272539018
+          name: android-upgrade-baseline-${{ matrix.artifact }}
           path: .recording/pf253-old-apk
       - uses: actions/download-artifact@v4
         with:
@@ -244,9 +243,8 @@ jobs:
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell settings put global window_animation_scale 0
           adb shell input keyevent 82
-          APK=$(find .recording/pf253-old-apk -name app-debug.apk -print -quit)
-          test -n "$APK"
-          adb install -r "$APK"
+          (cd .recording/pf253-old-apk && sha256sum -c SHA256SUMS)
+          adb install -r .recording/pf253-old-apk/app-debug.apk
       - name: Install the recording client only
         run: npm install --prefix .recording/pf253-client --no-package-lock --ignore-scripts @playwright/test@1.56.1
       - name: Upgrade the installed original62 with real input, active/parked saves and retained Undo
@@ -1312,8 +1310,8 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 46463287382
-          name: android-builds-rc255-v1
+          run-id: 48272539018
+          name: android-upgrade-baseline-rc255-v1
           path: .recording/r257-old-apk
       - name: Upgrade the exact signed code65 package with retained L6, parked Daily, Undo and claims
         if: ${{ !cancelled() && steps.r257-code65.outcome == 'success' }}
@@ -1327,9 +1325,8 @@ jobs:
           ASOC_NATIVE_FIXTURES: .recording/issue255/native-fixtures.json
         run: |
           adb uninstall "$ASOC_NATIVE_PACKAGE"
-          asoc_baseline=$(find .recording/r257-old-apk -name app-debug.apk -print -quit)
-          test -n "$asoc_baseline"
-          adb install "$asoc_baseline"
+          (cd .recording/r257-old-apk && sha256sum -c SHA256SUMS)
+          adb install .recording/r257-old-apk/app-debug.apk
           node tools/qa/pf253-native-upgrade.mjs
       - uses: actions/upload-artifact@v4
         if: always()

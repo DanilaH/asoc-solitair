@@ -28,9 +28,25 @@ export async function dismissImmersiveHelp(out,record){
   /^\s*Window #\d+ Window\{[^\n]*ImmersiveModeConfirmation/.test(section)&&/^\s*isVisible=true\s*$/m.test(section));
  if(!helpVisible())return;
  mkdirSync(out,{recursive:true});
- writeFileSync(out+'/system-fullscreen-help-before.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:32*1024*1024}));
- adb('shell','uiautomator','dump','/sdcard/r255-fullscreen-help.xml');
- const xml=adb('shell','cat','/sdcard/r255-fullscreen-help.xml');writeFileSync(out+'/system-fullscreen-help.xml',xml);
+ writeFileSync(out+'/system-fullscreen-help-before.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:32*1024*1024,timeout:15000}));
+ const path='/sdcard/r255-fullscreen-help.xml';
+ let xml;
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   adb('shell','rm','-f',path);
+   adb('shell','uiautomator','dump',path);
+   xml=adb('shell','cat',path);
+   break;
+  }catch(error){
+   if(!helpVisible()){
+    record('system-fullscreen-help-disappeared',{reason:'Actual window closed before its accessibility snapshot'});
+    return;
+   }
+   if(attempt===1)throw Error('BLOCKED_DEVICE: visible fullscreen help could not be captured',{cause:error});
+   await new Promise(resolve=>setTimeout(resolve,250));
+  }
+ }
+ writeFileSync(out+'/system-fullscreen-help.xml',xml);
  if(!/text="Viewing full screen"/.test(xml)){
   if(!helpVisible()){record('system-fullscreen-help-disappeared',{reason:'Actual window closed before its accessibility snapshot; no guessed input'});return;}
   throw Error('BLOCKED_DEVICE: unknown visible SystemUI fullscreen help; no guessed dismissal');

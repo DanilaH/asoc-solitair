@@ -249,7 +249,7 @@ jobs:
             .recording/issue266/emulator.log
           include-hidden-files: true
   replay:
-    if: github.ref_name != 'qa/android-retry/treasure-rc' && github.ref_name != 'qa/android-retry/archive-upgrade-baselines' && github.ref_name != 'qa/android-retry/code94-dialog-route'
+    if: github.ref_name != 'qa/android-retry/treasure-rc' && github.ref_name != 'qa/android-retry/archive-upgrade-baselines' && github.ref_name != 'qa/android-retry/code94-home-panels-proof'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:

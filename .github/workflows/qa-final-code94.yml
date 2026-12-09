@@ -1,8 +1,8 @@
-name: Compare native Code94 Bonus entry paths
+name: Verify isolated Code94 home panels
 'on':
   push:
     branches:
-    - qa/android-retry/code94-dialog-route
+    - qa/android-retry/code94-home-panels-proof
 permissions:
   actions: read
   contents: read
@@ -15,7 +15,8 @@ jobs:
       VITE_ASOC_ISSUANCE: rc255-v1
       ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
       ASOC_FINAL_FIXTURES: .recording/final-playtest/fixtures.json
-      ASOC_PANEL_ROUTE: ${{ matrix.route }}
+      ASOC_FINAL_NATIVE_HOME_PANELS: '1'
+      ASOC_FINAL_NATIVE_SEPARATE_PANELS: '1'
     steps:
     - uses: actions/checkout@v4
       with:
@@ -45,7 +46,7 @@ jobs:
     - uses: actions/download-artifact@v4
       with:
         github-token: ${{ secrets.GITHUB_TOKEN }}
-        run-id: 48272778894
+        run-id: 48283237537
         name: android-builds-rc255-v1
         path: .recording/final-playtest/code72
     - uses: android-actions/setup-android@v3
@@ -56,9 +57,9 @@ jobs:
       env:
         ASOC_FINAL_CANDIDATE: 'true'
         ASOC_FINAL_CODE: '94'
-        ASOC_FINAL_BUILD_RUN: '48272778894'
-        ASOC_FINAL_COMMIT: 93797e48e0932199e8f0a7d48e22aca9e5c9491b
-        ASOC_FINAL_EXPECTED_SHA: 1fa31032eb862c0d653739f3936fbc139fff443f9697521393878b083e4aab6e
+        ASOC_FINAL_BUILD_RUN: '48283237537'
+        ASOC_FINAL_COMMIT: b476f3456551da919477da2a779492828f5c4315
+        ASOC_FINAL_EXPECTED_SHA: b8fddcb55e9ca56281d3e94daaa1f978a2e40230b3f8a9bc306ca8a40bdfd454
       run: |
         root=.recording/final-playtest
         export GITHUB_EVENT_NAME=verification QA_SCENARIO=window QA_BUILD_RUN=46678639864
@@ -108,16 +109,10 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: code94-dialog-route-${{ matrix.route }}
+        name: code94-isolated-home-panels
         path: |
           .recording/final-playtest/android/
           .recording/final-playtest/upgrade/
           .recording/final-playtest/signed-*.json
           .recording/final-playtest/emulator.log
         retention-days: 14
-    strategy:
-      fail-fast: false
-      matrix:
-        route:
-        - direct
-        - calendar

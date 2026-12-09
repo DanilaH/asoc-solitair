@@ -48,6 +48,14 @@ final class NotificationPlannerCheck {
         check(!permits(daily, List.of(new Dispatch("future", at(19), false, true)), at(18), at(9), UTC), "backwards clock");
         check(!permits(earned, List.of(new Dispatch("x", at(17) - DAY + HOUR, true, true),
             new Dispatch("y", at(9), true, true), new Dispatch("z", at(13), true, true)), at(17), at(9), UTC), "rolling cap");
+        var constrainedDaily = candidate("fixed daily", 110, at(19), at(19) + SLOT, false, false);
+        var constrainedReturn = candidate("fixed return", 20, at(19), at(19) + SLOT, false, true);
+        var collision = next(List.of(constrainedDaily, constrainedReturn), List.of(), CHANNELS,
+            at(18), at(9), at(9), 38, UTC);
+        check(collision.candidate().equals(constrainedDaily), "Keep explicit priority when the joint window is impossible");
+        var uncertain = List.of(new Dispatch("sdk-unknown", at(18), false, true));
+        check(next(List.of(constrainedDaily, constrainedReturn), uncertain, CHANNELS,
+            at(18), at(9), at(9), 38, UTC) == null, "An interrupted attempt still suppresses unsafe catch-up");
         var bins = List.of(new ActivityBin("2026-12-07", 25), new ActivityBin("2026-12-06", 25),
             new ActivityBin("2026-12-05", 25), new ActivityBin("2026-12-04", 25), new ActivityBin("2026-12-03", 39));
         check(preferredBin(bins, "2026-12-07", UTC, 38) == 25, "five-day learning");

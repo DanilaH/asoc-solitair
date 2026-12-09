@@ -3,6 +3,10 @@ import { giftRewards, notificationState, DAY } from '../../src/domain/notificati
 import type { Save } from '../../src/domain/types';
 import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import { treasureFixture } from '../fixtures/treasure-266';
+import { findDeal } from '../../src/content/campaign';
+import { boardFrame, layout } from '../../src/game/layout';
+import { visitHomeControl } from '../fixtures/home-controls';
+import { read } from './wallet-fixture';
 
 test.skip(process.env.ASOC_ISSUE274 !== '1', 'Run with the production notification profile');
 test('return gift persists across dismiss and reload and pays once without notification consent', async ({ page }, info) => {
@@ -70,3 +74,47 @@ test('return gift persists across dismiss and reload and pays once without notif
   await expect(gift).toBeHidden();
   expect((await read()).profile).toEqual(after.profile);
 });
+
+
+for (const tier of [7, 14, 30] as const) {
+  test(`a first real move at D${tier} durably retains the previous episode`, async ({ page }, info) => {
+    const now = Date.UTC(2026, 11, 7, 12);
+    const episode = now - tier * DAY;
+    const beforeAnyGift = episode + 7 * DAY - 1;
+    const save = treasureFixture();
+    save.settings.reducedMotion = true;
+    const treasure = observeTreasureSave(save, beforeAnyGift);
+    if (treasure) treasure.introSeen = true;
+    notificationState(save).lastPlay = episode;
+    await page.clock.setFixedTime(new Date(beforeAnyGift));
+    await page.addInitScript(save => {
+      const key = 'asoc-solitaire.save.v1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save));
+    }, save);
+    await page.goto('/');
+    await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+    await visitHomeControl(page, '#home-play');
+    await page.locator('#home-play').tap();
+    await expect(page.locator('#game-root')).toHaveAttribute('data-dealing', '0');
+    const lesson = page.locator('#learn-rule[open]');
+    if (await lesson.isVisible()) await lesson.locator('[data-lesson-close]').first().tap();
+    const before = await read(page);
+    expect(before.notifications?.lastPlay).toBe(episode);
+    expect(before.notifications?.gift).toBeUndefined();
+    const deal = findDeal(before.attempt.dealId)!;
+    const bounds = (await page.locator('#game-root').boundingBox())!;
+    const frame = boardFrame(bounds.width, bounds.height, before.settings.deckPosition, deal);
+    const board = layout(before.attempt.board, deal, frame, before.settings.deckSide, before.settings.deckPosition);
+    await page.clock.setFixedTime(new Date(now));
+    await page.touchscreen.tap(bounds.x + frame.offsetX + board.stock.x * frame.unit, bounds.y + board.stock.y * frame.unit);
+    await expect.poll(async () => (await read(page)).attempt.board.stock.length).toBe(before.attempt.board.stock.length - 1);
+    const after = await read(page);
+    expect(after.notifications?.lastPlay).toBe(now);
+    expect(after.notifications?.gift).toEqual({ tier, episode });
+    expect(after.profile).toEqual(before.profile);
+    await page.reload();
+    await expect(page.locator('#notification-return[open]')).toBeVisible();
+    await expect(page.locator('#notification-return-prize')).toHaveAttribute('aria-label', giftRewards[tier].label);
+    await page.screenshot({ path: info.outputPath(`d${tier}-after-first-move-and-reload.png`) });
+  });
+}

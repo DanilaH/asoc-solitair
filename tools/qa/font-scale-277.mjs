@@ -15,8 +15,7 @@ const manifest = JSON.parse(execFileSync('unzip', ['-p', apk, 'assets/public/rel
 const sha256 = createHash('sha256').update(readFileSync(apk)).digest('hex');
 const installed = adb('shell', 'pm', 'path', pkg).split('\n')[0].replace(/^package:/, '');
 assert.equal(adb('shell', 'sha256sum', installed).split(/\s+/)[0], sha256);
-assert.equal(manifest.commit, adbCommit());
-function adbCommit() { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); }
+assert.equal(manifest.commit, execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim());
 mkdirSync(out, { recursive: true });
 const report = { manifest, sha256, original, cases: {}, events: [] };
 const save = JSON.parse(readFileSync('.recording/issue266/native-fixture.json', 'utf8'));
@@ -66,6 +65,18 @@ async function sceneText(page) {
   } finally { await cdp.detach(); }
 }
 const readNative = page => page.evaluate(() => window.Capacitor.nativePromise('SolitaireWindow', 'insets', {}));
+const currentAttempt = page => page.evaluate(async () => {
+  const { value } = await window.Capacitor.nativePromise('SolitaireStorage', 'get', { key: 'asoc-solitaire.save.v1' });
+  const attempt = JSON.parse(value).attempt;
+  return { id: attempt.id, board: attempt.board };
+});
+async function connect() {
+  browser = await androidWebView(pkg, record, { outDir: out });
+  const page = browser.contexts()[0].pages().find(target => /^https?:\/\/localhost/.test(target.url()));
+  assert(page);
+  await page.evaluate(() => document.fonts.ready);
+  return page;
+}
 async function waitZoom(page, scale) {
   for (let i = 0; i < 25; i++) {
     const native = await readNative(page);
@@ -85,44 +96,69 @@ try {
     assert.equal(Number(adb(...setting, 'get', 'system', 'font_scale')), scale);
     installNativeFixture(pkg, save, record);
     adb('shell', 'am', 'start', '-W', '-n', activity);
-    browser = await androidWebView(pkg, record, { outDir: out });
-    const page = browser.contexts()[0].pages().find(page => /^https?:\/\/localhost/.test(page.url()));
-    assert(page);
-    await page.evaluate(() => document.fonts.ready);
+    const page = await connect();
     const data = { native: await waitZoom(page, scale) };
-    async function sample(name, ...selectors) {
-      await page.waitForTimeout(200);
-      data[name] = await snapshot(page, selectors);
+    async function sample(target, name, ...selectors) {
+      await target.waitForTimeout(200);
+      data[name] = await snapshot(target, selectors);
       assert.equal(data[name].textAdjust, '100%');
       assert(selectors.every(selector => data[name].elements[selector] !== null), name + ': missing anchor');
       capture(scale + '-' + name);
     }
-    await sample('home', '#app', '#home-play', '.home-v5-nav', '#coins');
+    await sample(page, 'home', '#app', '#home-play', '.home-v5-nav', '#coins');
     await nativeTap(page, '#menu-events');
     if (!await page.locator('#daily-tasks-open').isVisible()) await nativeTap(page, '#events-view-all');
     await nativeTap(page, '#daily-tasks-open');
-    await sample('tasks', '#daily-tasks-title', '#daily-tasks-list', '#daily-tasks-dialog .sheet-actions');
+    await sample(page, 'tasks', '#daily-tasks-title', '#daily-tasks-list', '#daily-tasks-dialog .sheet-actions');
     await nativeTap(page, '#daily-tasks-dialog .close');
     await nativeTap(page, '#menu-collection');
     await nativeTap(page, '#appearance-open');
-    await sample('workshop', '#appearance-title', '#appearance-preview', '#cozy-workshop-grid', '#appearance-done');
+    await sample(page, 'workshop', '#appearance-title', '#appearance-preview', '#cozy-workshop-grid', '#appearance-done');
     await nativeTap(page, '#appearance-done');
     await nativeTap(page, '#menu');
-    await sample('settings', '#settings-done', '#notification-settings-open', '#settings .sheet-body');
+    await sample(page, 'settings', '#settings-done', '#notification-settings-open', '#settings .sheet-body');
     await nativeTap(page, '#notification-settings-open');
-    await sample('notifications', '#notification-settings-title', '#notification-master', '#notification-settings .sheet-actions');
+    await sample(page, 'notifications', '#notification-settings-title', '#notification-master', '#notification-settings .sheet-actions');
     await nativeTap(page, '#notification-settings .close');
     await nativeTap(page, '#settings-done');
     await nativeTap(page, '#menu-home');
     await enterNativeCampaign(page);
     await page.waitForSelector('#game-root[data-dealing="0"]');
     if (await page.locator('#learn-rule[open]').isVisible()) await nativeTap(page, '#learn-rule [data-lesson-close]:visible');
-    await sample('board', '#game-root', '#game-surface canvas', '#dock', '#inspect', '#stock-count');
+    await sample(page, 'board', '#game-root', '#game-surface canvas', '#dock', '#inspect', '#stock-count');
     data.phaser = await sceneText(page);
     adb('shell', 'cmd', 'statusbar', 'expand-notifications');
     await page.waitForTimeout(250);
     adb('shell', 'cmd', 'statusbar', 'collapse');
     await waitZoom(page, scale);
+
+    if (scale === 2) {
+      const playing = await currentAttempt(page);
+      await browser.close();
+      browser = undefined;
+      // The existing foreground Activity receives the real OS configuration
+      // change. Reattach rather than launching a replacement ourselves.
+      adb(...setting, 'put', 'system', 'font_scale', '1.5');
+      const active = await connect();
+      await waitZoom(active, 1.5);
+      assert.deepEqual(await currentAttempt(active), playing);
+      capture('in-place-font-scale-change');
+      record('font-scale-change-in-foreground', { before: scale, after: 1.5, textZoom: 100 });
+      adb(...setting, 'put', 'system', 'font_scale', String(scale));
+    }
+
+    await browser.close();
+    browser = undefined;
+    const exhausted = structuredClone(save);
+    exhausted.attempt.board.phase = 'exhausted';
+    exhausted.attempt.board.movesLeft = 0;
+    installNativeFixture(pkg, exhausted, record);
+    adb('shell', 'am', 'start', '-W', '-n', activity);
+    const result = await connect();
+    await waitZoom(result, scale);
+    await enterNativeCampaign(result);
+    await result.locator('#result[open]').waitFor({ timeout: 20000 });
+    await sample(result, 'result', '#result-title', '#result .sheet-body', '#result .sheet-actions');
     const { native, ...geometry } = data;
     report.cases[scale] = { geometry, native };
     flush();

@@ -416,7 +416,12 @@ html[data-casual][data-collection] #daily-tasks-dialog .sheet-body .task-card {
   border: 0; border-bottom: 1px solid #dbc49d; border-radius: 0;
 }
 #daily-tasks-dialog .task-card strong { font-size: clamp(13px,3.65vw,16px); overflow-wrap: normal; color: #24483a; }
-#daily-tasks-dialog .task-card button { min-width: 0; overflow-wrap: normal; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .task-card button {
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+  padding-inline: 4px;
+}
 html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .sheet-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 4px; }
 
 @media (max-width: 379px) {
@@ -628,13 +633,13 @@ html:not([data-collection]) #calendar-date-state { display: none; }
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   }
   #daily-tasks-dialog .sheet-actions:has(#daily-tasks-primary[hidden]) > [data-close] { grid-column: 1 / -1; }
-  html[data-casual] dialog#helpers[data-panel-family] .panel-helper-intro {
-    padding-block: 5px;
-    margin-block-end: 5px;
-  }
-  html[data-casual] dialog#helpers[data-panel-family] .panel-helper-art { width: 32px; height: 32px; }
+  html[data-casual] dialog#helpers[data-panel-family]:has(.sheet-actions > #helper-play) .panel-helper-intro { display: none; }
   html[data-casual] dialog#helpers[data-panel-family] .helper-offer { padding: 6px; gap: 4px; }
   html[data-casual] dialog:is(#helpers,#coins-dialog,#settings)[data-panel-family] .sheet-body { padding-block: 8px; }
   html[data-casual] dialog#settings[data-panel-family] .setting { padding-block: 6px; }
   html[data-casual] dialog#coins-dialog[data-panel-family] .panel-offer-art { width: 37px; height: 37px; }
+}
+
+html[data-casual] dialog#helpers[data-panel-family] .sheet-actions:has(> #helper-play:not([hidden])) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

@@ -176,7 +176,12 @@ test('S2-A ordinary Next considers level-start only after the shared cooldown', 
   save.attempt.teachingAds = { version: 1, ordinary: 2 };
   await open(page, save);
   await move(page, deal, deal.winningPath.at(-1)!);
-  await expect(page.locator('#next-level')).toHaveText(await page.locator('#result[data-larets]').count() ? 'Следующий уровень' : 'Дальше');
+  const result = page.locator('#result[open]');
+  await expect(result).toBeVisible();
+  await expect.poll(() => result.evaluate(dialog => {
+    const expected = dialog.hasAttribute('data-larets') ? 'Следующий уровень' : 'Дальше';
+    return dialog.querySelector('#next-level')?.textContent === expected;
+  })).toBe(true);
   await page.bringToFront();
   await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
   // This policy uses Date.now(). The CI trace observed fastForward's clock
@@ -185,8 +190,8 @@ test('S2-A ordinary Next considers level-start only after the shared cooldown', 
   // the CI app initialized1273ms after fixture time, so fixture+121000 was
   // still273ms before launchedAt+120000. Do not shorten the product cooldown.
   const focusedAt=await page.evaluate(() => Date.now()),eligibleAt=focusedAt+121_000;
-  await page.clock.setSystemTime(new Date(eligibleAt));
-  expect(await page.evaluate(() => Date.now())).toBeGreaterThanOrEqual(eligibleAt);
+  await page.clock.setFixedTime(new Date(eligibleAt));
+  expect(await page.evaluate(() => Date.now())).toBe(eligibleAt);
   await page.evaluate(() => { const mock = (window as unknown as Browser).stage2Ads; mock.fill = true; mock.preload(); });
   await page.locator('#next-level').tap();
   await expect(page.locator('#level-number')).toHaveText('Уровень 7');

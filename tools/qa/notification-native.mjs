@@ -10,7 +10,10 @@ const treasure = process.env.ASOC_NRE_ANDROID_TREASURE === '1';
 const gift = process.env.ASOC_NRE_ANDROID_GIFT === '1';
 const reward = process.env.ASOC_NRE_ANDROID_REWARD === '1';
 const rollover = process.env.ASOC_NRE_ANDROID_ROLLOVER === '1';
-const scenario = rollover ? 'rollover' : gift ? 'gift' : treasure ? 'treasure' : reward ? 'reward' : 'daily';
+const returnTier = Number(process.env.ASOC_NRE_ANDROID_RETURN ?? 0);
+assert([0, 7, 14, 30].includes(returnTier));
+const returning = gift || returnTier > 0;
+const scenario = returnTier ? 'return-d' + returnTier : rollover ? 'rollover' : gift ? 'gift' : treasure ? 'treasure' : reward ? 'reward' : 'daily';
 const daily = scenario === 'daily';
 const cold = !daily && process.env.ASOC_NRE_ANDROID_WARM !== '1';
 const out = '.recording/issue274/android/' + scenario + (rollover && !cold ? '-warm' : '');
@@ -88,11 +91,12 @@ try {
   adb('shell', 'cmd', 'alarm', 'set-timezone', 'UTC');
   adb('shell', 'cmd', 'uimode', 'night', treasure || rollover ? 'yes' : 'no');
   adb('shell', 'settings', 'put', 'system', 'font_scale', treasure || rollover ? '1.5' : '1.0');
-  const stamp = gift || reward ? Date.UTC(2026, 11, 8, 16, 10) :
+  const giftDay = Date.UTC(2026, 11, 8, 16, 10);
+  const stamp = returnTier ? giftDay - (returnTier - 7) * 86_400_000 : gift || reward ? giftDay :
     rollover ? Date.UTC(2026, 11, 13, 16, 10) :
     treasure ? Date.UTC(2026, 11, 13, 11, 58, 20) : Date.UTC(2026, 11, 8, 18, 58, 20);
   const expectedDue = rollover ? Date.UTC(2026, 11, 13, 19) : treasure ? Date.UTC(2026, 11, 13, 12) : Date.UTC(2026, 11, 8, 19);
-  const reasonPrefix = rollover ? 'treasure.chest:' : gift ? 'return.gift:' : treasure ? 'treasure.expiry:' : reward ? 'tasks.chest:' : 'daily.';
+  const reasonPrefix = returnTier ? 'return.d' + returnTier + ':' : rollover ? 'treasure.chest:' : gift ? 'return.gift:' : treasure ? 'treasure.expiry:' : reward ? 'tasks.chest:' : 'daily.';
   const clockRead = () => Number(adb('shell', 'date', '+%s')) * 1000;
   const clockResponse = adb('shell', 'cmd', 'alarm', 'set-time', String(stamp));
   let observed = clockRead();
@@ -105,19 +109,26 @@ try {
   verifyPackage();
   adb('shell', 'pm', 'clear', pkg);
   const fixture = JSON.parse(readFileSync('.recording/issue266/' +
-    (rollover ? 'notification-rollover' : reward ? 'notification-reward' : !daily ? 'notification-treasure' : 'native-fixture') + '.json', 'utf8'));
+    (rollover ? 'notification-rollover' : reward ? 'notification-reward' : !daily && !returnTier ? 'notification-treasure' : 'native-fixture') + '.json', 'utf8'));
   fixture.dailyReminder.enabled = daily;
   fixture.dailyReminder.time = '12:15';
-  const categories = { daily, rewards: reward, timed: treasure || rollover, return: gift };
-  if (gift || reward) {
-    const episode = stamp - 7 * 86_400_000;
+  const categories = { daily, rewards: reward, timed: treasure || rollover, return: returning };
+  const episode = returnTier ? giftDay + 30 * 60_000 - returnTier * 86_400_000 : stamp - 7 * 86_400_000;
+  if (returning || reward) {
     fixture.notifications = {
       version: 1, enabled: true, explicitDaily: false, sound: true, permission: 'granted',
       categories,
       guide: { shown: 0, lastAt: 0, answer: 'enabled', qualifiedAt: 0 },
-      lastPlay: gift ? episode : 0, playDays: [], lastGiftClaimAt: 0, workshopSeen: reward ? 200 : 0,
+      lastPlay: returning ? episode : 0, playDays: [], lastGiftClaimAt: 0, workshopSeen: reward ? 200 : 0,
       ...(gift && { gift: { episode, tier: 7 } }),
     };
+    if (returnTier) {
+      const boot = Number(adb('shell', 'settings', 'get', 'global', 'boot_count'));
+      assert(Number.isSafeInteger(boot) && boot > 0);
+      // A previous boot permits ordinary entry under the domain policy.
+      // The live receiver must use generic copy when it cannot validate same-boot elapsed time.
+      fixture.notifications.playClock = { boot: boot - 1, elapsed: 5000 };
+    }
   }
   installNativeFixture(pkg, fixture, mark);
   adb('shell', 'pm', 'grant', pkg, permission);
@@ -132,7 +143,19 @@ try {
   assert.equal(before.notifications.explicitDaily, daily);
   assert.deepEqual(before.notifications.categories, categories);
   assert.equal(before.notificationProjection.revision, before.revision);
+  if (returnTier) {
+    assert.equal(before.notifications.gift, undefined);
+    const forecast = before.notificationProjection.facts.find(fact => fact.reason === 'return.d' + returnTier);
+    assert.equal(forecast?.forecastTier, returnTier);
+    assert.equal(forecast?.target, String(episode));
+    mark('committed forecast before entitlement', { tier: returnTier, episode, previousBoot: fixture.notifications.playClock.boot });
+  }
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+  if (returnTier) {
+    const controlled = expectedDue - 60_000;
+    adb('shell', 'cmd', 'alarm', 'set-time', String(controlled));
+    assert(Math.abs(clockRead() - controlled) < 20_000);
+  }
   const alarm = await until(() => {
     const current = readPlan();
     return current.due > 0 && current.key.startsWith(reasonPrefix) && current;
@@ -201,6 +224,8 @@ try {
   const labels = catalog.copy[alarm.key.slice(0, alarm.key.indexOf(':'))].map(copy => copy.title);
   const exactPostedTitle = recordText.match(/android\.title=String \(([^\n]*)\)\s*$/m)?.[1];
   assert(labels.includes(exactPostedTitle), 'The active notification must have a catalog title');
+  if (returnTier) assert(catalog.copy['return.d' + returnTier].some(copy =>
+    copy.title === exactPostedTitle && !copy.giftForecast), 'A cross-boot forecast uses generic copy');
   const readShade = () => {
     try {
       adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-window.xml');
@@ -229,16 +254,16 @@ try {
   const after = await until(() => {
     try {
       const save = readSave();
-      return (gift ? save.notifications.gift?.episode === before.notifications.gift.episode :
+      return (returning ? save.notifications.gift?.episode === episode && save.notifications.gift?.tier === (returnTier || 7) :
         rollover ? save.events.treasure.opened && save.events.treasure.archive.some(row => row.kind === 'gift' && row.origin.item === 'helpers-g1') :
         treasure ? save.events.treasure.opened && save.notifications.treasureSeen === save.events.treasure.current.start :
         reward ? save.dailyTasks?.inventory.weeklyChests?.[alarm.key.slice(reasonPrefix.length)] :
         save.attempt.daily?.dayId === '2026-12-08') && save;
     } catch { return false; }
   }, 'Shade tap did not reach the expected committed route');
-  if (gift) {
+  if (returning) {
     assert.deepEqual(after.attempt.board, before.attempt.board);
-    assert.deepEqual(after.notifications.gift, before.notifications.gift);
+    assert.deepEqual(after.notifications.gift, { episode, tier: returnTier || 7 });
   } else if (treasure) {
     assert.equal(after.events.treasure.current.step, before.events.treasure.current.step);
     assert.deepEqual(after.attempt.board, before.attempt.board);
@@ -251,7 +276,7 @@ try {
   }
   assert.deepEqual(after.profile, before.profile);
   mark('actual Android tap preserved wallet before confirmation', { route: scenario });
-  const expectedScene = rollover ? 'Сундук прошлой недели' : gift ? 'С возвращением!' : treasure ? 'Путь сокровищ' : reward ? 'Задания' :
+  const expectedScene = rollover ? 'Сундук прошлой недели' : returning ? 'С возвращением!' : treasure ? 'Путь сокровищ' : reward ? 'Задания' :
     'ДЕНЬ · ' + after.attempt.daily.dayId;
   await until(() => {
     try {
@@ -265,21 +290,31 @@ try {
   await wait(1800);
   screenshot('actual-route');
   mark('actual destination visible in Android accessibility tree', { scene: expectedScene });
-  if (gift) {
+  if (returning) {
     const tree = adb('shell', 'cat', '/sdcard/asoc-nre-route.xml');
     const claim = (tree.match(/<node [^>]+/g) ?? []).find(node => node.includes('text="Забрать подарок"'));
     assert(claim, 'The real gift claim button must be present');
     tapNode(claim);
     const claimed = await until(() => {
       const save = readSave();
-      return save.profile.rewards.includes('return-gift:1:' + before.notifications.gift.episode) && save;
+      return save.profile.rewards.includes('return-gift:1:' + episode) && save;
     }, 'No committed return-gift receipt');
-    assert.equal(claimed.profile.coins, before.profile.coins + 100);
-    assert.equal(claimed.profile.undos, before.profile.undos + 1);
-    assert.equal(claimed.profile.hints, before.profile.hints);
+    const tier = returnTier || 7;
+    const gain = { coins: tier === 7 ? 100 : tier === 14 ? 150 : 200, hints: Number(tier !== 7), undos: Number(tier !== 14) };
+    for (const [resource, amount] of Object.entries(gain)) assert.equal(claimed.profile[resource], before.profile[resource] + amount);
+    assert.equal(claimed.profile.rewards.filter(row => row === 'return-gift:1:' + episode).length, 1);
     assert.deepEqual(claimed.attempt.board, before.attempt.board);
+    await until(() => {
+      try {
+        adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-claimed.xml');
+        const tree = adb('shell', 'cat', '/sdcard/asoc-nre-claimed.xml');
+        if (!tree.includes('text="Подарок получен"') || tree.includes('text="Забрать подарок"')) return false;
+        writeFileSync(out + '/after-claim.xml', tree);
+        return true;
+      } catch { return false; }
+    }, 'The durable gift state must replace its claim control in the actual UI', 8);
     screenshot('claimed');
-    mark('one earned gift receipt', { coins: 100, undos: 1 });
+    mark('one earned gift receipt', { tier, ...gain });
   }
   if (rollover) {
     const tree = adb('shell', 'cat', '/sdcard/asoc-nre-route.xml');

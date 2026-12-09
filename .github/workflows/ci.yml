@@ -1502,6 +1502,9 @@ jobs:
           if [ "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" = "feat/276-277-release-acceptance" ]; then
             ASOC_NRE_ANDROID_ROLLOVER=1 node tools/qa/notification-native.mjs || result=1
             ASOC_NRE_ANDROID_ROLLOVER=1 ASOC_NRE_ANDROID_WARM=1 node tools/qa/notification-native.mjs || result=1
+            ASOC_NRE_ANDROID_RETURN=7 node tools/qa/notification-native.mjs || result=1
+            ASOC_NRE_ANDROID_RETURN=14 ASOC_NRE_ANDROID_WARM=1 node tools/qa/notification-native.mjs || result=1
+            ASOC_NRE_ANDROID_RETURN=30 node tools/qa/notification-native.mjs || result=1
           fi
           exit "$result"
       - name: Measure OS font scale on the installed signed candidate

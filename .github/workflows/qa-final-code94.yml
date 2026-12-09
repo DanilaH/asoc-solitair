@@ -1,8 +1,8 @@
-name: Replay Code94 panels with software GLES
+name: Compare native Code94 Bonus entry paths
 'on':
   push:
     branches:
-    - qa/android-retry/code94-panel-gles
+    - qa/android-retry/code94-dialog-route
 permissions:
   actions: read
   contents: read
@@ -15,6 +15,7 @@ jobs:
       VITE_ASOC_ISSUANCE: rc255-v1
       ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
       ASOC_FINAL_FIXTURES: .recording/final-playtest/fixtures.json
+      ASOC_PANEL_ROUTE: ${{ matrix.route }}
     steps:
     - uses: actions/checkout@v4
       with:
@@ -107,10 +108,16 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: code94-panel-gles
+        name: code94-dialog-route-${{ matrix.route }}
         path: |
           .recording/final-playtest/android/
           .recording/final-playtest/upgrade/
           .recording/final-playtest/signed-*.json
           .recording/final-playtest/emulator.log
         retention-days: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        route:
+        - direct
+        - calendar

@@ -96,12 +96,14 @@ async function captureDialog(trigger, id, before, close, label = id) {
   const opener = page.locator(trigger);
   await opener.click({ trial: true });
   await nativeTap(page, opener);
-  await page.locator('dialog#' + id + '[open]').evaluate(panel => {
-    // The Bonus and streak panels have decorative loops on their pseudo-elements.
-    const transitions = panel.getAnimations().filter(animation =>
-      animation.playState !== 'paused' && Number.isFinite(animation.effect?.getComputedTiming().endTime));
-    return Promise.allSettled(transitions.map(animation => animation.finished));
-  });
+  const dialog = page.locator('dialog#' + id + '[open]');
+  await dialog.waitFor({ state: 'visible' });
+  record('dialog-visible', { id });
+  writeFileSync(out + '/visible-' + id + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'],
+    { timeout: 10000, maxBuffer: 16 * 1024 * 1024 }));
+  record('android-screenshot', { id });
+  const heading = dialog.getByRole('heading', { level: 2 });
+  await heading.click({ trial: true });
   await shot(label, before, id);
   if (close) {
     const closer = page.locator(close).first();
@@ -175,7 +177,10 @@ try {
       ['#campaign-lives-open', 'campaign-lives'], ['#calendar-open', 'calendar'],
       ['#daily-bonus-open', 'daily-bonus-dialog'], ['#daily-tasks-open', 'daily-tasks-dialog'],
       ['#appearance-open', 'appearance'], ['#win-cycle-open', 'cycle-info'],
-    ]) await captureDialog(trigger, id, homeBanner, 'dialog#' + id + ' [data-close]:visible');
+    ]) {
+      if (process.env.ASOC_PANEL_ROUTE === 'direct' && ['campaign-lives', 'calendar'].includes(id)) continue;
+      await captureDialog(trigger, id, homeBanner, 'dialog#' + id + ' [data-close]:visible');
+    }
 
   record('pass');
 } catch (error) {
@@ -183,7 +188,9 @@ try {
   try {
     writeFileSync(out + '/failure.png', execFileSync('adb', ['exec-out', 'screencap', '-p'],
       { timeout: 10000, maxBuffer: 16 * 1024 * 1024 }));
-  } catch { /* Keep the original failure if the Android transport is unavailable. */ }
+  } catch (captureError) {
+    record('failure-screenshot-unavailable', { message: String(captureError) });
+  }
   process.exitCode = 1;
 } finally {
   if (browser) await Promise.race([browser.close().catch(() => {}), new Promise(resolve => setTimeout(resolve, 5000))]);

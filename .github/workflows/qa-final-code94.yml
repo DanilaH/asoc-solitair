@@ -1,8 +1,8 @@
-name: Verify isolated Code94 home panels
+name: Verify isolated Code94 playtest and offline continuation
 'on':
   push:
     branches:
-    - qa/android-retry/code94-home-panels-proof
+    - qa/android-retry/code94-game-proof
 permissions:
   actions: read
   contents: read
@@ -15,7 +15,7 @@ jobs:
       VITE_ASOC_ISSUANCE: rc255-v1
       ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
       ASOC_FINAL_FIXTURES: .recording/final-playtest/fixtures.json
-      ASOC_FINAL_NATIVE_HOME_PANELS: '1'
+      ASOC_FINAL_NATIVE_HOME_PANELS: '0'
       ASOC_FINAL_NATIVE_SEPARATE_PANELS: '1'
     steps:
     - uses: actions/checkout@v4
@@ -109,7 +109,7 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: code94-isolated-home-panels
+        name: code94-isolated-game-proof
         path: |
           .recording/final-playtest/android/
           .recording/final-playtest/upgrade/

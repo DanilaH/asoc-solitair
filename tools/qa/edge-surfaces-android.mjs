@@ -11,6 +11,8 @@ const out = '.recording/issue276/edges';
 const code92 = '47eae1578d68652f86a67fb5c158f77a6f128e7ab53c11f0e29614701e717491';
 const fixture = JSON.parse(readFileSync('.recording/issue266/native-fixture.json', 'utf8'));
 const [baseline, candidate] = process.argv.slice(2);
+const expectedProduct = process.env.ASOC_EDGE_PRODUCT_COMMIT ||
+  execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const sha = file => execFileSync('sha256sum', [file], { encoding: 'utf8' }).split(' ')[0];
 const records = [];
 mkdirSync(out, { recursive: true });
@@ -47,7 +49,7 @@ const screen = (file) => {
   return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
 };
 
-async function recordShade(page, prefix, read, original) {
+async function recordShade(prefix, read, original) {
   const remote = '/sdcard/solitaire-edge-transitions.mp4';
   adb('shell', 'rm', '-f', remote);
   const process = spawn('adb', ['shell', 'echo $$; exec screenrecord --size 540x1200 --time-limit 65 ' + remote]);
@@ -123,22 +125,38 @@ async function collect(prefix, seeded) {
       record(prefix + '-' + name, { ...sample, dimensions });
       return { ...sample, dimensions, image };
     }
-    await page.locator('.home-v5-nav').waitFor({ state: 'visible' });
+    const game = page.locator('#app[data-screen=game]');
+    if (await game.isVisible()) {
+      await page.locator('#game-root[data-dealing="0"]').waitFor({ timeout: 15_000 });
+      if (await page.locator('#learn-rule[open]').isVisible()) await tap('#learn-rule [data-lesson-close]:visible');
+      await tap('#menu');
+      await tap('#levels-open');
+    }
+    await page.locator('#home:not([hidden]) .home-v5-nav').waitFor({ state: 'visible' });
     if (seeded) await until(async () => (await bannerInfo()).visible, prefix + ' demo banner not visible');
+    if (await page.locator('#treasure-intro[open]').isVisible()) await tap('#treasure-intro [data-close]:visible');
+    if (prefix.startsWith('after')) {
+      await until(async () => {
+        const w = await windowInfo();
+        return w.darkNavigationIcons && !w.darkStatusIcons;
+      }, 'Home must use independent status and navigation icon appearances');
+    }
     const home = await capture('home');
     assert.equal(home.banner.visible, seeded);
     assert.equal(home.layout.slot.height > 0, seeded);
-    if (seeded && prefix.startsWith('after')) {
+    if (prefix.startsWith('after')) {
       const rgb = home.layout.navColor.match(/\d+/g).map(Number);
       const { width, height } = home.dimensions;
       assert.equal(width, home.window.windowWidth);
       assert.equal(height, home.window.windowHeight);
       const pixels = execFileSync('ffmpeg', ['-v', 'error', '-i', home.image, '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'],
         { timeout: 20_000, maxBuffer: width * height * 4 });
-      const x = Math.max(1, home.banner.rect.x - 3);
-      const y = home.banner.rect.y + Math.floor(home.banner.rect.height / 2);
+      const x = seeded ? Math.max(1, home.banner.rect.x - 3) : 4;
+      const y = seeded ? home.banner.rect.y + Math.floor(home.banner.rect.height / 2) :
+        height - Math.max(2, Math.floor(home.window.bottom / 2));
       const pixel = Array.from(pixels.subarray((y * width + x) * 3, (y * width + x) * 3 + 3));
-      assert(x < home.banner.rect.x && y < height, 'Require an app-owned sample outside the creative');
+      assert((!seeded || x < home.banner.rect.x) && y < height, 'Require an app-owned sample outside the creative');
+      if (!seeded) assert(home.window.bottom > 2, 'Require an actual lower system inset at L1');
       assert(pixel.every((value, channel) => Math.abs(value - rgb[channel]) <= 3),
         'Native pixels next to the banner must match the Home navigation: ' + JSON.stringify({ pixel, rgb, x, y }));
       record(prefix + '-home-pixel', { pixel, rgb, x, y });
@@ -147,13 +165,25 @@ async function collect(prefix, seeded) {
     if (seeded) {
       await tap('#menu-events');
       cases.events = await capture('events');
+      await tap('#calendar-open');
+      await page.locator('#calendar[open]').waitFor();
+      cases.calendar = await capture('calendar');
+      await tap('#calendar .close');
+      await page.locator('#calendar[open]').waitFor({ state: 'hidden' });
       await tap('#menu-collection');
       cases.collection = await capture('collection');
+      await tap('#appearance-open');
+      await page.locator('#appearance[open]').waitFor();
+      cases.workshop = await capture('workshop');
+      await tap('#appearance-done');
+      await page.locator('#appearance[open]').waitFor({ state: 'hidden' });
       await tap('#menu-home');
-      if (prefix.startsWith('after')) await recordShade(page, prefix, read, home);
+      await recordShade(prefix, read, home);
     }
     await tap('#home-play');
-    await page.locator('#app[data-screen=game]').waitFor({ timeout: 15_000 });
+    await game.waitFor({ timeout: 15_000 });
+    await page.locator('#game-root[data-dealing="0"]').waitFor({ timeout: 15_000 });
+    if (await page.locator('#learn-rule[open]').isVisible()) await tap('#learn-rule [data-lesson-close]:visible');
     cases.game = await capture('game');
     await tap('#menu');
     await page.locator('#settings[open]').waitFor();
@@ -171,10 +201,12 @@ assert.equal(adb('shell', 'getprop', 'ro.kernel.qemu'), '1', 'CI emulator only')
 assert.equal(sha(baseline), code92);
 record('android', { api: adb('shell', 'getprop', 'ro.build.version.sdk'), size: adb('shell', 'wm', 'size'),
   density: adb('shell', 'wm', 'density'), navigation: adb('shell', 'settings', 'get', 'secure', 'navigation_mode') });
+if (process.env.ASOC_EDGE_APK_SHA) assert.equal(sha(candidate), process.env.ASOC_EDGE_APK_SHA);
+adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
 install(baseline, true);
 const before = [await collect('before-L1', false), await collect('before-L16', true)];
 const manifest = install(candidate, false);
-assert.equal(manifest.commit, execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim());
+assert.equal(manifest.commit, expectedProduct);
 const after = [await collect('after-L1', false), await collect('after-L16', true)];
 for (const [index, comparison] of before.entries()) {
   for (const [name, row] of Object.entries(comparison)) {

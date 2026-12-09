@@ -249,7 +249,7 @@ jobs:
             .recording/issue266/emulator.log
           include-hidden-files: true
   replay:
-    if: github.ref_name != 'qa/android-retry/treasure-rc'
+    if: github.ref_name != 'qa/android-retry/treasure-rc' && github.ref_name != 'qa/android-retry/archive-upgrade-baselines'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
@@ -370,3 +370,72 @@ jobs:
           path: .recording/issue255/
           include-hidden-files: true
           retention-days: 14
+
+  archive-upgrade-baselines:
+    if: github.ref_name == 'qa/android-retry/archive-upgrade-baselines'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - artifact: ordinary
+            run: 46248616636
+            code: 62
+            commit: 1be918304b00391bd4ea80c41f6f599e85723f5d
+            package: com.danilah.asocsolitair.debug
+            sha256: b1df94b395e789632ade3d7fa7ec45ff4d9c164258d4b9164aec32f574582d0b
+          - artifact: azur21-v1
+            run: 46248616636
+            code: 62
+            commit: 1be918304b00391bd4ea80c41f6f599e85723f5d
+            package: com.danilah.asocsolitair.debug.azur
+            sha256: 6930fb6e1d8c5df3969472e420f450d846a1f98063f5cdcca4c23dec32893dbb
+          - artifact: rc255-v1
+            run: 46463287382
+            code: 65
+            commit: b4ecac9292197c0044dcf518cf8ae2d78f9387d0
+            package: com.danilah.asocsolitair.debug.rc
+            sha256: 39713cf87b28911cf867f39531d1d1970354eaa7f3bf1a52ee59e834b94d4771
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ matrix.run }}
+          name: android-builds-${{ matrix.artifact }}
+          path: baseline-source
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: build-tools;36.0.0
+          log-accepted-android-sdk-licenses: false
+      - name: Pin signed baseline and source identity
+        shell: bash
+        env:
+          BASELINE_RUN: ${{ matrix.run }}
+          BASELINE_CODE: ${{ matrix.code }}
+          BASELINE_COMMIT: ${{ matrix.commit }}
+          BASELINE_PACKAGE: ${{ matrix.package }}
+          BASELINE_SHA256: ${{ matrix.sha256 }}
+        run: |
+          mapfile -t apks < <(find baseline-source -name app-debug.apk)
+          test "${#apks[@]}" -eq 1
+          apk=${apks[0]}
+          mkdir -p baseline-archive
+          printf '%s  %s\n' "$BASELINE_SHA256" "$apk" | sha256sum -c
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" > baseline-archive/signature.txt
+          grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e' baseline-archive/signature.txt
+          unzip -p "$apk" assets/public/release-manifest.json > baseline-archive/release-manifest.json
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > baseline-archive/package.txt
+          grep -F "package: name='$BASELINE_PACKAGE' versionCode='$BASELINE_CODE' " baseline-archive/package.txt
+          jq -e --arg sha "$BASELINE_COMMIT" --arg pkg "$BASELINE_PACKAGE" \
+            --argjson code "$BASELINE_CODE" '.commit == $sha and .packageId == $pkg and .androidVersionCode == $code' \
+            baseline-archive/release-manifest.json
+          printf '%s\n' "$BASELINE_RUN" > baseline-archive/source-run.txt
+          cp "$apk" baseline-archive/app-debug.apk
+          (cd baseline-archive && sha256sum app-debug.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-upgrade-baseline-${{ matrix.artifact }}
+          path: baseline-archive/
+          if-no-files-found: error
+          retention-days: 90

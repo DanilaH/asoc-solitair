@@ -1,8 +1,8 @@
-name: Isolated final Code94 playtest recording
+name: Replay Code94 panel sequence
 'on':
   push:
     branches:
-    - qa/android-retry/final-code94-diagnostic
+    - qa/android-retry/code94-panel-sequence
 permissions:
   actions: read
   contents: read
@@ -107,7 +107,7 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: final-playtest-code94-diagnostic
+        name: code94-panel-sequence
         path: |
           .recording/final-playtest/android/
           .recording/final-playtest/upgrade/

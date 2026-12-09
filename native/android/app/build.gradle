@@ -1,4 +1,8 @@
 apply plugin: 'com.android.application'
+def campaignPlaytest = System.getenv('ASOC_CAMPAIGN_PLAYTEST') ?: ''
+if (!(campaignPlaytest in ['', 'azur21-v1', 'hybrid21-v1'])) throw new GradleException('Unknown campaign playtest')
+def releaseCandidate = System.getenv('ASOC_RC') == '1'
+if (releaseCandidate && campaignPlaytest) throw new GradleException('RC must not enable the L81 checkpoint')
 
 android {
     namespace = "com.danilah.asocsolitair"
@@ -7,8 +11,8 @@ android {
         applicationId "com.danilah.asocsolitair"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 26
-        versionName "0.17.1"
+        versionCode 94
+        versionName "0.22.14"
         manifestPlaceholders = [asocAppLabel: '@string/app_name']
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -39,6 +43,17 @@ android {
         debug {
             applicationIdSuffix '.debug'
             manifestPlaceholders.asocAppLabel = 'Ассоциации · тест'
+            if (campaignPlaytest == 'azur21-v1') {
+                applicationIdSuffix '.debug.azur'
+                manifestPlaceholders.asocAppLabel = 'Ассоциации A · AZUR'
+            } else if (campaignPlaytest == 'hybrid21-v1') {
+                applicationIdSuffix '.debug.hybrid'
+                manifestPlaceholders.asocAppLabel = 'Ассоциации B · гибрид'
+            }
+            if (releaseCandidate) {
+                applicationIdSuffix '.debug.rc'
+                manifestPlaceholders.asocAppLabel = 'Ассоциации · L1 RC'
+            }
         }
         release {
             minifyEnabled true
@@ -56,6 +71,7 @@ repositories {
 }
 
 dependencies {
+    implementation "ru.rustore.sdk:review:10.5.2"
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"

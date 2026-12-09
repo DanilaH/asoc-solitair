@@ -1,0 +1,236 @@
+name: Audit follow-up signed RC and affected Android checks
+on:
+  push:
+    branches: ['qa/260-audit-followup']
+permissions:
+  contents: read
+concurrency:
+  group: q260-audit-followup-${{ github.repository }}-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  signed-rc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: test
+      ASOC_APK_VARIANT: debug
+      VITE_ASOC_ISSUANCE: rc255-v1
+      ASOC_RC: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Restore the accepted pinned dependency cache without writing private source back
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: node --test tests/infrastructure/signed-android-retry.test.mjs
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - name: Prepare canonical native acceptance saves outside the shipped payload
+        run: |
+          npx vite build --ssr tools/qa/release255-native-fixtures.ts --outDir .recording/r255-native-fixture-build
+          node .recording/r255-native-fixture-build/release255-native-fixtures.js
+          cp .recording/issue255/native-fixtures.json "$RUNNER_TEMP/r255-native-fixtures.json"
+          npx vite build --ssr tools/qa/issue261-opening.ts --outDir .recording/issue261-opening
+          cp .recording/issue261-opening/issue261-opening.js "$RUNNER_TEMP/issue261-opening.js"
+      - run: npm run android:sync
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+          key: asoc-solitair-preview-signing-v2
+      - name: Ensure the explicit preview signing key exists
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/asoc-debug-signing"
+          if [ ! -s "$RUNNER_TEMP/asoc-debug-signing/debug.keystore" ]; then
+            echo '::error::The existing preview signing identity is required; do not generate a replacement key.'
+            exit 1
+          fi
+      - name: Build signed preview APK
+        shell: bash
+        run: |
+          if ./gradlew --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee "$RUNNER_TEMP/asoc-gradle.log"; then
+            exit 0
+          fi
+          grep -q 'https://repo.maven.apache.org/maven2' "$RUNNER_TEMP/asoc-gradle.log"
+          ASOC_MAVEN_CENTRAL_MIRROR=1 ./gradlew --no-daemon --init-script ci-maven-mirror.gradle testDebugUnitTest assembleDebug
+          echo 'ASOC_MAVEN_CENTRAL_MIRROR=1' >> "$GITHUB_ENV"
+        working-directory: native/android
+        env:
+          ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+      - name: Verify the preview APK signature
+        run: |
+          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs native/android/app/build/outputs/apk/debug/app-debug.apk
+          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs native/android/app/build/outputs/apk/debug/app-debug.apk | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
+          $ANDROID_HOME/build-tools/36.0.0/aapt dump badging native/android/app/build/outputs/apk/debug/app-debug.apk | head -1
+      - run: |
+          python3 tools/qa/verify-release-apk.py native/android/app/build/outputs/apk/debug/app-debug.apk
+          python3 tools/qa/verify-android-identity.py native/android/app/build/outputs/apk/debug/app-debug.apk
+          cp dist/release-manifest.json "$RUNNER_TEMP/release-manifest-debug.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/release-manifest-debug.json
+            ${{ runner.temp }}/r255-native-fixtures.json
+            ${{ runner.temp }}/issue261-opening.js
+            dist/release-manifest.json
+            native/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+  actual-rc:
+    needs: signed-rc
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [opening, upgrade]
+    env:
+      QA_SCENARIO: ${{ matrix.scenario }}
+      QA_EVIDENCE: .recording/issue255
+      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          path: .recording/replay-candidate
+      - uses: actions/download-artifact@v4
+        if: matrix.scenario == 'upgrade'
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46647780410
+          name: android-builds-rc255-v1
+          path: .recording/replay-baseline
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;36.0.0
+          log-accepted-android-sdk-licenses: false
+      - name: Validate the exact signed APK before installing
+        run: |
+          mkdir -p "$QA_EVIDENCE"
+          candidate=$(find .recording/replay-candidate -name app-debug.apk -print -quit)
+          export QA_APK_SHA256="$(sha256sum "$candidate" | cut -d' ' -f1)" QA_BUILD_RUN="$GITHUB_RUN_ID"
+          if [ "$QA_SCENARIO" = upgrade ]; then
+            export QA_BASELINE_RUN=46647780410 QA_BASELINE_SHA256=4a8ee229f8846eaaffe092d451ea919d0e806d1c4e6ebdc5280bb74d0185b154
+          fi
+          GITHUB_EVENT_NAME=verification node tools/qa/signed-android-retry.mjs verify .recording/replay-candidate .recording/replay-baseline > "$QA_EVIDENCE/replay.json"
+          jq -e --arg commit "$GITHUB_SHA" '.candidate.commit == $commit and .candidate.code == 71' "$QA_EVIDENCE/replay.json"
+      - name: Start only the Android recorder and API36 emulator
+        run: |
+          npm install --prefix .recording/replay-client --no-package-lock --ignore-scripts playwright@1.56.1
+          node .recording/replay-client/node_modules/playwright/cli.js install android
+          ln -s "$PWD/.recording/replay-client/node_modules" node_modules
+          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/signed-android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name replay --path "$ANDROID_AVD_HOME/replay.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd replay -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$QA_EVIDENCE/emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+      - name: Run the selected scenario on the verified APK
+        run: |
+          evidence="$QA_EVIDENCE/replay.json"
+          export ASOC_QA_APK_COMMIT="$(jq -er '.candidate.commit' "$evidence")"
+          export ASOC_NATIVE_FIXTURES="$QA_EVIDENCE/native-fixtures.json"
+          cp "$(jq -er '.fixturePath' "$evidence")" "$ASOC_NATIVE_FIXTURES"
+          if [ "$QA_SCENARIO" = upgrade ]; then
+            export ASOC_UPGRADE_CASE=heritage ASOC_VERIFY_PENDING_UPGRADE=1
+            export ASOC_UPGRADE_NEW_DIR=.recording/replay-candidate ASOC_NATIVE_OUT="$QA_EVIDENCE/heritage-upgrade"
+            export ASOC_UPGRADE_FROM_CODE="$(jq -er '.baseline.code' "$evidence")"
+            # This compatibility scenario starts with a previously configured Android user.
+            # The separate clean launch exercises the real fullscreen help.
+            adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
+            test "$(adb shell settings --user 0 get secure immersive_mode_confirmations | tr -d '\r')" = confirmed
+            adb install "$(jq -er '.baseline.apk' "$evidence")"
+            node tools/qa/pf253-native-upgrade.mjs
+            exit
+          fi
+          adb install "$(jq -er '.candidate.apk' "$evidence")"
+          export ASOC_OPENING_ROUTE="$(jq -er '.route' "$evidence")"
+          ASOC_AUDIT_BANNER=1 node tools/qa/issue261-native-opening.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: q260-audit-code71-${{ matrix.scenario }}
+          path: .recording/issue255/
+          retention-days: 14
+
+  review-r8:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_ISSUANCE: rc255-v1
+      ASOC_AD_MODE: disabled
+      ASOC_APK_VARIANT: release
+      ASOC_UNSIGNED_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run android:sync
+      - name: Compile the real Review SDK under release R8 with ads disabled
+        working-directory: native/android
+        run: ASOC_MAVEN_CENTRAL_MIRROR=1 ./gradlew --no-daemon --init-script ci-maven-mirror.gradle assembleRelease
+      - name: Record actual renamed RuStore exception types
+        run: |
+          map=native/android/app/build/outputs/mapping/release/mapping.txt
+          out="$RUNNER_TEMP/rustore-review-r8.txt"
+          grep -E '^ru\.rustore\.sdk\.(core\.exception|review\.errors)\.RuStore[^ ]+ -> ' "$map" | tee "$out"
+          grep -q '^ru.rustore.sdk.core.exception.RuStoreOutdatedException -> ' "$out"
+          grep -q '^ru.rustore.sdk.review.errors.RuStoreReviewExists -> ' "$out"
+          grep -q '^ru.rustore.sdk.review.errors.RuStoreRequestLimitReached -> ' "$out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: q260-review-r8-mapping
+          path: ${{ runner.temp }}/rustore-review-r8.txt
+          if-no-files-found: error

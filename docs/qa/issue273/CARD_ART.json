@@ -1,0 +1,512 @@
+{
+  "issue": 273,
+  "style": "Крупный силуэт, мягкий объём, однородный свет. Растр с прозрачностью.",
+  "approvedSample": "https://chatgpt.com/library?file_id=libfile_fde3_f-7abc916331588191a4ba5ab140c37b2b_2841ca9da26c8191b7a266fa9b41a810&account_id=personal",
+  "priorCandidate": "be70c02fd6e44d3206878aac63d9e98902161b7d",
+  "coverage": {
+    "themes": 12,
+    "originalPreparedAssets": 32,
+    "approvedOriginalSamples": 8,
+    "retainedThemedAssets": 10
+  },
+  "themes": [
+    {
+      "level": 6,
+      "category": "heritage-forest-mushrooms",
+      "dealId": "campaign-ha4-6-680057-a9d537d3500896af-9524f5b7-core-stage1-v1-prerelease267-v1-heritage-v1-topics260-v1-m1",
+      "cards": [
+        {
+          "id": "heritage-forest-mushrooms_1",
+          "text": "Белый гриб",
+          "path": "art/cozy271/subjects/porcini.webp",
+          "source": "owner-approved-original-sample",
+          "sha256": "b91d62f0540056379857842e7ca5b3a8d033e3955649c8f7255417189c3098bb"
+        },
+        {
+          "id": "heritage-forest-mushrooms_2",
+          "text": "Лисичка",
+          "path": "art/cozy271/subjects/chanterelle.webp",
+          "source": "retained-original",
+          "sha256": "09467203e46a8f43c0c1b62b8a37de84c3ee7926d3a7547356737d904dfe1c87"
+        },
+        {
+          "id": "heritage-forest-mushrooms_3",
+          "text": "Опёнок",
+          "path": "art/cozy271/subjects/honey-fungus.webp",
+          "source": "new-original-atlas",
+          "atlas": "produce",
+          "atlasSha256": "de049393ae270bab3c00eb84ffd1de84a410a0b4aa17fd2dd92c20bcf0c9a839",
+          "sha256": "3c87777afb5abd3f8e7160a234ddab1463200ef55c0450842832480594670237"
+        },
+        {
+          "id": "heritage-forest-mushrooms_4",
+          "text": "Маслёнок",
+          "path": "art/cozy271/subjects/slippery-jack.webp",
+          "source": "retained-original",
+          "sha256": "2e7cd1cc2fd73f32955150dfa16ce5fa8465a655f48faba92b666423eca88a0b"
+        }
+      ]
+    },
+    {
+      "level": 7,
+      "category": "heritage-russian-bath",
+      "dealId": "campaign-ha4-7-780016-51472776618d5b52-a34e9727-core-stage1-v1-prerelease267-v1-heritage-v1-m1",
+      "cards": [
+        {
+          "id": "heritage-russian-bath_1",
+          "text": "Веник",
+          "path": "art/cozy271/subjects/birch-whisk.webp",
+          "source": "new-original-atlas",
+          "atlas": "craft",
+          "atlasSha256": "ccc168466b5f7364ae459fc4f29d0441fb5e48d7fbbb5db2402c7cbe44b944e1",
+          "sha256": "f841d39434f20632f5f5e7112ba9644f1ab2c5b1721be016c9f3ade0b3d0b324"
+        },
+        {
+          "id": "heritage-russian-bath_2",
+          "text": "Парилка",
+          "path": "art/cozy271/subjects/steam-room.webp",
+          "source": "new-original-atlas",
+          "atlas": "craft",
+          "atlasSha256": "ccc168466b5f7364ae459fc4f29d0441fb5e48d7fbbb5db2402c7cbe44b944e1",
+          "sha256": "10e87e004916d82d203409e3b1871b2363b4d73939580a2a3494cdced735aeac"
+        },
+        {
+          "id": "heritage-russian-bath_3",
+          "text": "Шайка",
+          "path": "art/cozy271/subjects/sauna-tub.webp",
+          "source": "new-original-atlas",
+          "atlas": "craft",
+          "atlasSha256": "ccc168466b5f7364ae459fc4f29d0441fb5e48d7fbbb5db2402c7cbe44b944e1",
+          "sha256": "9010ab93ae7896bf8d1798ad8a5f8e4546de6cdd4cfeb7ba3ab2feea43dd87be"
+        },
+        {
+          "id": "heritage-russian-bath_4",
+          "text": "Ковш",
+          "path": "art/cozy271/subjects/sauna-ladle.webp",
+          "source": "new-original-atlas",
+          "atlas": "craft",
+          "atlasSha256": "ccc168466b5f7364ae459fc4f29d0441fb5e48d7fbbb5db2402c7cbe44b944e1",
+          "sha256": "c4a928d61011cb0795e891c06ce8cf344d83f0a556ed0dff9da5485dc1a330c7"
+        }
+      ]
+    },
+    {
+      "level": 10,
+      "category": "heritage-folk-instruments",
+      "dealId": "campaign-ha4-10-1080076-f04560fa4c9b94b2-6e1a1c9f-core-stage1-v1-prerelease267-v1-heritage-v1-topics260-v1-m1",
+      "cards": [
+        {
+          "id": "heritage-folk-instruments_1",
+          "text": "Балалайка",
+          "path": "art/cozy271/subjects/balalaika.webp",
+          "source": "new-original-atlas",
+          "atlas": "craft",
+          "atlasSha256": "ccc168466b5f7364ae459fc4f29d0441fb5e48d7fbbb5db2402c7cbe44b944e1",
+          "sha256": "17025b2d56c083e1dc5bff186efe94f9625761969ceed554708d6151004d2f41"
+        },
+        {
+          "id": "heritage-folk-instruments_2",
+          "text": "Гусли",
+          "path": "art/cozy271/subjects/gusli.webp",
+          "source": "owner-approved-original-sample",
+          "sha256": "affe0d34b10949d1bd3426dcbeef6204beedf0b1dabc6060bc1237f214c74fe2"
+        },
+        {
+          "id": "heritage-folk-instruments_3",
+          "text": "Гармонь",
+          "path": "art/cozy271/subjects/garmon.webp",
+          "source": "new-original-atlas",
+          "atlas": "craft",
+          "atlasSha256": "ccc168466b5f7364ae459fc4f29d0441fb5e48d7fbbb5db2402c7cbe44b944e1",
+          "sha256": "cd3897637084f92489d004a4b4234fa12c10c072cadccc15bb07674928f5be9f"
+        },
+        {
+          "id": "heritage-folk-instruments_4",
+          "text": "Домра",
+          "path": "art/cozy271/subjects/domra.webp",
+          "source": "new-original-atlas",
+          "atlas": "craft",
+          "atlasSha256": "ccc168466b5f7364ae459fc4f29d0441fb5e48d7fbbb5db2402c7cbe44b944e1",
+          "sha256": "0a10e8af5e028568f6040e5d8a12ae9c379eced0ca70f8e38f89e1fcf9885333"
+        },
+        {
+          "id": "heritage-folk-instruments_5",
+          "text": "Баян",
+          "path": "art/cozy271/subjects/bayan.webp",
+          "source": "new-original-atlas",
+          "atlas": "craft",
+          "atlasSha256": "ccc168466b5f7364ae459fc4f29d0441fb5e48d7fbbb5db2402c7cbe44b944e1",
+          "sha256": "2fc5f63c21f1307e2bba506fbf292752b368a7d38450416ff72db8a9435e4aff"
+        }
+      ]
+    },
+    {
+      "level": 13,
+      "category": "heritage-tea-sweets",
+      "dealId": "campaign-ha4-13-1380029-b8c63327ddf04902-19bbaa7c-core-stage1-v1-prerelease267-v1-heritage-v1-topics260-v1-m1",
+      "cards": [
+        {
+          "id": "heritage-tea-sweets_1",
+          "text": "Пряник",
+          "path": "art/cozy271/subjects/gingerbread.webp",
+          "source": "new-original-atlas",
+          "atlas": "pantry",
+          "atlasSha256": "fed2260c23770b0de389445fb4b08c8f133fc9aa345c3a404ab24f9581d38dba",
+          "sha256": "ffc12cc7effadacefbabcd9f85871a4a0abb48159757bc416d66da119312c3b6"
+        },
+        {
+          "id": "heritage-tea-sweets_2",
+          "text": "Пастила",
+          "path": "art/cozy271/subjects/pastila.webp",
+          "source": "new-original-atlas",
+          "atlas": "pantry",
+          "atlasSha256": "fed2260c23770b0de389445fb4b08c8f133fc9aa345c3a404ab24f9581d38dba",
+          "sha256": "7443952b6b630025f6732f57f02a391c88590a046fb4ceb5fb4b0504f2756172"
+        },
+        {
+          "id": "heritage-tea-sweets_3",
+          "text": "Зефир",
+          "path": "art/cozy271/subjects/zefir.webp",
+          "source": "owner-approved-original-sample",
+          "sha256": "4b4dce764dc0aff86fcb011befae9cd09fe9e1eae881d8e44283725cc0cf8dc6"
+        },
+        {
+          "id": "heritage-tea-sweets_4",
+          "text": "Ириска",
+          "path": "art/cozy271/subjects/toffee.webp",
+          "source": "new-original-atlas",
+          "atlas": "pantry",
+          "atlasSha256": "fed2260c23770b0de389445fb4b08c8f133fc9aa345c3a404ab24f9581d38dba",
+          "sha256": "c8e6ccbe7d3a203694737926003ce569bebb2bcf1c833c5d7b2d0ac77cb28ad2"
+        },
+        {
+          "id": "heritage-tea-sweets_5",
+          "text": "Варенье",
+          "path": "art/cozy271/subjects/preserves.webp",
+          "source": "new-original-atlas",
+          "atlas": "pantry",
+          "atlasSha256": "fed2260c23770b0de389445fb4b08c8f133fc9aa345c3a404ab24f9581d38dba",
+          "sha256": "dce9f51b51b71c24950b0b69d4d6eb2d4864383ffe453c3edd975a3470c20e4e"
+        }
+      ]
+    },
+    {
+      "level": 23,
+      "category": "cozy-home-cooking",
+      "dealId": "campaign-ha4-23-2302002-9eb00297b423fd67-4d39fbb5-core-stage1-v1-prerelease267-v1-cozy271-v1-m1",
+      "cards": [
+        {
+          "id": "cozy-home-cooking_1",
+          "text": "Пельмени",
+          "path": "art/cozy271/subjects/pelmeni.webp",
+          "source": "new-original-atlas",
+          "atlas": "produce",
+          "atlasSha256": "de049393ae270bab3c00eb84ffd1de84a410a0b4aa17fd2dd92c20bcf0c9a839",
+          "sha256": "596e1ba44a6bb2e17f784a649779787a8fd27abe8f0e0376c9d54e0e05435261"
+        },
+        {
+          "id": "cozy-home-cooking_2",
+          "text": "Блины",
+          "path": "art/cozy271/subjects/blini.webp",
+          "source": "new-original-atlas",
+          "atlas": "produce",
+          "atlasSha256": "de049393ae270bab3c00eb84ffd1de84a410a0b4aa17fd2dd92c20bcf0c9a839",
+          "sha256": "7de6cd26289323e323c408dfe37476deff63463bd6674ed970fa041e4e6a3211"
+        },
+        {
+          "id": "cozy-home-cooking_3",
+          "text": "Чугунок",
+          "path": "art/cozy271/subjects/chugunok.webp",
+          "source": "retained-original",
+          "sha256": "e734ca640675516007f217ba0018773f413e647705b795be09a3d66cd79342b5"
+        },
+        {
+          "id": "cozy-home-cooking_4",
+          "text": "Кулич",
+          "path": "art/cozy271/subjects/kulich.webp",
+          "source": "new-original-atlas",
+          "atlas": "pantry",
+          "atlasSha256": "fed2260c23770b0de389445fb4b08c8f133fc9aa345c3a404ab24f9581d38dba",
+          "sha256": "54d279f2173d4744780322ede6fe251f48877ffb27c07ec4bde245833b769245"
+        }
+      ]
+    },
+    {
+      "level": 37,
+      "category": "cozy-field-flowers",
+      "dealId": "campaign-ha4-37-37007-95788e655258a1c7-a4368bff-core-stage1-v1-prerelease267-v1-cozy271-v1-m1",
+      "cards": [
+        {
+          "id": "cozy-field-flowers_1",
+          "text": "Ромашка",
+          "path": "art/cozy271/subjects/daisy.webp",
+          "source": "retained-original",
+          "sha256": "25c4a5eeb483140e82ba9a7166c679cd40e3b1722695096af90236669c6e7a23"
+        },
+        {
+          "id": "cozy-field-flowers_2",
+          "text": "Василёк",
+          "path": "art/cozy271/subjects/cornflower.webp",
+          "source": "owner-approved-original-sample",
+          "sha256": "b9582a140f3485b14f438222ffb6233a644107f65c78c606387ee8ecddc714b3"
+        },
+        {
+          "id": "cozy-field-flowers_3",
+          "text": "Клевер",
+          "path": "art/cozy271/subjects/clover.webp",
+          "source": "retained-original",
+          "sha256": "4a2bf58f57c6b81a34a6b0473f04d778f08ec7b6b41666afad598192d4c5aef1"
+        },
+        {
+          "id": "cozy-field-flowers_4",
+          "text": "Одуванчик",
+          "path": "art/cozy271/subjects/dandelion.webp",
+          "source": "new-original-atlas",
+          "atlas": "produce",
+          "atlasSha256": "de049393ae270bab3c00eb84ffd1de84a410a0b4aa17fd2dd92c20bcf0c9a839",
+          "sha256": "5c0695b2162a7f012c2ad73592bafd1a12808e6202af767897d7252cf5c7b5ae"
+        }
+      ]
+    },
+    {
+      "level": 38,
+      "category": "cozy-dacha",
+      "dealId": "campaign-ha4-38-38102-cb61fa0f71325739-683e7966-core-stage1-v1-prerelease267-v1-cozy271-v1-m1",
+      "cards": [
+        {
+          "id": "cozy-dacha_1",
+          "text": "Наличник",
+          "path": "art/cozy271/subjects/dacha-window.webp",
+          "source": "new-original-atlas",
+          "atlas": "winter",
+          "atlasSha256": "ad8a56d5beb4c3d1ae95e7e34c380f11def96950219e6d5b0637c813663b5162",
+          "sha256": "156d7e4757d11dab164a9fb467831809beea97ffa67f4130bfa29f97881dfc46"
+        },
+        {
+          "id": "cozy-dacha_2",
+          "text": "Лейка",
+          "path": "art/cozy271/subjects/watering-can.webp",
+          "source": "new-original-atlas",
+          "atlas": "winter",
+          "atlasSha256": "ad8a56d5beb4c3d1ae95e7e34c380f11def96950219e6d5b0637c813663b5162",
+          "sha256": "90ee35270351daf9985e81291e77f81ee130a933d22ed438136ab71307ed9b08"
+        },
+        {
+          "id": "cozy-dacha_3",
+          "text": "Ящик яблок",
+          "path": "art/cozy271/subjects/apple-crate.webp",
+          "source": "new-original-atlas",
+          "atlas": "produce",
+          "atlasSha256": "de049393ae270bab3c00eb84ffd1de84a410a0b4aa17fd2dd92c20bcf0c9a839",
+          "sha256": "df38c8f0f53d501738a324735a1b58f08fbd0e3f22c06bfdc53bbfb8017c6106"
+        },
+        {
+          "id": "cozy-dacha_4",
+          "text": "Скамейка",
+          "path": "art/cozy271/subjects/garden-bench.webp",
+          "source": "retained-original",
+          "sha256": "c5cab441d9c575d505e3f23b139145037365091894d6179a11264db733dd6c55"
+        }
+      ]
+    },
+    {
+      "level": 45,
+      "category": "cozy-winter-games",
+      "dealId": "campaign-ha4-45-4502027-70f94c9b5bec89f3-210dc7fb-core-stage1-v1-prerelease267-v1-cozy271-v1-m1",
+      "cards": [
+        {
+          "id": "cozy-winter-games_1",
+          "text": "Санки",
+          "path": "art/cozy271/subjects/sled.webp",
+          "source": "new-original-atlas",
+          "atlas": "winter",
+          "atlasSha256": "ad8a56d5beb4c3d1ae95e7e34c380f11def96950219e6d5b0637c813663b5162",
+          "sha256": "9c558b13ac80eeaf6122a191e24bb0e1204058501d2477ab32c6fe5b8bd7fcdf"
+        },
+        {
+          "id": "cozy-winter-games_2",
+          "text": "Коньки",
+          "path": "art/cozy271/subjects/skates.webp",
+          "source": "new-original-atlas",
+          "atlas": "winter",
+          "atlasSha256": "ad8a56d5beb4c3d1ae95e7e34c380f11def96950219e6d5b0637c813663b5162",
+          "sha256": "4cf082440372b6ca36ef7f28b857f6705171a4c91a946c6d5c3fa1ec9aa8e4d8"
+        },
+        {
+          "id": "cozy-winter-games_3",
+          "text": "Лыжи",
+          "path": "art/cozy271/subjects/skis.webp",
+          "source": "new-original-atlas",
+          "atlas": "winter",
+          "atlasSha256": "ad8a56d5beb4c3d1ae95e7e34c380f11def96950219e6d5b0637c813663b5162",
+          "sha256": "a171178a07639bf122cb867f827bd5b839c84d1be3d56cb248002b4e0d77cfd5"
+        },
+        {
+          "id": "cozy-winter-games_4",
+          "text": "Снеговик",
+          "path": "art/cozy271/subjects/snowman.webp",
+          "source": "owner-approved-original-sample",
+          "sha256": "ccdcd172eab0cc7a92682614c8a6612d0de06ebb049e8b37e713d49bc6f3a487"
+        }
+      ]
+    },
+    {
+      "level": 47,
+      "category": "cozy-forest-berries",
+      "dealId": "campaign-ha4-47-47123-eea095a820362246-84e52a17-core-stage1-v1-prerelease267-v1-cozy271-v1-m1",
+      "cards": [
+        {
+          "id": "cozy-forest-berries_1",
+          "text": "Черника",
+          "path": "art/cozy271/subjects/bilberry.webp",
+          "source": "new-original-atlas",
+          "atlas": "produce",
+          "atlasSha256": "de049393ae270bab3c00eb84ffd1de84a410a0b4aa17fd2dd92c20bcf0c9a839",
+          "sha256": "4382dd249c413dd57496cec0a86cd49eeb81a174396ce63c7dd18a4d796a8005"
+        },
+        {
+          "id": "cozy-forest-berries_2",
+          "text": "Брусника",
+          "path": "art/cozy271/subjects/lingonberry.webp",
+          "source": "retained-original",
+          "sha256": "4dce58c88733c7d4e91ed1fa027ae52b3fea5d9cc81349be8854e6f432d96759"
+        },
+        {
+          "id": "cozy-forest-berries_3",
+          "text": "Морошка",
+          "path": "art/cozy271/subjects/cloudberry.webp",
+          "source": "new-original-atlas",
+          "atlas": "produce",
+          "atlasSha256": "de049393ae270bab3c00eb84ffd1de84a410a0b4aa17fd2dd92c20bcf0c9a839",
+          "sha256": "8f33dd40713877d431bacc324f146aedd183fbda35077bc6e1b927bca92f69ee"
+        },
+        {
+          "id": "cozy-forest-berries_4",
+          "text": "Земляника",
+          "path": "art/cozy271/subjects/wild-strawberry.webp",
+          "source": "new-original-atlas",
+          "atlas": "produce",
+          "atlasSha256": "de049393ae270bab3c00eb84ffd1de84a410a0b4aa17fd2dd92c20bcf0c9a839",
+          "sha256": "f93dfd853a0c6847f75fef3a5eb959a108576508fcaab09c16aa125fa38af889"
+        }
+      ]
+    },
+    {
+      "level": 54,
+      "category": "cozy-tea-table",
+      "dealId": "campaign-ha4-54-54006-9e0b9b8a9548f7dd-a364a0ff-core-stage1-v1-prerelease267-v1-cozy271-v1-m1",
+      "cards": [
+        {
+          "id": "cozy-tea-table_1",
+          "text": "Самовар",
+          "path": "art/cozy271/subjects/samovar.webp",
+          "source": "owner-approved-original-sample",
+          "sha256": "3850d2785701fbf6c068ff782f22dab7b6f348de17163e557a8b7344d106fa96"
+        },
+        {
+          "id": "cozy-tea-table_2",
+          "text": "Подстаканник",
+          "path": "art/cozy271/subjects/tea-glass.webp",
+          "source": "new-original-atlas",
+          "atlas": "pantry",
+          "atlasSha256": "fed2260c23770b0de389445fb4b08c8f133fc9aa345c3a404ab24f9581d38dba",
+          "sha256": "6bb8598870947778cd8bc80f980a7ba95c8d6839166cfe280e6d06e7ededfe55"
+        },
+        {
+          "id": "cozy-tea-table_3",
+          "text": "Чайная чашка",
+          "path": "art/cozy271/subjects/tea-cup.webp",
+          "source": "new-original-atlas",
+          "atlas": "pantry",
+          "atlasSha256": "fed2260c23770b0de389445fb4b08c8f133fc9aa345c3a404ab24f9581d38dba",
+          "sha256": "70f9cc9baba4102b0e987739ffdff17f5c701183aab6ce3d0d42c7eeb0d4a54c"
+        },
+        {
+          "id": "cozy-tea-table_4",
+          "text": "Чайная ложка",
+          "path": "art/cozy271/subjects/teaspoon.webp",
+          "source": "new-original-atlas",
+          "atlas": "pantry",
+          "atlasSha256": "fed2260c23770b0de389445fb4b08c8f133fc9aa345c3a404ab24f9581d38dba",
+          "sha256": "f7ab5dbf68241bdea52bec269399f56046f26b818ed4e5696fe8277d7b489ecd"
+        }
+      ]
+    },
+    {
+      "level": 56,
+      "category": "cozy-folktales",
+      "dealId": "campaign-ha4-56-56005-ffba1406e18e1724-9ce6b22b-core-stage1-v1-prerelease267-v1-cozy271-v1-m1",
+      "cards": [
+        {
+          "id": "cozy-folktales_1",
+          "text": "Избушка на курьих ножках",
+          "path": "art/cozy271/subjects/hut.webp",
+          "source": "new-original-atlas",
+          "atlas": "winter",
+          "atlasSha256": "ad8a56d5beb4c3d1ae95e7e34c380f11def96950219e6d5b0637c813663b5162",
+          "sha256": "c7f3ecfeae6835c443e6edf45d0cc92be25b8ef74f89d695a4d6d43535eafe98"
+        },
+        {
+          "id": "cozy-folktales_2",
+          "text": "Перо Жар-птицы",
+          "path": "art/cozy271/subjects/firebird-feather.webp",
+          "source": "owner-approved-original-sample",
+          "sha256": "ffd26a3548536db3da140bc219f60aaf30a1dadd5ed248e241151f44a47b6c6f"
+        },
+        {
+          "id": "cozy-folktales_3",
+          "text": "Наливное яблочко",
+          "path": "art/cozy271/subjects/magic-apple.webp",
+          "source": "new-original-atlas",
+          "atlas": "winter",
+          "atlasSha256": "ad8a56d5beb4c3d1ae95e7e34c380f11def96950219e6d5b0637c813663b5162",
+          "sha256": "2df471385d4614d886d4763f98c32f3f93c8501794f26d68ba33e454d60ae8f8"
+        },
+        {
+          "id": "cozy-folktales_4",
+          "text": "Летучий корабль",
+          "path": "art/cozy271/subjects/flying-ship.webp",
+          "source": "new-original-atlas",
+          "atlas": "winter",
+          "atlasSha256": "ad8a56d5beb4c3d1ae95e7e34c380f11def96950219e6d5b0637c813663b5162",
+          "sha256": "b7e0ff60fda64b083b4c61cb107f3357de732bed2f31e55295bee460dab0b3e1"
+        }
+      ]
+    },
+    {
+      "level": 60,
+      "category": "cozy-garden",
+      "dealId": "campaign-ha4-60-6000283-d6b9c3f9b85a2422-0745a38e-core-stage1-v1-prerelease267-v1-cozy271-v1-m1",
+      "cards": [
+        {
+          "id": "cozy-garden_1",
+          "text": "Редис",
+          "path": "art/cozy271/subjects/radish.webp",
+          "source": "retained-original",
+          "sha256": "03dcb2dc14fae86c5ab58e018ed7c5477c8c027b3d5bf2058ef660dda42dbd24"
+        },
+        {
+          "id": "cozy-garden_2",
+          "text": "Огурец",
+          "path": "art/cozy271/subjects/cucumber.webp",
+          "source": "owner-approved-original-sample",
+          "sha256": "9f305fe599e1144308a62238398aa8c16fdd58973cc795395c66e4b925391153"
+        },
+        {
+          "id": "cozy-garden_3",
+          "text": "Подсолнух",
+          "path": "art/cozy271/subjects/sunflower.webp",
+          "source": "retained-original",
+          "sha256": "1bba9d8b0a640f1a6a33f58598d9ae66087486e39ce1f563cb34e057e1434be6"
+        },
+        {
+          "id": "cozy-garden_4",
+          "text": "Тыква",
+          "path": "art/cozy271/subjects/pumpkin.webp",
+          "source": "retained-original",
+          "sha256": "13f886eeae04d3368767a3a7a9431201fe4a4f1797e7c42ad310adb73bdea1b3"
+        }
+      ]
+    }
+  ]
+}

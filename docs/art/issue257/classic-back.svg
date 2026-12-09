@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="332" height="400" viewBox="0 0 332 400">
+  <defs>
+    <linearGradient id="wine" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#ac4240"/>
+      <stop offset=".55" stop-color="#842d34"/>
+      <stop offset="1" stop-color="#61222c"/>
+    </linearGradient>
+    <radialGradient id="field">
+      <stop stop-color="#af4c42"/>
+      <stop offset="1" stop-color="#732b32" stop-opacity="0"/>
+    </radialGradient>
+    <path id="silhouette" d="M49 1h234c29 0 48 21 48 49v291c0 31-18 57-53 57H54c-36 0-53-26-53-57V50C1 22 20 1 49 1Z"/>
+    <g id="branch">
+      <path d="M0 113C-25 54-12 0 35-62 58-92 75-104 100-108" fill="none" stroke="#eac78e" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-9 61C-40 63-67 47-75 24c29-4 54 9 66 37ZM-8 29C11 4 40-2 59 11 45 32 17 37-8 29ZM1-2C-30-4-47-24-49-47-23-43-4-28 1-2ZM17-30c16-26 45-33 64-23-13 23-40 32-64 23ZM42-68C19-79 8-99 11-121c26 7 37 25 31 53Zm23-23c8-24 27-34 45-30-7 18-22 31-45 30Z" fill="#eac78e"/>
+      <path d="M-10 74c-12-24-21-45-42-53m70-61c12-18 22-20 42-22M44-70c16-8 30-7 45-2" fill="none" stroke="#eac78e" stroke-width="2.5" stroke-linecap="round"/>
+      <g fill="#de6c51" stroke="#f0c287" stroke-width="1.7">
+        <circle cx="-51" cy="17" r="8"/><circle cx="-64" cy="12" r="6"/><circle cx="-52" cy="4" r="6.5"/>
+        <circle cx="88" cy="-70" r="8"/><circle cx="101" cy="-72" r="6.5"/><circle cx="93" cy="-59" r="6"/>
+      </g>
+    </g>
+  </defs>
+  <use href="#silhouette" fill="url(#wine)"/>
+  <path d="M49 5h234c26 0 43 19 43 46v290c0 31-17 52-48 52H54c-31 0-48-21-48-52V51C6 24 23 5 49 5Z" fill="url(#field)" stroke="#dfb47c" stroke-width="3"/>
+  <rect x="14" y="14" width="304" height="371" rx="36" fill="none" stroke="#eac78e" stroke-opacity=".58" stroke-width="1.6"/>
+  <use href="#branch" transform="translate(165 190) rotate(9)"/>
+  <use href="#branch" transform="translate(167 210) rotate(189)"/>
+  <g transform="translate(166 200)">
+    <path d="M0-35C4-19 8-13 17-15c21-5 31 15 17 26-7 5-13 0-18 5-3 4 2 11-4 17-8 7-12-3-12-3s-4 10-12 3c-6-6-1-13-4-17-5-5-11 0-18-5-14-11-4-31 17-26 9 2 13-4 17-20Z" fill="#e7bd80" stroke="#772d32" stroke-width="3"/>
+    <path d="M0-18c6 11 14 14 20 18-9 5-16 11-20 21C-4 11-11 5-20 0c6-4 14-7 20-18Z" fill="#a53636"/>
+    <circle r="5" fill="#f2cb8c"/>
+  </g>
+</svg>

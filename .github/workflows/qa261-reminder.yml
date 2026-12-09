@@ -1,0 +1,151 @@
+name: Android reminder and ad recovery acceptance
+on:
+  push:
+    branches: ['qa/261-reminder-acceptance', 'qa/automatic-reminder-sdk-recovery']
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: issue261-reminder-${{ github.repository }}-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  reminder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: test
+      ASOC_APK_VARIANT: debug
+      VITE_ASOC_ISSUANCE: rc255-v1
+      ASOC_RC: '1'
+      QA_EVIDENCE: .recording/issue261-reminder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Restore the accepted pinned dependency cache without writing private source back
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: node --test tests/infrastructure/signed-android-retry.test.mjs
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - name: Prepare canonical native acceptance saves outside the shipped payload
+        run: |
+          npx vite build --ssr tools/qa/release255-native-fixtures.ts --outDir .recording/r255-native-fixture-build
+          node .recording/r255-native-fixture-build/release255-native-fixtures.js
+          cp .recording/issue255/native-fixtures.json "$RUNNER_TEMP/r255-native-fixtures.json"
+      - run: npm run android:sync
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+          key: asoc-solitair-preview-signing-v2
+      - name: Ensure the explicit preview signing key exists
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/asoc-debug-signing"
+          if [ ! -s "$RUNNER_TEMP/asoc-debug-signing/debug.keystore" ]; then
+            echo '::error::The existing preview signing identity is required; do not generate a replacement key.'
+            exit 1
+          fi
+      - name: Build signed preview APK
+        shell: bash
+        run: |
+          if ./gradlew --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee "$RUNNER_TEMP/asoc-gradle.log"; then
+            exit 0
+          fi
+          grep -q 'https://repo.maven.apache.org/maven2' "$RUNNER_TEMP/asoc-gradle.log"
+          ASOC_MAVEN_CENTRAL_MIRROR=1 ./gradlew --no-daemon --init-script ci-maven-mirror.gradle testDebugUnitTest assembleDebug
+          echo 'ASOC_MAVEN_CENTRAL_MIRROR=1' >> "$GITHUB_ENV"
+        working-directory: native/android
+        env:
+          ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+      - name: Verify the preview APK signature
+        run: |
+          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs native/android/app/build/outputs/apk/debug/app-debug.apk
+          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs native/android/app/build/outputs/apk/debug/app-debug.apk | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
+          $ANDROID_HOME/build-tools/36.0.0/aapt dump badging native/android/app/build/outputs/apk/debug/app-debug.apk | head -1
+      - run: |
+          python3 tools/qa/verify-release-apk.py native/android/app/build/outputs/apk/debug/app-debug.apk
+          python3 tools/qa/verify-android-identity.py native/android/app/build/outputs/apk/debug/app-debug.apk
+          cp dist/release-manifest.json "$RUNNER_TEMP/release-manifest-debug.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/release-manifest-debug.json
+            ${{ runner.temp }}/r255-native-fixtures.json
+            native/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46727940262
+          name: android-builds-rc255-v1
+          path: .recording/reminder-code72
+      - name: Start only the Android recorder and API36 emulator
+        id: android-boot
+        run: |
+          npx playwright install android
+          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/signed-android-avd"
+          mkdir -p "$ANDROID_AVD_HOME" "$QA_EVIDENCE"
+          echo no | avdmanager create avd --force --name replay --path "$ANDROID_AVD_HOME/replay.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd replay -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$QA_EVIDENCE/emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+      - name: Check the real Android reminder on the signed L1 APK
+        run: |
+          export ASOC_NATIVE_FIXTURES="$RUNNER_TEMP/r255-native-fixtures.json"
+          apk=native/android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum "$apk" > "$QA_EVIDENCE/installed-apk.sha256"
+          adb install "$apk"
+          node tools/qa/issue261-native-reminder.mjs
+      - name: Check Android test banner and both preloaded video formats
+        if: ${{ !cancelled() && steps.android-boot.outcome == 'success' }}
+        env:
+          ASOC_NATIVE_FIXTURES: ${{ runner.temp }}/r255-native-fixtures.json
+        run: node tools/qa/rc-ad-availability.mjs
+      - name: Verify code72 to candidate in-place upgrade
+        if: ${{ !cancelled() && steps.android-boot.outcome == 'success' }}
+        env:
+          ASOC_UPGRADE_CASE: heritage
+          ASOC_VERIFY_PENDING_UPGRADE: '1'
+          ASOC_UPGRADE_FROM_CODE: '72'
+          ASOC_UPGRADE_NEW_DIR: native/android/app/build/outputs/apk/debug
+          ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+          ASOC_NATIVE_FIXTURES: ${{ runner.temp }}/r255-native-fixtures.json
+          ASOC_NATIVE_OUT: .recording/issue261-reminder/upgrade
+        run: |
+          old_apk=$(find .recording/reminder-code72 -name app-debug.apk -print -quit)
+          echo "a5444ddbdfe9e41452cf727d9b8164c9bbc9044e679edd720fb0e764807eede0  $old_apk" | sha256sum -c -
+          adb uninstall "$ASOC_NATIVE_PACKAGE"
+          adb install "$old_apk"
+          node tools/qa/pf253-native-upgrade.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue261-actual-reminder
+          path: .recording/issue261-reminder/
+          retention-days: 14

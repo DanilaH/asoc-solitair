@@ -1,0 +1,146 @@
+name: Finish only the two interrupted browser scenarios
+on:
+  push:
+    branches: ['qa/260-browser-evidence']
+permissions:
+  contents: read
+concurrency:
+  group: q260-evidence-${{ github.repository }}-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  cohesion:
+    runs-on: ubuntu-24.04
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: disabled
+      ASOC_MVP_DEMO: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - name: Replay the failed cold touch scenario on the ordinary build
+        run: |
+          npm run build
+          npx playwright install --with-deps chromium
+          ASOC_CORE_RECORD=1 npx playwright test tests/browser/campaign-core-stage1.spec.ts --grep 'cold start' --project=phone --workers=1 --output=test-results/campaign-core-stage1
+      - name: Recover a fullscreen presentation with no terminal callback
+        run: npx vitest run tests/unit/platform.test.ts -t 'recovers presentation on confirmed foreground'
+      - name: Verify Card Table B across compact and tall ordinary screens
+        env:
+          ASOC_POLISH_RECORD: '1'
+        run: npx playwright test tests/browser/release-polish.spec.ts --project=compact --output=test-results/release-polish
+      - name: Build the archived PR227 policy for historical UI contracts
+        env:
+          VITE_ASOC_ARCHIVE_227: '1'
+        run: |
+          cp dist/release-manifest.json .recording/ordinary-release-manifest.json
+          npm run build
+      - name: Audit C8 release geometry and capture its UI
+        env:
+          ASOC_CASUAL_RECORD: '1'
+        run: npx playwright test tests/browser/c8-ui-205.spec.ts tests/browser/c8-ftue-210.spec.ts tests/browser/c8-ads-210.spec.ts tests/browser/c8-casual-210.spec.ts tests/browser/c8-surfaces-210.spec.ts --project=compact --output=test-results/c8-ui
+      - name: Record ordinary C8 tutorial first use on both phone sizes
+        env:
+          ASOC_FTUE_RECORD: '1'
+        run: npx playwright test tests/browser/c8-ftue-presets.spec.ts --output=test-results/c8-ftue-presets
+      - name: Verify saved rights and reward lifecycle through ordinary touch UI
+        run: npx playwright test tests/browser/integrated-release.spec.ts tests/browser/mvp-cohesion-core.spec.ts tests/browser/mvp-cohesion-retention.spec.ts tests/browser/mvp-cohesion-shuffle.spec.ts --output=test-results/mvp-cohesion
+      - name: Verify the offline fixture build separately
+        env:
+          VITE_HITAPPS_FIXTURES: '1'
+          VITE_ASOC_ARCHIVE_227: '1'
+        run: |
+          npm run build
+          npx playwright test tests/browser/hitapps-rules4.spec.ts tests/browser/mvp-cohesion-core.spec.ts --grep 'candidate picker|exact replay|fixed retry|ambiguous level-picker' --output=test-results/hitapps-fixtures
+          npx playwright test tests/browser/special-materials.spec.ts --project=compact --output=test-results/special-materials
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mvp-cohesion-evidence
+          if-no-files-found: error
+          path: |
+            test-results/mvp-cohesion/
+            test-results/c8-ui/
+            test-results/c8-ftue-presets/
+            test-results/campaign-core-stage1/
+            test-results/release-polish/
+            test-results/hitapps-fixtures/
+            test-results/special-materials/
+            .recording/c8-grid.txt
+            .recording/mvp-unit-results.json
+            .recording/e4-m1-unit-results.json
+            .recording/e4-m1/
+            .recording/stage3/
+            .recording/ca236/
+            .recording/ca244/
+            .recording/ordinary-release-manifest.json
+          retention-days: 7
+  release255-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: disabled
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npx playwright install --with-deps chromium
+      - name: Prepare exact heritage fixtures and RC web content
+        run: |
+          VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/verify-heritage.ts --outDir .recording/r257-verify-build
+          node .recording/r257-verify-build/verify-heritage.js
+          VITE_ASOC_ISSUANCE=rc255-v1 npm run build
+      - name: Record the same live screens and board bounds on the exact R255 parent and H01–H06 candidate
+        run: |
+          git fetch --no-tags --depth=1 origin bb9d3337a2ccfc331d827b4e023b118b37b35c4e
+          git worktree add --detach .recording/r257-before bb9d3337a2ccfc331d827b4e023b118b37b35c4e
+          ln -s "$GITHUB_WORKSPACE/node_modules" .recording/r257-before/node_modules
+          (cd .recording/r257-before && VITE_ASOC_ISSUANCE=rc255-v1 npm run build)
+          node tools/qa/record-heritage.mjs .recording/r257-before/dist
+      - name: Record the exact PR254 baseline beside the candidate without changing its artifact
+        run: |
+          git fetch --no-tags --depth=1 origin f1ffac26501e9a848a7e3a20e19d9c574ba6f706
+          git worktree add --detach .recording/r255-before f1ffac26501e9a848a7e3a20e19d9c574ba6f706
+          ln -s "$GITHUB_WORKSPACE/node_modules" .recording/r255-before/node_modules
+          VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/release255-visual-fixtures.ts --outDir .recording/r255-visual-fixture-build
+          node .recording/r255-visual-fixture-build/release255-visual-fixtures.js
+          cd .recording/r255-before
+          VITE_ASOC_CAMPAIGN_PLAYTEST=azur21-v1 npm run build
+          cp "$GITHUB_WORKSPACE/tests/browser/release255-visual.spec.ts" tests/browser/
+          ASOC_R255_VISUAL=1 ASOC_R255_PHASE=before ASOC_R255_FIXTURES="$GITHUB_WORKSPACE/.recording/issue255/visual-fixtures.json" ASOC_R255_OUT="$GITHUB_WORKSPACE/.recording/issue255/visual-before" npx playwright test tests/browser/release255-visual.spec.ts --grep 'Actual same-seed|Actual Home' --project=phone --workers=1 --output=.recording/visual-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release255-comparison-and-regression
+          path: |
+            .recording/issue255/
+            .recording/issue257/
+            .recording/issue260/
+            .recording/pf253/packet-owner-policy.json
+            docs/qa/issue255/
+            test-results/
+            playwright-report/
+          retention-days: 14

@@ -1,0 +1,2057 @@
+{
+  "reference": "https://chatgpt.com/library?file_id=libfile_fde3_f-09e95d39255481918df86672cf034d61_2841ca9da26c8191b7a266fa9b41a810&account_id=personal",
+  "referenceSHA256": "b13999afc8e1d1677f76978e76b0dac4c416b66868353083ba8dc21b98293ef8",
+  "baseline": "62e5677ed8bcb1d1e64a23d7910ed49dc92e5fe9",
+  "items": [
+    {
+      "creativeId": "daily.calendar",
+      "slot": "largeIcon",
+      "before": "art/cozy271/events/calendar.webp",
+      "after": "art/cozy271/events/calendar.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Раздача дня",
+        "Запрос уведомлений"
+      ],
+      "reasons": [
+        "daily.milestone",
+        "daily.new",
+        "daily.resume",
+        "tasks.weekstart"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/events/calendar.webp",
+      "sha256": "5cf596c6735d5312c65455e796800501b72ad0770d5403adba01ade7778d0160"
+    },
+    {
+      "creativeId": "daily.cards",
+      "slot": "largeIcon",
+      "before": "art/generated/card-back-classic-012.webp",
+      "after": "art/generated/card-back-classic-012.webp",
+      "decision": "KEEP",
+      "scene": [],
+      "reasons": [
+        "daily.new",
+        "daily.resume",
+        "daily.milestone"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/generated/card-back-classic-012.webp",
+      "sha256": "d1453b8165c3fcb4fc0d6f971113deb19f026910e75768532531eb2b1b2bac5f"
+    },
+    {
+      "creativeId": "bonus.rowan",
+      "slot": "largeIcon",
+      "before": "art/cozy271/events/bonus-rowan-back.webp",
+      "after": "art/cozy271/events/bonus-rowan-back.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Бонус дня"
+      ],
+      "reasons": [
+        "bonus.new",
+        "bonus.ready",
+        "bonus.resume"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/events/bonus-rowan-back.webp",
+      "sha256": "da5f68ee6682106421f23df4e913144f312fcd3a14d728f55fa2650cb0358c85"
+    },
+    {
+      "creativeId": "bonus.gift",
+      "slot": "largeIcon",
+      "before": "art/cozy271/events/gift.webp",
+      "after": "art/cozy271/events/gift.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Бонус дня",
+        "Награды",
+        "Главная",
+        "Запрос уведомлений"
+      ],
+      "reasons": [
+        "bonus.ready",
+        "bonus.new"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/events/gift.webp",
+      "sha256": "55f7cdc140b9d3ebdc9f4c7f52f49835ec17d304ab4820b9d7cb56241338d1c8"
+    },
+    {
+      "creativeId": "tasks.notebook",
+      "slot": "largeIcon",
+      "before": "art/cozy271/events/journal.webp",
+      "after": "art/cozy271/events/journal.webp",
+      "decision": "REDRAW",
+      "scene": [
+        "Задания",
+        "Витрина событий"
+      ],
+      "reasons": [
+        "tasks.current",
+        "tasks.near",
+        "tasks.ready",
+        "tasks.rollover",
+        "tasks.weekly",
+        "tasks.weekstart",
+        "tasks.chest"
+      ],
+      "reason": "Журнал заданий и витрина событий. Одна крупная ветка и застёжка вместо резьбы.",
+      "source": "R3 · отдельный авторский предмет · 002b7e08-b7d7-4577-b44e-6357a1247a35",
+      "sha256": "22b5382e42d7cdadf382782186f92a212a0f08c87ef5067d499e899e3b6021e5"
+    },
+    {
+      "creativeId": "tasks.star",
+      "slot": "largeIcon",
+      "before": "art/cozy271/events/task-star.webp",
+      "after": "art/cozy271/events/task-star.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Задания",
+        "Награды"
+      ],
+      "reasons": [
+        "tasks.current",
+        "tasks.near",
+        "tasks.ready"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/events/task-star.webp",
+      "sha256": "6d95a9607308bdaa518851d2d6935e6691613d00f066b9e4899f54056cd45299"
+    },
+    {
+      "creativeId": "tasks.medal",
+      "slot": "largeIcon",
+      "before": "art/cozy271/events/medal.webp",
+      "after": "art/cozy271/events/medal.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Серия побед",
+        "Задания",
+        "Запрос уведомлений"
+      ],
+      "reasons": [
+        "tasks.rollover",
+        "tasks.weekly",
+        "tasks.chest"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/events/medal.webp",
+      "sha256": "004fa6902ce7ca303defe77d2ca30e21d7eac8a60351f020dfee5d51f7acf5a3"
+    },
+    {
+      "creativeId": "tasks.chest",
+      "slot": "largeIcon",
+      "before": "art/rewards269/larets-closed.webp",
+      "after": "art/rewards269/larets-closed.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Окно награды",
+        "Путь сокровищ",
+        "Недельный сундук",
+        "Подарок за возвращение"
+      ],
+      "reasons": [
+        "tasks.chest"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/rewards269/larets-closed.webp",
+      "sha256": "2c544f13d944257cd9181d4a69dc817c44c8d363af1c0cd629227af7f4a1ecd8"
+    },
+    {
+      "creativeId": "treasure.trail",
+      "slot": "largeIcon",
+      "before": "art/treasure/chest.svg",
+      "after": "art/notifications276/treasure-trail.webp",
+      "decision": "DERIVATIVE",
+      "scene": [
+        "Путь сокровищ"
+      ],
+      "reasons": [
+        "treasure.archive",
+        "treasure.expiry",
+        "treasure.free",
+        "treasure.start"
+      ],
+      "reason": "Маршрут использует тот же закрытый ларец, что и игра.",
+      "source": "art/rewards269/larets-closed.webp",
+      "sha256": "aaf5eb9eda8004fd806157e9975a305ccd2bb731ed7d1c76a31b4bf524605df2"
+    },
+    {
+      "creativeId": "treasure.trail",
+      "slot": "bigPicture",
+      "before": "art/cozy271/scenes/woodland.webp",
+      "after": "art/cozy271/scenes/woodland.webp",
+      "decision": "KEEP",
+      "scene": [],
+      "reasons": [
+        "treasure.archive",
+        "treasure.expiry",
+        "treasure.free",
+        "treasure.start"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/scenes/woodland.webp",
+      "sha256": "73d9fe52d770762fa12fc154423a75aedab66b1380104f4dde6dc74f7e29c1e2"
+    },
+    {
+      "creativeId": "treasure.token",
+      "slot": "largeIcon",
+      "before": "art/treasure/coin.svg",
+      "after": "art/notifications276/treasure-coin.webp",
+      "decision": "DERIVATIVE",
+      "scene": [
+        "Путь сокровищ"
+      ],
+      "reasons": [
+        "treasure.free"
+      ],
+      "reason": "Шторка показывает игровую монету; знак валюты сохранён.",
+      "source": "art/generated/coin.webp",
+      "sha256": "4d9169f643cd7dd6b1af66d26b2aaf4193029a3588cf0e520e8bdbfba52e6563"
+    },
+    {
+      "creativeId": "treasure.chest",
+      "slot": "largeIcon",
+      "before": "art/treasure/final-chest.svg",
+      "after": "art/notifications276/treasure-chest.webp",
+      "decision": "DERIVATIVE",
+      "scene": [
+        "Путь сокровищ"
+      ],
+      "reasons": [
+        "treasure.archive",
+        "treasure.chest"
+      ],
+      "reason": "Силуэт открытого игрового ларца. Отдельный статичный кадр для малой миниатюры.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/rewards269/larets-open.webp",
+      "sha256": "1c20afdbf0ea6c4bea03d61d770c780cf8e0897a2da9ada843beb25a5be71110"
+    },
+    {
+      "creativeId": "treasure.chest",
+      "slot": "bigPicture",
+      "before": "art/cozy271/scenes/woodland.webp",
+      "after": "art/cozy271/scenes/woodland.webp",
+      "decision": "KEEP",
+      "scene": [],
+      "reasons": [
+        "treasure.archive",
+        "treasure.chest"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/scenes/woodland.webp",
+      "sha256": "73d9fe52d770762fa12fc154423a75aedab66b1380104f4dde6dc74f7e29c1e2"
+    },
+    {
+      "creativeId": "treasure.hourglass",
+      "slot": "largeIcon",
+      "before": "art/cozy271/events/hourglass.webp",
+      "after": "art/cozy271/events/hourglass.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Окно результата",
+        "Путь сокровищ"
+      ],
+      "reasons": [
+        "treasure.expiry",
+        "treasure.start",
+        "treasure.archive"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/events/hourglass.webp",
+      "sha256": "2fd373f3f671f9f5378cee49aa4e61bb95164350eed689f63c2444c0c14e5cd9"
+    },
+    {
+      "creativeId": "streak.medal",
+      "slot": "largeIcon",
+      "before": "art/cozy271/events/medal.webp",
+      "after": "art/cozy271/events/medal.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Серия побед",
+        "Задания",
+        "Запрос уведомлений"
+      ],
+      "reasons": [
+        "streak.near",
+        "streak.ready"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/events/medal.webp",
+      "sha256": "004fa6902ce7ca303defe77d2ca30e21d7eac8a60351f020dfee5d51f7acf5a3"
+    },
+    {
+      "creativeId": "streak.trophy",
+      "slot": "largeIcon",
+      "before": "art/cozy271/events/trophy.webp",
+      "after": "art/cozy271/events/trophy.webp",
+      "decision": "REDRAW",
+      "scene": [
+        "Окно результата",
+        "Серия побед"
+      ],
+      "reasons": [
+        "streak.near",
+        "streak.ready"
+      ],
+      "reason": "Кубок серии и окно победы. Золотая чаша, бордовое основание, один мотив.",
+      "source": "R3 · отдельный авторский предмет · 087c0d8e-eff1-4318-a9a6-3b0ac383678e",
+      "sha256": "d7dc8fb74cc0cf639b0c73e7f240994a22d994397a0d8395121d92d25ce72589"
+    },
+    {
+      "creativeId": "resume.cards",
+      "slot": "largeIcon",
+      "before": "art/generated/card-back-classic-012.webp",
+      "after": "art/generated/card-back-classic-012.webp",
+      "decision": "KEEP",
+      "scene": [],
+      "reasons": [
+        "resume.saved"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/generated/card-back-classic-012.webp",
+      "sha256": "d1453b8165c3fcb4fc0d6f971113deb19f026910e75768532531eb2b1b2bac5f"
+    },
+    {
+      "creativeId": "resume.linen",
+      "slot": "largeIcon",
+      "before": "art/cozy271/tables/linen-back.webp",
+      "after": "art/cozy271/tables/linen-back.webp",
+      "decision": "KEEP",
+      "scene": [],
+      "reasons": [
+        "resume.saved"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/tables/linen-back.webp",
+      "sha256": "b2aaa0379c7eb27140db710fcca113c308f7b3c4a7577c32a6dcd05d5ebda887"
+    },
+    {
+      "creativeId": "return.sprig",
+      "slot": "largeIcon",
+      "before": "art/cozy271/subjects/rowan-sprig.webp",
+      "after": "art/notifications276/rowan.webp",
+      "decision": "DERIVATIVE",
+      "scene": [],
+      "reasons": [
+        "return.d1",
+        "return.d14",
+        "return.d3",
+        "return.d30",
+        "return.d7"
+      ],
+      "reason": "Малая рябина для шторки. Лицевая иллюстрация C10 использует свой исходный файл.",
+      "source": "R3 · отдельный авторский предмет · 7468ca60-92f2-44bc-9989-fe23a7c9576f",
+      "sha256": "e3c27283cd889fd7bc776092916d1d59f1afb0eec7d621d07a9a11dc31eaf038"
+    },
+    {
+      "creativeId": "return.tea",
+      "slot": "largeIcon",
+      "before": "art/cozy271/events/tea.webp",
+      "after": "art/cozy271/events/tea.webp",
+      "decision": "REDRAW",
+      "scene": [
+        "Чайная пауза"
+      ],
+      "reasons": [
+        "return.d1",
+        "return.d14",
+        "return.d3",
+        "return.d30",
+        "return.d7"
+      ],
+      "reason": "Чайная пауза и возвращение. Керамика, простое блюдце и небольшой рисунок.",
+      "source": "R3 · отдельный авторский предмет · 63adf3c2-90e1-4326-a522-bfca233e6e17",
+      "sha256": "f36c17f7d98f2d8a68b8b5b171b72c85e70a554bbcf8baaf3e594ea968422a1f"
+    },
+    {
+      "creativeId": "return.gift",
+      "slot": "largeIcon",
+      "before": "art/cozy271/events/gift.webp",
+      "after": "art/cozy271/events/gift.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Бонус дня",
+        "Награды",
+        "Главная",
+        "Запрос уведомлений"
+      ],
+      "reasons": [
+        "return.gift",
+        "return.d7",
+        "return.d14",
+        "return.d30"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/events/gift.webp",
+      "sha256": "55f7cdc140b9d3ebdc9f4c7f52f49835ec17d304ab4820b9d7cb56241338d1c8"
+    },
+    {
+      "creativeId": "return.gift",
+      "slot": "bigPicture",
+      "before": "art/cozy271/scenes/evening.webp",
+      "after": "art/cozy271/scenes/evening.webp",
+      "decision": "KEEP",
+      "scene": [],
+      "reasons": [
+        "return.gift",
+        "return.d7",
+        "return.d14",
+        "return.d30"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/scenes/evening.webp",
+      "sha256": "6dddd1e67252e918ee36710966d04816c8aed553f0da78651ff70731060a50e0"
+    },
+    {
+      "creativeId": "return.chest",
+      "slot": "largeIcon",
+      "before": "art/rewards269/larets-closed.webp",
+      "after": "art/rewards269/larets-closed.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Окно награды",
+        "Путь сокровищ",
+        "Недельный сундук",
+        "Подарок за возвращение"
+      ],
+      "reasons": [
+        "return.gift",
+        "return.d7",
+        "return.d14",
+        "return.d30"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/rewards269/larets-closed.webp",
+      "sha256": "2c544f13d944257cd9181d4a69dc817c44c8d363af1c0cd629227af7f4a1ecd8"
+    },
+    {
+      "creativeId": "return.chest",
+      "slot": "bigPicture",
+      "before": "art/rewards269/larets-opening.webp",
+      "after": "art/rewards269/larets-open.webp",
+      "decision": "DERIVATIVE",
+      "scene": [
+        "Путь сокровищ",
+        "Окно подарка"
+      ],
+      "reasons": [
+        "return.gift",
+        "return.d7",
+        "return.d14",
+        "return.d30"
+      ],
+      "reason": "Развёрнутое уведомление показывает один открытый игровой ларец.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/rewards269/larets-open.webp",
+      "sha256": "49c7ea1e5e43d789a5351593a6c539c4d7162cc6591ab9ea6d5d89e199d4c4b6"
+    },
+    {
+      "creativeId": "lives.heart",
+      "slot": "largeIcon",
+      "before": "art/ui/heart.webp",
+      "after": "art/ui/heart.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Кампания",
+        "Жизни"
+      ],
+      "reasons": [
+        "lives.refill"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/ui/heart.webp",
+      "sha256": "695a51d317f4304be784ee747979527a4cc3cfd3f5d2756b399a9bb21e750ddc"
+    },
+    {
+      "creativeId": "cosmetic.linen",
+      "slot": "largeIcon",
+      "before": "art/cozy271/tables/linen-back.webp",
+      "after": "art/cozy271/tables/linen-back.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Мастерская"
+      ],
+      "reasons": [
+        "cosmetic.near",
+        "cosmetic.unlocked"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/tables/linen-back.webp",
+      "sha256": "b2aaa0379c7eb27140db710fcca113c308f7b3c4a7577c32a6dcd05d5ebda887"
+    },
+    {
+      "creativeId": "cosmetic.rowan",
+      "slot": "largeIcon",
+      "before": "art/cozy271/tables/rowan-back.webp",
+      "after": "art/cozy271/tables/rowan-back.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Мастерская"
+      ],
+      "reasons": [
+        "cosmetic.near",
+        "cosmetic.unlocked"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/tables/rowan-back.webp",
+      "sha256": "30a2a2c1f5ef84f7d100fd2cfac165a64950850b3b6c3921c038ca577edcc4e9"
+    },
+    {
+      "creativeId": "cosmetic.embroidery",
+      "slot": "largeIcon",
+      "before": "art/cozy271/tables/embroidery-back.webp",
+      "after": "art/cozy271/tables/embroidery-back.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Мастерская"
+      ],
+      "reasons": [
+        "cosmetic.near",
+        "cosmetic.unlocked"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/tables/embroidery-back.webp",
+      "sha256": "2181dcf03ef3afbc168108a2bf4ee77fefba22d714b32fc1602b6accd869647e"
+    },
+    {
+      "creativeId": "cosmetic.gzhel",
+      "slot": "largeIcon",
+      "before": "art/cozy271/tables/gzhel-back.webp",
+      "after": "art/cozy271/tables/gzhel-back.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Мастерская"
+      ],
+      "reasons": [
+        "cosmetic.near",
+        "cosmetic.unlocked"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/tables/gzhel-back.webp",
+      "sha256": "0d8ab16259571747b9dda73fce94e6052ecf384cc14a3abaa3c47cd5e2bd971c"
+    },
+    {
+      "creativeId": "cosmetic.palekh",
+      "slot": "largeIcon",
+      "before": "art/cozy271/tables/palekh-back.webp",
+      "after": "art/cozy271/tables/palekh-back.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Мастерская"
+      ],
+      "reasons": [
+        "cosmetic.near",
+        "cosmetic.unlocked"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/cozy271/tables/palekh-back.webp",
+      "sha256": "647a07c8ba14bcc9ae1101e2e629df1cd461161abca89140ba7f9a524c119816"
+    },
+    {
+      "creativeId": "collection.A01-01",
+      "slot": "largeIcon",
+      "before": "art/collection/A01-01-thumb.webp",
+      "after": "art/collection/A01-01-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A01-01-thumb.webp",
+      "sha256": "eb5bc925271eee622aeb78759f52d721f5758c6085f341be1d9dc962f4700e3c"
+    },
+    {
+      "creativeId": "collection.A01-01",
+      "slot": "bigPicture",
+      "before": "art/collection/A01-01.webp",
+      "after": "art/collection/A01-01.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A01-01.webp",
+      "sha256": "de4738797259a1d19b5a4ab7d3c33f99a455ce755b2e08e3ba116f8a5bbcd30f"
+    },
+    {
+      "creativeId": "collection.A01-02",
+      "slot": "largeIcon",
+      "before": "art/collection/A01-02-thumb.webp",
+      "after": "art/collection/A01-02-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A01-02-thumb.webp",
+      "sha256": "21cef4c50bc0882a58fa3bfb593bfa65dc3b058bcb3f331dea89e4da9e7a997b"
+    },
+    {
+      "creativeId": "collection.A01-02",
+      "slot": "bigPicture",
+      "before": "art/collection/A01-02.webp",
+      "after": "art/collection/A01-02.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A01-02.webp",
+      "sha256": "6b88785289a67da1dcc0f457e01ce02f5b4a137c46655d786f319a0c3e7bf688"
+    },
+    {
+      "creativeId": "collection.A01-03",
+      "slot": "largeIcon",
+      "before": "art/collection/A01-03-thumb.webp",
+      "after": "art/collection/A01-03-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A01-03-thumb.webp",
+      "sha256": "233d98b5046000fdc4694efd09ab595961954b23e2ada2542f50c20acd180128"
+    },
+    {
+      "creativeId": "collection.A01-03",
+      "slot": "bigPicture",
+      "before": "art/collection/A01-03.webp",
+      "after": "art/collection/A01-03.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A01-03.webp",
+      "sha256": "9a9d32ef53a072ffd17d0959b2f0b1370abcf2fc2df448f15b61a28c366e786f"
+    },
+    {
+      "creativeId": "collection.A01-G",
+      "slot": "largeIcon",
+      "before": "art/collection/A01-G-thumb.webp",
+      "after": "art/collection/A01-G-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A01-G-thumb.webp",
+      "sha256": "d4512b3f4657ff550e1fda239da7a3996aed535899c1ee02ed908e6d6e01abbe"
+    },
+    {
+      "creativeId": "collection.A01-G",
+      "slot": "bigPicture",
+      "before": "art/collection/A01-G.webp",
+      "after": "art/collection/A01-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A01-G.webp",
+      "sha256": "fba6824f43abc9df6bde9a591bd5c049dbed97c480967709f01a3e0114c29957"
+    },
+    {
+      "creativeId": "collection.A02-01",
+      "slot": "largeIcon",
+      "before": "art/collection/A02-01-thumb.webp",
+      "after": "art/collection/A02-01-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A02-01-thumb.webp",
+      "sha256": "86e6cfc4b0ebd108b360743826c9ae124337c41095960fa370e0d47657e8383c"
+    },
+    {
+      "creativeId": "collection.A02-01",
+      "slot": "bigPicture",
+      "before": "art/collection/A02-01.webp",
+      "after": "art/collection/A02-01.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A02-01.webp",
+      "sha256": "65ec5e677b8fbe1b8fed99f3a6497465e3e9385d1d7d30ed60dad992a133796d"
+    },
+    {
+      "creativeId": "collection.A02-02",
+      "slot": "largeIcon",
+      "before": "art/collection/A02-02-thumb.webp",
+      "after": "art/collection/A02-02-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A02-02-thumb.webp",
+      "sha256": "ee43c690eda49b3688172280acb3abbe79aca197aac31e43f1246e5f910b693b"
+    },
+    {
+      "creativeId": "collection.A02-02",
+      "slot": "bigPicture",
+      "before": "art/collection/A02-02.webp",
+      "after": "art/collection/A02-02.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A02-02.webp",
+      "sha256": "9e3aab73d365467b0e5372ec2332e60e05e7b44c1fe0629d6be32da8f7b619aa"
+    },
+    {
+      "creativeId": "collection.A02-03",
+      "slot": "largeIcon",
+      "before": "art/collection/A02-03-thumb.webp",
+      "after": "art/collection/A02-03-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A02-03-thumb.webp",
+      "sha256": "3ae7114f0a2ccaea06cd4ddf962754341cd5e5d3f4008dad39b604cb99bd84e6"
+    },
+    {
+      "creativeId": "collection.A02-03",
+      "slot": "bigPicture",
+      "before": "art/collection/A02-03.webp",
+      "after": "art/collection/A02-03.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A02-03.webp",
+      "sha256": "bc5194de1549c908e54d4d91876c179c5f3b8ef4e12350cee402cf3aa63c4eec"
+    },
+    {
+      "creativeId": "collection.A02-G",
+      "slot": "largeIcon",
+      "before": "art/collection/A02-G-thumb.webp",
+      "after": "art/collection/A02-G-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A02-G-thumb.webp",
+      "sha256": "ba851d5eec356157cf4e1ae05ab6ac4df24f5611b99250ccaf2df68499e42045"
+    },
+    {
+      "creativeId": "collection.A02-G",
+      "slot": "bigPicture",
+      "before": "art/collection/A02-G.webp",
+      "after": "art/collection/A02-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A02-G.webp",
+      "sha256": "68b3c1dc83bf02de2217c7dade4be5e23018419bea4c70f613965eaaaff45823"
+    },
+    {
+      "creativeId": "collection.A03-01",
+      "slot": "largeIcon",
+      "before": "art/collection/A03-01-thumb.webp",
+      "after": "art/collection/A03-01-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A03-01-thumb.webp",
+      "sha256": "8968f2a541cc5ffe2d61696af0f5a9509df71b481596ac1b0e2f4fc6fe5ec145"
+    },
+    {
+      "creativeId": "collection.A03-01",
+      "slot": "bigPicture",
+      "before": "art/collection/A03-01.webp",
+      "after": "art/collection/A03-01.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A03-01.webp",
+      "sha256": "0893712bb24b2bfded24bde765309fb41a743f111a7e5cb078d0ef8697be68be"
+    },
+    {
+      "creativeId": "collection.A03-02",
+      "slot": "largeIcon",
+      "before": "art/collection/A03-02-thumb.webp",
+      "after": "art/collection/A03-02-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A03-02-thumb.webp",
+      "sha256": "7e21fc5d8c60b19fb98499994b422c8380f0d45e0c005c17076b2834cab4c638"
+    },
+    {
+      "creativeId": "collection.A03-02",
+      "slot": "bigPicture",
+      "before": "art/collection/A03-02.webp",
+      "after": "art/collection/A03-02.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A03-02.webp",
+      "sha256": "eecf17cf6b7ec352da9b26edb37e99d04a2350f641e0fc57a9befcb3a65cd419"
+    },
+    {
+      "creativeId": "collection.A03-03",
+      "slot": "largeIcon",
+      "before": "art/collection/A03-03-thumb.webp",
+      "after": "art/collection/A03-03-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A03-03-thumb.webp",
+      "sha256": "6cec758f0559b2326f9a8d560160f58f9f85f6c1fa0a32d4f0f217715dbf262a"
+    },
+    {
+      "creativeId": "collection.A03-03",
+      "slot": "bigPicture",
+      "before": "art/collection/A03-03.webp",
+      "after": "art/collection/A03-03.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A03-03.webp",
+      "sha256": "a92b99e8b357e167114ec42f8f249d81caa1a6701f40151eef32100930a756b8"
+    },
+    {
+      "creativeId": "collection.A03-G",
+      "slot": "largeIcon",
+      "before": "art/collection/A03-G-thumb.webp",
+      "after": "art/collection/A03-G-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A03-G-thumb.webp",
+      "sha256": "7514439f564968a5db8d655dad9f4c20b24ee9ea83a181dfa9b68529085590f0"
+    },
+    {
+      "creativeId": "collection.A03-G",
+      "slot": "bigPicture",
+      "before": "art/collection/A03-G.webp",
+      "after": "art/collection/A03-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A03-G.webp",
+      "sha256": "d3b468a81c597e4882af50da8a6f74a41f212d05a7990c247f5432f5c596ac3f"
+    },
+    {
+      "creativeId": "collection.A04-01",
+      "slot": "largeIcon",
+      "before": "art/collection/A04-01-thumb.webp",
+      "after": "art/collection/A04-01-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A04-01-thumb.webp",
+      "sha256": "8d56d3f1f7fcd11e207c0ade33dbf91c7ef876c0af89d5ba52adacaf4fa876d6"
+    },
+    {
+      "creativeId": "collection.A04-01",
+      "slot": "bigPicture",
+      "before": "art/collection/A04-01.webp",
+      "after": "art/collection/A04-01.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A04-01.webp",
+      "sha256": "c8a8e3526e0bbf46e8e728e617fb2ccc4dbef2b29363b0b0d705d925a77fec6e"
+    },
+    {
+      "creativeId": "collection.A04-02",
+      "slot": "largeIcon",
+      "before": "art/collection/A04-02-thumb.webp",
+      "after": "art/collection/A04-02-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A04-02-thumb.webp",
+      "sha256": "5ed4311b7cf03d6b489430198e9872c3ea6f02aca5590cb647a607dae8b137f7"
+    },
+    {
+      "creativeId": "collection.A04-02",
+      "slot": "bigPicture",
+      "before": "art/collection/A04-02.webp",
+      "after": "art/collection/A04-02.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A04-02.webp",
+      "sha256": "7f88a62fa96210be0e577f737db2d0bba1c583c404d25b92c79223706f8b570a"
+    },
+    {
+      "creativeId": "collection.A04-03",
+      "slot": "largeIcon",
+      "before": "art/collection/A04-03-thumb.webp",
+      "after": "art/collection/A04-03-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A04-03-thumb.webp",
+      "sha256": "dd031a443c2b5a8ffe2b8945dd1693cb7eb256da158e93efe89ab3cf41e0aa6e"
+    },
+    {
+      "creativeId": "collection.A04-03",
+      "slot": "bigPicture",
+      "before": "art/collection/A04-03.webp",
+      "after": "art/collection/A04-03.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A04-03.webp",
+      "sha256": "bd778c859c28cd4ea6bff3fa23e9f763626ce66e8d344ba626c12dac23702c56"
+    },
+    {
+      "creativeId": "collection.A04-G",
+      "slot": "largeIcon",
+      "before": "art/collection/A04-G-thumb.webp",
+      "after": "art/collection/A04-G-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A04-G-thumb.webp",
+      "sha256": "5d04291958c662b5bc46777da5fb61e3579ea43591e1a910c3e85473bda60a13"
+    },
+    {
+      "creativeId": "collection.A04-G",
+      "slot": "bigPicture",
+      "before": "art/collection/A04-G.webp",
+      "after": "art/collection/A04-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A04-G.webp",
+      "sha256": "d43782e524825fe9267c6d181b96b3797ee3cc6a0065d4bb4ceaa1428225d1ac"
+    },
+    {
+      "creativeId": "collection.A05-01",
+      "slot": "largeIcon",
+      "before": "art/collection/A05-01-thumb.webp",
+      "after": "art/collection/A05-01-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A05-01-thumb.webp",
+      "sha256": "b11a4f963d779a35961199556098f5ae1ef721abbb0107a3700ca65d32c674a2"
+    },
+    {
+      "creativeId": "collection.A05-01",
+      "slot": "bigPicture",
+      "before": "art/collection/A05-01.webp",
+      "after": "art/collection/A05-01.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A05-01.webp",
+      "sha256": "9ae9c41c945db909667fbb6e3f5068b1303c61d366b14acc0304b6b0145af4f7"
+    },
+    {
+      "creativeId": "collection.A05-02",
+      "slot": "largeIcon",
+      "before": "art/collection/A05-02-thumb.webp",
+      "after": "art/collection/A05-02-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A05-02-thumb.webp",
+      "sha256": "e4062d785c4d204440252b21402e1e2d734a85aa51f6d5a3a9262e879bd72aa7"
+    },
+    {
+      "creativeId": "collection.A05-02",
+      "slot": "bigPicture",
+      "before": "art/collection/A05-02.webp",
+      "after": "art/collection/A05-02.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A05-02.webp",
+      "sha256": "9bb29c177875ccad6b6dcf5a8071c5339c13e5d3c24917846ed3149386c5f93b"
+    },
+    {
+      "creativeId": "collection.A05-03",
+      "slot": "largeIcon",
+      "before": "art/collection/A05-03-thumb.webp",
+      "after": "art/collection/A05-03-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A05-03-thumb.webp",
+      "sha256": "ebc4644c0f722e47467c31a65d0cd8fb165f1bf2b0a2d2906f80426c5258b9b6"
+    },
+    {
+      "creativeId": "collection.A05-03",
+      "slot": "bigPicture",
+      "before": "art/collection/A05-03.webp",
+      "after": "art/collection/A05-03.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A05-03.webp",
+      "sha256": "be7bb7b49597fc75050265e1a307f9ef791178ecf39fdbf626b82c20618ccdb6"
+    },
+    {
+      "creativeId": "collection.A05-G",
+      "slot": "largeIcon",
+      "before": "art/collection/A05-G-thumb.webp",
+      "after": "art/collection/A05-G-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A05-G-thumb.webp",
+      "sha256": "52529cfac0be0fb483b5613b7032ab0fb995e19a62192de43d81ac37dcfb5470"
+    },
+    {
+      "creativeId": "collection.A05-G",
+      "slot": "bigPicture",
+      "before": "art/collection/A05-G.webp",
+      "after": "art/collection/A05-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A05-G.webp",
+      "sha256": "78aaa659c28cda72db2035fa9a117a1135ab845358345c58dcf4c22223d7775a"
+    },
+    {
+      "creativeId": "collection.A06-01",
+      "slot": "largeIcon",
+      "before": "art/collection/A06-01-thumb.webp",
+      "after": "art/collection/A06-01-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A06-01-thumb.webp",
+      "sha256": "4d45ee7b79f657767f7402c341d34f308562b7a29562f1b5fc7b47c21676e2f9"
+    },
+    {
+      "creativeId": "collection.A06-01",
+      "slot": "bigPicture",
+      "before": "art/collection/A06-01.webp",
+      "after": "art/collection/A06-01.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A06-01.webp",
+      "sha256": "dc268e3be0246047702fd56164a1710aedfe27b432043a5191cac7d301d5faa0"
+    },
+    {
+      "creativeId": "collection.A06-02",
+      "slot": "largeIcon",
+      "before": "art/collection/A06-02-thumb.webp",
+      "after": "art/collection/A06-02-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A06-02-thumb.webp",
+      "sha256": "b8a400eef674edafa638daaac5e61d3596efec370dcdcb1d8d6a933c2fbfe96a"
+    },
+    {
+      "creativeId": "collection.A06-02",
+      "slot": "bigPicture",
+      "before": "art/collection/A06-02.webp",
+      "after": "art/collection/A06-02.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A06-02.webp",
+      "sha256": "419354e196bec5f4886eae9bbdd9cbbd35f5073b744c0e3744b3e44c94ee8bc8"
+    },
+    {
+      "creativeId": "collection.A06-03",
+      "slot": "largeIcon",
+      "before": "art/collection/A06-03-thumb.webp",
+      "after": "art/collection/A06-03-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A06-03-thumb.webp",
+      "sha256": "c084f565c1943e29eb552f91fbbe9af10e7600dcbd183e0bb9b1e854e2bcc1d2"
+    },
+    {
+      "creativeId": "collection.A06-03",
+      "slot": "bigPicture",
+      "before": "art/collection/A06-03.webp",
+      "after": "art/collection/A06-03.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A06-03.webp",
+      "sha256": "76b0a4e916f114177c806f35b80357d85595a90984230095ca9e68b85363b24d"
+    },
+    {
+      "creativeId": "collection.A06-G",
+      "slot": "largeIcon",
+      "before": "art/collection/A06-G-thumb.webp",
+      "after": "art/collection/A06-G-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A06-G-thumb.webp",
+      "sha256": "17b452c710a725b6d2fe4c632abc1c112a9063d99d22241317b65d8a79482a96"
+    },
+    {
+      "creativeId": "collection.A06-G",
+      "slot": "bigPicture",
+      "before": "art/collection/A06-G.webp",
+      "after": "art/collection/A06-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A06-G.webp",
+      "sha256": "588681bb655f7fa4347f05f368ca4f3b6ee533f5813a93edcd02d3ec0a9b95bd"
+    },
+    {
+      "creativeId": "collection.A07-01",
+      "slot": "largeIcon",
+      "before": "art/collection/A07-01-thumb.webp",
+      "after": "art/collection/A07-01-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A07-01-thumb.webp",
+      "sha256": "4b61420c2736b94ec69218561ed038a0d1be851d7c74d634096667171fd44acf"
+    },
+    {
+      "creativeId": "collection.A07-01",
+      "slot": "bigPicture",
+      "before": "art/collection/A07-01.webp",
+      "after": "art/collection/A07-01.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A07-01.webp",
+      "sha256": "3bbeeaf81317c2d7c79127727d8723e86f6da80da73f2725baaf1bee6a4d646c"
+    },
+    {
+      "creativeId": "collection.A07-02",
+      "slot": "largeIcon",
+      "before": "art/collection/A07-02-thumb.webp",
+      "after": "art/collection/A07-02-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A07-02-thumb.webp",
+      "sha256": "44b7167fe2f7cce5d8bfeb40ac9a8a3ff46e9da3eb3d227ceb532400db04e31f"
+    },
+    {
+      "creativeId": "collection.A07-02",
+      "slot": "bigPicture",
+      "before": "art/collection/A07-02.webp",
+      "after": "art/collection/A07-02.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A07-02.webp",
+      "sha256": "2de7cd476aa5abcd54f2dd31f8c070f2ad4f915d9ec554cbd818ab0699cd16f9"
+    },
+    {
+      "creativeId": "collection.A07-03",
+      "slot": "largeIcon",
+      "before": "art/collection/A07-03-thumb.webp",
+      "after": "art/collection/A07-03-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A07-03-thumb.webp",
+      "sha256": "59639df0d9a94df645396bf4db0ffca5610d8fe2b8b79a11ed72e77ebeacce29"
+    },
+    {
+      "creativeId": "collection.A07-03",
+      "slot": "bigPicture",
+      "before": "art/collection/A07-03.webp",
+      "after": "art/collection/A07-03.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A07-03.webp",
+      "sha256": "6a9159b7e201208c065e7498067e24cd8e600ce6071f39a582f0e7fd5abfc2b7"
+    },
+    {
+      "creativeId": "collection.A07-G",
+      "slot": "largeIcon",
+      "before": "art/collection/A07-G-thumb.webp",
+      "after": "art/collection/A07-G-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A07-G-thumb.webp",
+      "sha256": "a656a3b3a68ec0d63c538feff6d0c57dc3e869953a5793242428728f9ac20d88"
+    },
+    {
+      "creativeId": "collection.A07-G",
+      "slot": "bigPicture",
+      "before": "art/collection/A07-G.webp",
+      "after": "art/collection/A07-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A07-G.webp",
+      "sha256": "f704d7817d9dd5f8571b744c6fd2bd304c57949034b8a401879f9f9ba8c7b403"
+    },
+    {
+      "creativeId": "collection.A08-01",
+      "slot": "largeIcon",
+      "before": "art/collection/A08-01-thumb.webp",
+      "after": "art/collection/A08-01-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A08-01-thumb.webp",
+      "sha256": "9abda0c2e3f5eed918a1b505caf9662e539d210611b85c390468ec025a6a43ac"
+    },
+    {
+      "creativeId": "collection.A08-01",
+      "slot": "bigPicture",
+      "before": "art/collection/A08-01.webp",
+      "after": "art/collection/A08-01.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A08-01.webp",
+      "sha256": "17becc54b58e7a04774f19cf19651ebdc651a8e856ef86b9ad7553984c5b7eaf"
+    },
+    {
+      "creativeId": "collection.A08-02",
+      "slot": "largeIcon",
+      "before": "art/collection/A08-02-thumb.webp",
+      "after": "art/collection/A08-02-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A08-02-thumb.webp",
+      "sha256": "47a025b6623f92aa35554cc1f0d9e45983713874056876cc60b6f9fb87221a25"
+    },
+    {
+      "creativeId": "collection.A08-02",
+      "slot": "bigPicture",
+      "before": "art/collection/A08-02.webp",
+      "after": "art/collection/A08-02.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A08-02.webp",
+      "sha256": "af1989fac13f55f1ad7761fa65b5439b2675814b7ad9c974e7a578c73419a27e"
+    },
+    {
+      "creativeId": "collection.A08-03",
+      "slot": "largeIcon",
+      "before": "art/collection/A08-03-thumb.webp",
+      "after": "art/collection/A08-03-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A08-03-thumb.webp",
+      "sha256": "97331dc35f677b08c86675dbd8cc58d68358e96fbe15d18555319b41278d20e6"
+    },
+    {
+      "creativeId": "collection.A08-03",
+      "slot": "bigPicture",
+      "before": "art/collection/A08-03.webp",
+      "after": "art/collection/A08-03.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A08-03.webp",
+      "sha256": "c552e51f0b7e5fcfc9404ebfcb4206abeb1c3d38882b98a59a385908c8a27aab"
+    },
+    {
+      "creativeId": "collection.A08-G",
+      "slot": "largeIcon",
+      "before": "art/collection/A08-G-thumb.webp",
+      "after": "art/collection/A08-G-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A08-G-thumb.webp",
+      "sha256": "19f5b87eea424ce91e9686e96e9b9ff9a4ef7e0209224d01595bc9810a23f5dd"
+    },
+    {
+      "creativeId": "collection.A08-G",
+      "slot": "bigPicture",
+      "before": "art/collection/A08-G.webp",
+      "after": "art/collection/A08-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A08-G.webp",
+      "sha256": "ebecd82e6f00bc3b529b6d6bde2ffd58c3a74e0a4b31424632c07988f8ce6222"
+    },
+    {
+      "creativeId": "collection.A09-01",
+      "slot": "largeIcon",
+      "before": "art/collection/A09-01-thumb.webp",
+      "after": "art/collection/A09-01-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A09-01-thumb.webp",
+      "sha256": "84fad52a671152090a156c18c341390b94da8b3ee70713988121f13e4559c96b"
+    },
+    {
+      "creativeId": "collection.A09-01",
+      "slot": "bigPicture",
+      "before": "art/collection/A09-01.webp",
+      "after": "art/collection/A09-01.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A09-01.webp",
+      "sha256": "e93c492ae70bca9014cc4c42defe0543aa61afe8b65919b04632f528c66566e3"
+    },
+    {
+      "creativeId": "collection.A09-02",
+      "slot": "largeIcon",
+      "before": "art/collection/A09-02-thumb.webp",
+      "after": "art/collection/A09-02-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A09-02-thumb.webp",
+      "sha256": "8e6b446b2f3ecce51df5d34d8025d1b635ba2fa4cee62c801a06484bdc19a14e"
+    },
+    {
+      "creativeId": "collection.A09-02",
+      "slot": "bigPicture",
+      "before": "art/collection/A09-02.webp",
+      "after": "art/collection/A09-02.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A09-02.webp",
+      "sha256": "45ef567c0d1a2d62b9e2ddf2863802171f87cf94bbf86223f01e9e0a57091ea9"
+    },
+    {
+      "creativeId": "collection.A09-03",
+      "slot": "largeIcon",
+      "before": "art/collection/A09-03-thumb.webp",
+      "after": "art/collection/A09-03-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A09-03-thumb.webp",
+      "sha256": "1769c254952bc4671feaf8ef63f41ddcac640254f692073d29299565dce979ad"
+    },
+    {
+      "creativeId": "collection.A09-03",
+      "slot": "bigPicture",
+      "before": "art/collection/A09-03.webp",
+      "after": "art/collection/A09-03.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A09-03.webp",
+      "sha256": "b6abd470c9b18ec0b138984a2416dcc4a83fdc167f56760b855bb03b4fd10004"
+    },
+    {
+      "creativeId": "collection.A09-G",
+      "slot": "largeIcon",
+      "before": "art/collection/A09-G-thumb.webp",
+      "after": "art/collection/A09-G-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A09-G-thumb.webp",
+      "sha256": "397f77cc7632acf0cb8e0b06ce962044a881969c4ed2260e18cac71473ec0259"
+    },
+    {
+      "creativeId": "collection.A09-G",
+      "slot": "bigPicture",
+      "before": "art/collection/A09-G.webp",
+      "after": "art/collection/A09-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A09-G.webp",
+      "sha256": "cb72c7caeb49f20017551921d756fc510b75aa18c5f352e3b02b5733d8a3c3e9"
+    },
+    {
+      "creativeId": "collection.A10-01",
+      "slot": "largeIcon",
+      "before": "art/collection/A10-01-thumb.webp",
+      "after": "art/collection/A10-01-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A10-01-thumb.webp",
+      "sha256": "315508eb4803fbee1a88d5c0e891af67105e3b8e022f50e396dc50b70c405f30"
+    },
+    {
+      "creativeId": "collection.A10-01",
+      "slot": "bigPicture",
+      "before": "art/collection/A10-01.webp",
+      "after": "art/collection/A10-01.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A10-01.webp",
+      "sha256": "e2214378e71232f2b5ab1d322adb057bf25e40625dac8ef3d85c96cc04319cd8"
+    },
+    {
+      "creativeId": "collection.A10-02",
+      "slot": "largeIcon",
+      "before": "art/collection/A10-02-thumb.webp",
+      "after": "art/collection/A10-02-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A10-02-thumb.webp",
+      "sha256": "e674067e8e26e989297e42c1f316754a28533e7c55f917b07a291d64d7087e59"
+    },
+    {
+      "creativeId": "collection.A10-02",
+      "slot": "bigPicture",
+      "before": "art/collection/A10-02.webp",
+      "after": "art/collection/A10-02.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A10-02.webp",
+      "sha256": "7479dd20356e6a43430c2658b19a5ffefc3292e3ab68365598b03f6963475280"
+    },
+    {
+      "creativeId": "collection.A10-03",
+      "slot": "largeIcon",
+      "before": "art/collection/A10-03-thumb.webp",
+      "after": "art/collection/A10-03-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A10-03-thumb.webp",
+      "sha256": "6440b16b02ee70bf70ff5e7a9b0b5a6c08be700a67c73cc800331aad465820b8"
+    },
+    {
+      "creativeId": "collection.A10-03",
+      "slot": "bigPicture",
+      "before": "art/collection/A10-03.webp",
+      "after": "art/collection/A10-03.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A10-03.webp",
+      "sha256": "6d66a37a0b473177b69b2c59c9a6fce8400f37c1c90593d414bac840182cfadd"
+    },
+    {
+      "creativeId": "collection.A10-G",
+      "slot": "largeIcon",
+      "before": "art/collection/A10-G-thumb.webp",
+      "after": "art/collection/A10-G-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A10-G-thumb.webp",
+      "sha256": "f7d880c0220bfd61a231a146d6bc36cc87eb9dc90fdc337adcc0d88a66a021c4"
+    },
+    {
+      "creativeId": "collection.A10-G",
+      "slot": "bigPicture",
+      "before": "art/collection/A10-G.webp",
+      "after": "art/collection/A10-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A10-G.webp",
+      "sha256": "0d4ad8a4d58827da2e99116b547d58910175a5ef25c283f5f6a53f3024af0e49"
+    },
+    {
+      "creativeId": "collection.A11-01",
+      "slot": "largeIcon",
+      "before": "art/collection/A11-01-thumb.webp",
+      "after": "art/collection/A11-01-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A11-01-thumb.webp",
+      "sha256": "83690037d309740d7ad9ed7108510448f64f7dac3c3a9122fff421ef5529f17d"
+    },
+    {
+      "creativeId": "collection.A11-01",
+      "slot": "bigPicture",
+      "before": "art/collection/A11-01.webp",
+      "after": "art/collection/A11-01.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A11-01.webp",
+      "sha256": "9c61b3505fd136feab212598d06263838574327babc0dec9101c38cf90581be5"
+    },
+    {
+      "creativeId": "collection.A11-02",
+      "slot": "largeIcon",
+      "before": "art/collection/A11-02-thumb.webp",
+      "after": "art/collection/A11-02-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A11-02-thumb.webp",
+      "sha256": "e53e250813eb4a723bc2152fab2ac41f77ada73d4ee6657aeb92cb3254a53143"
+    },
+    {
+      "creativeId": "collection.A11-02",
+      "slot": "bigPicture",
+      "before": "art/collection/A11-02.webp",
+      "after": "art/collection/A11-02.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A11-02.webp",
+      "sha256": "c9dee84c0319fcd3d201520bbf6451ec3cf0fb5a8360b7fa22ff345b50402687"
+    },
+    {
+      "creativeId": "collection.A11-03",
+      "slot": "largeIcon",
+      "before": "art/collection/A11-03-thumb.webp",
+      "after": "art/collection/A11-03-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A11-03-thumb.webp",
+      "sha256": "c32dd95a578fbae19ee1fe495e42e1c0cf7d796d5c5aa6e62fce18c4a423e74f"
+    },
+    {
+      "creativeId": "collection.A11-03",
+      "slot": "bigPicture",
+      "before": "art/collection/A11-03.webp",
+      "after": "art/collection/A11-03.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.fragment",
+        "collection.picture"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A11-03.webp",
+      "sha256": "127d0e28369af91e1635f19dad2574403bf76c9525f432702f4cba354597a880"
+    },
+    {
+      "creativeId": "collection.A11-G",
+      "slot": "largeIcon",
+      "before": "art/collection/A11-G-thumb.webp",
+      "after": "art/collection/A11-G-thumb.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A11-G-thumb.webp",
+      "sha256": "f4285e82087b427bdf26ca16228ed8b3d13290d9d3c0ba0f631a52f393bc3b29"
+    },
+    {
+      "creativeId": "collection.A11-G",
+      "slot": "bigPicture",
+      "before": "art/collection/A11-G.webp",
+      "after": "art/collection/A11-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.album"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A11-G.webp",
+      "sha256": "96d36a712e1fdc3ec51290c3cc399831e2bfe5f81616b4e0203e1216a220a219"
+    },
+    {
+      "creativeId": "collection.finale",
+      "slot": "largeIcon",
+      "before": "art/collection/A00-G.webp",
+      "after": "art/collection/A00-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.finale"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A00-G.webp",
+      "sha256": "2426ccae8ed2fcbdcdf9edb352d5ad04bfcf8ca1dc9641e484fde56639067cca"
+    },
+    {
+      "creativeId": "collection.finale",
+      "slot": "bigPicture",
+      "before": "art/collection/A00-G.webp",
+      "after": "art/collection/A00-G.webp",
+      "decision": "KEEP",
+      "scene": [
+        "Коллекция"
+      ],
+      "reasons": [
+        "collection.finale"
+      ],
+      "reason": "Сохранён игровой символ, авторский узор или полноразмерная иллюстрация.",
+      "source": "https://github.com/DanilaH/asoc-solitair/blob/b5ffc534c82b0fcf821f9d9876ff87c6c7020760/public/art/collection/A00-G.webp",
+      "sha256": "2426ccae8ed2fcbdcdf9edb352d5ad04bfcf8ca1dc9641e484fde56639067cca"
+    }
+  ]
+}

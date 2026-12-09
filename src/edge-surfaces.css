@@ -1,0 +1,54 @@
+/* The app owns paint. The existing safe bounds, slot and SDK view own all geometry. */
+:root { --legacy-home-tray: #f1e4cc; }
+
+#app[data-casual][data-screen=home] {
+  --edge-top: var(--home-stage-middle);
+  --edge-side: var(--home-stage-edge);
+}
+#app[data-screen=game][data-cozy]:not([data-reward-theme]) {
+  --edge-top: var(--cozy-table-material);
+  --edge-side: var(--cozy-table-material);
+  --edge-bottom: var(--cozy-table-material);
+}
+
+#app[data-casual][data-screen=home]:has(#home[data-collection-shell]) {
+  --edge-bottom: var(--home-nav-surface);
+}
+#app[data-casual][data-screen=home],
+body.platform-native:has(#app[data-casual][data-screen=home]) {
+  --edge-bottom: var(--legacy-home-tray);
+  background: linear-gradient(to bottom, transparent var(--edge-floor,100%), var(--edge-bottom) var(--edge-floor,100%)),
+    var(--home-stage-art);
+}
+body.platform-native:has(#app[data-casual][data-screen=home] #home[data-collection-shell]) {
+  --edge-bottom: var(--home-nav-surface);
+}
+
+/* Paint a full-height sheet and its system inset on one top-layer plane.
+   Cover the drawable scene once so seasonal art continues through the top. */
+html[data-collection] :is(dialog#result[data-larets], .collection-window),
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] {
+  --edge-top: var(--edge-scene-top);
+  --edge-side: var(--edge-scene-side);
+  --edge-bottom: var(--edge-sheet-bottom);
+  --edge-sheet-art:
+    linear-gradient(transparent calc(100% - 12px), var(--edge-scene-bottom)),
+    var(--edge-side-fade, linear-gradient(transparent, transparent)),
+    var(--edge-scene-art);
+  &[open] { background: transparent; }
+  &[open][data-backdrop-enter]::backdrop { animation: none; }
+  &::backdrop {
+    padding: 0 max(0px, calc((100vw - 520px) / 2)) var(--collection-safe-bottom);
+    background:
+      linear-gradient(to top, var(--edge-bottom) var(--edge-band, var(--collection-safe-bottom)), transparent var(--edge-band, var(--collection-safe-bottom))),
+      var(--edge-sheet-art), var(--edge-side);
+    background-origin: border-box, content-box, content-box, content-box, content-box, content-box;
+    background-repeat: no-repeat;
+  }
+}
+
+@media (min-width: 521px) {
+  html[data-collection] {
+    --edge-side-fade: linear-gradient(to right, var(--edge-scene-side), transparent 10px calc(100% - 10px), var(--edge-scene-side));
+  }
+}

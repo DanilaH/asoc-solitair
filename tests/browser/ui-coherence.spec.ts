@@ -38,7 +38,7 @@ async function action(p:Page, selector:string) {
 for(const [width,height] of [[320,480],[320,568],[360,780],[393,851]]) {
   test(`dialog actions stay reachable before scroll at ${width}x${height}`,async({page})=>{
     await page.setViewportSize({width,height}); await seed(page,profile(25));
-    for(const [open,close] of [['#looks-open','#appearance-done'],['#wallet-open','#helper-return'],['#calendar-open','#calendar .sheet-actions button'],['#level-picker-open','#level-picker .sheet-actions button']]) {
+    for(const [open,close] of [['#appearance-open','#appearance-done'],['#wallet-open','#helper-return'],['#calendar-open','#cozy-calendar-back'],['#level-picker-open','#level-picker .sheet-actions button']]) {
       await page.locator(open).tap(); await page.waitForTimeout(250);
       const point=await action(page,close); await action(page,'dialog[open] .close');
       const body=page.locator('dialog[open] .sheet-body');
@@ -56,7 +56,7 @@ for(const [width,height] of [[320,480],[320,568],[360,780],[393,851]]) {
 }
 test('enlarged text leaves modal exits and continuation available',async({page})=>{
   await page.setViewportSize({width:320,height:568});await seed(page,profile(25));
-  for(const [open,close] of [['#looks-open','#appearance-done'],['#wallet-open','#helper-return'],['#calendar-open','#calendar .sheet-actions button']]){
+  for(const [open,close] of [['#appearance-open','#appearance-done'],['#wallet-open','#helper-return'],['#calendar-open','#cozy-calendar-back']]){
     await page.locator(open).tap();await page.waitForTimeout(250);
     await page.locator('dialog[open]').evaluate(root=>{
       const nodes=[...root.querySelectorAll<HTMLElement>('*')].filter(e=>[...e.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent?.trim()));
@@ -70,6 +70,8 @@ test('fifth-win receipt remains visible and cannot grant twice after reload or p
   await expect(page.locator('#result-bonus')).toBeVisible();await expect(page.locator('#result-bonus')).toContainText('5 / 5');await expect(page.locator('#result-bonus-copy')).toHaveText('Получено: +20 монет и +1 подсказка');
   const paid=await read(page);expect(paid.profile.hints).toBe(4);
   await page.reload();await page.locator('#app[data-ready=true]').waitFor();await page.locator('#home-play').tap();await expect(page.locator('#result-bonus')).toBeVisible();expect((await read(page)).profile).toEqual(paid.profile);
+  // The geometry probe checks ancestor opacity, including the result dialog's opening fade.
+  await expect(page.locator('#result[open]')).toHaveCSS('opacity', '1');
   const next=await action(page,'#next-level');await page.touchscreen.tap(next.x,next.y);await expect(page.locator('#result')).toBeHidden();await page.waitForTimeout(1000);
   expect(await page.locator('.flying-coin:visible').count()).toBe(0);expect((await read(page)).profile).toEqual(paid.profile);
 });
@@ -126,4 +128,61 @@ test('live result text reflow cancels old coin coordinates without touching the 
   await expect.poll(()=>page.locator('.flying-coin:visible').count()).toBe(0);
   await page.waitForTimeout(800);expect(await page.locator('.flying-coin:visible').count()).toBe(0);expect((await read(page)).profile).toEqual(dispatch(s,campaignDeals[4].winningPath.at(-1)!,campaignDeals[4]).next.profile);
   await action(page,'#next-level');
+});
+
+test('a child panel returns to its opener without restarting the backdrop', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await seed(page, profile(25));
+  await page.locator('#home-play').tap();
+  const before = (await read(page)).attempt.board;
+  await page.locator('#menu').tap();
+  const pause = page.getByRole('dialog', { name: 'Пауза' });
+  await expect(pause).toBeVisible();
+  expect(await pause.evaluate(element => getComputedStyle(element, '::backdrop').animationName)).toBe('backdrop-in');
+  await page.locator('#pause-options summary').tap();
+  const opener = page.locator('#appearance-settings');
+  await opener.tap();
+  const appearance = page.getByRole('dialog', { name: 'Ваш стол' });
+  await expect(appearance).toBeVisible();
+  expect(await appearance.evaluate(element => getComputedStyle(element, '::backdrop').animationName)).toBe('none');
+  await appearance.getByRole('button', { name: 'Назад' }).tap();
+  await expect(page.getByRole('dialog', { name: 'Настройки' })).toBeVisible();
+  await expect(opener).toBeFocused();
+  await opener.tap();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await page.locator('#settings-done').tap();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  expect((await read(page)).attempt.board).toEqual(before);
+});
+
+test('system reduced motion settles an active reward and leaves the saved preference alone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const deal = campaignDeals[4], save = walletFixture(4, true);
+  save.settings.reducedMotion = false;
+  save.campaign!.tutorials.push('learn:slots', 'learn:recycle', 'learn:buffer');
+  await enterWallet(page, save);
+  await walletMove(page, deal, deal.winningPath.at(-1)!);
+  const result = page.getByRole('dialog', { name: 'Всё сошлось!' });
+  await expect(result).toBeVisible();
+  await expect(page.locator('.flying-coin:visible').first()).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('html')).toHaveAttribute('data-reduced', 'true');
+  await expect(page.locator('.flying-coin:visible')).toHaveCount(0);
+  const paid = await read(page);
+  expect(paid.settings.reducedMotion).toBe(false);
+  await expect(page.locator('#coins')).toHaveText(String(paid.profile.coins));
+  await expect(page.locator('#result-total')).toHaveText('+' + paid.attempt.payout!.reduce((total, grant) => total + (grant.coins ?? 0), 0));
+  expect(await result.evaluate(element => getComputedStyle(element, '::backdrop').animationName)).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('html')).toHaveAttribute('data-reduced', 'false');
+  await expect(page.locator('.flying-coin:visible')).toHaveCount(0);
+  expect((await read(page)).profile).toEqual(paid.profile);
+  await enterWallet(page, save);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('html')).toHaveAttribute('data-reduced', 'true');
+  await walletMove(page, deal, deal.winningPath.at(-1)!);
+  await expect(result).toBeVisible();
+  await expect(page.locator('.flying-coin:visible')).toHaveCount(0);
+  await expect(page.locator('#coins')).toHaveText(String(paid.profile.coins));
 });

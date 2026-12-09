@@ -15,7 +15,7 @@ async function paint(page: Page) {
 async function handPixels(page: Page, reference: Awaited<ReturnType<typeof paint>>) {
   const { data, info } = await paint(page), rect = (await page.locator('#game-root').boundingBox())!;
   expect([info.width, info.height]).toEqual([reference.info.width, reference.info.height]);
-  const controls = await page.locator('.deck-tools, #inspect').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
+  const controls = await page.locator('.moves, #inspect').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
   let count = 0;
   for (let i = 0; i < data.length; i += info.channels) {
     const x = i / info.channels % info.width + rect.x, y = Math.floor(i / info.channels / info.width) + rect.y;
@@ -63,7 +63,7 @@ test('painted tutorial follows accepted moves, yields to reading and returns aft
   await page.locator('#menu').tap(); await page.locator('#settings-done').tap();
   await visibleHand(page, reference);
   const rect = (await page.locator('#game-root').boundingBox())!, f = boardFrame(rect.width, rect.height, before.settings.deckPosition, deal);
-  const g = layout(before.attempt.board, deal, f.height, before.settings.deckSide, before.settings.deckPosition);
+  const g = layout(before.attempt.board, deal, f, before.settings.deckSide, before.settings.deckPosition);
   const cmd = deal.winningPath[0]; if (cmd.type !== 'transfer') throw Error('First teaching action changed');
   const id = cmd.from.kind === 'waste' ? before.attempt.board.waste.at(-1) : packet(before.attempt.board, cmd.from.index, deal).at(-1);
   const from = g.poses.find(p => p.id === id)!, to = g.targets.find(t => t.location.kind === cmd.to.kind && t.location.index === cmd.to.index)!;

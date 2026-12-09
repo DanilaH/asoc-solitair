@@ -1,0 +1,181 @@
+name: Final playtest Android evidence
+on:
+  push:
+    branches: ['qa/final-playtest-baseline']
+  workflow_call:
+    inputs:
+      candidate:
+        type: boolean
+        required: true
+      candidate_code:
+        type: number
+        default: 0
+      wallet_only:
+        type: boolean
+        default: false
+      candidate_run:
+        type: string
+        default: ''
+      candidate_commit:
+        type: string
+        default: ''
+      candidate_sha256:
+        type: string
+        default: ''
+    secrets:
+      MINI_GAMES_KIT_READ_TOKEN:
+        required: false
+permissions:
+  actions: read
+  contents: read
+jobs:
+  android-evidence:
+    name: ${{ matrix.lane == 'playtest' && 'android-evidence' || format('android-{0}', matrix.lane) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: ${{ fromJSON(inputs.candidate && !inputs.candidate_run && '["playtest", "home-panels", "upgrade"]' || '["playtest"]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_ISSUANCE: rc255-v1
+      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+      ASOC_FINAL_FIXTURES: .recording/final-playtest/fixtures.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - name: Build the canonical states outside the APK
+        run: |
+          npx vite build --ssr tools/qa/final-playtest-fixtures.ts --outDir .recording/final-playtest-fixture-build
+          node .recording/final-playtest-fixture-build/final-playtest-fixtures.js
+          npx playwright install android
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46678639864
+          name: android-builds-rc255-v1
+          path: .recording/final-playtest/code71
+      - uses: actions/download-artifact@v4
+        if: inputs.candidate && !inputs.candidate_run
+        with:
+          name: android-builds-rc255-v1
+          path: .recording/final-playtest/code72
+      - uses: actions/download-artifact@v4
+        if: inputs.candidate_run
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.candidate_run }}
+          name: android-builds-rc255-v1
+          path: .recording/final-playtest/code72
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;36.0.0
+          log-accepted-android-sdk-licenses: false
+      - name: Verify the exact signed packages and the previous certificate
+        env:
+          ASOC_FINAL_CANDIDATE: ${{ inputs.candidate }}
+          ASOC_FINAL_CODE: ${{ inputs.candidate_code }}
+          ASOC_FINAL_BUILD_RUN: ${{ inputs.candidate_run || github.run_id }}
+          ASOC_FINAL_COMMIT: ${{ inputs.candidate_commit || github.event.pull_request.head.sha || github.sha }}
+          ASOC_FINAL_EXPECTED_SHA: ${{ inputs.candidate_sha256 }}
+        run: |
+          root=.recording/final-playtest
+          export GITHUB_EVENT_NAME=verification QA_SCENARIO=window QA_BUILD_RUN=46678639864
+          export QA_APK_SHA256=9da886695d3004550ed0714b2bae46b764379d0665bd067ff8a54e852a7681d1
+          node tools/qa/signed-android-retry.mjs verify "$root/code71" > "$root/signed-baseline.json"
+          jq -e '.candidate.code == 71 and .candidate.commit == "f0aa4f4e78f17814542e70f81e8301bf761246c0"' "$root/signed-baseline.json"
+          if [ "$ASOC_FINAL_CANDIDATE" = true ]; then
+            code="$ASOC_FINAL_CODE"
+            if [ "$code" = 0 ]; then
+              git cat-file -e "$ASOC_FINAL_COMMIT:native/android/app/build.gradle" ||
+                git fetch --no-tags --depth=1 origin "$ASOC_FINAL_COMMIT"
+              git show "$ASOC_FINAL_COMMIT:native/android/app/build.gradle" > "$root/candidate-build.gradle"
+              code=$(awk '/^[[:space:]]+versionCode / {print $2}' "$root/candidate-build.gradle")
+            fi
+            [[ "$code" =~ ^[1-9][0-9]*$ ]]
+            apk=$(find "$root/code72" -name app-debug.apk -print -quit)
+            export QA_SCENARIO=upgrade QA_BUILD_RUN="$ASOC_FINAL_BUILD_RUN" QA_BASELINE_RUN=46678639864
+            export QA_BASELINE_SHA256="$QA_APK_SHA256"
+            export QA_APK_SHA256="$(sha256sum "$apk" | cut -d' ' -f1)"
+            test -z "$ASOC_FINAL_EXPECTED_SHA" || test "$QA_APK_SHA256" = "$ASOC_FINAL_EXPECTED_SHA"
+            node tools/qa/signed-android-retry.mjs verify "$root/code72" "$root/code71" > "$root/signed-candidate.json"
+            jq -e --arg sha "$ASOC_FINAL_COMMIT" --argjson code "$code" '.candidate.code == $code and .candidate.commit == $sha' "$root/signed-candidate.json"
+          fi
+      - name: Start the target API Android emulator
+        env:
+          ASOC_ANDROID_LANE: ${{ matrix.lane }}
+        run: |
+          root=.recording/final-playtest
+          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/final-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name final-playtest --path "$ANDROID_AVD_HOME/final-playtest.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          renderer=(-gpu swiftshader -feature -Vulkan -memory 3072)
+          if [ "$ASOC_ANDROID_LANE" = home-panels ]; then
+            renderer=(-gpu lavapipe -memory 4096)
+          fi
+          "$ANDROID_HOME/emulator/emulator" -avd final-playtest -no-window -no-audio -no-snapshot -no-boot-anim "${renderer[@]}" -cores 2 > "$root/emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+      - name: Reproduce on the unchanged signed code71 APK
+        if: '!inputs.candidate'
+        run: |
+          adb install "$(jq -er '.candidate.apk' .recording/final-playtest/signed-baseline.json)"
+          ASOC_FINAL_BASELINE=1 node tools/qa/final-playtest-native.mjs
+      - name: Capture the fixed app on the signed candidate
+        if: inputs.candidate && matrix.lane != 'upgrade'
+        timeout-minutes: 12
+        env:
+          ASOC_FINAL_NATIVE_RESUME_L100: ${{ inputs.candidate_run && '1' || '0' }}
+          ASOC_FINAL_NATIVE_WALLET: ${{ inputs.wallet_only && '1' || '0' }}
+          ASOC_FINAL_NATIVE_HOME_PANELS: ${{ matrix.lane == 'home-panels' && '1' || '0' }}
+          ASOC_FINAL_NATIVE_SEPARATE_PANELS: ${{ inputs.candidate_run && '0' || '1' }}
+        run: |
+          evidence=.recording/final-playtest/signed-candidate.json
+          export ASOC_FINAL_EXPECTED_CODE="$(jq -er '.candidate.code' "$evidence")"
+          timeout 60 adb install "$(jq -er '.candidate.apk' "$evidence")"
+          node tools/qa/final-playtest-native.mjs
+      - name: Verify code71 to candidate in-place upgrade
+        if: matrix.lane == 'upgrade'
+        timeout-minutes: 8
+        env:
+          ASOC_UPGRADE_CASE: heritage
+          ASOC_VERIFY_PENDING_UPGRADE: '1'
+          ASOC_UPGRADE_FROM_CODE: '71'
+          ASOC_UPGRADE_NEW_DIR: .recording/final-playtest/code72
+          ASOC_NATIVE_OUT: .recording/final-playtest/upgrade
+        run: |
+          evidence=.recording/final-playtest/signed-candidate.json
+          timeout 30 adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
+          export ASOC_NATIVE_FIXTURES="$(jq -er '.fixturePath' "$evidence")"
+          timeout 60 adb install "$(jq -er '.baseline.apk' "$evidence")"
+          node tools/qa/pf253-native-upgrade.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.lane == 'playtest' && 'final-playtest-android' || format('final-playtest-android-{0}', matrix.lane) }}
+          path: |
+            .recording/final-playtest/android/
+            .recording/final-playtest/upgrade/
+            .recording/final-playtest/signed-*.json
+            .recording/final-playtest/emulator.log
+          retention-days: 14

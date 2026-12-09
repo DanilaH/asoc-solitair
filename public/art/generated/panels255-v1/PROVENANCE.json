@@ -1,0 +1,26 @@
+{
+  "generation": "Built-in image generation; original own illustrations, no vendor assets. Limited shared set; existing own coin/heart are reused. No numbers or reward amounts baked into images.",
+  "assets": [
+    {
+      "name": "helpers",
+      "sourceSHA256": "01bc130be6f4b30d217d6b593d051eaadf5ffc2fb22fdc822713f3c7da93489d",
+      "image": "public/art/generated/panels255-v1/helpers.webp",
+      "bytes": 19796,
+      "alphaMin": 0
+    },
+    {
+      "name": "chest",
+      "sourceSHA256": "0facd63e00800641d5f251bbd97d8024ae438b5cbf7f214a9bade6857df316aa",
+      "image": "public/art/generated/panels255-v1/chest.webp",
+      "bytes": 23346,
+      "alphaMin": 0
+    },
+    {
+      "name": "moves",
+      "sourceSHA256": "17f2eacd3ee706a4cc7c6721a8ebb693beea85481f0630fc7547982f62918b39",
+      "image": "public/art/generated/panels255-v1/moves.webp",
+      "bytes": 19770,
+      "alphaMin": 0
+    }
+  ]
+}

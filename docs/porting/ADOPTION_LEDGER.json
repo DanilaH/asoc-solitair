@@ -1,0 +1,2219 @@
+{
+  "cozyCorrective273": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/273",
+    "pullRequest": "https://github.com/DanilaH/asoc-solitair/pull/272",
+    "baseline": "963e9c7f9844857e01d391f98a102625d375ab7e",
+    "implementationEvidence": "docs/qa/issue273/DELIVERY.md",
+    "status": "CORRECTIVE_ACCEPTANCE_IN_PROGRESS",
+    "remaining": "Owner card-style review, complete themed art set, exact CI and signed Android/device/sound acceptance. No source-parity or status promotions."
+  },
+  "schema": "consumer-adoption-ledger-v1",
+  "prerelease267": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/267",
+    "base": "8f18e4b3b6cae708e076e4c81bd24199cb65b784",
+    "implementationBranch": "feat/267-prerelease",
+    "evidence": "docs/qa/issue267/BASELINE.md",
+    "implementationHead": "76dd7ff23034ca637b5f77b22df24157fce7fb8a",
+    "focusedRun": "https://github.com/DanilaH/asoc-solitair/actions/runs/47417470086",
+    "fullRun": "https://github.com/DanilaH/asoc-solitair/actions/runs/47417477951",
+    "hybridBankEvidence": "https://github.com/DanilaH/asoc-solitair/actions/runs/47397619071/artifacts/15873702573",
+    "signedRc": {
+      "artifact": "https://github.com/DanilaH/asoc-solitair/actions/runs/47417477951/artifacts/15885334842",
+      "artifactId": 15885334842,
+      "version": "0.22.5",
+      "androidVersionCode": 85,
+      "packageId": "com.danilah.asocsolitair.debug.rc",
+      "apkSha256": "728af014df341d6ddb4445a86361811df513f6b267156b3d32cb3fe2f1c95d1c",
+      "zipSha256": "ca0dae5e01bb196b74b58d5644cf9de4622b9b28de91b613bbb33e4b45502cb9",
+      "certificateSha256": "0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e",
+      "sdkMode": "test",
+      "purchases": "off"
+    },
+    "acceptance": "ENGINEERING_VERIFIED_SIGNED_CODE85_NATIVE_EMULATOR_BLOCKERS_RECORDED",
+    "remainingAcceptance": [
+      "physical Android feel and long-deal playtest",
+      "Treasure rewarded and notification recorder after BLOCKED_DEVICE",
+      "live advertising and store signing in issue 233"
+    ],
+    "releaseIssue": 233
+  },
+  "infrastructure261": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/261",
+    "base": "b4ecac9292197c0044dcf518cf8ae2d78f9387d0",
+    "qaBase": "ac4fb96f6a57ca9f65a5a4a162795a06caad8099",
+    "kitRuntime": "a9325265e87583a4872cf6a158e1e881a0d7508e",
+    "kitGuide": "a994dc7910fd50f198f892e64a8203b764a921c1",
+    "donor": "DanilaH/seeds-bits@204145f",
+    "evidence": "docs/qa/issue261/DELIVERY.md",
+    "acceptance": "ANDROID_SDK_AND_EXTERNAL_ACCEPTANCE_PENDING"
+  },
+  "heritage257": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/257",
+    "base": "bb9d3337a2ccfc331d827b4e023b118b37b35c4e",
+    "implementationBranch": "feat/257-russian-solitaire",
+    "evidence": "docs/qa/issue257/DELIVERY.md",
+    "policy": "heritage-v1",
+    "levels": [6, 7, 10, 13],
+    "authority": "OWN_PRESENTATION_AND_CONTENT_ADAPTATION",
+    "acceptance": "NATIVE_SDK_AND_OWNER_PENDING"
+  },
+  "releaseCandidate233": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/233",
+    "base": "818e6d4d539ab5df6a8ed9490671b8f2acc9ca34",
+    "implementationBranch": "feat/233-release-candidate",
+    "evidence": "docs/release/RC233_ANDROID.md",
+    "scope": [
+      "R4-UI-A",
+      "R4-UI-B",
+      "production-readiness",
+      "RuStore-package"
+    ],
+    "acceptance": "DEVICE_LIVE_SIGNING_AND_OWNER_STORE_APPROVAL_PENDING"
+  },
+  "releasePolish226": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/226#issuecomment-7224737015",
+    "base": "1dead90632f5f86a93066ae2d2ff8d5363d930a2",
+    "implementationBranch": "feat/226-release-polish",
+    "evidence": "docs/qa/release-polish-226.md",
+    "scope": [
+      "UI-01",
+      "UI-02",
+      "UI-03",
+      "UI-04",
+      "UI-05",
+      "UI-06",
+      "UI-07",
+      "UI-08",
+      "UI-09",
+      "UI-10",
+      "S3-A",
+      "S3-B"
+    ],
+    "acceptance": "DEVICE_AND_LIVE_SDK_PENDING"
+  },
+  "campaignMetaStage3": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/228",
+    "base": "00f960cf7957bf709a3f2e856fbdac934b464e16",
+    "implementationBranch": "feat/228-campaign-meta",
+    "policy": "campaign-meta-r1",
+    "evidence": "docs/qa/campaign-meta-stage3-228.md",
+    "scope": [
+      "S2-A",
+      "S2-B",
+      "M3-01",
+      "M3-02",
+      "M3-03"
+    ],
+    "acceptance": "DEVICE_AND_LIVE_SDK_PENDING",
+    "remainingIssues": [
+      226
+    ]
+  },
+  "campaignEconomyStage2": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/228",
+    "base": "f4971813ce40c61877c3f5f0670226d28486551c",
+    "implementationBranch": "feat/228-economy-ads",
+    "policy": "e4-m1-r1",
+    "evidence": "docs/qa/campaign-economy-stage2-228.md",
+    "scope": [
+      "PT-04",
+      "PT-06",
+      "PT-07",
+      "PT-09",
+      "PT-10",
+      "LEG-04",
+      "LEG-05",
+      "LEG-06",
+      "CORE-01"
+    ],
+    "acceptance": "DEVICE_AND_LIVE_SDK_PENDING",
+    "remainingIssues": [
+      228,
+      226
+    ]
+  },
+  "campaignCoreStage1": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/228",
+    "base": "26c40e7cbddf7117acde956b2c61c98af2728f84",
+    "implementationBranch": "feat/228-campaign-core",
+    "policy": "campaign-core-stage1-v1",
+    "evidence": "docs/qa/campaign-core-stage1-228.md",
+    "scope": [
+      "PT-01",
+      "PT-02",
+      "PT-03",
+      "PT-05",
+      "PT-08",
+      "PT-11",
+      "PT-12",
+      "LEG-01",
+      "LEG-02"
+    ],
+    "acceptance": "DEVICE_AND_LIVE_SDK_PENDING",
+    "remainingIssues": [
+      228,
+      226
+    ]
+  },
+  "functionalAudit225": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/225",
+    "base": "9eab55ba6f5406981c28aadee1c5a922ba703fdb",
+    "implementationBranch": "fix/mvp-functional-audit-225",
+    "evidence": "docs/qa/functional-audit-225.md",
+    "affected": [
+      "Rules4 Joker / Hammer / Magnet / Scissors / Puzzle",
+      "fullscreen cadence",
+      "Daily Tasks",
+      "SaveStore / Undo",
+      "dead-end recovery"
+    ],
+    "acceptance": "DEVICE_AND_LIVE_SDK_PENDING"
+  },
+  "deliveryBrief": {
+    "asOf": "2026-11-24",
+    "codeRef": "c4215e18d54927a5ac73a350876f29852aa36861",
+    "docsBasisRef": "23f04d32f00ca4cb8bd569e8802a75343e48bd3c",
+    "auditRef": "docs/porting/DEVELOPER_AUDIT_2026-11-24.md",
+    "masterRef": "docs/porting/CORE_ADS_RELEASE_TZ_2026-11-24.md",
+    "streamRefs": [
+      "docs/porting/CORE_RELEASE_IMPLEMENTATION_TZ_2026-11-24.md",
+      "docs/porting/ADS_ECONOMY_IMPLEMENTATION_TZ_2026-11-24.md",
+      "docs/porting/RETENTION_SOURCE_DELTA_TZ_2026-11-24.md"
+    ],
+    "state": "LOCAL_IMPLEMENTATION_PENDING_ACCEPTANCE",
+    "note": "The original codeRef/docsBasisRef retain planning provenance. The candidate branch contains B0-B4, F1-F3/C1-C3/U1-U5, the independent-audit fixes and the compact-interface follow-up. Exact candidate HEAD, CI and APK are recorded in PR204. Physical SDK and human acceptance remain open. All source IDs, packet owners and existing implementation/acceptance statuses are preserved; product adaptation does not imply source parity.",
+    "implementationBranch": "feat/c8-audit-203-recovery",
+    "implementationEvidenceRef": "docs/qa/mvp-20261124/INDEPENDENT_AUDIT_FOLLOWUP.md",
+    "implementationPullRequest": "https://github.com/DanilaH/asoc-solitair/pull/204"
+  },
+  "c8Ui205": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/205",
+    "base": "5039f1fbafcfebc399e36141826cc9ca6a59fe5d",
+    "implementationBranch": "feat/c8-ui-grid-205",
+    "scope": "PRODUCT_ADAPTED",
+    "features": [
+      "azur-stock-side-setting",
+      "azur-extra-foundation",
+      "azur-bonus-lower-column",
+      "azur-card-dictionary",
+      "hitapps-mixed-word-image-cards",
+      "ui-motion-audio-coin",
+      "azur-card-animation-controller",
+      "azur-coin-flight-animator",
+      "azur-victory-reward-sequencer",
+      "azur-button-haptic-feedback",
+      "azur-shuffle-animation-controller",
+      "azur-daily-bonus"
+    ],
+    "evidenceRef": "docs/qa/content-v8/C8_UI_205.md",
+    "openAcceptance": [
+      "physical Android",
+      "live advertising",
+      "human playtest",
+      "original runtime parity"
+    ]
+  },
+  "integratedReleaseCandidate": {
+    "profile": "c8-release-v1",
+    "packet": "B0/C1",
+    "implementationRef": "docs/porting/B0_C1_INTEGRATED_PROFILE.md",
+    "candidateCapabilities": [
+      "hitapps-stock-dealer",
+      "hitapps-dynamic-difficulty",
+      "hitapps-easy-deals",
+      "hitapps-ordered-category",
+      "hitapps-lockers",
+      "azur-extra-foundation",
+      "azur-bonus-lower-column",
+      "azur-joker-random-column-insertion",
+      "hitapps-stock-restore",
+      "hitapps-lives"
+    ],
+    "evidence": "Two implementations replay all composed L16 passports. SDK/device rollout and source gaps remain open."
+  },
+  "integratedCoreCandidate": {
+    "packet": "B1",
+    "implementationRef": "docs/porting/B1_CORE_DELIVERY.md",
+    "candidateCapabilities": [
+      "hitapps-frozen",
+      "hitapps-bound",
+      "hitapps-puzzle-top-bottom-cards",
+      "hitapps-golden-cards",
+      "hitapps-magnet-hammer",
+      "azur-unlimited-moves-offer"
+    ],
+    "evidence": "Full product deals and adaptive passports use dual replay. Native original and device acceptance remain open."
+  },
+  "integratedAdsCandidate": {
+    "packet": "B2",
+    "implementationRef": "docs/porting/B2_ADVERTISING_ACCOUNTING.md",
+    "candidateCapabilities": [
+      "azur-win-multiplier",
+      "azur-free-shop-coin-claim",
+      "hitapps-adbreak",
+      "unico-coffee-break",
+      "azur-ad-revenue-attribution",
+      "azur-play-pass"
+    ],
+    "evidence": "P20 accounting works for shown and earned in either order. One pause in the candidate. Physical SDK and acquisition paths remain open."
+  },
+  "integratedRetentionCandidate": {
+    "packet": "B3",
+    "implementationRef": "docs/porting/B3_RETENTION_DELIVERY.md",
+    "candidateCapabilities": [
+      "azur-daily-tasks",
+      "azur-daily-bonus",
+      "azur-combo-streak",
+      "azur-definition-consumable",
+      "azur-shuffle-helper"
+    ],
+    "evidence": "Implemented C8 candidate routes with retained source QA and pending device/economy acceptance."
+  },
+  "integratedAndroidCandidate": {
+    "packet": "B4",
+    "implementationRef": "docs/porting/B4_ANDROID_CANDIDATE.md",
+    "candidateCapabilities": [
+      "azur-joker-random-column-insertion",
+      "azur-unlimited-moves-offer"
+    ],
+    "evidence": "Separate coin-denominated candidate rights and explicit SDK manifest. Physical Android and live acceptance remain pending."
+  },
+  "mvpCohesionImplementation": {
+    "asOf": "2026-11-24",
+    "profile": "c8-release-v1",
+    "branch": "feat/c8-mvp-cohesion-20261124",
+    "implementationBaseRef": "c85fdc772cfcf07acd6289aa8c1519f55df38e09",
+    "auditedRuntimeBaseRef": "23e71a898fd69b86b702ce074621637bcf82432e",
+    "briefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+    "implementationRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+    "state": "LOCAL_IMPLEMENTATION_PENDING_ACCEPTANCE",
+    "implementedTasks": [
+      "F1",
+      "F2",
+      "F3",
+      "C1",
+      "C2",
+      "C3",
+      "U1",
+      "U2",
+      "U3",
+      "U4",
+      "U5"
+    ],
+    "localEvidence": {
+      "retentionUnit": "27/27 passed in c8-release-v1; real SaveStore fail/ambiguous/duplicate/reload cases included",
+      "nativeIlrd": "14 production-class test methods passed using explicit Android/provider stubs and assertion-compatible Java harness; not Gradle testDebugUnitTest",
+      "shuffle": "14 new L33/36/39 wrappers have successful proof on a reachable route prefix; initial random proposals may remain UNKNOWN",
+      "aggregateUnit": "PENDING_FINAL_RERUN",
+      "browser": "PENDING_CI: local Chromium launch blocked by socket EPERM before scenarios could execute"
+    },
+    "pendingAcceptance": [
+      "final-branch CI",
+      "final-branch Android APK identity",
+      "actual browser regression run",
+      "physical Android/SDK lifecycle",
+      "authorized live analytics export/aggregate",
+      "human balance and UX"
+    ],
+    "preservedScope": {
+      "sourceIds": 115,
+      "packets": 38,
+      "commercialFamilies": 15,
+      "ownerExcluded": 0
+    },
+    "boundary": "No source status upgrade, live config activation, full-source parity, physical pass or human approval is inferred. Only the duplicate appearance entry and ordinary standalone storefront entry are removed; cosmetic rights and free monthly reward remain. All future families stay in the roadmap."
+  },
+  "researchMethod": {
+    "decisionDate": "2026-11-24",
+    "decisionRef": "docs/porting/RESEARCH_METHOD_2026-11-24.md",
+    "kitGuidanceRef": "06a01d5c1f7af3cdf8013c9ce0f6a691d086af78",
+    "briefTemplate": "docs/porting/RESEARCH_TO_IMPLEMENTATION_BRIEF.template.md",
+    "sourceEvidenceRepository": "DanilaH/mini-games-kit",
+    "sourceEvidenceVisibility": "private",
+    "implementationBasis": "Own implementation based on inspected original code and recovered architecture; no clean-room isolation required."
+  },
+  "releaseScope": {
+    "decisionDate": "2026-11-24",
+    "decisionRef": "docs/porting/OWNER_AD_RELEASE_2026-11-24.md",
+    "nearTermGoal": "Integrated core and all approved advertising; real-money purchases unavailable",
+    "realMoneyPurchases": "BLOCKED_EXTERNAL",
+    "liveIapRequiredForFirstRelease": false,
+    "softCurrencyPurchasesRetained": true,
+    "advertisingAcceptanceRequired": true,
+    "preserveAllSourceFeatures": true,
+    "returnToPaidActivation": "When purchase connectivity becomes available, verify provider and entitlement/restore/refund prerequisites; do not reopen the seven already-approved directions.",
+    "nonIapWork": "Core, lives, recovery, free rewards and advertising must not require merchant/checkout activation. The payment blocker applies to monetary acquisition channels, not entire commercial families; retain independent work from P22-P25.",
+    "capabilityMappingRef": "docs/porting/PRODUCT_CAPABILITY_RECHECK_2026-11-24.md",
+    "scopeInterpretation": "Multiple source IDs can map to one product capability with versioned rules and preserved provenance. Source inventory and packet counts are not counts of mandatory separate release features; acceptance applies to the selected product scenarios without deleting the full roadmap."
+  },
+  "consumer": "DanilaH/asoc-solitair",
+  "ownerIntent": "Full reference-system coverage and staged implementation; no agent-initiated permanent exclusions",
+  "sourceInventoryUrl": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/porting/SOURCE_FEATURES.json",
+  "sourceInventoryBlob": "a5d88b3913edced9172a7122f4df296c0bfeb4e5",
+  "sourceInventoryRef": "d91def6f0f2239405a3de9b0f1703dd63cb9ffa4",
+  "consumerBaseline": "Content8 PR41 current branch a87cc5094e180a8835dd7b485dea48aae6b79b08 before documentation-only audit; source not yet device/owner accepted",
+  "coverageDisclaimer": "115 source features after native original AZUR Shuffle & greedy Hint source proof (kit PR #96). C8 P16 Shuffle remains explicitly PRODUCT_ADAPTED. Zero original Android execution and zero owner exclusions. Older 114-feature docs are historical snapshots.",
+  "releaseEvidence": "docs/porting/RELEASE_EVIDENCE_2026-11-21.json",
+  "notificationResearchSupplement": {
+    "issue": 274,
+    "sourceMap": "docs/qa/issue274/SOURCE_MAP.json",
+    "evidence": "docs/qa/issue274/DELIVERY.md",
+    "correctionIssue": 276,
+    "correctionEvidence": "docs/qa/issue276/DELIVERY.md",
+    "inventoryPolicy": "Supplement to the pinned 115 source IDs; no exclusions or automatic runtime pin changes."
+  },
+  "features": [
+    {
+      "id": "hitapps-stock-dealer",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "The Rules4 candidate consumes the reused EmbeddedRandom stream for ten destination passes and staged layout, records phase receipts, and publishes independently replayed own deals. The candidate offers different Rules4 layouts at all levels 16–80 under all three supported budgets after the preserved teaching encounters.",
+      "nextAction": "Issue #267 issues certified support/standard/challenge variants on eight hybrid levels and retains fixed curriculum lessons. Expand actual profile coverage, measure helper use and recovery, and verify signed Android and physical calibration. See docs/qa/issue267/BASELINE.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/166",
+      "stage": "B1",
+      "evidenceRef": "docs/qa/content-v8/HITAPPS_GENERATION_ACCEPTANCE_2026-11-22.md",
+      "generatorHandoff": {
+        "work": "G1",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      }
+    },
+    {
+      "id": "hitapps-level-wave",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary Rules4 campaign has200 levels; L81–200 has360 certified layouts and720 additional -5/+10 budget variants, alongside Daily400. Isolated issue246 A/B adds21-position AZUR/hybrid playtests at L81–101 with G12/G15/G12 peaks, preserving all ordinary and historical definitions. Display tier is not measured objective difficulty.",
+      "nextAction": "Compare pacing on physical Android; late Hitapps upper-slot configuration remains assumed and web numeric evidence unverified. Both five- and seven-position source models remain retained.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "stage": "C2",
+      "evidenceRef": "docs/qa/ISSUE246_CAMPAIGN_PLAYTEST.md",
+      "evidenceRefs": [
+        "docs/qa/content-v8/CORE_3_LATE.md",
+        "docs/qa/ISSUE246_CAMPAIGN_PLAYTEST.md"
+      ],
+      "implementationBranch": "feat/246-campaign-playtests"
+    },
+    {
+      "id": "hitapps-candidate-priority",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 adds separate source-ordered move production, first-tie weights, a 500-step bot bound, float32 Priority tolerance and independently certified Final boards. Historical competent policies remain separate.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/170",
+      "stage": "B1",
+      "evidenceRef": "docs/qa/content-v8/HITAPPS_GENERATION_ACCEPTANCE_2026-11-22.md",
+      "generatorHandoff": {
+        "work": "G2",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      }
+    },
+    {
+      "id": "hitapps-dynamic-difficulty",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary C8 retains its ten-outcome policy. Rules4 issuance reads the same durable source slot history and selects independently certified budget variants without changing an active attempt. CA-02 now carries cumulative level losses, all restarts and the source difficulty slot through voluntary new-layout retry as well as fixed/exhausted retry. New-level reset and the existing ten-outcome thresholds are unchanged. See docs/qa/CA236_CORE_META.md.",
+      "nextAction": "Issue #267 issues certified support/standard/challenge variants on the new hybrid bank. Expand actual profile coverage, measure helper use and recovery, and verify signed Android and physical calibration. See docs/qa/issue267/BASELINE.md.",
+      "stage": "B2",
+      "evidenceRef": "docs/qa/CA236_CORE_META.md",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/170",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+        "docs/qa/CA236_CORE_META.md",
+        "https://github.com/DanilaH/asoc-solitair/pull/237"
+      ],
+      "implementationBranch": "fix/236-core-meta",
+      "generatorHandoff": {
+        "work": "G1",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      }
+    },
+    {
+      "id": "hitapps-easy-deals",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 computes the generation target from the adjusted DTO using min(penalty,0)-decCoef, then searches eligible certified layouts without changing the attempt allowance solely for Easy Deals.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "stage": "B2",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/170",
+      "evidenceRefs": [
+        "docs/qa/content-v8/HITAPPS_GENERATION_ACCEPTANCE_2026-11-22.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "feat/c8-audit-203-recovery",
+      "generatorHandoff": {
+        "work": "G1",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      }
+    },
+    {
+      "id": "hitapps-equality-paywall",
+      "status": "IN_PROGRESS",
+      "currentImplementation": "Rules4 executes the two source strategies, late-loss guard, competent controls and independent winning proof. The sampled controlled cohorts produced no releasable candidate. Ordinary issuance is the safe fallback.",
+      "nextAction": "Find a controlled candidate that passes all source and product proof gates before any Equality rollout. Keep cohorts and active original remote parameters SOURCE_UNKNOWN. See docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/169",
+      "stage": "B3",
+      "evidenceRef": "docs/qa/content-v8/HITAPPS_GENERATION_ACCEPTANCE_2026-11-22.md",
+      "generatorHandoff": {
+        "work": "G4",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      }
+    },
+    {
+      "id": "hitapps-paywall-segmentation",
+      "status": "IN_PROGRESS",
+      "currentImplementation": "The Rules4 selection entry requires an explicit versioned cohort, positive paywall seed and bounded issuance state. Unknown cohort uses the ordinary path.",
+      "nextAction": "Find a controlled candidate that passes all source and product proof gates before any Equality rollout. Keep cohorts and active original remote parameters SOURCE_UNKNOWN. See docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/169",
+      "stage": "B3",
+      "evidenceRef": "docs/qa/content-v8/HITAPPS_GENERATION_ACCEPTANCE_2026-11-22.md",
+      "generatorHandoff": {
+        "work": "G4",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      }
+    },
+    {
+      "id": "hitapps-adbreak",
+      "status": "ROADMAPPED",
+      "currentImplementation": "Issue #210 uses one repeatable AdsBreak/Coffee placement in campaign and eligible Daily in the C8 SDK test build. It checks the saved board and shared fullscreen clock at a safe boundary. Remaining move percentage and difficulty caps are optional config; active source values are unknown. See docs/porting/P21_AD_PLACEMENTS.md. Device impression and ILRD are open. 27 Nov source delta (baseline PR216): Payer RV override is not an interstitial cap; preserve current AdsBreak/Coffee policy. #267 implements a product cadence of 240s at L3–15 and 180s from L16 on the existing actual-shown clock. Daily uses unlocked campaign level. See docs/qa/issue267/BASELINE.md for the package and still-open checks.",
+      "nextAction": "Prototype in-level configurable opportunities/cooldowns with valid SDK impression attribution Current E1/E2 source→product audit: docs/qa/content-v8/E1_E2_MONETIZATION_SOURCE_AND_AD_CADENCE_2026-11-21.md. Current source does not prove the in-level live placement; issue #80 prevents treating attempted show as actual display. Apply docs/porting/HITAPPS_COMMERCE_TZ_2026-11-27.md; static source plus own-model evidence, original live/device/receipt gaps remain; no IAP activation.",
+      "stage": "E2"
+    },
+    {
+      "id": "hitapps-stock-restore",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 keeps player stock and recycle separate from the source bot lookahead. The candidate carries over finite stock recovery and the existing prices on Rules4 L16/L22/L30 and on the saved legacy deals.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md. Keep separate player legal deck/recycle economy, native bot stock-lookahead only; test restore/free/price/Unlimited/Undo/Continue without turning simulation policy into player restriction. See docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md. Original full Android execution/active remote remains unverified; no implementation or acceptance upgrade. Implement versioned restore+Undo transaction: actual board-only Undo leaves stockRestores and paid coins unchanged. Original refund decrement/price recompute proven; preserve old saves, refund exact debit once in own product. See docs/porting/HITAPPS_RECOVERY_LIVES_TZ_2026-11-26.md.",
+      "reason": "Existing free recycle contract requires a substantive rule/economy redesign",
+      "stage": "E1",
+      "evidenceRef": "docs/porting/P19_RECOVERY_CONTRACTS.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/INDEPENDENT_AUDIT_FOLLOWUP.md"
+      ],
+      "generatorHandoff": {
+        "work": "G2/G6",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      },
+      "recoveryHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa/research/games/association-solitaire/2026-11-26-hitapps-recovery-lives/README.md",
+        "brief": "docs/porting/HITAPPS_RECOVERY_LIVES_TZ_2026-11-26.md",
+        "sourcePin": "28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa",
+        "sourceBlob": "5187a337663c440931b2e15643dc329167a3758f",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 1130,
+        "scope": "P19/P31 and P18/P25 compatibility; docs only, no price/activation/status changes",
+        "work": "Implement versioned restore+Undo transaction: actual board-only Undo leaves stockRestores and paid coins unchanged. Original refund decrement/price recompute proven; preserve old saves, refund exact debit once in own product."
+      }
+    },
+    {
+      "id": "hitapps-revive-offers",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Отдельная обычная C8-раздача использует конечные повторы, отдельные цены восстановления, proof-first Revive и временное Unlimited в SaveStore. Continue после истёкшего Unlimited сохраняет согласованные фазу и бюджет Undo; codec восстанавливает уже записанные active/parked состояния. 27 Nov source delta (baseline PR216): Payer RV override and recovery-pending rights are separate; preserve existing recovery handoff.",
+      "nextAction": "Compare coin/rewarded/segment options and save/device flow Current E1/E2 source→product audit: docs/qa/content-v8/E1_E2_MONETIZATION_SOURCE_AND_AD_CADENCE_2026-11-21.md. Implement separate persisted pending revive/bubble entitlement and adaptive amount+show/cooldown policy as versioned options; keep +10 and #210 earned/coin proof differences until own policy approved; ordinary leftover carryover unproved. See docs/porting/HITAPPS_RECOVERY_LIVES_TZ_2026-11-26.md. Apply docs/porting/HITAPPS_COMMERCE_TZ_2026-11-27.md; static source plus own-model evidence, original live/device/receipt gaps remain; no IAP activation.",
+      "stage": "E1",
+      "evidenceRef": "docs/porting/P19_RECOVERY_CONTRACTS.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/INDEPENDENT_AUDIT_FOLLOWUP.md"
+      ],
+      "recoveryHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa/research/games/association-solitaire/2026-11-26-hitapps-recovery-lives/README.md",
+        "brief": "docs/porting/HITAPPS_RECOVERY_LIVES_TZ_2026-11-26.md",
+        "sourcePin": "28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa",
+        "sourceBlob": "5187a337663c440931b2e15643dc329167a3758f",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 1130,
+        "scope": "P19/P31 and P18/P25 compatibility; docs only, no price/activation/status changes",
+        "work": "Implement separate persisted pending revive/bubble entitlement and adaptive amount+show/cooldown policy as versioned options; keep +10 and #210 earned/coin proof differences until own policy approved; ordinary leftover carryover unproved."
+      }
+    },
+    {
+      "id": "azur-coin-moves",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "C8 preview 0.20.1 offers +10 for 120 internal coins on a verified exhausted board. SaveStore commits the debit and continuation together and preserves late earned credit without repeating the allowance. P18 acceptance reran exact C8 loss positions in two touch profiles and checked the retained credit through SaveStore when daily is active. See docs/porting/P18_CONTINUATION_ACCEPTANCE.md.",
+      "nextAction": "Verify the coin/video choice and price balance on physical Android. Compare native AZUR live price and original continuation. Current E1/E2 source→product audit: docs/qa/content-v8/E1_E2_MONETIZATION_SOURCE_AND_AD_CADENCE_2026-11-21.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/63",
+      "evidenceRef": "docs/qa/content-v8/CORE_5_COIN_CONTINUE.md",
+      "stage": "E1"
+    },
+    {
+      "id": "azur-rewarded-moves",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "C8 preview 0.20.0 uses a bounded actual-board proof for the product's +10 continuation, with one earned receipt per attempt and the same proof for saved credits. P18 acceptance reran exact C8 loss positions in two touch profiles and checked the retained credit through SaveStore when daily is active. See docs/porting/P18_CONTINUATION_ACCEPTANCE.md.",
+      "nextAction": "Test physical Android SDK earned/no-fill/relaunch and the original AZUR continuation. The product's +10 policy is separately specified. Current E1/E2 source→product audit: docs/qa/content-v8/E1_E2_MONETIZATION_SOURCE_AND_AD_CADENCE_2026-11-21.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/62",
+      "stage": "E1",
+      "evidenceRef": "docs/qa/content-v8/CORE_5_VERIFIED_CONTINUE.md"
+    },
+    {
+      "id": "azur-extra-foundation",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "New eligible C8 ordinary definitions offer an upper slot from L6 with a versioned Deal ID, reserved geometry and separate coin/rewarded paths. Historical definitions remain valid. See docs/qa/issue-210/PLAYTEST_FOLLOWUP_2026-11-26.md.",
+      "nextAction": "Verify physical Android taps, live SDK earned/no-fill/recovery and compare original runtime geometry, source-live prices and eligibility. Product prices and the authored eligibility are explicit preview settings. D1 independent evidence and missing original-runtime gates: docs/qa/content-v8/D1_SPECIAL_RULES_HELPERS_SOURCE_GAP_2026-11-21.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/60",
+      "evidenceRef": "docs/qa/content-v8/CORE_4_AZUR_BONUS_SLOTS.md",
+      "stage": "D1"
+    },
+    {
+      "id": "azur-win-multiplier",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary C8 uses persisted attempt.victory rewardKey/tierBase/movesBonus/policy, selectedWinMultiplier and amount=(factor-1)*tierBase. main.ts render/prepare uses integratedOffers. Schedule selected by balanceVersion+campaignLevel and increments on first offer authorization (not proof of native RegisterVictory parity). Legacy total multiplier separate.",
+      "nextAction": "Validate persisted breakdown and receipt/shown/earned/no-fill/reload on Android; compare source eligibility timing/replay key versus own prepare-time schedule, active config and human balance. Do not repeat base-only multiplier implementation.",
+      "stage": "E1",
+      "implementationBriefRef": "docs/porting/ADS_ECONOMY_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/201",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d6ad1b7ea0f0f3b8d78373a2d2c5bfb346b22e29/research/games/association-solitaire/2026-11-23-azur-victory-claim-multipliers/README.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md"
+    },
+    {
+      "id": "hitapps-golden-cards",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 adds weighted Final placement, health4 with appearance and decay guards, explicit activation, and a separate local reward receipt. Ordinary L27 retains the existing activation payout amount and once-only reward group.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "stage": "D1",
+      "generatorHandoff": {
+        "work": "G3/G5",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
+    },
+    {
+      "id": "hitapps-ordered-category",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 evaluates transfer direction and ordered placement predicates on new boards. The original C8 ranked-rule tutorial and saved IDs remain addressable.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "stage": "D1",
+      "evidenceRef": "docs/qa/content-v8/CORE_4_SPECIAL_DEALS.md",
+      "generatorHandoff": {
+        "work": "G2/G3",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
+    },
+    {
+      "id": "hitapps-lockers",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 stores per-card numeric locks, typed keys, accumulated amounts and one-time key flags. The preserved first L18 lesson still uses its original ID. Ordinary Rules4 issuance covers the three-key L18/L66 and the one-key L26 under every supported budget.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "stage": "D1",
+      "evidenceRef": "docs/porting/P09_P12_HITAPPS_SPECIALS_PREVIEW.md",
+      "generatorHandoff": {
+        "work": "G2/G3",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
+    },
+    {
+      "id": "hitapps-frozen",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 ice tracks mutable layers and the positive-event thaw gate per card, including reveal/unlock exclusions and booster breaks.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "stage": "D1",
+      "evidenceRef": "docs/porting/P09_P12_HITAPPS_SPECIALS_PREVIEW.md",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/b77af51259a85b8f6302c8ee3a5f7a5405bab954/research/games/association-solitaire/2026-11-23-hitapps-frozen-positive/README.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md",
+      "generatorHandoff": {
+        "work": "G2/G3",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
+    },
+    {
+      "id": "hitapps-bound",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 applies bound-aware root selection and separate Cut, Discard and Unbind transitions to the saved Attached/Detached/None state.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "stage": "D1",
+      "evidenceRef": "docs/porting/P09_P12_HITAPPS_SPECIALS_PREVIEW.md",
+      "generatorHandoff": {
+        "work": "G2/G3",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
+    },
+    {
+      "id": "hitapps-magnet-hammer",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 uses separate Starter Final seeds, native-shaped target gates and explicit product effects for unresolved target cases. Tested feature boards exercise the direct inputs independently from old helper previews.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "stage": "D1",
+      "generatorHandoff": {
+        "work": "G2/G5",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
+    },
+    {
+      "id": "azur-shuffle-helper",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary core-stage1 deals from L2 retain hidden-pool-r1, proof-before-charge, success Undo.Clear, M1 inventory and the legacy stock-only archive. The one-time intro follows L7 Tasks; previously earned Shuffle can be claimed and used earlier in the canonical inventory without opening Tasks. Frozen Daily Bonus prizes remain claimable after campaign end; only new prize eligibility uses future campaign availability. CA-01 verifies old early ready rounds, reload and L7 without changing reward weights or prices. Original RNG/UI parity and physical feedback remain separate evidence.",
+      "nextAction": "Complete final-branch CI/browser/physical intro-to-use and later-level acceptance, including timeout/UNKNOWN/stale/save failure and replay of old stock. Preserve the explicit reachable-prefix proof boundary and archived IDs. Original RNG/live entitlement/runtime parity and human value remain open; do not equate structural admission or successful prefixes with universal initial-board success.",
+      "stage": "D1",
+      "evidenceRef": "docs/qa/CA236_CORE_META.md",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+        "docs/qa/CA236_CORE_META.md",
+        "https://github.com/DanilaH/asoc-solitair/pull/237"
+      ],
+      "implementationBranch": "fix/236-core-meta"
+    },
+    {
+      "id": "hitapps-joker",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 keeps the current manual Joker entitlement and handles the native normal placement override and group boundary on new boards.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "stage": "D2",
+      "generatorHandoff": {
+        "work": "G2",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      }
+    },
+    {
+      "id": "hitapps-ghost-hint",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Current ghost Hint+free lesson; search for large deals improved. Иконка подсказки реагирует после подтверждённого списания. См. docs/qa/UX_ACTION_FEEDBACK.md.",
+      "nextAction": "Validate Hint after off-witness choice on Android and strict no-charge failure",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "stage": "D2"
+    },
+    {
+      "id": "azur-action-ftue",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "C8 release uses deal-bound action cues, saved Hint/Undo practice and distinct ordered/picture and key effects. #269 / PR270 keeps the Phaser hand, retries after board readiness and demonstrates legal alternate steps off the author witness. Signed code86 passed clean Android L1, and Chromium verified the named special rules and first helper gestures. See docs/qa/issue269/DELIVERY.md and the historical docs/qa/issue-210/FTUE_PRESETS.md.",
+      "nextAction": "Complete the remaining action matrix and verify physical Android with the real banner, accessibility and interruption evidence in docs/qa/issue269/DELIVERY.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "stage": "C1",
+      "evidenceRef": "docs/qa/content-v8/CORE_0.md"
+    },
+    {
+      "id": "azur-difficulty-label",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "C8 displays difficulty in Home, play HUD, Next and developer picker using the selected/current tier. It removes the intermediate mandatory difficulty dialog. See docs/qa/issue-210/PLAYTEST_FOLLOWUP_2026-11-26.md.",
+      "nextAction": "Human/device check 320px, accessibility and perceived actual challenge",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "stage": "C1"
+    },
+    {
+      "id": "azur-topic-rotation",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary200 + Daily400 use95 topic IDs in the extended recipes, measured separate ID gaps13/18. Isolated issue246 uses an expandable119-topic own registry and least-recent/collision-rejecting scheduler; combined Campaign/Daily labels and topic exposure are reported separately. It does not claim AZUR gap162 or semantic equivalence.",
+      "nextAction": "Review normalized overlap and human semantic ambiguity; choose an original vocabulary/art budget and joint scheduling policy before a larger chapter.",
+      "stage": "C2",
+      "evidenceRef": "docs/qa/ISSUE246_CAMPAIGN_PLAYTEST.md",
+      "evidenceRefs": [
+        "docs/qa/content-v8/CORE_3_LATE.md",
+        "docs/qa/ISSUE246_CAMPAIGN_PLAYTEST.md"
+      ],
+      "implementationBranch": "feat/246-campaign-playtests"
+    },
+    {
+      "id": "hitapps-puzzle-event",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "P27 / #235 settles the permanent collection earn on confirmed campaign first clears. Isolated dated occurrences retain frozen terms, earned claims after expiry and archived terminal puzzle receipts.",
+      "nextAction": "Verify the isolated SaveStore lifecycle evidence and the signed Android campaign path. Source server pricing and live dates remain unknown.",
+      "stage": "F1",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+        "docs/qa/mvp-20261124/INDEPENDENT_AUDIT_FOLLOWUP.md",
+        "docs/qa/issue235/AUDIT_FOLLOWUP_2026-12-03.md"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "feat/235-larets-collection"
+    },
+    {
+      "id": "azur-daily-tasks",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary sequential campaign unlocks Tasks at L7, retaining migrated access. The shared DailyTaskJournal inventory may now exist with zero scheduled weeks before L7, without granting task access. Stage3 azur-m1-week-r1 issues seven rotating four-task days and five medal milestones 50/100/300/600/1000 with M1 rewards, an existing separate chest and legacy week terms. State, grants, signals and claims use SaveStore. CA-01 preserves ready Shuffle2/3/5 and schedules L7/intro once. See docs/qa/CA236_CORE_META.md and src/config/retention-m1.ts. Larger source task variants remain on the roadmap. #271 поверх существующего журнала добавляет сцену R2, предметные метки, два таймера и локальный полёт медали. См. docs/qa/issue271/DELIVERY.md.",
+      "nextAction": "Retain ordinary tasks and saved source-week migration. #138/141/143 prove 28 tuples, 5 milestones, exact chest pool Hint/Undo/Definition/Shuffle (not Joker), saved roll reuse and medals on claim; 1210/960 conditional. Full R1/R2 remains. Trace other medal writes/remote/day and claim lifecycle; physical acceptance open. Video is not MakePurchase.",
+      "stage": "F1",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRef": "docs/qa/CA236_CORE_META.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+        "docs/qa/mvp-20261124/INDEPENDENT_AUDIT_FOLLOWUP.md",
+        "docs/qa/CA236_CORE_META.md",
+        "https://github.com/DanilaH/asoc-solitair/pull/237"
+      ],
+      "implementationBranch": "fix/236-core-meta",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/18e6dd93c4a9b759ce1c9e1d154dd93be50725cb/research/games/association-solitaire/2026-11-24-azur-medal-award-paths/README.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md"
+    },
+    {
+      "id": "azur-daily-bonus",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "MVP U1 uses one shared Daily Bonus lifecycle for Home, Helpers, dialog, reveal and claim. The own UTC-day four-prize/12-card first-triple round remains persisted and separate from Daily Level/Tasks. An unfinished old round becomes expired and requires an explicit new round; old won prizes remain claimable without replacement, future-dated saves remain guarded, and the next current round is an explicit action after an old claim. C2 changes only new-draw Shuffle eligibility; existing frozen prizes survive. C8 issue 205 presents existing card backs, reveals only committed prizes, and shows per-prize matches and saved claim availability. Ordinary releaseTasks enables DailyBonus; main.ts opens offline-r1 rounds; separate azur-compiled-r1 source catalog retained. Ref PR203/PR204 and current PR208. #271 добавляет сцену R2 и звук подтверждённых reveal/claim поверх M2. См. docs/qa/issue271/DELIVERY.md.",
+      "nextAction": "Issue #267 uses the M2 pool for newly generated rounds and preserves saved prizes. Replay a signed upgrade during an open round and after a pending claim, then verify device lifecycle and actual reward discovery. See docs/qa/issue267/BASELINE.md.",
+      "stage": "F1",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBranch": "feat/c8-audit-203-recovery",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/203",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d6ad1b7ea0f0f3b8d78373a2d2c5bfb346b22e29/research/games/association-solitaire/2026-11-23-azur-dailybonus-weighted-pool/README.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md"
+    },
+    {
+      "id": "hitapps-weekend-race",
+      "status": "ROADMAPPED",
+      "currentImplementation": "MVP U5 leaves new ordinary Weekend Race creation/progression off, while exposing completed unclaimed records already saved under hitapps-weekend-race through a strict claim-only allowlist. Claims use the original event key, reward ID and frozen amount, regardless of age; no new event definition, competition or arbitrary record is activated. Existing P31 isolated calendar/product model remains.",
+      "nextAction": "Replace fixed toy interval with persisted generated interval sequence and cumulative clock progress, truthful bots, stage rank/claims; 340 native rows matched, exact comparator/shuffle and completion/claim partial. See docs/porting/HITAPPS_RACE_LAVA_CASCADE_GOLD_TZ_2026-11-26.md. Preserve legacy claims and owner release gate.",
+      "stage": "F2",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "feat/c8-audit-203-recovery",
+      "liveOpsEventHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/5cf02a7796242f43562ce1220c581b155c4ab0dc/research/games/association-solitaire/2026-11-26-hitapps-events-native/README.md",
+        "brief": "docs/porting/HITAPPS_RACE_LAVA_CASCADE_GOLD_TZ_2026-11-26.md",
+        "sourcePin": "5cf02a7796242f43562ce1220c581b155c4ab0dc",
+        "sourceBlob": "adcd53e487b3fb1e27fa2ac21454ab6113ae8e14",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 388,
+        "modelAssertions": 41753,
+        "scope": "P31/P32 with P26 ledger reuse; 340 Race +48 Lava seed native; full Lava and Cascade static/model, execution still partial; no release activation",
+        "work": "Replace fixed toy interval with persisted generated interval sequence and cumulative clock progress, truthful bots, stage rank/claims; 340 native rows matched, exact comparator/shuffle and completion/claim partial."
+      }
+    },
+    {
+      "id": "hitapps-lava-quest",
+      "status": "ROADMAPPED",
+      "currentImplementation": "MVP U5 leaves new ordinary Lava Quest creation/progression off, while allowing only already completed unclaimed hitapps-lava-quest rewards through the saved event key/ID/frozen prize. Incomplete/claimed records do not create buttons or new progress. Existing P31 isolated first-attempt/calendar model remains in the project.",
+      "nextAction": "Implement finalist target, memoized feasible dropout path, seed lifecycle, loss cooldown, floor share and reward claims. 48 seed rows matched; bounds/split/source full run static/model only. See docs/porting/HITAPPS_RACE_LAVA_CASCADE_GOLD_TZ_2026-11-26.md. Preserve legacy claims and owner release gate.",
+      "stage": "F2",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "feat/c8-audit-203-recovery",
+      "liveOpsEventHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/5cf02a7796242f43562ce1220c581b155c4ab0dc/research/games/association-solitaire/2026-11-26-hitapps-events-native/README.md",
+        "brief": "docs/porting/HITAPPS_RACE_LAVA_CASCADE_GOLD_TZ_2026-11-26.md",
+        "sourcePin": "5cf02a7796242f43562ce1220c581b155c4ab0dc",
+        "sourceBlob": "adcd53e487b3fb1e27fa2ac21454ab6113ae8e14",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 388,
+        "modelAssertions": 41753,
+        "scope": "P31/P32 with P26 ledger reuse; 340 Race +48 Lava seed native; full Lava and Cascade static/model, execution still partial; no release activation",
+        "work": "Implement finalist target, memoized feasible dropout path, seed lifecycle, loss cooldown, floor share and reward claims. 48 seed rows matched; bounds/split/source full run static/model only."
+      }
+    },
+    {
+      "id": "hitapps-daily-rewards",
+      "status": "ROADMAPPED",
+      "currentImplementation": "Existing daily completion payout, no login-only claim service P29 distinguishes the independent source and preserves the current 28-deal puzzle bank. See docs/porting/P29_DAILY_REWARDS.md.",
+      "nextAction": "Compare separate login reward against existing daily; propose value and dedup if selected F1–F3 source evidence, full AZUR task enum and functional acceptance dependencies: docs/qa/content-v8/F1_F3_RETENTION_META_SOURCE_TO_PRODUCT_2026-11-21.md.",
+      "stage": "F1"
+    },
+    {
+      "id": "hitapps-win-streak",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Stage3 ordinary campaign has the source-informed loss-sensitive versioned WinStreak in src/domain/events/win-streak.ts. Repeating stages require 2/3/5 wins and pay M1-adapted 30 coins, 70+1 Hint, 100+1 Hint by explicit claims. Earned stages survive loss/reload, current progress follows genuine loss, and legacy five-win state remains compatible. Source original rewards/config are not claimed as identical. Larger Hitapps variants remain in the source roadmap; physical player acceptance remains pending. #271 представляет существующие три ступени в сцене R2 и подтверждённый финал в результате. См. docs/qa/issue271/DELIVERY.md.",
+      "nextAction": "Retain the implemented stage3 loss-sensitive M1 WinStreak, ready-stage claims and compatible legacy five-win saves. Physical player acceptance and original reward/config parity remain open; retain larger source variants in P30.",
+      "stage": "F1",
+      "comboStreakHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/41e292bd8322cc76b693273d4230e061b6b3aa49/research/games/association-solitaire/2026-11-26-streak-combo-native/README.md",
+        "brief": "docs/porting/HITAPPS_AZUR_STREAK_COMBO_TZ_2026-11-26.md",
+        "sourcePin": "41e292bd8322cc76b693273d4230e061b6b3aa49",
+        "sourceBlob": "16680eb55de091db99bbb7c5d5a6782f4b285e53",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 3091,
+        "scope": "P04/P30; Hitapps in-game, WinStreak, AZUR Combo; no runtime activation, no remote research, Unico retained",
+        "work": "Implement distinct event stage/overflow/key/ordered claim ledger, current milestone-only reset, preserve earned-unclaimed on loss and expiry; own event schedule and receipt policy."
+      },
+      "evidenceRefs": [
+        "docs/qa/CA236_CORE_META.md",
+        "https://github.com/DanilaH/asoc-solitair/pull/237"
+      ],
+      "implementationBranch": "fix/236-core-meta",
+      "evidenceRef": "docs/qa/CA236_CORE_META.md"
+    },
+    {
+      "id": "hitapps-meta-regions",
+      "status": "ROADMAPPED",
+      "currentImplementation": "P32 isolated offline prototype in tools/content/region-event-trials.ts; not production runtime. Latest developer baseline PR216 89feea96.",
+      "nextAction": "Implement multi-step prerequisites, stars per level type, XP, two reward paths, frozen region balance and asset lifecycle. Star producer/settlement parity open. Locally actionable; docs/porting/HITAPPS_META_REWARDS_TZ_2026-11-27.md; original device/remote values not verified.",
+      "stage": "F3"
+    },
+    {
+      "id": "hitapps-piggy-bank",
+      "status": "BLOCKED",
+      "currentImplementation": "No purchase-backed bank and store IAP policy not validated P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой. 27 Nov source delta (baseline PR216): Single-cap/full-only review model differs from original min/max gates and period cycling.",
+      "nextAction": "Verify legal supported Android store purchase/receipts/payout before feature spec E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md. Apply docs/porting/HITAPPS_COMMERCE_TZ_2026-11-27.md; static source plus own-model evidence, original live/device/receipt gaps remain; no IAP activation.",
+      "reason": "Unverified available IAP/provider integration and legal payout for current target stores. RuStore Pay SDK is unavailable for self-employed without IP from 2026-02-01; NashStore in-app billing/self-employed payout unverified. This blocks live IAP activation, not offline entitlement-system work or permanent roadmap coverage.",
+      "stage": "E3"
+    },
+    {
+      "id": "hitapps-lives",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "C8 lives v2 uses five slots, retaining deficit, refill clock and earned/pending rights. Refill is one life per five minutes, 50 coins or confirmed video. See docs/qa/issue-210/PLAYTEST_FOLLOWUP_2026-11-26.md.",
+      "nextAction": "Verify the v2 migration and real SDK lifecycle on Android. Original loss and regeneration parameters remain open. Implement configurable finite/offline/refill/channel/capped-price and independent stackable InfiniteLives policies, preserve C8 five lives and #210 loss-charge behavior; source full reservation/loss lifecycle incomplete. See docs/porting/HITAPPS_RECOVERY_LIVES_TZ_2026-11-26.md.",
+      "stage": "F2",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+        "docs/qa/mvp-20261124/INDEPENDENT_AUDIT_FOLLOWUP.md"
+      ],
+      "implementationBranch": "feat/c8-audit-203-recovery",
+      "recoveryHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa/research/games/association-solitaire/2026-11-26-hitapps-recovery-lives/README.md",
+        "brief": "docs/porting/HITAPPS_RECOVERY_LIVES_TZ_2026-11-26.md",
+        "sourcePin": "28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa",
+        "sourceBlob": "5187a337663c440931b2e15643dc329167a3758f",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 1130,
+        "scope": "P19/P31 and P18/P25 compatibility; docs only, no price/activation/status changes",
+        "work": "Implement configurable finite/offline/refill/channel/capped-price and independent stackable InfiniteLives policies, preserve C8 five lives and #210 loss-charge behavior; source full reservation/loss lifecycle incomplete."
+      }
+    },
+    {
+      "id": "azur-play-pass",
+      "status": "BLOCKED",
+      "currentImplementation": "MVP U4 retains the own free 10-coin bonus after 3 first campaign clears per UTC month and automatically settles a recorded earned old bonus before any month reset. Current-period threshold and grant settle with the accepted first-clear write; future-period records, existing claims and paid fields are preserved. A compact Home status replaces the ordinary standalone storefront entry and hides unreachable future progress at campaign exhaustion. Premium/IAP is still disabled; this is not full pass completion.",
+      "nextAction": "Complete final-branch browser/physical 2-to-3-to-4 wins, old ready month, rollback, failure/recovery and end80 acceptance. Full free/premium pass, provider/entitlements, restoration/refund and purchase acceptance remain in the roadmap; unavailable IAP does not block this independent free path.",
+      "reason": "Unverified available IAP/provider integration and legal payout for current target stores. RuStore Pay SDK is unavailable for self-employed without IP from 2026-02-01; NashStore in-app billing/self-employed payout unverified. This blocks live IAP activation, not offline entitlement-system work or permanent roadmap coverage.",
+      "stage": "E3",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBranch": "feat/c8-audit-203-recovery"
+    },
+    {
+      "id": "hitapps-rotating-offers",
+      "status": "ROADMAPPED",
+      "currentImplementation": "No event-specific commercial offers P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой. 27 Nov source delta (baseline PR216): One-SKU rotation does not reproduce Buy All variants/options snapshots. Buy All retained as explicit subfeature.",
+      "nextAction": "Inventory eligible offers and verify store purchase capability before implementing any E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md. Apply docs/porting/HITAPPS_COMMERCE_TZ_2026-11-27.md; static source plus own-model evidence, original live/device/receipt gaps remain; no IAP activation.",
+      "stage": "E3"
+    },
+    {
+      "id": "unico-win-and-task-streak",
+      "status": "ROADMAPPED",
+      "currentImplementation": "Existing daily streak/5-win milestone, not two standalone events An independent offline streak model is tested in P30. See docs/porting/P30_STREAK_TRIALS.md.",
+      "nextAction": "Retain separate win/task tracks and existing candidate evidence bounds. Original publisher signer and device remain external; no new source-parity claim. See docs/porting/HITAPPS_AZUR_STREAK_COMBO_TZ_2026-11-26.md. 27 Nov candidate investigation: Candidate conditional milestone/zero reset, fail protection, pending claim; eight daily task directions and sequential gating. No source runtime parity. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
+      "stage": "F1",
+      "comboStreakHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/41e292bd8322cc76b693273d4230e061b6b3aa49/research/games/association-solitaire/2026-11-26-streak-combo-native/README.md",
+        "brief": "docs/porting/HITAPPS_AZUR_STREAK_COMBO_TZ_2026-11-26.md",
+        "sourcePin": "41e292bd8322cc76b693273d4230e061b6b3aa49",
+        "sourceBlob": "16680eb55de091db99bbb7c5d5a6782f4b285e53",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 3091,
+        "scope": "P04/P30; Hitapps in-game, WinStreak, AZUR Combo; no runtime activation, no remote research, Unico retained",
+        "work": "Retain separate win/task tracks and existing candidate evidence bounds. Original publisher signer and device remain external; no new source-parity claim."
+      },
+      "candidateResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "ui-motion-audio-coin",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Game has its own UI/audio/coin feedback but AZUR source research only verified metadata names, not native animation timing C8 issue 205 reuses the existing runtime with shared card and touch geometry.",
+      "nextAction": "Compare actual 1× device footage to game; track child IDs for CardAnimator/coin flights/victory/buttons/shuffle separately",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/36",
+      "stage": "D2"
+    },
+    {
+      "id": "hitapps-ingame-streak",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "src/domain/balance.ts STREAK + src/domain/engine.ts transfers; Hitapps specific coin thresholds analogous",
+      "nextAction": "Version source-like regular/reject/stock producer and reducer; cycle last tier; restore fill and stage snapshot on Undo, transactional provisional rewards and separate win-flow accounting; incomplete fact0/coin accumulation/refund evidence explicit. See docs/porting/HITAPPS_AZUR_STREAK_COMBO_TZ_2026-11-26.md.",
+      "stage": "D2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "comboStreakHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/41e292bd8322cc76b693273d4230e061b6b3aa49/research/games/association-solitaire/2026-11-26-streak-combo-native/README.md",
+        "brief": "docs/porting/HITAPPS_AZUR_STREAK_COMBO_TZ_2026-11-26.md",
+        "sourcePin": "41e292bd8322cc76b693273d4230e061b6b3aa49",
+        "sourceBlob": "16680eb55de091db99bbb7c5d5a6782f4b285e53",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 3091,
+        "scope": "P04/P30; Hitapps in-game, WinStreak, AZUR Combo; no runtime activation, no remote research, Unico retained",
+        "work": "Version source-like regular/reject/stock producer and reducer; cycle last tier; restore fill and stage snapshot on Undo, transactional provisional rewards and separate win-flow accounting; incomplete fact0/coin accumulation/refund evidence explicit."
+      }
+    },
+    {
+      "id": "hitapps-gold-rush-event",
+      "status": "ROADMAPPED",
+      "currentImplementation": "Rules4 records its own weekly gold event through the existing idempotent event ledger and claim, with reward and schedule separate from changing card health.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md. Integrate P13 board activation with shared Cascade provisional/final event tokens and stage claims; difficulty and first-gold configuration, not direct coin grant. Source multiplier/settlement still partial. See docs/porting/HITAPPS_RACE_LAVA_CASCADE_GOLD_TZ_2026-11-26.md. Preserve legacy claims and owner release gate.",
+      "stage": "F2",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "feat/c8-audit-203-recovery",
+      "generatorHandoff": {
+        "work": "G5",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      },
+      "liveOpsEventHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/5cf02a7796242f43562ce1220c581b155c4ab0dc/research/games/association-solitaire/2026-11-26-hitapps-events-native/README.md",
+        "brief": "docs/porting/HITAPPS_RACE_LAVA_CASCADE_GOLD_TZ_2026-11-26.md",
+        "sourcePin": "5cf02a7796242f43562ce1220c581b155c4ab0dc",
+        "sourceBlob": "adcd53e487b3fb1e27fa2ac21454ab6113ae8e14",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 388,
+        "modelAssertions": 41753,
+        "scope": "P31/P32 with P26 ledger reuse; 340 Race +48 Lava seed native; full Lava and Cascade static/model, execution still partial; no release activation",
+        "work": "Integrate P13 board activation with shared Cascade provisional/final event tokens and stage claims; difficulty and first-gold configuration, not direct coin grant. Source multiplier/settlement still partial."
+      }
+    },
+    {
+      "id": "hitapps-puzzle-gallery",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "P27 / #235 delivers 11 albums and 45 original illustrations. The reward inbox links to the current complete picture, album or L200 superfinal as an independent claim. The historical orangery remains supported.",
+      "nextAction": "Verify physical device feel and accessibility. Keep the permanent collection and dated occurrences distinct.",
+      "stage": "F1",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+        "docs/qa/issue235/AUDIT_FOLLOWUP_2026-12-03.md"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "feat/235-larets-collection"
+    },
+    {
+      "id": "hitapps-cascade-events",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "No cascade scheduler; general meta only P32 tests this separate rule and durable reward shape as an offline model. See docs/porting/P32_REGION_EVENTS.md.",
+      "nextAction": "Implement shared one-active event scheduler, frozen weekly config, distinct category/gold producers, per-attempt provisional/final token flow, overflow and pending claims. Static/model, exact boundaries and lifecycle not fully executed. See docs/porting/HITAPPS_RACE_LAVA_CASCADE_GOLD_TZ_2026-11-26.md. Preserve legacy claims and owner release gate.",
+      "stage": "F3",
+      "reason": "Found source class/video but detailed original behavior or live activation is not reconstructed",
+      "liveOpsEventHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/5cf02a7796242f43562ce1220c581b155c4ab0dc/research/games/association-solitaire/2026-11-26-hitapps-events-native/README.md",
+        "brief": "docs/porting/HITAPPS_RACE_LAVA_CASCADE_GOLD_TZ_2026-11-26.md",
+        "sourcePin": "5cf02a7796242f43562ce1220c581b155c4ab0dc",
+        "sourceBlob": "adcd53e487b3fb1e27fa2ac21454ab6113ae8e14",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 388,
+        "modelAssertions": 41753,
+        "scope": "P31/P32 with P26 ledger reuse; 340 Race +48 Lava seed native; full Lava and Cascade static/model, execution still partial; no release activation",
+        "work": "Implement shared one-active event scheduler, frozen weekly config, distinct category/gold producers, per-attempt provisional/final token flow, overflow and pending claims. Static/model, exact boundaries and lifecycle not fully executed."
+      }
+    },
+    {
+      "id": "hitapps-digging-event",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "P32 isolated offline prototype in tools/content/region-event-trials.ts; not production runtime. Latest developer baseline PR216 89feea96.",
+      "nextAction": "Implement authored/seeded rectangle placement, 200 attempts/fallback, durability and 1-token hits, bonuses/mole chains, separate stage awards. Exact seed and chain/settlement open. Locally actionable; docs/porting/HITAPPS_META_REWARDS_TZ_2026-11-27.md; original device/remote values not verified.",
+      "stage": "F3",
+      "reason": "Bounded native kernels and detailed static lifecycle recovered; full original transaction/config parity remains open. Not a blocker to own adaptation."
+    },
+    {
+      "id": "hitapps-lucky-wheel",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "P32 isolated offline prototype in tools/content/region-event-trials.ts; not production runtime. Latest developer baseline PR216 89feea96.",
+      "nextAction": "Implement staged weighted sectors, minSpins, deactivation, upgrade/final repeats, per-difficulty task quotas, persisted event config and token/reward lifecycle. Task sampling/expiry and live weights open. Locally actionable; docs/porting/HITAPPS_META_REWARDS_TZ_2026-11-27.md; original device/remote values not verified.",
+      "stage": "F3",
+      "reason": "Bounded native kernels and detailed static lifecycle recovered; full original transaction/config parity remains open. Not a blocker to own adaptation."
+    },
+    {
+      "id": "hitapps-endless-treasure",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "Ядро r3 подключено в code84/85: SaveStore, журнал рекламы, центр наград, карта v3.2 и сохранённые права. #269 / PR270 использует общий арт монет и помощников, открывает сундук после сохранённой выдачи. Подписанный code86 прошёл тестовое Android видео, напоминание и повторный запуск. См. docs/qa/issue266/DELIVERY_2026-12-04.md и docs/qa/issue269/DELIVERY.md. #271 подключает лес, 9-узловую тропу v5.1 и отклик подтверждённого дара поверх r3. См. docs/qa/issue271/DELIVERY.md.",
+      "nextAction": "Подтвердить повторяемость rewarded и уведомлений на физическом устройстве. Paid, Lives, двухнедельное расписание и альтернативные варианты остаются в дорожной карте P32; фактические параметры оригинала неизвестны.",
+      "stage": "F3",
+      "reason": "Bounded native kernels and detailed static lifecycle recovered; full original transaction/config parity remains open. Not a blocker to own adaptation."
+    },
+    {
+      "id": "hitapps-birthday-offer",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "No birthday offers P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой. 27 Nov source delta (baseline PR216): Opt-in placeholder differs from source calendar editions and per-edition cooldown/show state.",
+      "nextAction": "Verify actual trigger/privacy/eligibility and legal storefront payments before implementing E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md. Apply docs/porting/HITAPPS_COMMERCE_TZ_2026-11-27.md; static source plus own-model evidence, original live/device/receipt gaps remain; no IAP activation.",
+      "stage": "E3",
+      "reason": "Found source class/video but detailed original behavior or live activation is not reconstructed"
+    },
+    {
+      "id": "hitapps-decoy-offer",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "No decoy offers P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой. 27 Nov source delta (baseline PR216): Two-pack offline comparison differs from eligible-content priority and repeatable schedule.",
+      "nextAction": "Inspect concrete source display/eligibility and product semantics; avoid guessing from class name E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md. Apply docs/porting/HITAPPS_COMMERCE_TZ_2026-11-27.md; static source plus own-model evidence, original live/device/receipt gaps remain; no IAP activation.",
+      "stage": "E3",
+      "reason": "Found source class/video but detailed original behavior or live activation is not reconstructed"
+    },
+    {
+      "id": "hitapps-starter-offer",
+      "status": "ROADMAPPED",
+      "currentImplementation": "Basic coin wallet and helper shop; no IAP starter bundle P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой. 27 Nov source delta (baseline PR216): 72h trial differs from source start/finish level gates and optional offer loop.",
+      "nextAction": "Define owner-approved first-play offer and legal store purchase contract E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md. Apply docs/porting/HITAPPS_COMMERCE_TZ_2026-11-27.md; static source plus own-model evidence, original live/device/receipt gaps remain; no IAP activation.",
+      "stage": "E3"
+    },
+    {
+      "id": "hitapps-meta-prewarm",
+      "status": "ROADMAPPED",
+      "currentImplementation": "No separate event UI prewarm/unlock service P31 tests this feature as an independent offline control. See docs/porting/P31_LIVEOPS_TRIALS.md. Событие привязано к отдельному календарному окну P26 и реальным первым победам; нет доступа к живой конфигурации оригинала.",
+      "nextAction": "Add optional event unlock level and preload timing in meta scheduler after first event exists F1–F3 source evidence, full AZUR task enum and functional acceptance dependencies: docs/qa/content-v8/F1_F3_RETENTION_META_SOURCE_TO_PRODUCT_2026-11-21.md.",
+      "stage": "F2"
+    },
+    {
+      "id": "hitapps-daily-puzzle",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "Consumer has its own 28-puzzle Daily pool, but no independently verified Hitapps Daily Level reference; S1 only confirms DailyRewards P29 distinguishes the independent source and preserves the current 28-deal puzzle bank. See docs/porting/P29_DAILY_REWARDS.md.",
+      "nextAction": "MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24 F3/U3: restore actual Daily telemetry dayId and clear local-day/reset/completed states; preserve28-puzzle own bank. Acquire original Hitapps Daily Level actual session or native scene/level data; do not claim this was source-copied F1–F3 source evidence, full AZUR task enum and functional acceptance dependencies: docs/qa/content-v8/F1_F3_RETENTION_META_SOURCE_TO_PRODUCT_2026-11-21.md.",
+      "stage": "F1",
+      "reason": "Original hitapps S1 reference lacks an independently verified daily puzzle scene; prior attribution was unsupported",
+      "evidenceRef": "docs/porting/PR201_RECHECK_2026-11-24.md"
+    },
+    {
+      "id": "hitapps-win-rewarded-offer",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "P20 opt-in preview has a separate flat +20 offer backed by an exact earned receipt. Source values remain unknown. See docs/porting/P20_REWARD_OFFERS.md. 27 Nov source delta (baseline PR216): Flat +20 preview differs from original ceilf multiplier including streak; preserve existing approved balance and AZUR base-only variant.",
+      "nextAction": "Prototype receipt-safe opt-in post-win bonus under valid Android rewarded SDK Current E1/E2 source→product audit: docs/qa/content-v8/E1_E2_MONETIZATION_SOURCE_AND_AD_CADENCE_2026-11-21.md. Apply docs/porting/HITAPPS_COMMERCE_TZ_2026-11-27.md; static source plus own-model evidence, original live/device/receipt gaps remain; no IAP activation.",
+      "stage": "E1"
+    },
+    {
+      "id": "hitapps-inapp-shop",
+      "status": "ROADMAPPED",
+      "currentImplementation": "Coin-priced hints/Undo/Joker; no original-style IAP/shop tiers P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой. 27 Nov source delta (baseline PR216): Offline catalog/disabled checkout; add pinned original offer snapshot and show-counter identity to receipt policy.",
+      "nextAction": "Separate soft-currency helper store vs IAP; verify actual store capabilities and payouts E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md. Apply docs/porting/HITAPPS_COMMERCE_TZ_2026-11-27.md; static source plus own-model evidence, original live/device/receipt gaps remain; no IAP activation.",
+      "stage": "E3"
+    },
+    {
+      "id": "hitapps-ingame-banner",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "C8 test r3 unlocks the shared banner at level 2 with the lesson and lifecycle guards. Device creative/view continuity is pending. P21 tests a separate banner impression path that never consumes fullscreen cooldown. See docs/porting/P21_AD_PLACEMENTS.md. Игровой runtime и native callback подключены под отдельным разрешением. Новый показ и фактический ILRD ещё не приняты на телефоне.",
+      "nextAction": "Phone/RuStore safe-area+SDK ready/impression test; compare original placement and day mode Current E1/E2 source→product audit: docs/qa/content-v8/E1_E2_MONETIZATION_SOURCE_AND_AD_CADENCE_2026-11-21.md.",
+      "stage": "E2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41"
+    },
+    {
+      "id": "azur-card-dictionary",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "src/game/card-reader.ts offers own explanations, not exact AZUR presentation/content C8 issue 205 uses a 48 CSS px Aa button in the dock and keeps word inspection available on compact layouts.",
+      "nextAction": "Compare on-device card readability, foreign/ambiguous semantics and text visibility",
+      "stage": "D2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41"
+    },
+    {
+      "id": "azur-localized-move-budget",
+      "status": "ROADMAPPED",
+      "currentImplementation": "Russian-only content has fixed author budgets; no AZUR locale word-count scaling in our RulesV3. Original AZUR positive-input branch proven static native at RVA0x262e4a8 P34 has a versioned RU/EN preview and separate art count, negative tests and locale budget evidence. See docs/porting/P34_LOCALE_ART_BUDGET.md.",
+      "nextAction": "Original XAPK P0 https://github.com/DanilaH/mini-games-kit/pull/90: ABI-verified hook points for GetEnglishWordCount/GetLocalizedWordCount/GetAdjustedMovesForCurrentLocale; 0 live original Android samples. Recover actual EN/RU and remote localization flag with source loaded-art counts and numeric M/E/L, compare compiled 5*ceil(M*L/(5E)) positive branch; preserve existing immutable RU C8 budget and migration until separately approved. G1 source/product stage evidence and original runtime gaps: docs/qa/content-v8/G1_LOCALE_LONG_CAMPAIGN_AND_REMOTE_SOURCE_2026-11-21.md.",
+      "stage": "G1",
+      "reason": "Found source class/video but detailed original behavior or live activation is not reconstructed"
+    },
+    {
+      "id": "azur-stock-side-setting",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Settings have mirrored stock/waste positions (existing compact meta) C8 issue 205 retains all four stock placements and puts both play rows on one compact left-aligned grid.",
+      "nextAction": "Test both deck sides with tall stock, ads banner and active/parked game saves",
+      "stage": "D2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41"
+    },
+    {
+      "id": "azur-remote-level-overrides",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "Current offline immutable campaign; no remote content overrides P35 implements an independently signed bank cache with exact snapshot proof and immutable archived IDs. Original remote payload remains unknown. See docs/porting/P35_SIGNED_CONTENT_BANK.md.",
+      "nextAction": "Capture original config semantics before proposing optional versioned remote bank rollout G1 source/product stage evidence and original runtime gaps: docs/qa/content-v8/G1_LOCALE_LONG_CAMPAIGN_AND_REMOTE_SOURCE_2026-11-21.md.",
+      "stage": "G1",
+      "reason": "Found source class/video but detailed original behavior or live activation is not reconstructed"
+    },
+    {
+      "id": "azur-combo-streak",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary C8 fresh campaign attempts at L5+ use azur-combo-candidate-r1, thresholds 4..8 and coins 2/4/7/10/15. engine.ts constructs typed flags from own transfer/Joker-buffer/legalCommands/waste state; comboDisposition resets before advances. Transfer-edge dedupe across Undo and finite fifth-stage completion are own rules. Legacy streak preserved; no double series.",
+      "nextAction": "Version repeat last stage, narrow pre-draw skip and Joker producers, reward kinds 0..6, deferred Moves idempotent budget commit before win/defeat; keep r1 and adapted dedupe; no automatic economy change. See docs/porting/HITAPPS_AZUR_STREAK_COMBO_TZ_2026-11-26.md.",
+      "stage": "F2",
+      "reason": "Native handler/reward track established; original producer and deferred Moves lifecycle still unknown. Product candidate implemented, not source accepted.",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRef": "docs/porting/PR201_RECHECK_2026-11-24.md",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/201",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d6ad1b7ea0f0f3b8d78373a2d2c5bfb346b22e29/research/games/association-solitaire/2026-11-23-azur-combo-series-original/README.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md",
+      "comboStreakHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/41e292bd8322cc76b693273d4230e061b6b3aa49/research/games/association-solitaire/2026-11-26-streak-combo-native/README.md",
+        "brief": "docs/porting/HITAPPS_AZUR_STREAK_COMBO_TZ_2026-11-26.md",
+        "sourcePin": "41e292bd8322cc76b693273d4230e061b6b3aa49",
+        "sourceBlob": "16680eb55de091db99bbb7c5d5a6782f4b285e53",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 3091,
+        "scope": "P04/P30; Hitapps in-game, WinStreak, AZUR Combo; no runtime activation, no remote research, Unico retained",
+        "work": "Version repeat last stage, narrow pre-draw skip and Joker producers, reward kinds 0..6, deferred Moves idempotent budget commit before win/defeat; keep r1 and adapted dedupe; no automatic economy change."
+      }
+    },
+    {
+      "id": "azur-unlimited-moves-offer",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "MVP F2 retains the ordinary 120-coin/60-second candidate and previously earned contracts. Android timed acquisition requires a fresh usable native recovery-clock reading before debit or consumption; a failed acquisition no longer creates a page-clock timed right. Incomparable saved page/native anchors expire conservatively while active/parked finite budgets, Undo and won/indefinite semantics are preserved. Отсчёт в строке уровня виден вне масштабируемого поля, в том числе при баннерном резерве. Continue и codec согласуют фазу и бюджет после expiry.",
+      "nextAction": "Complete final-branch CI and physical native-clock failure, background/process restart and rollback acceptance. Verify no debit or earned-right consumption on failed acquisition and no extension of incomparable old timers. Candidate value/balance and source lifetime/acquisition policy remain unaccepted; keep full P19 source work. Reuse prior 25 Nov attempt-flag and SKU evidence; keep timed rights and implement separate attempt Unlimited option without false original duration claim. See docs/porting/HITAPPS_RECOVERY_LIVES_TZ_2026-11-26.md.",
+      "stage": "E1",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+        "docs/qa/mvp-20261124/INDEPENDENT_AUDIT_FOLLOWUP.md"
+      ],
+      "implementationBranch": "feat/c8-audit-203-recovery",
+      "recoveryHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa/research/games/association-solitaire/2026-11-26-hitapps-recovery-lives/README.md",
+        "brief": "docs/porting/HITAPPS_RECOVERY_LIVES_TZ_2026-11-26.md",
+        "sourcePin": "28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa",
+        "sourceBlob": "5187a337663c440931b2e15643dc329167a3758f",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 1130,
+        "scope": "P19/P31 and P18/P25 compatibility; docs only, no price/activation/status changes",
+        "work": "Reuse prior 25 Nov attempt-flag and SKU evidence; keep timed rights and implement separate attempt Unlimited option without false original duration claim."
+      }
+    },
+    {
+      "id": "azur-offer-campaign",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "The PR201 dispatcher still receives eight ordinary C8 facts with durable reservation and duplicate/stale guards. MVP U2 uses those existing Helpers/Result presenters for resource-specific advice and actual free/RV/Bonus states, including random-only Definition replenishment and save recovery. Triggering a recommendation creates neither a merchant purchase nor a resource grant.",
+      "nextAction": "Complete final-branch ordinary browser/physical nonpaid and rewarded acceptance. Preserve the full AZUR remote graph, commercial gates/priorities and all 15 families for future source-to-product work; source conditions and source live values are not inferred from the current adapted guidance.",
+      "stage": "E3",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBranch": "feat/c8-audit-203-recovery"
+    },
+    {
+      "id": "azur-fullscreen-ads-clock",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "C8 r4 uses the same durable actual-shown window for transition, pause and rewarded placements, with tutorial exit protection. A declined or unavailable request does not update cadence. See docs/qa/issue-210/PLAYTEST_FOLLOWUP_2026-11-26.md.",
+      "nextAction": "Verify signed device impressions, L2→L3 and retry transitions, both rewarded callback orders and shared cadence after reload, background and no-fill. Continue source entry and remote cadence research separately.",
+      "stage": "E2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "implementationBriefRef": "docs/porting/ADS_ECONOMY_IMPLEMENTATION_TZ_2026-11-24.md"
+    },
+    {
+      "id": "azur-ad-revenue-attribution",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "MVP F1: the native process-wide bounded intake owns the original normalized ILRD payload and delivery ID before durable receive, retries first-write failures independently of Session/WebView, and hands accepted records to the existing pending/forwarded outbox. Intake/full/error diagnostics distinguish memory capture from durable receipt and SDK handoff. Local production-class harness: 14 methods passed; full Android Gradle and live receipt are pending.",
+      "nextAction": "Run final-branch Android Gradle/JUnit/R8 CI and physical impression/lifecycle cases; compare the same delivery ID, amount, currency, format and placement in an authorized analytics export and deduplicated aggregate. Process death before first durable write remains an explicit loss boundary; a successful SDK call is not server exactly-once. Original live revenue and SDK acceptance remain open.",
+      "stage": "E2",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBranch": "feat/c8-audit-203-recovery"
+    },
+    {
+      "id": "azur-cosmetics",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "MVP U4 removes only the duplicate Home appearance tile. Earned palette/card-back rewards at 10/20 campaign clears, the existing milestone and Settings routes, reward previews and saved choices are retained. No cosmetic entitlement or underlying reward model is removed.",
+      "nextAction": "Complete final-branch browser/physical Home and reward-route acceptance at 1/2/10/20 clears and after reload. Full own cosmetic catalog and source unlock comparison remain roadmap; no vendor artwork is copied.",
+      "stage": "F1",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBranch": "feat/c8-audit-203-recovery"
+    },
+    {
+      "id": "unico-coffee-break",
+      "status": "ROADMAPPED",
+      "currentImplementation": "C8 r4 conditions every repeated in-game pause on a newly saved eligible action, motion settlement, painted prelude and actual SDK readiness. The Unico S3 +3 grant remains a source gap. See docs/qa/issue-210/PLAYTEST_FOLLOWUP_2026-11-26.md. #271 дооформляет обязательную рекламную паузу source-shaped-pause-r4 без добровольного legacy-сценария. См. docs/qa/issue271/DELIVERY.md.",
+      "nextAction": "Recover original interruption trigger/type/award; compare shared product pause. SDK/ILRD/native return acceptance. Do not re-add duplicate Coffee UI or infer opt-in from video. 27 Nov candidate investigation: Current Rules4 shares repeated interstitial pause across Campaign and Daily, no compensation grant; candidate separate reward method and caps/triggers; callback and active values unknown. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
+      "stage": "E2",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md",
+      "candidateResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-daily-fortune",
+      "status": "ROADMAPPED",
+      "currentImplementation": "No daily card-choice/second video try P29 distinguishes the independent source and preserves the current 28-deal puzzle bank. See docs/porting/P29_DAILY_REWARDS.md.",
+      "nextAction": "Prototype isolated day-keyed reward selection with once-only claim and odds disclosure F1–F3 source evidence, full AZUR task enum and functional acceptance dependencies: docs/qa/content-v8/F1_F3_RETENTION_META_SOURCE_TO_PRODUCT_2026-11-21.md. 27 Nov candidate investigation: DailyMinigame cycle/attempt/free-first config distinct from layered Fortune Cards. Nine-slot minimum-progress gate found; RNG/receipt unknown. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
+      "stage": "F1",
+      "candidateResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-rewarded-theme",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "P20 opt-in preview has amber felt for 24 hours after an exact earned receipt, persisted across restart. See docs/porting/P20_REWARD_OFFERS.md.",
+      "nextAction": "Design opt-in themed cosmetic offer, entitlement persistence and receipt grants Current E1/E2 source→product audit: docs/qa/content-v8/E1_E2_MONETIZATION_SOURCE_AND_AD_CADENCE_2026-11-21.md. 27 Nov candidate investigation: Exact acquisition/entitlement callback unresolved; own preview not original. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
+      "stage": "E1",
+      "candidateResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-vip",
+      "status": "BLOCKED",
+      "currentImplementation": "No subscribed VIP entitlement/IAP flow verified P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой.",
+      "nextAction": "Confirm legal IAP + Russian self-employed payout/provider before building premium policy E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md. 27 Nov candidate investigation: Candidate offer variants retained, IAP OFF, no live offer/price inference. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
+      "stage": "E3",
+      "reason": "Current supported IAP/entitlement provider and legal payout not established; do not treat this as permanent feature exclusion. RuStore Pay SDK is unavailable for self-employed without IP from 2026-02-01; NashStore in-app billing/self-employed payout unverified. This blocks live IAP activation, not offline entitlement-system work or permanent roadmap coverage.",
+      "candidateResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-redeal-restart",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "C8 ordinary restart selects a different certified tableau/stock/faceUp layout of the same level when compatible, with atomic debit and issuance. Lesson, fixed Daily and uncovered cases retain their original layout. See docs/qa/issue-210/PLAYTEST_FOLLOWUP_2026-11-26.md.",
+      "nextAction": "Complete final-branch browser and physical retry/choice acceptance, including legacy L12–15 and retained recovery/Random Joker rights. Capture original Unico Daily repeat conditions, randomization and budget before extending policy or claiming parity. 27 Nov candidate investigation: Candidate daily override/asset count, exact retry shuffle and budget unresolved. Own certified alternate layouts retained. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/64",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "stage": "B2",
+      "evidenceRefs": [
+        "docs/qa/content-v8/CORE_5_REDEAL.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "feat/c8-audit-203-recovery",
+      "candidateResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-double-reward",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "P20 opt-in preview has a separate x2 choice on the result; it shares the canonical win dedup key with other choices. See docs/porting/P20_REWARD_OFFERS.md.",
+      "nextAction": "Compare Unico post-win CTA to AZUR x3 and develop independent rewarded bonus policy Current E1/E2 source→product audit: docs/qa/content-v8/E1_E2_MONETIZATION_SOURCE_AND_AD_CADENCE_2026-11-21.md. 27 Nov candidate investigation: RV request and finalize callback candidate; exact multiply components unresolved. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
+      "stage": "E1",
+      "candidateResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-daily-puzzles",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "The own ordinary Rules4 Daily now has versioned date generation verified over 400 dates, distinct from Daily Bonus, login rewards and Tasks. Saved older 28-pool IDs and active/parked dayId remain addressable. Stage3 preserves old rewards and M1 progression. This implemented product adaptation does not assert original Unico generator parity; larger source variants remain roadmapped. #271 обновляет календарь, сезоны, печать и показ фактических M1 наград. См. docs/qa/issue271/DELIVERY.md.",
+      "nextAction": "Complete final-branch browser/physical actual-date telemetry and repeat/reload acceptance, then verify the permitted analytics export. Compare original Unico seed, failure-retry and award rules separately; the 28-deal own bank and engineering events are not full original-source parity. 27 Nov candidate investigation: 28-day cycle and missed/unlocked states; separate login calendar candidate. Own fixed date bank not source retry generator. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
+      "stage": "C2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "evidenceRef": "docs/qa/CA236_CORE_META.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+        "docs/qa/CA236_CORE_META.md",
+        "https://github.com/DanilaH/asoc-solitair/pull/237"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "fix/236-core-meta",
+      "candidateResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-loss-dialog",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "C8 preview 0.20.3 promotes a usable alternative when rewarded video is unavailable. A callback received in background restores the result on foreground for the same exhausted attempt. An earned receipt can resume that attempt. Browser coverage exercises both branches through the Android bridge contract. P18 acceptance reran exact C8 loss positions in two touch profiles and checked the retained credit through SaveStore when daily is active. See docs/porting/P18_CONTINUATION_ACCEPTANCE.md.",
+      "nextAction": "Compare on a physical Android phone with live no-fill, actual earned callbacks and the original Unico loss dialog. Current E1/E2 source→product audit: docs/qa/content-v8/E1_E2_MONETIZATION_SOURCE_AND_AD_CADENCE_2026-11-21.md. 27 Nov candidate investigation: Exact loss/receipt policy unknown; current #210 approved continuation unchanged. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
+      "stage": "E1",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/62",
+      "evidenceRef": "docs/qa/content-v8/CORE_5_LOSS_RECOVERY.md",
+      "candidateResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "azur-structured-long-campaign",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary sequential campaign ends atL200, with400 versioned Daily dates. L81–200 remains the existing certified chapter. Issue246 isolates A/B21-position waves, two versioned reserves, current director/history/Easy Deals/rotation and source-seed/oracle proofs. Fresh test apps start at an explicit L81 checkpoint; existing saves bypass it. No main-bank promotion or1000/2000 authorization.",
+      "nextAction": "Complete physical L80/81,L101/102,L200/200 and Campaign/Daily acceptance; select pure AZUR versus hybrid peak cadence and next chapter scope after human data.",
+      "stage": "G1",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "evidenceRef": "docs/qa/ISSUE246_CAMPAIGN_PLAYTEST.md",
+      "evidenceRefs": [
+        "docs/qa/content-v8/CORE_3_LATE.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+        "docs/qa/ISSUE246_CAMPAIGN_PLAYTEST.md"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "feat/246-campaign-playtests"
+    },
+    {
+      "id": "azur-purchase-receipts",
+      "status": "BLOCKED",
+      "currentImplementation": "P23 SaveStore has a versioned and separately verified offline order journal with atomic grant/ack order, replay protection, restore and revoke. See docs/porting/P23_PURCHASE_ORDERS.md. Live provider verification is still blocked in P24.",
+      "nextAction": "P24 checked public merchant documentation. Bind the test and live provider only after a supported merchant account, documented digital goods eligibility, sandbox purchase/restore/refund and verified settlement to the owner. See docs/porting/P24_MERCHANT_GATE.md.",
+      "stage": "E3",
+      "reason": "Current supported IAP/entitlement provider and legal payout not established; do not treat this as permanent feature exclusion. RuStore Pay SDK is unavailable for self-employed without IP from 2026-02-01; NashStore in-app billing/self-employed payout unverified. This blocks live IAP activation, not offline entitlement-system work or permanent roadmap coverage."
+    },
+    {
+      "id": "unico-themes-and-skins",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Own palette/card backs, saved choices and the separate rewarded-theme route remain. MVP U4 only removes the duplicate Home appearance tile while retaining milestone/Settings/reward-preview access. The product still does not claim a Unico-sized theme gallery or original artwork.",
+      "nextAction": "Complete final-branch UI/physical reward and saved-choice acceptance, then continue source unlock/catalog and visual consistency comparison under the full retention roadmap without vendor art. 27 Nov candidate investigation: Candidate catalogue only; own palette/art, no vendor assets. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
+      "stage": "F1",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "feat/c8-audit-203-recovery",
+      "candidateResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "azur-iap-product-catalog",
+      "status": "IN_PROGRESS",
+      "currentImplementation": "P22 offline catalog defines all 41 own product concepts, typed benefits, revision and disabled merchant availability. See docs/porting/P22_OFFLINE_CATALOG.md.",
+      "nextAction": "Design source-backed own offer catalog and lawful supported store-product mapping; never treat AZUR local prices as live E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md.",
+      "stage": "E3"
+    },
+    {
+      "id": "azur-iap-helper-ladder",
+      "status": "IN_PROGRESS",
+      "currentImplementation": "P22 retains four independent five-product ladders with own amounts, explicit ad scope and no activated prices. See docs/porting/P22_OFFLINE_CATALOG.md.",
+      "nextAction": "Specify original 4×5 multi-offer schema and separately approved own pricing/entitlements E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md.",
+      "stage": "E3"
+    },
+    {
+      "id": "azur-iap-no-ads",
+      "status": "BLOCKED",
+      "currentImplementation": "Native banners/interstitials exist, but no purchased disable-ads entitlement P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой.",
+      "nextAction": "Verify target store billing + no-ads policy and persistence before paid offer/reward receipt E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md.",
+      "stage": "E3",
+      "reason": "Target storefront billing / paid entitlement / lawful payout is not yet verified for this project; source catalog is not a deployed store offer. RuStore Pay SDK is unavailable for self-employed without IP from 2026-02-01; NashStore in-app billing/self-employed payout unverified. This blocks live IAP activation, not offline entitlement-system work or permanent roadmap coverage."
+    },
+    {
+      "id": "azur-iap-coin-packs",
+      "status": "BLOCKED",
+      "currentImplementation": "Coins earned in game; no fiat-purchased coin bundles or legal billing confirmation P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой.",
+      "nextAction": "Check supported store IAP and payout, then model eight source tiers against own currency supply E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md.",
+      "stage": "E3",
+      "reason": "Target storefront billing / paid entitlement / lawful payout is not yet verified for this project; source catalog is not a deployed store offer. RuStore Pay SDK is unavailable for self-employed without IP from 2026-02-01; NashStore in-app billing/self-employed payout unverified. This blocks live IAP activation, not offline entitlement-system work or permanent roadmap coverage."
+    },
+    {
+      "id": "azur-iap-coin-offer-series",
+      "status": "ROADMAPPED",
+      "currentImplementation": "No Coins Offer 1 Time/Next1/Next2 SKU/eligibility sequence P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой.",
+      "nextAction": "Recover live trigger sequence or author a declared own offer sequence; source titles are not logic E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md.",
+      "stage": "E3"
+    },
+    {
+      "id": "azur-iap-premium-bundles",
+      "status": "BLOCKED",
+      "currentImplementation": "No silver/gold/diamond premium SKU entitlement P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой.",
+      "nextAction": "Verify IAP provider, settlement, refund and specific benefit contents before shipping E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md.",
+      "stage": "E3",
+      "reason": "Target storefront billing / paid entitlement / lawful payout is not yet verified for this project; source catalog is not a deployed store offer. RuStore Pay SDK is unavailable for self-employed without IP from 2026-02-01; NashStore in-app billing/self-employed payout unverified. This blocks live IAP activation, not offline entitlement-system work or permanent roadmap coverage."
+    },
+    {
+      "id": "azur-iap-welcome-offer",
+      "status": "BLOCKED",
+      "currentImplementation": "No store-backed welcome purchase or original paid entry offer P25 tests this distinct family in the disabled offline review model. See docs/porting/P25_COMMERCIAL_FAMILIES.md. Семейство выведено в runtime-витрину C8. Платёжные кнопки отключены до подтверждённой сессии продавца и binding с ценой. P25 #163 adds a durable eight-trigger local dispatcher and exact three named presenter routes. The default-off Welcome QA fixture preserves the static 5000/2/2 dual-trigger gates.",
+      "nextAction": "Validate store purchases and first-use entitlement; keep future welcome-bundle ID in roadmap E3 source/catalog/storefront evidence: docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md. Validate actual remote configuration, real SDK/provider and physical Android while the offline profile remains isolated.",
+      "stage": "E3",
+      "reason": "Target storefront billing / paid entitlement / lawful payout is not yet verified for this project; source catalog is not a deployed store offer. RuStore Pay SDK is unavailable for self-employed without IP from 2026-02-01; NashStore in-app billing/self-employed payout unverified. This blocks live IAP activation, not offline entitlement-system work or permanent roadmap coverage.",
+      "evidenceRef": "docs/porting/P25_AZUR_CONTEXT_CAMPAIGNS.md"
+    },
+    {
+      "id": "azur-iap-unlimited-moves-tiers",
+      "status": "BLOCKED",
+      "currentImplementation": "Три собственных срока показаны в витрине C8. Совместная приёмка P19/P25/P31 связывает подтверждённое право текущего аккаунта с лимитом сертифицированной попытки. SaveStore восстанавливает оставшийся конечный бюджет и Undo после истечения срока или подтверждённого возврата. Оплата отключена до авторизации продавца и SKU с ценой. См. docs/porting/P25_COMMERCIAL_FAMILIES.md.",
+      "nextAction": "Подтвердить условия оригинальных Unlimited Moves/+ /++, допустимый SDK и мерчанта. Проверить платёж, возврат и восстановление на физическом устройстве. См. docs/qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md. Reuse prior 25 Nov evidence, keep entitlement/purchase boundaries and merchant off; no new activation. See docs/porting/HITAPPS_RECOVERY_LIVES_TZ_2026-11-26.md.",
+      "stage": "E3",
+      "reason": "Target storefront billing / paid entitlement / lawful payout is not yet verified for this project; source catalog is not a deployed store offer. RuStore Pay SDK is unavailable for self-employed without IP from 2026-02-01; NashStore in-app billing/self-employed payout unverified. This blocks live IAP activation, not offline entitlement-system work or permanent roadmap coverage.",
+      "recoveryHandoff": {
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa/research/games/association-solitaire/2026-11-26-hitapps-recovery-lives/README.md",
+        "brief": "docs/porting/HITAPPS_RECOVERY_LIVES_TZ_2026-11-26.md",
+        "sourcePin": "28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa",
+        "sourceBlob": "5187a337663c440931b2e15643dc329167a3758f",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "nativeRows": 1130,
+        "scope": "P19/P31 and P18/P25 compatibility; docs only, no price/activation/status changes",
+        "work": "Reuse prior 25 Nov evidence, keep entitlement/purchase boundaries and merchant off; no new activation."
+      }
+    },
+    {
+      "id": "azur-definition-consumable",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "The PR201 shared legacy/task/Bonus Definition stock and one-on-success spend remain. MVP U2 makes ordinary shortage advice resource-specific: Definition can occur in the random Bonus, with actual ready/claimed/future/reset state and no promised coin-to-Definition exchange or guaranteed prize. Other helper inventory remains intact.",
+      "nextAction": "Complete final-branch browser/Android reader, zero-Definition guidance and shared-stock regression. Original acquisition/trigger/price policy still requires P36; no new exchange price or reward weight is inferred.",
+      "stage": "E1",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBranch": "feat/c8-audit-203-recovery"
+    },
+    {
+      "id": "azur-free-shop-coin-claim",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary C8 retains an SDK-independent free +30 coin claim, followed by a distinct earned-video +30 offer with separate UTC identity/cooldown and durable nonce/receipt. MVP U2 exposes free ready/claimed/future and video ready/busy/unavailable/cooldown states instead of disappearing actions. It preserves historical rolling-24-hour records and does not grant coins on no-fill or mere shown.",
+      "nextAction": "Complete final-branch browser and physical free-before-RV, no-fill/cooldown, save-recovery and relaunch acceptance. Kit114 compiled200/400/10/300 values remain source fixtures rather than approved live prices; final SDK/economy acceptance is pending.",
+      "stage": "E1",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBranch": "feat/c8-audit-203-recovery"
+    },
+    {
+      "id": "azur-variable-category-sizes",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Existing early/late and200-level/Daily400 recipes retain their own variable member/group counts. Isolated issue246 separates structure from own population and verifies physical profiles36/64/66/80/82/98/100, with Puzzle halves and starters counted separately from semantic goals. Each admitted layout has exact finite Rules4 certificates at all issued adaptive budgets.",
+      "nextAction": "Check recognition, latency and5-column phone readability. AZUR native art-dependent size policy and live parameters retain their separate evidence gates.",
+      "stage": "C2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "evidenceRef": "docs/qa/ISSUE246_CAMPAIGN_PLAYTEST.md",
+      "evidenceRefs": [
+        "docs/qa/content-v8/CORE_3_LATE.md",
+        "docs/qa/ISSUE246_CAMPAIGN_PLAYTEST.md"
+      ],
+      "implementationBranch": "feat/246-campaign-playtests"
+    },
+    {
+      "id": "hitapps-mixed-word-image-cards",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary200-level campaign retains illustrated cards fromL2 and its approved Card Table B presentation, plus Daily400 and all old art metadata. Issue246 compares matched own text/image/special controls; rendered artwork is counted via real cardArtwork rather than raw image metadata. Existing own assets are reused; no vendor vocabulary/art copied.",
+      "nextAction": "Complete human recognition, long-label fit and special-card comprehension on compact Android, especially the99-card hybrid peak; do not infer semantic usefulness from a solver.",
+      "stage": "C2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "evidenceRef": "docs/qa/ISSUE246_CAMPAIGN_PLAYTEST.md",
+      "evidenceRefs": [
+        "docs/qa/content-v8/CORE_3_LATE.md",
+        "docs/qa/ISSUE246_CAMPAIGN_PLAYTEST.md"
+      ],
+      "implementationBranch": "feat/246-campaign-playtests"
+    },
+    {
+      "id": "hitapps-language-change-restart",
+      "status": "ROADMAPPED",
+      "currentImplementation": "Current only Russian bank/settings; no language-switch with level regeneration P34 has a versioned RU/EN preview and separate art count, negative tests and locale budget evidence. See docs/porting/P34_LOCALE_ART_BUDGET.md.",
+      "nextAction": "Design explicit locale/content compatibility, preserve spent wallet and attempt history, test forced restart notifications G1 source/product stage evidence and original runtime gaps: docs/qa/content-v8/G1_LOCALE_LONG_CAMPAIGN_AND_REMOTE_SOURCE_2026-11-21.md.",
+      "stage": "G1"
+    },
+    {
+      "id": "hitapps-win-multiresource-payout",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "P27 / #235 settles two puzzles once per canonical campaign clear. Claim payouts and spend are separate committed transactions. Victory video remains limited to its authorized coin quote.",
+      "nextAction": "Use the paired economy harness and native committed diagnostics in the audit report. Cloud delivery and original numeric parity remain unverified.",
+      "stage": "F1",
+      "evidenceRefs": [
+        "docs/qa/issue235/AUDIT_FOLLOWUP_2026-12-03.md"
+      ],
+      "implementationBranch": "feat/235-larets-collection"
+    },
+    {
+      "id": "azur-remaining-moves-coin-bonus",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "P20 verifies the ordinary +2 coins per remaining move and excludes unrelated grants from the bonus multiplier. See docs/porting/P20_REWARD_OFFERS.md.",
+      "nextAction": "#132 authentic native compiled +5 and bases25/50/100/200; own +2/base25 deliberate, separate source QA. Human balance/reward distribution, no automatic live numeric change.",
+      "stage": "E1",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/1139017f488c7c3b1993e7be1ee7ec5601c713fc/research/games/association-solitaire/2026-11-23-azur-victory-reward-native/README.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md"
+    },
+    {
+      "id": "azur-card-animation-controller",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Game scene implements card move/flip/feedback motions, but not native AZUR timing/easing equivalence. QA использует существующую точку контакта для принятого перемещения. См. docs/qa/AZUR_FEEL_QA.md. C8 issue 205 uses the same card aspect ratio for dealt, dragged, hinted and settling cards.",
+      "nextAction": "Map source/target animation interruption and cancellation on phone; metadata alone is not exact native implementation",
+      "stage": "D2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41"
+    },
+    {
+      "id": "azur-coin-flight-animator",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "src/app/wallet-presentation.ts visual coin flights with persisted-domain rewards. Отдельная метка показывает подтверждённое списание рядом с балансом. См. docs/qa/UX_WALLET_PROGRESS.md и docs/qa/AZUR_FEEL_QA.md. #269 / PR270 измеряет реальные точки сундук→награда→кошелёк или пазлы на экранном результате. Контакты Chromium и Android-видео чистого L1 собраны в docs/qa/issue269/DELIVERY.md.",
+      "nextAction": "Verify puzzle contacts on physical Android, withdrawals/return, audio and physical timing. Original timeout and callbacks still require separate comparison.",
+      "stage": "D2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41"
+    },
+    {
+      "id": "azur-victory-reward-sequencer",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Game result/coin flight/Next staging implemented; source #131 now proves coin-landing Sound(3) → RevealNextLevelRoutine and conditional resume reveal; full timing/cancel order remains unknown. Результат отмечает прогресс цикла или серии дня из подтверждённого сохранения. См. docs/qa/UX_WALLET_PROGRESS.md. QA проверяет раздельный предпобедный бонус, получить, прилёт и Next после подтверждённого SaveStore. См. docs/qa/AZUR_FEEL_QA.md. P20/P37 изолированно проверяет источник формулы 25/50/100/200 и +5 за остаток. См. docs/qa/AZUR_VICTORY_QA.md. C8 issue 205 retains the committed result and Next sequence.",
+      "nextAction": "Finish physical device review for #269 / PR270 v4.1. Signed Android 1× L1 and measured Chromium contacts are recorded in docs/qa/issue269/DELIVERY.md. Preserve skip/background/reopen and the committed wallet.",
+      "stage": "D2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-ui-feel-native/README.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md"
+    },
+    {
+      "id": "azur-button-haptic-feedback",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Game button feedback/native haptic service exists; exact AZUR press states not compared. Проверочный профиль различает Light добора и Heavy-intent отказа, используя собственный Android bridge. См. docs/qa/AZUR_FEEL_QA.md. C8 issue 205 classifies tap displacement in CSS pixels and retains the existing native feedback bridge.",
+      "nextAction": "Compare scoped #131 native Light accepted/draw, Medium forced, Heavy reject to existing bridge; measure actual scale/audio/haptic latency/intensity and interruptions on signed Android.",
+      "stage": "D2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-ui-feel-native/README.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md"
+    },
+    {
+      "id": "azur-shuffle-animation-controller",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "The existing product Shuffle feedback remains after confirmed save and respects reduced motion. MVP C2 extends the compatible hidden-pool wrapper map to L30/33/36/39; success still requires proof and committed inventory/board changes. UNKNOWN or failed commit is not a successful Shuffle animation or charge. Legacy stock-only preview remains separate. C8 issue 205 verifies the active release-profile Shuffle capability against its current card grid.",
+      "nextAction": "Check committed feedback/Undo warning on the final Android candidate, including canceled proof and failed save. Source GameController/ShuffleAnimationController order is documented in kit PR96/issue104; exact original frames, RNG and runtime parity remain open.",
+      "stage": "D1",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "feat/c8-audit-203-recovery"
+    },
+    {
+      "id": "hitapps-invalid-transfer-feedback",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "src/domain/engine.ts rejects illegal transfer before move charge; UI displays contextual invalid feedback",
+      "nextAction": "Recheck touch cancel/hitbox, displayed error semantics and 0 move cost on Android",
+      "stage": "D2",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41"
+    },
+    {
+      "id": "azur-locked-helper-discovery",
+      "status": "ROADMAPPED",
+      "currentImplementation": "MVP U2 adds a read-only Helpers inventory from L2 showing existing stock, unlock requirements and actual applicability. Early task/Bonus rewards remain owned before Hint/Undo/manual Joker unlock at L3/4/8; the display neither spends a resource nor enables it early. Separate Random Joker and Shuffle applicability are explained without merging their ledgers.",
+      "nextAction": "Complete final-branch browser/physical L2 reward, L3/4/8 unlock and screen-reader acceptance. Preserve the original discovery/FTUE comparison as future work; visible stored stock is the selected product adaptation, not proof of source-specific discovery behavior.",
+      "stage": "C1",
+      "evidenceRef": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md"
+      ],
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "implementationBranch": "feat/c8-audit-203-recovery"
+    },
+    {
+      "id": "azur-localized-definition-packs",
+      "status": "ROADMAPPED",
+      "currentImplementation": "Own Russian-only semantic bank; no 36-locale Addressables/catalog delivery P34 has a versioned RU/EN preview and separate art count, negative tests and locale budget evidence. See docs/porting/P34_LOCALE_ART_BUDGET.md.",
+      "nextAction": "Kit PR #88 confirms distinct 33 local theme/word banks with 4539 identical IDs, EN/RU member counts different in 1357 themes and potentially different total cards in 1687/2000 source levels. Existing 36-locale/468 definition bundles are a different source asset family. Plan language-specific content, missing/malformed Num handling, semantic review and save migration before localization; actual native runtime content loading not yet captured. G1 source/product stage evidence and original runtime gaps: docs/qa/content-v8/G1_LOCALE_LONG_CAMPAIGN_AND_REMOTE_SOURCE_2026-11-21.md.",
+      "stage": "G1"
+    },
+    {
+      "id": "azur-deck-draw-and-recycle",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules 3 uses shift and same-order recycle. CORE-0 verifies observable AZUR draw order with an independent reverse-waste model, removal mid-cycle, face-up state, and Rules 3 move costs.",
+      "nextAction": "Play the reverified second-pass witnesses in docs/qa/content-v8/Q1_CAMPAIGN_DECISIONS.md and verify Undo on the preview APK. Capture original Android reset action costs, cycle UI and any paid restoration gate.",
+      "stage": "B1",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "evidenceRef": "docs/qa/content-v8/CORE_0.md"
+    },
+    {
+      "id": "azur-defeat-vs-no-valid-move",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "CORE-0 verifies last-move win and budget exhaustion in Rules 3. The separate stock-cycle reachability query explicitly ignores the budget, including exhausted positions.",
+      "nextAction": "Native source P05 22.11 (kit PR #98): GameManager.CheckAvailableMoves after accepted DrawCardFromDeck/MoveCard invokes optional delegate with NOT victory AND MoveValidator.HasAnyValidMove FALSE AND MovesSystem.HasMovesLeft TRUE, separate from CheckDefeat budget loss. MoveValidator uses independent Joker useless filter with CountJokersOnBoard>1 bypass. Our C8 phase based solely on won/budget is PRODUCT_ADAPTED. Build source-shaped diagnostic, not premature lost/ad. Original +0x70 callback subscriber and Android remain UNKNOWN. Issue #123, docs/qa/content-v8/P05_ORIGINAL_AZUR_USEFUL_MOVE_JOKER_FILTERS_2026-11-22.md.",
+      "stage": "B1",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/41",
+      "evidenceRef": "docs/qa/content-v8/CORE_0.md"
+    },
+    {
+      "id": "azur-generate-deal-entrypoints",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "CORE-1 offline AzurDealer shuffles a temporary copy with injected RNG and places the ordinary branch. The active C8 uses frozen Hitapps-derived deals. P36 recorded the missing original Android trace in docs/porting/P36_ORIGINAL_RUNTIME.md.",
+      "nextAction": "Use the corrected v2 oracle from kit PR #91 to compare actual Unity draws with the temporary permutation, while keeping generated allCards unchanged. Obtain at least two original ARM64 captures with locale/config, actual stock/tableau and correct card conservation. Device output, original RNG initialization and upstream stream sharing remain open.",
+      "stage": "B1",
+      "reason": "Original source clone, shuffle and placement ARM64 are verified; actual selected Unity random stream/config, original Android stock and tableau still have zero genuine captures. Corrected original trace comparator synthetic fixtures are not live source parity."
+    },
+    {
+      "id": "azur-bonus-lower-column",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary core-stage1 offers early lower space from L6 under the unchanged M1 eligible-deal policy. Active/parked eligible earned placement remains attempt-scoped. CA-04 preserves a late earned slot for a removed/won/already-open board in version1 typed platform bonusSlotCredits. Explicit use opens the matching type on an eligible active board, without coins, automatic unrelated placement or duplicate receipt grant. Saved boards and Undo dimensions retain the existing paid entitlement rules.",
+      "nextAction": "Verify physical Android taps, live SDK earned/no-fill/recovery and compare original runtime geometry, source-live prices and eligibility. Product prices and the authored eligibility are explicit preview settings. D1 independent evidence and missing original-runtime gates: docs/qa/content-v8/D1_SPECIAL_RULES_HELPERS_SOURCE_GAP_2026-11-21.md.",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/60",
+      "evidenceRef": "docs/qa/CA236_CORE_META.md",
+      "stage": "D1",
+      "evidenceRefs": [
+        "docs/qa/content-v8/CORE_4_AZUR_BONUS_SLOTS.md",
+        "docs/qa/CA236_CORE_META.md",
+        "https://github.com/DanilaH/asoc-solitair/pull/237"
+      ],
+      "implementationBranch": "fix/236-core-meta"
+    },
+    {
+      "id": "hitapps-equality-three-stack-pair-placement",
+      "status": "ROADMAPPED",
+      "currentImplementation": "Rules4 performs three ordered positive Category and companion exchanges on the advanced seeded stream, preserving card IDs and source positions. Unknown incomplete trials are rejected.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "stage": "B3",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/168",
+      "evidenceRef": "docs/qa/content-v8/HITAPPS_GENERATION_ACCEPTANCE_2026-11-22.md",
+      "generatorHandoff": {
+        "work": "G3",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      }
+    },
+    {
+      "id": "hitapps-feature-seed-one-time-reshuffle",
+      "status": "IN_PROGRESS",
+      "currentImplementation": "The Rules4 fresh phase reseeds once before eligible patterns, retains that layout on pattern failure and records applied/failed masks. Simulated Shuffle enters already seeded.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "stage": "B3",
+      "evidenceRef": "docs/qa/content-v8/CORE_2.md",
+      "generatorHandoff": {
+        "work": "G3",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      }
+    },
+    {
+      "id": "hitapps-initial-shuffle-final-pipeline",
+      "status": "IN_PROGRESS",
+      "currentImplementation": "Rules4 reuses the phase pipeline with canonical structural input, puzzle/pair redistribution before pattern writes and distinct Final streams after selection.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "stage": "B3",
+      "evidenceRef": "docs/qa/content-v8/CORE_1.md",
+      "generatorHandoff": {
+        "work": "G3",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      }
+    },
+    {
+      "id": "hitapps-negative-seed-request-path",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 retains requested and resolved seeds separately and records EmbeddedRandom bounds and values for the selected attempt.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "stage": "B1",
+      "evidenceRef": "docs/qa/content-v8/HITAPPS_GENERATION_ACCEPTANCE_2026-11-22.md",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/166",
+      "generatorHandoff": {
+        "work": "G1",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      }
+    },
+    {
+      "id": "hitapps-puzzle-top-bottom-cards",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Rules4 replaces equal-tag physical halves with an ordinary semantic card and records both consumed identities and the placement marker.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "stage": "D1",
+      "reason": "Original native full runtime algorithm/source activation not established; metadata/video/selected branches insufficient for parity",
+      "evidenceRef": "docs/porting/P09_P12_HITAPPS_SPECIALS_PREVIEW.md",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/b77af51259a85b8f6302c8ee3a5f7a5405bab954/research/games/association-solitaire/2026-11-23-hitapps-public-acquisition/P11_P12_ORIGINAL_NUMERIC_PREDICATES_2026-11-23.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md",
+      "generatorHandoff": {
+        "work": "G2/G3",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
+    },
+    {
+      "id": "hitapps-bound-scissors-pattern",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "The Rules4 authoring pass resolves paired coordinates and selects balanced partial masks by squared distance and stable order. Actual Cut, Discard and Unbind are independently exercised.",
+      "nextAction": "PR224 includes certified Rules4 budgets in the ordinary C8 profile. Verify the signed playtest candidate on Android and calibrate with human play. See docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md.",
+      "stage": "D1",
+      "reason": "Original native full runtime algorithm/source activation not established; metadata/video/selected branches insufficient for parity",
+      "evidenceRef": "docs/porting/P09_P12_HITAPPS_SPECIALS_PREVIEW.md",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/b77af51259a85b8f6302c8ee3a5f7a5405bab954/research/games/association-solitaire/2026-11-23-hitapps-public-acquisition/P11_P12_ORIGINAL_NUMERIC_PREDICATES_2026-11-23.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md",
+      "generatorHandoff": {
+        "work": "G2/G3",
+        "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+        "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+        "sourceNativeRef": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/README.md",
+        "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+        "implementationBranch": "feat/hitapps-generator-g0-g6",
+        "implementationEvidence": "docs/qa/content-v8/HITAPPS_R4_ACCEPTANCE_2026-11-26.md",
+        "acceptance": "QA_CANDIDATE_ORIGINAL_RUNTIME_UNOBSERVED"
+      },
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
+    },
+    {
+      "id": "unico-magnet-helper",
+      "status": "EVIDENCE_GAP",
+      "currentImplementation": "P17 isolated PRODUCT_ADAPTED trial models a legal one-move transfer from buried visible waste to an open foundation with its own attempt receipt and Undo. See docs/porting/P17_UNICO_MAGNET.md. The shipped app has no Unico Magnet; the Hitapps starter card and AZUR Joker remain distinct. P36 recorded the missing original Android trace in docs/porting/P36_ORIGINAL_RUNTIME.md.",
+      "nextAction": "Signed public Unico 1.1.10/code37 candidate and native catalog #128/130 exist. Establish publisher trust or owner-installed splits; recover exact source/target/cost/Undo/unlock. No source tier upgrade from method names. 27 Nov candidate investigation: P17 trial Rules3-only; Rules4 needs separate target/command/Undo oracle. Candidate flip/tableau/stock-aware command, spend and Super Magnet claim lifecycle; exact pool/cost unknown. See docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md; publisher trust/native execution pending.",
+      "stage": "D1",
+      "reason": "Original native full runtime algorithm/source activation not established; metadata/video/selected branches insufficient for parity",
+      "sourceResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/7298a8d805b19e2bd31c9a336cda9a17654a0359/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "sourceConsolidationRef": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md",
+      "candidateResearchRef": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "azur-tutorial-preset-deal",
+      "status": "IN_PROGRESS",
+      "currentImplementation": "The exact retained C8 preset IDs are protected from forced placements during first-use cues, special introductions and the subsequent ordinary-action guard. See docs/qa/issue-210/PLAYTEST_FOLLOWUP_2026-11-26.md.",
+      "nextAction": "Verify the original Android first-level board, live tutorial activation and full native validator semantics. Current C8 first-clear activation is owner-authorized in PR211. Physical Android and independent human acceptance remain open.",
+      "stage": "C1",
+      "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/66"
+    },
+    {
+      "id": "azur-joker-random-column-insertion",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "currentImplementation": "Ordinary core-stage1 campaign allows the separate M1 300-coin Random Joker charge from L2. Durable unused grants and legacy attempt-owned rights migrate by original ID. CA-05 samples uniformly from actual normative eligible columns including purchased space, then tries randomized remaining columns under one bounded worker deadline. Complete replay proof and revision/attempt checks precede atomic one-charge consume and Undo.Clear. Failed/UNKNOWN/stale/failed-save placement retains the right. Original fixed-min5 uniform source and product proof-filtered fallback are distinct. No manual Joker or M1 change.",
+      "nextAction": "Retain M1 paid profile rights, normative eligible uniform sampling and bounded randomized worker fallback from PR237. Physically verify compact Android placement, worker timeout/background and failed/ambiguous save without consuming an unplaced right. Original configured bound, live insertion eligibility/cohort and exact original runtime remain separate source gaps; P15 remains retained.",
+      "stage": "D1",
+      "evidenceRef": "docs/qa/CA236_CORE_META.md",
+      "implementationBriefRef": "docs/porting/MVP_COHESION_IMPLEMENTATION_TZ_2026-11-24.md",
+      "evidenceRefs": [
+        "docs/porting/PR201_RECHECK_2026-11-24.md",
+        "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+        "docs/qa/CA236_CORE_META.md",
+        "https://github.com/DanilaH/asoc-solitair/pull/237"
+      ],
+      "implementationBranch": "fix/236-core-meta",
+      "presentationEvidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md"
+    },
+    {
+      "id": "azur-art-sprite-wordcount-override",
+      "status": "ROADMAPPED",
+      "stage": "B1",
+      "currentImplementation": "Active C8 uses the Hitapps seeded source-shaped offline dealer; category/member counts are authored in immutable deal JSON. There is no distinct AZUR CardSpriteLoader-driven per-theme member-card count override or modulo word-ref authoring pass. P34 has a versioned RU/EN preview and separate art count, negative tests and locale budget evidence. See docs/porting/P34_LOCALE_ART_BUDGET.md.",
+      "nextAction": "Kit PR #86 original source: positive loaded CardSpriteData S overrides W native word count and loops i%W. Kit PR #88 proves concrete packaged 90 sets/490 sprites with 89/90 count parity EN/RU; set385 has S6/W5, conditionally +1 on original levels44/884/1290/1974 only if actually loaded. Author optional isolated AZUR content branch with preload state and immutable manifest; actual Android art load/visible text and exact final board UNKNOWN."
+    },
+    {
+      "id": "azur-async-theme-art-preload",
+      "status": "ROADMAPPED",
+      "stage": "B1",
+      "currentImplementation": "Our published C8 levels use offline immutable Hitapps-derived Deals and bundled own game art. There is no AZUR-specific level-scoped CardSpriteLoader asynchronous asset preload, loaded-count fallback or source-aware locale word-count bridge. P34 has a versioned RU/EN preview and separate art count, negative tests and locale budget evidence. See docs/porting/P34_LOCALE_ART_BUDGET.md.",
+      "nextAction": "Original XAPK P0 https://github.com/DanilaH/mini-games-kit/pull/90: capture-ready hooks for PreloadThemes + TryGetLoadedSpriteCount, recording requested/loaded theme counts without protected image data; static 90 art packs/490 Sprite counts verified by kit PR #88, but original Android preload and error/late/remote behavior NOT observed. Need actual authorized device trace with success/missing art, content count and immutable Save/Undo path before product source-runtime parity."
+    },
+    {
+      "id": "azur-greedy-hint-order",
+      "stage": "D2",
+      "status": "ROADMAPPED",
+      "currentImplementation": "CA-03 reuses progress-first findReferenceRoute for Rules4 as well as existing Rules3, with a request-local witness-tail candidate index and full actual-board replay. AZUR native five-group order and proven hidden-source/empty-target guard guide ordering, never prune a needed move or replace a win proof. Same-category ordinary card substitutions propose tails only; actual specials/gold/budget validate normatively. Search remains bounded in the existing worker; UNKNOWN spends no Hint. This is PRODUCT_ADAPTED, not original greedy/full Joker truth-table parity. The source-exact diagnostic and original Android output remain roadmapped. See docs/qa/CA236_CORE_META.md.",
+      "nextAction": "P04 source native upgraded kit PR #98: exact MoveHintSystem Joker useless predicate (wouldUncoverHidden, alternative movable nonJoker, prior foundation) distinct from MoveValidator.HasAnyValidMove Joker predicate (CountJokersOnBoard>1 bypass, hidden previous/source, foundation). Native 5-stage hint class priority unchanged; keep current safe solver-backed Hint PRODUCT_ADAPTED, optional independently tested diagnostic and original Android P36 still needed. Issue #123 and docs/qa/content-v8/P05_ORIGINAL_AZUR_USEFUL_MOVE_JOKER_FILTERS_2026-11-22.md. CA236 implements bounded directed product hints with source-priority ordering and 71 independently replayed continuations. Retain the distinct recovered local source predicates and the separate original-runtime/diagnostic gaps; do not relabel the recovered truth tables UNKNOWN.",
+      "evidenceRef": "docs/qa/CA236_CORE_META.md",
+      "evidenceRefs": [
+        "docs/qa/mvp-20261124/INDEPENDENT_AUDIT_FOLLOWUP.md",
+        "docs/qa/content-v8/P16_AZUR_SHUFFLE_AND_GREEDY_HINT_ORIGINAL_NATIVE_2026-11-21.md",
+        "docs/qa/CA236_CORE_META.md",
+        "https://github.com/DanilaH/asoc-solitair/pull/237"
+      ],
+      "implementationBranch": "fix/236-core-meta"
+    }
+  ],
+  "auditRevision": "2026-11-25-research-consolidation",
+  "roadmapRef": "docs/porting/IMPLEMENTATION_ROADMAP_2026-11-19.md",
+  "mvpCohesionCandidate20261124": {
+    "branch": "feat/c8-mvp-cohesion-20261124",
+    "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/203",
+    "firstHead": "d4b4120762b3fc5f873484b546d8a2408c003971",
+    "firstCIRun": "https://github.com/DanilaH/asoc-solitair/actions/runs/45404920495",
+    "firstCohesion": {
+      "unitPassed": 485,
+      "unitSkipped": 1,
+      "browserPassed": 38
+    },
+    "firstAndroid": "PASS",
+    "finalHeadAcceptance": "REVIEW_PR203_EXACT_HEAD_CHECKS_AND_ARTIFACTS",
+    "shuffleInitialL30": {
+      "seed": 7,
+      "prefix": 0,
+      "proofMoves": 113,
+      "budget": 124
+    },
+    "futureInitialSeed0": {
+      "solved": 5,
+      "unknown": 9
+    },
+    "evidence": "docs/qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md",
+    "external": "Physical Android/live SDK/ILRD ingestion/human economy pending; no IAP gate or owner exclusion",
+    "checkedIntegratedHead": "0fcba27fc99296fb0e922a7f274474a94d69951e",
+    "checkedIntegratedCI": "https://github.com/DanilaH/asoc-solitair/actions/runs/45408510186",
+    "checkedIntegratedResults": {
+      "unitPassed": 490,
+      "unitSkipped": 1,
+      "browserPassed": 50,
+      "android": "PASS"
+    },
+    "fullWebDelta": "ffa457d default browser:284pass/194skip; compact early gate:2pass; integrated repeat:48pass/2fail at unknown-native-clock telemetry checkpoint wait. Resolve and rerun exact final head; no full web acceptance yet.",
+    "finalAcceptanceDelta": {
+      "monthlyConfirmation": "Original earned month and +10 shown only after confirmed SaveStore commit; late ambiguous recovery uses exact committed Save; no repeat after reload",
+      "integratedBannerReserve": "Ordinary c8-release-v1 phone/compact: test-injected 60px DOM reserve, layout/hit JSON, PNG/video, real Shuffle/draw/Undo; not native SDK evidence"
+    }
+  },
+  "researchConsolidation": {
+    "sourcePR": "https://github.com/DanilaH/mini-games-kit/pull/151",
+    "sourceRef": "af6a6b1ac7a363164be38c7b7b2a78c2d8d3723a",
+    "sourceBlob": "29ddea6086c46c5581702cb0001536e6666b7626",
+    "previousPin": {
+      "ref": "adb0657facebf8b5e3ed22369305ba509c988626",
+      "blob": "79a44a8b1c0ec98a6b6bde9b1fbd4071cad1af6d",
+      "url": "https://github.com/DanilaH/mini-games-kit/blob/adb0657facebf8b5e3ed22369305ba509c988626/research/games/association-solitaire/porting/SOURCE_FEATURES.json"
+    },
+    "consumerCodeRef": "b3180bbe2f2f39b5428e664c19a6c56cde63aed2",
+    "consumerPR": "https://github.com/DanilaH/asoc-solitair/pull/208",
+    "report": "docs/porting/RESEARCH_CONSOLIDATION_2026-11-25.md",
+    "sourceCI": "Initial run 45594363530: zero runner steps; acceptance pending",
+    "runtimeKitUnchanged": "a9325265e87583a4872cf6a158e1e881a0d7508e"
+  },
+  "mvpReleaseCandidate20261127": {
+    "pullRequest": "https://github.com/DanilaH/asoc-solitair/pull/224",
+    "profile": "c8-release-v1",
+    "build": "0.21.0/code51",
+    "campaignBoardRules": 4,
+    "rules4IssuancePolicy": "hitapps-r4-bank-v1",
+    "evidence": "docs/qa/MVP_RELEASE_CANDIDATE_2026-11-27.md",
+    "acceptance": "PHYSICAL_ANDROID_LIVE_SDK_HUMAN_BALANCE_OPEN"
+  },
+  "generatorHandoff": {
+    "date": "2026-11-26",
+    "brief": "docs/porting/HITAPPS_GENERATOR_AND_SPECIALS_TZ_2026-11-26.md",
+    "source": "https://github.com/DanilaH/mini-games-kit/blob/81da64b3f11acc1a4e4e9ff69c06e3baea5f8481/research/games/association-solitaire/2026-11-26-hitapps-generator-handoff/README.md",
+    "consumerBaseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+    "previousPin": {
+      "ref": "af6a6b1ac7a363164be38c7b7b2a78c2d8d3723a",
+      "blob": "29ddea6086c46c5581702cb0001536e6666b7626"
+    },
+    "scope": "P05–P14 with P19/P31/P33–P37 dependencies; 115 source IDs/38 packets retained; engineering-only; release activation/physical QA separate",
+    "remote": "SOURCE_UNKNOWN_NONBLOCKING_FOR_OWN_ADAPTATION"
+  },
+  "recoveryHandoff": {
+    "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa/research/games/association-solitaire/2026-11-26-hitapps-recovery-lives/README.md",
+    "brief": "docs/porting/HITAPPS_RECOVERY_LIVES_TZ_2026-11-26.md",
+    "sourcePin": "28675ef1fa2fd8f974f4a05ed97d14e3eb49adfa",
+    "sourceBlob": "5187a337663c440931b2e15643dc329167a3758f",
+    "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+    "nativeRows": 1130,
+    "scope": "P19/P31 and P18/P25 compatibility; docs only, no price/activation/status changes"
+  },
+  "comboStreakHandoff": {
+    "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/41e292bd8322cc76b693273d4230e061b6b3aa49/research/games/association-solitaire/2026-11-26-streak-combo-native/README.md",
+    "brief": "docs/porting/HITAPPS_AZUR_STREAK_COMBO_TZ_2026-11-26.md",
+    "sourcePin": "41e292bd8322cc76b693273d4230e061b6b3aa49",
+    "sourceBlob": "16680eb55de091db99bbb7c5d5a6782f4b285e53",
+    "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+    "nativeRows": 3091,
+    "scope": "P04/P30; Hitapps in-game, WinStreak, AZUR Combo; no runtime activation, no remote research, Unico retained"
+  },
+  "liveOpsEventHandoff": {
+    "sourceRef": "https://github.com/DanilaH/mini-games-kit/blob/5cf02a7796242f43562ce1220c581b155c4ab0dc/research/games/association-solitaire/2026-11-26-hitapps-events-native/README.md",
+    "brief": "docs/porting/HITAPPS_RACE_LAVA_CASCADE_GOLD_TZ_2026-11-26.md",
+    "sourcePin": "5cf02a7796242f43562ce1220c581b155c4ab0dc",
+    "sourceBlob": "adcd53e487b3fb1e27fa2ac21454ab6113ae8e14",
+    "baseline": "9abe68d33dbae03013524f34db74c1cf3908a7e3",
+    "nativeRows": 388,
+    "modelAssertions": 41753,
+    "scope": "P31/P32 with P26 ledger reuse; 340 Race +48 Lava seed native; full Lava and Cascade static/model, execution still partial; no release activation"
+  },
+  "metaRewardsHandoff": {
+    "report": "https://github.com/DanilaH/mini-games-kit/blob/10cc5a22520912ea26069817d1f4ad52293fb69f/research/games/association-solitaire/2026-11-27-hitapps-meta-rewards/README.md",
+    "brief": "docs/porting/HITAPPS_META_REWARDS_TZ_2026-11-27.md",
+    "consumerCodeBaseline": "89feea96e4e1355679f4763e1d435f1afa2f2d4a",
+    "nativeRows": 1122,
+    "scope": "bounded independent original kernels and static lifecycle; not device/runtime/remote parity or product acceptance",
+    "researchCI": "https://github.com/DanilaH/asoc-solitair/actions/runs/45884391974",
+    "sourceIds": [
+      "hitapps-meta-regions",
+      "hitapps-digging-event",
+      "hitapps-lucky-wheel",
+      "hitapps-endless-treasure"
+    ],
+    "consolidation": "docs-only on #217; reconcile developer #216 separately"
+  },
+  "commerceHandoff": {
+    "brief": "docs/porting/HITAPPS_COMMERCE_TZ_2026-11-27.md",
+    "evidence": "https://github.com/DanilaH/mini-games-kit/blob/e620b8f6f14ddaf9a486c5785b00a9b4329202fa/research/games/association-solitaire/2026-11-27-hitapps-commerce/README.md",
+    "kitPR": 157,
+    "sourceCI": [
+      45885901789,
+      45886148828
+    ],
+    "consumerBaseline": "89feea96e4e1355679f4763e1d435f1afa2f2d4a",
+    "sourceIds": [
+      "hitapps-piggy-bank",
+      "hitapps-rotating-offers",
+      "hitapps-birthday-offer",
+      "hitapps-decoy-offer",
+      "hitapps-starter-offer",
+      "hitapps-win-rewarded-offer",
+      "hitapps-inapp-shop",
+      "hitapps-revive-offers",
+      "hitapps-adbreak"
+    ],
+    "ownAssertions": 4976,
+    "originalExecutedRows": 0,
+    "activation": "IAP_OFF; existing reward/ads policies unchanged"
+  },
+  "unicoCandidateHandoff": {
+    "brief": "docs/porting/UNICO_CANDIDATE_TZ_2026-11-27.md",
+    "source": "https://github.com/DanilaH/mini-games-kit/blob/d91def6f0f2239405a3de9b0f1703dd63cb9ffa4/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md",
+    "kitPR": 158,
+    "researchPR": 222,
+    "sourceCI": 45888593172,
+    "consumerBaseline": "89feea96e4e1355679f4763e1d435f1afa2f2d4a",
+    "tier": "SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC",
+    "publisherTrust": "UNKNOWN",
+    "nativeExecutionRows": 0,
+    "sourceIds": [
+      "unico-win-and-task-streak",
+      "unico-coffee-break",
+      "unico-daily-fortune",
+      "unico-rewarded-theme",
+      "unico-vip",
+      "unico-redeal-restart",
+      "unico-double-reward",
+      "unico-daily-puzzles",
+      "unico-loss-dialog",
+      "unico-themes-and-skins",
+      "unico-magnet-helper"
+    ],
+    "candidateRegister": "docs/porting/UNICO_CANDIDATE_SYSTEMS.json",
+    "candidateCount": 9,
+    "scope": "Preserve all 115 canonical IDs / 38 packets / 15 commerce families; nine candidate systems mapped, no exclusion, no status promotion, no runtime/IAP change."
+  },
+  "coreAudit236": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/236",
+    "base": "aeb86300005c368ac19f4e647070a1430ab280c8",
+    "implementationBranch": "fix/236-core-meta",
+    "evidence": "docs/qa/CA236_CORE_META.md",
+    "scope": [
+      "CA-01",
+      "CA-02",
+      "CA-03",
+      "CA-04",
+      "CA-05"
+    ],
+    "acceptance": "ENGINEERING_IMPLEMENTED_PHYSICAL_DEMO_PENDING",
+    "pullRequest": "https://github.com/DanilaH/asoc-solitair/pull/237",
+    "checks": "https://github.com/DanilaH/asoc-solitair/pull/237/checks",
+    "tests": [
+      "tests/unit/ca236.test.ts",
+      "tests/browser/ca236.spec.ts",
+      "tools/qa/audit-ca236.ts"
+    ]
+  },
+  "coreAudit244": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/244",
+    "base": "1ef3db5b4d86227b95451de68a5a857f0687d8f4",
+    "implementationBranch": "fix/244-directed-continue",
+    "evidence": "docs/qa/CA244_CONTINUE.md",
+    "scope": [
+      "CA-06"
+    ],
+    "runtime": "bounded Rules4 proof-bearing coin Continue; earned video remains proof-free; M1 900/+10 unchanged",
+    "acceptance": "ENGINEERING_VERIFIED_CI_46137293691_4_OF_4; PHYSICAL_LATENCY_AND_TEST_SDK_PENDING"
+  },
+  "campaignPlaytest246": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/246",
+    "base": "73b90e193606424fdfe4720147143de51d062762",
+    "implementationBranch": "feat/246-campaign-playtests",
+    "implementationPR": "https://github.com/DanilaH/asoc-solitair/pull/248",
+    "evidence": "docs/qa/ISSUE246_CAMPAIGN_PLAYTEST.md",
+    "scope": [
+      "E0",
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "ordinary": "200 levels + Daily400; immutable main bank/M1/Rules4/FTUE retained",
+    "candidate": "separate21-position A/B;72 unique layouts, both reserve policies and exact adaptive certificates; fresh-install-only checkpoint; candidate-only applied Hint settlement",
+    "sourceStatuses": "UNCHANGED; all115/38/15/9 retained",
+    "acceptance": "EXACT_HEAD_PROJECT_CI_AND_APK_REPORT; PHYSICAL_ANDROID_TEST_SDK_AND_HUMAN_BALANCE_PENDING"
+  },
+  "uiUxFeel250": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/250",
+    "base": "3e1b61814016b92cf7aef3aba9573d22228aa715",
+    "implementationBranch": "feat/250-ui-ux-feel",
+    "evidence": "docs/qa/UI250_POLISH.md",
+    "scope": [
+      "UX01",
+      "UX02",
+      "UX03",
+      "UX04",
+      "UX05",
+      "UX06",
+      "UX07"
+    ],
+    "authority": "PRODUCT_ADAPTED",
+    "acceptance": "EXACT_HEAD_PROJECT_CI_REQUIRED_DEVICE_AND_LIVE_PENDING",
+    "preserves": [
+      "M1",
+      "Rules4",
+      "FTUE",
+      "old definitions/saves/rights",
+      "issue246 ordinary/A/B",
+      "115/38/15/9",
+      "Card Table B",
+      "test advertisements"
+    ],
+    "implementationPr": "https://github.com/DanilaH/asoc-solitair/pull/251",
+    "evidenceMethods": [
+      "actual ordinary before/after input",
+      "Phaser effective type and CanvasTextMetrics",
+      "DPR invariance and DPR2.75 actual renderer",
+      "full project CI plus3 UI jobs",
+      "physical sound/haptics/live SDK pending",
+      "addressed Definition first viewport and text150; real inventory disclosure and decoded Shuffle pseudo-element"
+    ]
+  },
+  "specialCardMaterialV1": {
+    "scope": "owner-approved presentation only",
+    "version": "0.21.11",
+    "code": 62,
+    "base": "b8c1b59fa2c1a1df2593f6da91fae7137714b25a",
+    "branch": "feat/special-cards-material",
+    "evidence": "docs/qa/SPECIAL_CARDS_MATERIAL_2026-11-29.md",
+    "sourceStatusChange": false,
+    "physicalAndroid": "UNOBSERVED"
+  },
+  "playtestFollowup253": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/253",
+    "pr": "https://github.com/DanilaH/asoc-solitair/pull/254",
+    "base": "1be918304b00391bd4ea80c41f6f599e85723f5d",
+    "status": "IMPLEMENTING_NOT_ACCEPTED",
+    "evidence": "docs/qa/issue253/DELIVERY.md",
+    "scope": "All PF01–PF10; retain PR252 material/effects/recorded audio, all mechanics and immutable save rights. No roadmap exclusions.",
+    "packetPolicy": "Whole accessible ordinary packets; owner-approved ordered top-card exception.5733 playable named definitions independently certified;34 exact retained certificate states/114prefix references also finite at original budgets. No hidden partial input, rules migration or helper grant.",
+    "semanticIssuance": "Versioned own sequence registry; retain historical A/B/ordinary/Daily v2 lookup; new semantic certificates use new identities.",
+    "difficulty": "A25/original density remain selected. A15 and isolated L86 G10/64 are research only.",
+    "native": "Recorded checkpoint c541/CI46301669727/API35/WebView124: signed A62-to-A63 canonical save/Undo upgrade passes; real demo banner/Coffee and first actual Skip to SDK page2 observed. Page2 chrome lies below advertiser image; recorder now recognizes the observed shared native strip without creative/CTA selection. Exact final-build terminal/earned/unearned/network-recovery results belong to PR254 and delivered report; no physical-phone PASS.",
+    "roadmap": "All115 systems/38 packets/15 commerce families/9 Unico candidates retained; #233 awaits owner acceptance.",
+    "independentAuditFollowup": {
+      "comment": "https://github.com/DanilaH/asoc-solitair/pull/254#issuecomment-7260997851",
+      "scope": "Only helper player-policy proof/settlement gates, purchased fifth-slot reason and remaining actual SDK acceptance; no redesign/calibration",
+      "evidence": "docs/qa/issue253/INDEPENDENT_AUDIT_FOLLOWUP.md",
+      "status": "IMPLEMENTED; final exact-build validation in PR254/report; not owner-accepted"
+    }
+  },
+  "releaseCandidate255": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/255",
+    "pr": "https://github.com/DanilaH/asoc-solitair/pull/256",
+    "base": "f1ffac26501e9a848a7e3a20e19d9c574ba6f706",
+    "status": "IMPLEMENTED_FINAL_VERIFICATION",
+    "evidence": "docs/qa/issue255/DELIVERY.md",
+    "ownerVisualReview": "Owner accepted the common R03/R04 sheet in PR256; spread this system to all active panels, without another redesign loop.",
+    "deliberateOverrides": [
+      "PF01 ordinary visible fractions and packet sizes removed; semantic dots retained",
+      "PF02 ordered top-only replaced by the set of full packet and permitted front-card commands; archived Rules4 predicates and historical rules unchanged",
+      "A25 trial selection replaced only for new RC issuance by approved versioned A15 L81-101 and R07 formula on nonteaching ordinary finite sets",
+      "Fresh L81 checkpoint remains an A/B engineering profile; separate RC uses explicit rc255-v1 issuance and fresh L1"
+    ],
+    "localEvidence": {
+      "oldDefinitions": 5853,
+      "playableCertificates": 5733,
+      "retainedStates": 34,
+      "retainedPrefixReferences": 114,
+      "unresolvedOldProofs": 0,
+      "rcSeeds": 666,
+      "rcSeedPenaltyVariants": 1874,
+      "dailyReplay": 400,
+      "orderedActualTapDragCases": 24,
+      "dotRasterViewports": 6,
+      "hudValues": 144,
+      "hudSupplementaryStates": 40,
+      "panelCaptures": 91,
+      "allMenuText150": true,
+      "stockOrientations": 4,
+      "livesResponsiveStates": 4,
+      "retainedLivesTitleWalletSeparation": true,
+    "panelFitContent": true,
+      "independentBudgetExceptions": 0
+    },
+    "limits": "Owner physical Android smoke, organic provider no-fill and closing rewarded before earned require separately observed evidence. CI/model paths do not establish human balance or source-wide native parity.",
+    "roadmap": "All115 source IDs/38 packets/15 commerce families/9 Unico retained. No live IDs, IAP, production key or publication.",
+    "nativeScope": "Fresh L1/test identity and own-Activity immersive observed on API36; final exact-head SDK/window/navigation/upgrade results are separate CI artifacts, never inferred from browser evidence."
+  }
+}

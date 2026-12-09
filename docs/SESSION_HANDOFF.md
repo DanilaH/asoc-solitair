@@ -1,3 +1,177 @@
+# Current candidate · PR251 · 28 November 2026
+
+[PR251](https://github.com/DanilaH/asoc-solitair/pull/251), branch `feat/250-ui-ux-feel`, **0.21.10/code61**, continues the full UI/UX/Feel assignment [#250](https://github.com/DanilaH/asoc-solitair/issues/250) above accepted #246/PR248 `3e1b61814016b92cf7aef3aba9573d22228aa715`. Read [the implementation and regression protocol](qa/UI250_POLISH.md), current PR HEAD/checks and its exact APK manifest; the older chronological checkpoints below are historical.
+
+The first continuation run at `3722a08418db17a5d6c336e71ce1b1a8bc305a9d` passed all three Android and three dedicated UI jobs but exposed a real first-viewport regression in the addressed Definition refill screen. The follow-up hides unrelated helper actions for that resource, keeps its explanation/Bonus source visible, and tests ordinary/150% text, repeated entry after a manual wallet visit, unchanged offer deduplication and resources. Shuffle verification now checks the visible, decoded own SVG image instead of the replaced inline SVG element; inventory assertions expand the real details control. Do not report the failed earlier full run as complete acceptance. Resolve final exact-head CI and artifacts from PR251 before handoff.
+
+Keep Card Table B, M1, Rules4, FTUE, ordinary/A/B #246, immutable deals/saves/rights and all115/38/15/9 roadmap entries. No publication, live SDK or IAP activation. Extreme320×480+90px dense A/B fields still have some fitted captions around9.4–9.7px; the12–14px target is not met for every word. Physical Android sound/haptics/frame pacing, actual SDK and owner playtest remain separate acceptance.
+
+---
+
+# Historical candidate · PR204 · 25 November 2026
+
+[Draft PR #204](https://github.com/DanilaH/asoc-solitair/pull/204), branch `feat/c8-audit-203-recovery`, `c8-release-v1`, **0.20.4/code45**. Resolve the exact candidate from the current PR HEAD. Match the exact CI checkout and signed APK manifest before handoff. The main baseline remains 0.17.1/code26.
+
+[Audit follow-up and UX delta](qa/mvp-20261124/INDEPENDENT_AUDIT_FOLLOWUP.md) · [Android test/live and human acceptance runbook](qa/mvp-20261124/ANDROID_ACCEPTANCE_PR204.md). Physical-device, live ILRD and human acceptance remain open. Ads remain in scope with a single AdsBreak/Coffee pause. IAP is off. Keep all 115 source IDs, 38 packets and 15 commercial families on the roadmap.
+
+---
+
+# Historical checkpoint · MVP cohesion implementation · 24 November 2026
+
+Owner: «Возьми ты в работу это». Implementation branch `feat/c8-mvp-cohesion-20261124`, [PR203](https://github.com/DanilaH/asoc-solitair/pull/203), version **0.20.4 / Android code 45**. The branch starts from docs PR202 `c85fdc772cfcf07acd6289aa8c1519f55df38e09`. F1–F3, C1–C3 and U1–U5 are implemented; read the [implementation and exact evidence](qa/mvp-20261124/MVP_COHESION_IMPLEMENTATION.md).
+
+**Checked integrated checkpoint `0fcba27fc99296fb0e922a7f274474a94d69951e`: [CI run 45408510186](https://github.com/DanilaH/asoc-solitair/actions/runs/45408510186) passed 490 unit tests / 1 skip, all 50 ordinary UI cases, Android native JUnit (14 tests), debug signing and release R8.** Both actual APKs identify this head and version/code; their complete 212-file web payloads and accepted debug certificate were independently verified. This is a checkpoint, not evidence for later code changes. Final newer-head results and exact artifacts are attached to **PR203**; consult its current checks before reporting acceptance or repeating work.
+
+Initial L30 Shuffle has a full positive proof at **prefix 0 / seed 7**, with 113 moves under the unchanged 124-move budget and production + independent replay to WON. All 14 future wrappers have positive reachable fixtures; their separate initial seed 0 check reports **5 SOLVED / 9 bounded UNKNOWN**. Arbitrary-seed success is not promised. Scheduler, repeat Definition and frozen bundle regressions are included in the checked profile.
+
+The full default browser suite on the earlier `d4b412` checkpoint found two viewport failures of one 320×480 earned-cosmetic action. The current follow-up pins that action outside the scrollable result body, supplies a visible own-code Shuffle icon, and puts the addressed empty-Definition source on the initial helper viewport. Existing hit checks remain intact; a fast compact gate precedes the complete browser suite. These visual changes require their own exact-head CI and records in PR203.
+
+Final scoped follow-up adds post-commit monthly confirmation (including an old ready month at 80/80) and ordinary C8 phone/compact banner-reserve DOM/raster/touch evidence. The latest full checkpoint `ffa457d` passed the 284-case default browser suite but failed the repeated integrated native-clock telemetry wait in two viewports; that failure must be resolved and rerun before final acceptance. See PR203 for the final exact head and artifacts; do not deliver a prior checkpoint as the finished candidate.
+
+**Remaining external acceptance:** physical Android, live advertising SDK/AppMetrica ingestion and human economy/UX. Preserve all **115 source IDs / 38 packets / 15 commercial families**, immutable old deals and the complete roadmap. No IAP/live activation, source-parity upgrade, owner exclusion or old-branch merge follows from this implementation or its engineering checks.
+
+---
+
+## 24 November 2026 — audited developer brief ready
+
+**READ FIRST:** [current code audit](porting/DEVELOPER_AUDIT_2026-11-24.md) and [integrated core/ads brief](porting/CORE_ADS_RELEASE_TZ_2026-11-24.md). Actual code remains PR190 `c4215e18d54927a5ac73a350876f29852aa36861` (0.20.3/code44); documentation baseline is PR194 `23f04d3`. Both web/Android jobs at [45220990653](https://github.com/DanilaH/asoc-solitair/actions/runs/45220990653) are green, but that APK uses an isolated specials/feel/victory QA profile. Ordinary release workflow still defaults to C7. Start the single B0/C1 profile+composition+manifest package, then the remaining core/ads/retention deltas. Refresh HEAD before coding.
+
+New bounded product-function evidence: P20 shown uses an offer nonce where the cadence handler expects a game attempt ID; quote binding must survive earned-before-shown. WinNoHints has a narrower remaining gap before lazy task-journal initialization; beginDeal/switchMode with an existing journal already initialize it. Source code/architecture and new native research are linked in the briefs. No runtime, source tier or ACCEPTED status changed by this handoff. Preserve all 115 IDs/38 packets, one advertising pause, non-IAP release and the rest of the roadmap.
+
+# 24 November · adopted source-code/architecture research method
+
+**READ FIRST:** [current research-method contract](porting/RESEARCH_METHOD_2026-11-24.md) and [research-to-implementation brief](porting/RESEARCH_TO_IMPLEMENTATION_BRIEF.template.md). The owner authorized synchronizing Solitaire with kit method `06a01d5c1f7af3cdf8013c9ce0f6a691d086af78`, then preparing implementation briefs. Use original inspected code and architectural techniques directly as the basis for our own implementation; no clean-room isolation. Relevant exact excerpts and provenance belong in private mini-games-kit research; public consumer code/assets remain our own. Distinguish static, own-model, isolated original-function and full original-app evidence. No existing result is upgraded by this policy.
+
+This is a documentation update on the [PR #194 policy branch](https://github.com/DanilaH/asoc-solitair/pull/194); checked runtime base remains PR #190 `c4215e18d54927a5ac73a350876f29852aa36861`. Kit PR #139 was open at adoption; do not claim the new method is merged main or update the runtime dependency to install a research method. The [core/advertising release plan](porting/OWNER_AD_RELEASE_2026-11-24.md), one advertising pause and full 115-source/38-packet roadmap remain. Existing source/runtime/SDK unknowns remain open. Older chronological snapshots below are historical, including their code-gap descriptions; check current code and [progress](porting/DELIVERY_PROGRESS.md) before a new brief.
+
+# 22 November · source AZUR useful-move/Hint predicate update — original/native static only
+
+[Full v16 native P04/P05 evidence](qa/content-v8/P05_ORIGINAL_AZUR_USEFUL_MOVE_JOKER_FILTERS_2026-11-22.md), [kit PR #98](https://github.com/DanilaH/mini-games-kit/pull/98), [consumer issue #123](https://github.com/DanilaH/asoc-solitair/issues/123). Original source shows TWO different Joker usefulness filters in Hint vs MoveValidator and an opaque callback when victory false, useful moves false, budget positive. Current C8 has only win/exhausted/playing and winning-route Hint, a deliberate PRODUCT_ADAPTED policy. Source remains 115, no new feature IDs or deleted systems, 38 packets. New original kit source inventory pinned at `79a44a8b1c0ec98a6b6bde9b1fbd4071cad1af6d` revision `adb0657facebf8b5e3ed22369305ba509c988626`, runtime kit stays unchanged. Old source snapshot below is historical; original Android was not executed, no UI callback semantics, billing, pricing or source live flags proven.
+
+# 21.11 source-native update: new AZUR Shuffle and Hint proof, 115 source IDs
+
+[Original native proof kit PR #96](https://github.com/DanilaH/mini-games-kit/pull/96), [full product-source delta](qa/content-v8/P16_AZUR_SHUFFLE_AND_GREEDY_HINT_ORIGINAL_NATIVE_2026-11-21.md) and [P16 issue #104](https://github.com/DanilaH/asoc-solitair/issues/104). The original AZUR game Shuffle actually reorders **face-down tableau+Stock+reset Waste**, keeps face-up cards, clears Undo on successful nonempty pool, charges one distinct Shuffle inventory and refunds when controller returns false; 1-item or RNG identity can return source success/no material change. Source five-stage greedy MoveHintSystem short-circuit newly identified as `azur-greedy-hint-order` D2/P04, distinct from our safer solver-backed Hint. **115/115 pinned source features**, 38 owning packets; 2 existing D1 source IDs upgraded to NATIVE_STATIC and 1 D2 added. P16 current PR #103 remains valid **stock-only proof-checked PRODUCT_ADAPTED**, not source-exact. No actual original Android process run, SDK live pricing unknown. Kit source inventory SHA blob `2e9a91890fbf5f1b3add67ff6a0fa2164c799227`; don't update kit runtime package pin solely for this research. Historical 114 figures below are older snapshots.
+
+# Developer handoff · autonomous C8 delivery queue — owner-approved 21 November 2026
+
+**READ FIRST:** [38 packets (P00–P37) with evidence gates, dependency order and autonomous next-package flow](porting/DELIVERY_QUEUE.md), [machine-checked one-to-one source map for all 114 IDs](porting/DELIVERY_QUEUE.json), [current progress and Android/merchant/source blockers](porting/DELIVERY_PROGRESS.md). Start P00; after engineering-verifying a packet, immediately continue to next independently buildable packet without waiting for user message. Device, original ARM native and legal merchant details only block their specific acceptance/activation gates. Source-parity never follows from static source or CI alone; all commercial/F1–G1 content remains in product scope. Base last source research C8 0.20.3 PR #85 HEAD `e092ba156eebb5ebc703d89e4e98bf657bbd6f14` (parent of docs queue PR); old `main` is C7. Signed code and Q2 QA are separate. KIT IMPACT: REUSE.
+
+# Content8 · G1 late campaign, semantic variety and localization evidence
+
+[G1 five-feature source→product report](qa/content-v8/G1_LOCALE_LONG_CAMPAIGN_AND_REMOTE_SOURCE_2026-11-21.md) closes the first full-source stage review. Original AZUR source-level 2000 / 4539 theme IDs / min reuse 162 / 551+ exact 7-step structure is STATIC packaged evidence, not an executed client. Our current 80-fresh campaign with five special overrides has **78 thematic IDs / 862 references / min reuse gap1**; 49 late levels have **78 / 574 / min gap6**, with seven-step geometry 42/42 but adapted cadence. [Issue #84](https://github.com/DanilaH/asoc-solitair/issues/84) records semantic variety hypothesis and human test, not permission to rewrite immutable source levels. Original 33 theme locale banks and separate 36/468 definition Addressables, optional loaded-art count and 5×ceil(M*L/(5E)) gated locale budget are not live-matched. Added source/product fixture and no-dependencies semantic QA, all 5 G1 IDs preserved 1 implemented-unverified/3 roadmapped/1 evidence-gap. Original Hitapps/AZUR Android, real remote config and human P6 remain unverified; no runtime/code/store/SDK/product content changes.
+
+# Content 8 · F1–F3 independent retention and meta source/product research
+
+[Full 23-source-feature F1–F3 audit](qa/content-v8/F1_F3_RETENTION_META_SOURCE_TO_PRODUCT_2026-11-21.md) reconciles Hitapps PuzzleEvent/gallery, WinStreak, DailyRewards, WeekendRace/Lava/Lives/GoldRush, Region/LiveOps/Digging/Wheel/Treasure, AZUR DailyTasks/Bonus/Combo/PlayPass, Unico cosmetics/Fortune and two streaks with actual C8 code. **All 16 AZUR task kinds and 9 reward enum kinds preserved, including commercial/purchase/use-helper variants** (not automatically enabled). Original compiled defaults 4/day, 7-day event, unlock level2/day1 are static and not live proof. Current daily rotating 28 puzzles and five first-win meta cycle are separately implemented, not source equivalents. Exact-source evidence tiers and 23-coverage fixture in [F crosswalk](qa/content-v8/f-source-event-matrix.json). 2 implemented-unverified, 15 roadmapped, 6 evidence-gap, 0 accepted/excluded; no runtime, live events, ad SDK, game save, paid offers or original client Android execution changed.
+
+# Content 8 · E3 source/catalog legal billing investigation (21 November 2026)
+
+[Full 18 E3 system evidence, 41 AZUR SKU aggregate and store eligibility](qa/content-v8/E3_IAP_COMMERCE_SOURCE_TO_PRODUCT_2026-11-21.md) and [coverage fixture](qa/content-v8/e3-source-commerce-matrix.json) reconcile the complete commercial inventory: 9 blocked/7 roadmapped/2 evidence gaps, 0 accepted/excluded. AZUR local IAPProductCatalog contains 41 IDs (28 consumable, 13 nonconsumable, zero subscription), four 5-tier helper families, no populated storeIDs/payouts, no original live purchases. Consumer current SaveStore has earned-ad receipts and soft coin transactions only, **no store invoice, IAP ledger, refund/revoke, NoAds or premium entitlement**. Official RuStore policy as of 01.02.2026 disables own payment SDK for self-employed without IP; IP on NPD + qualified signature is an official route, not assumed current status. NashStore contract permits self-employed sellers, **not proof of working in-app SKU purchases or payout**. Develop full offline offer/entitlement system independently of live provider. Retain all 114 IDs, don't permanently exclude any source mechanics. This research PR changes docs/machine coverage test, no runtime/store SDK or APK commerce.
+
+# Content 8 · E1/E2 recovery offers and ad-clock source/product audit
+
+[Full 18-system E1/E2 audit](qa/content-v8/E1_E2_MONETIZATION_SOURCE_AND_AD_CADENCE_2026-11-21.md) compares native Hitapps restore/revive, original AZUR 900-coins/+10 and 5 rewarded moves local defaults with our product 120-coins/+10 and 10 earned (all native values subject to unknown remote override), Unico video loss/rescue, post-win offers, and five E2 ad/attribution systems. **P1 issue #80**: in current `createAds.show` the durable `lastFullscreenAt` and interstitial win-cadence reset occur in beforeShow, not SDK onAdShown; no-fill may therefore consume cooldown/wins even without showing ad. This is a source-inspected reproducible branch, **not an observed physical-device frequency**. All 18 E3 store/IAP items remain on roadmap; 114 IDs unchanged. No gameplay, receipt, SDK, economy, or Android code changes in this research PR.
+
+# Content 8 · D1 special cards and helpers source→product audit
+
+[D1 14-system evidence and implementation dependency matrix](qa/content-v8/D1_SPECIAL_RULES_HELPERS_SOURCE_GAP_2026-11-21.md) separates native Hitapps Shuffle vs Final appliers, original Frozen/Bound/Scissors/Puzzle unknown card effects, GoldenCards vs event reward, separate Hitapps/Unico Magnet and AZUR-created random Joker with original UndoSystem.Clear. Current Rules3 only implements adapted Ordered/Keys and AZUR-style extra slots (4/14 implemented-unverified). Seven D1 roadmapped and three evidence-gap remain, with no source ID excluded. **No game runtime/Deal/SDK/SaveStore edits; no original APK executed, physical-device test or new human acceptance.**
+
+# Content 8 · Q1c reconcile parallel cost and deep-transfer research
+
+[Q1c finite-budget reconciliation](qa/content-v8/Q1C_FINITE_COST_DEEP_RECONCILIATION_2026-11-21.md) preserves all four unique QA files from parallel PR #74 without replacing the Q1b #75 analyzer. Two successful earlier source runs differ only in denominator (8 unlimited tutorial winning transfers must not be counted as finite-budget cost). #74 targeted 18 original UNKNOWN transfers: 13 certified new WIN, 5 bounded UNKNOWN. Source-target tests/CI now compare both and preserve raw artifacts on this research branch; combined-head acceptance pending. This is **not** human acceptance, game rule change or original source runtime parity.
+
+# Content 8 · B3 Equality/Paywall independent source-to-product audit
+
+[Full B3 gate-to-runtime report](qa/content-v8/B3_EQUALITY_PAYWALL_SOURCE_TO_PRODUCT_2026-11-21.md) compares native Hitapps seed/enable/level/whitelist/counter, 80%-late-bot-failure, Equality-only 3 distinct stacks, candidate and Final phases to actual C8 code. The offline predicate and two-policy simulator exist but there is **no live immutable Equality deal issuance**, no authenticated payer cohort, no native final-board proof. New synthetic boundary tests explicitly confirm unique policy IDs do **not** guarantee independent strategy behavior. No runtime/SaveStore/SDK/content changes; 114 IDs retained.
+
+# Content 8 · Q1b full hosted cost evidence verified
+
+[Q1b report](qa/content-v8/Q1B_ROUTE_COST_2026-11-21.md) now includes exact SUCCESS run 44899121169 and JSON SHA 666db9ad4878fc164f7387359716a22b776c3cf4afdefc1cd0f61f00dcf5b573: main 889 probes/505 WIN/384 UNKNOWN; among 528 alternative transfers 325 WIN (157 found paths longer than witness), 203 UNKNOWN; 47 WIN recycle routes each longer than witness, four with 0–2 moves left. Length is not minimal regret. Parent PR #74 handles a separate deep-search sample; reconcile before release.
+
+# Content 8 · B2 director source→product audit (21 November)
+
+[Source-to-product evidence delta](qa/content-v8/Q2_DIRECTOR_SOURCE_DELTA_2026-11-21.md) records Hitapps native ten-result/lifecycle semantics against actual C8 `src/domain/difficulty.ts`, `campaign-v8-director.ts`, first-clear SaveStore paths and R1's five levels/ten variants. Key testable caveats: product records consolidated first clear where source mutates current slot at requests/restarts, ten ExtraSteps have adjustedRate100, native remote config and full source runtime unknown; Equity/Paywall not live issued. Research-only, no runtime edits or acceptance claim.
+
+# Content 8 · Q1b: independently replayed branch cost (research-only)
+
+[Q1b route-cost audit](qa/content-v8/Q1B_ROUTE_COST_2026-11-21.md) extends the Q1 80-level decision sampler with each replayed WIN route's actual action count vs its published witness suffix, exact move-budget settlement, original-position rejoin and separate UNKNOWN; a pure Node aggregator includes strict formulas/80-row contract and infrastructure tests. Runs only on matching research pull_request CI, uploads raw JSON evidence. **No measured Q1b cost distribution is claimed before hosted CI finishes; no gameplay rules/deals/saves/SDK changes.**
+
+# Content 8 · Q5 preserve divergent research and validate C8 preview CI
+
+[Q5 research reconciliation](qa/content-v8/Q5_RESEARCH_BRANCH_RECONCILIATION_2026-11-21.md) tracks #67/#69 diverged from #70/#71: five unique audit files preserved, historical CORE3 choice warnings kept separately from current full-campaign transfer wins, Q1 28/28 search-limit UNKNOWN verified in prior CI, and C8-specific browser/Android flags now enabled for audit/c8-* PR branches. **Research/CI-only; no game runtime change; new hosted build outcome remains pending.** Human physical Android and original-app trace remain separate acceptance gates.
+
+# Content 8 · Q2 acceptance protocol (not executed)
+
+[Human/Android and Q1 follow-up protocol](qa/content-v8/Q2_HUMAN_ACCEPTANCE_AND_Q1_FOLLOWUP_2026-11-21.md) sets source-grounded novice FTUE 1–6, Q1 pivot positions 15/21/45/70, five-column checks 26/31/80 and CORE-5 real SDK/SaveStore checks. It distinguishes unscripted player choice, QA-directed alternative continuation, browser mocks and genuine phone evidence. No phone/human/original execution happened in this documentation update; 114/114 source IDs remain mapped and 0 are ACCEPTED. Research continuation sits on Q1 PR #70, runtime 0.20.3 PR #68; both are unmerged.
+
+# Content 8 · Q1 campaign decisions
+
+[Campaign decision audit](qa/content-v8/Q1_CAMPAIGN_DECISIONS.md) samples alternative card moves and deck actions on the active 80-level bank. It reports complete winning witnesses, proven budget failures and bounded unknowns separately. Repeat cases for director and bonus-slot variants have their own denominators. The audit identifies positions for a human playtest of 0.20.3.
+
+# Content 8 CORE-5 · 0.20.3 preview
+
+[Loss screen recovery](qa/content-v8/CORE_5_LOSS_RECOVERY.md) returns to the same exhausted attempt after a background video result. Unavailable video becomes a secondary retry and a usable recovery action takes priority. Earned receipts can resume play. The Android bridge cases are reproduced with browser touch. Physical Android and original Unico comparison remain open.
+
+# AZUR tutorial preset authoring
+
+[Offline authoring and verification](qa/content-v8/AZUR_PRESET_AUTHORING.md) converts independent authored columns and stock into a Rules 3 deal. The Russian sample clears in 19 moves. The preset path consumes zero RNG and invalid input uses the ordinary AZUR dealer. Included in CI. This package is for authors. Campaign activation and original Android comparison remain open.
+
+# Content 8 CORE-5 · 0.20.2 preview
+
+[Another layout after loss](qa/content-v8/CORE_5_REDEAL.md) offers a certified alternate on C8 levels 12–15. The button shows the new budget. The adjacent same-layout retry keeps the selected deal identity. Original Unico Daily and actual Android feel remain separate evidence checks.
+
+# Content 8 CORE-5 · 0.20.1 preview
+
+[Coin continuation](qa/content-v8/CORE_5_COIN_CONTINUE.md) offers +10 for 120 coins on a verified exhausted C8 campaign board. Saved credits take priority and coin purchases share the single continuation allowance. The result screen can reconcile an ambiguous write. The preview price and physical-device choice remain playtest questions.
+
+# Content 8 CORE-5 · 0.20.0 preview
+
+[Verified +10 continuation](qa/content-v8/CORE_5_VERIFIED_CONTINUE.md) checks the actual exhausted campaign board before presenting a credit or video. Level 16 demonstrates a win on the tenth extra move and level 38 demonstrates a position beyond the ten-move limit with usable Undo. The real phone and original golden-card lifetime remain open.
+
+# Content 8 CORE-4 · 0.19.9 preview
+
+[Independent AZUR bonus slots](qa/content-v8/CORE_4_AZUR_BONUS_SLOTS.md) are available on new attempts at levels 22, 30 and 40. Each is optional and opens for coins or a native earned receipt. The upper slot and lower column have separate rules, rewards, first-use practice and save identities. Physical Android and live original comparison remain open.
+
+# Content 8 CORE-4 · 0.19.8 preview
+
+[Ordered deals and three-key locks](qa/content-v8/CORE_4_SPECIAL_DEALS.md) are live at levels 17, 18, 26, 45 and 66. The first-use exercises and old deal migration are covered by the preview tests. This starts CORE-4. The next feature package can tackle independently configured bonus upper and lower slots with the existing save and receipt ownership.
+
+# Content 8 CORE-3 · full campaign preview 0.19.7
+
+[Levels 32–80 and verification](qa/content-v8/CORE_3_LATE.md). Fresh Content 8 attempts now use the full 80-level bank, including the previous 16–31 wave. The older C7 fallback IDs remain available for saved attempts. Physical Android playtest and human balance review remain open. The next roadmap package is CORE-4.
+
+# Content 8 CORE-3 · 0.19.6
+
+[Levels 16–31 and verification](qa/content-v8/CORE_3.md). CORE-3 replaces the C7 fallback at those positions in Content 8 preview, including the first five-column deals (26 and 31). Resume with the remaining wave 32–80 using the independent verification and editorial recipes described there. Physical playtest remains open.
+
+# Content 8 reference slice — 0.19.0
+
+The owner rejected C7 balance and requested an initial reference-sized playtest before moving on to all 80 levels. [The Content 8 slice report](qa/content-v8/README.md) tracks the new playable levels 6–15, the 31-position evidence matrix, the audit of all 80 C7 starts and the checked alternate routes. Freeze status: awaiting the owner's gameplay evaluation.
+
+# Android playtest feedback — 0.18.3
+
+Android playtest feedback on 0.18.2 is tracked in [the preview report](qa/ANDROID_PLAYTEST_0_18_3.md). Presentation and native banner geometry use the same Content 7. The opening stock audit is the starting point for any later content revision.
+
+# Continuous motion checkpoint — 0.18.2
+
+The owner approved one package covering staged Next entry, the landing of larger packets, reveal timing at source clearance, and event-driven victory presentation. Use the [implementation and verification notes](qa/continuous-feel/README.md). The preview continues the post-C7 feel branch. Physical Android feel is pending.
+
+# UI/UX and Game Feel checkpoint — 2026-11-18
+
+Owner authorized starting from the verified C7 preview before human/device acceptance. Draft [PR #35](https://github.com/DanilaH/asoc-solitair/pull/35) targets the C7 branch. Candidate 0.18.1/code28 runtime source is `ddaef8fedfd24638740bc253aaf7dcf4ce85dc53`. It cancels a target tap when the finger is released outside that target and shortens the reduced-motion victory delay while preserving wallet settlement. Signed test APK uses the C7 preview certificate. Rules/content/balance remain 3/7/3. See the [eight-scene comparison, regression evidence, and phone checklist](qa/post-c7-feel/README.md). The previous conditional launch was paused and the package proceeded in-session. Phone feel and human acceptance remain open.
+
+# Content7 checkpoint — 2026-11-18
+
+Branch `feat/content7-campaign-20261118`, draft [PR33](https://github.com/DanilaH/asoc-solitair/pull/33). Base and still-current main: b612420fda4d8677073034a91c944c46573cbf08 (0.17.1). This work targets0.18.0/code27/content7, rules3/balance3 unchanged. [Current acceptance and remaining blockers](qa/content-v7/README.md), [full curve](qa/content-v7/CURVE.md), [human checklist](qa/content-v7/HUMAN_ACCEPTANCE.md). The older accepted delivery below remains historical; do not replace it with new claims.
+
+The user explicitly approved the two exact research documents at8ca270d8f58fad2fff3d66cf700131fa74eada9b. All80 new C7 definitions are authored; original80, C6 fifteen, daily28 and rules-v3 witness archives are byte-protected against b612420. Original DRAFT research documents are preserved verbatim; the implementation request supplies approval. New campaign selection and envelope migration retain exact historical attempts/Undo/resources/receipts and canonical progress; old restart stays on its old definition and existing current-rules restart policy.
+
+Local check: 193 unit/platform tests, independent validation of all 80 witnesses, 296 sampled recoveries, 340 reproduced archive-policy runs, 96 prototype attempts and 147 layout states with no detected DOM/raster overlaps. The final campaign has 80 exact-source touchscreen wins with matching board and route hashes. Five normal-motion scenes and four full chapter recordings are indexed in [media.json](qa/content-v7/media.json). The archive includes the required campaign transitions. Keep its existing file identities on resume.
+
+Hosted run 44315807948 recovered the exact main dependency cache after the HTTPS/pin repair. Both jobs installed the kit; Android debug and unsigned release compilation passed. Cold installs still require the private-kit read secret described in [INFRASTRUCTURE.md](qa/content-v7/INFRASTRUCTURE.md). The full browser pass is tracked in the acceptance report. The same-signer preview APK is ready for playtest. It carries test ads and an empty analytics key, and its 208 game files match the browser build. See [APK proof](qa/content-v7/source-apk.json). Install over the 0.17.1 preview to test on-device migration. Physical Android behavior and human balance remain open.
+
+---
+
 # Continuation checkpoint — 2026-11-15
 
 

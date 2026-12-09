@@ -1,0 +1,62 @@
+{
+  "id": "c8-release-v1",
+  "contentVersion": 8,
+  "rulesVersion": 3,
+  "campaignBoardRulesVersion": 4,
+  "supportedBoardRules": [2, 3, 4],
+  "saveSchemaVersion": 1,
+  "balanceVersion": 4,
+  "policies": {
+    "issuance": "c8-core-r1",
+    "rules4Issuance": "hitapps-r4-bank-v1",
+    "campaignCore": "campaign-core-stage1-v1",
+    "campaignEconomy": "e4-m1-r1",
+    "campaignMeta": "campaign-meta-r1",
+    "difficulty": "c8-budget-r2",
+    "recovery": 1,
+    "specials": "c8-core-special-r1",
+    "interactionFeedback": "azur-feel-r1",
+    "lives": 2,
+    "chargedShuffleLevel": 30,
+    "chargedShuffleLevels": [30, 33, 36, 39],
+    "shuffleProgression": "c8-shuffle-progression-r1",
+    "economy": "c8-non-iap-rights-r1",
+    "extraHelpers": { "randomJokerCoins": 250, "unlimitedCoins": 120, "unlimitedMs": 60000 },
+    "advertising": "source-shaped-pause-r4",
+    "advertisingCadence": {
+      "interstitial": { "minimumLevel": 3, "startupMs": 120000, "spacingMs": 120000, "levelStart": true, "theme": false },
+      "banner": { "minimumLevel": 2 },
+      "coffee": {
+        "unlockLevel": 3, "startupMs": 180000, "spacingMs": 180000,
+        "earlyCampaign": { "throughLevel": 15, "startupMs": 240000, "spacingMs": 240000 },
+        "modes": ["campaign", "daily"], "triggerMove": true, "triggerCategory": true, "triggerRecycle": true,
+        "minRemainingStepsPercent": null, "maxByDifficulty": {},
+        "noticeMs": 1200, "settleTimeoutMs": 2500, "ordinaryActionsAfterLesson": 2
+      }
+    }
+  },
+  "capabilities": {
+    "generation": "active",
+    "difficulty": "active",
+    "equality": "qa",
+    "orderedKeys": "active",
+    "bonusSlots": "active",
+    "frozenBoundPuzzleGoldenStarter": "active",
+    "manualJoker": "active",
+    "randomJoker": "active",
+    "stockRestore": "active",
+    "earnedUnlimited": "active",
+    "newUnlimited": "candidate-coins",
+    "lives": "active",
+    "proofShuffle": "active",
+    "drawInvalidCoinFeedback": "active",
+    "advertising": "sdk-acceptance-gated",
+    "impressionRevenue": "native-durable-outbox",
+    "unlimitedClock": "android-elapsed-realtime",
+    "rewardOffers": "sdk-acceptance-gated",
+    "contextOffers": "active",
+    "freeSeasonalTrack": "active",
+    "purchases": "off",
+    "retention": "c8-retention-candidate-r1"
+  }
+}

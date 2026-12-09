@@ -1,0 +1,1133 @@
+{
+  "version": 1,
+  "method": "OpenAI image generation, one original square master per subject",
+  "fragments": "CSS mask of same display image, 3 columns x 2 rows",
+  "format": "sRGB WebP 512 (quality 83), 160 (quality 80); Lanczos; no crop",
+  "art": [
+    {
+      "id": "A01-01",
+      "title": "Берёзы у реки",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "6b3692a8e28544780eb0eed91cf6fef18c2441e4e5ea72653dd3753a29a71ca0"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Two large pale birch trunks along the left edge framing a deep blue bend of a calm river; a luminous group of broad birch leaves; grass is simple yellow-green mass, washed blue sky.",
+      "exports": [
+        {
+          "file": "public/art/collection/A01-01.webp",
+          "size": 512,
+          "bytes": 40882,
+          "sha256": "de4738797259a1d19b5a4ab7d3c33f99a455ce755b2e08e3ba116f8a5bbcd30f"
+        },
+        {
+          "file": "public/art/collection/A01-01-thumb.webp",
+          "size": 160,
+          "bytes": 6738,
+          "sha256": "eb5bc925271eee622aeb78759f52d721f5758c6085f341be1d9dc962f4700e3c"
+        }
+      ]
+    },
+    {
+      "id": "A01-02",
+      "title": "Лесное озеро",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "f6b912895705d719ce2e51fd1d06755155b581ab69100dd3a8c3e79e0e3c9008"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: A still forest lake with a broad, sculptural dark pine crown on the right reaching over the mirrored water, pale morning sky, emerald foreground. Deep green, crisp blue, creamy mist.",
+      "exports": [
+        {
+          "file": "public/art/collection/A01-02.webp",
+          "size": 512,
+          "bytes": 50124,
+          "sha256": "6b88785289a67da1dcc0f457e01ce02f5b4a137c46655d786f319a0c3e7bf688"
+        },
+        {
+          "file": "public/art/collection/A01-02-thumb.webp",
+          "size": 160,
+          "bytes": 7464,
+          "sha256": "21cef4c50bc0882a58fa3bfb593bfa65dc3b058bcb3f331dea89e4da9e7a997b"
+        }
+      ]
+    },
+    {
+      "id": "A01-03",
+      "title": "Поле у опушки",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "93662a82051ef25bc86297fb09ad398774f88f37cbdd6cfb122d05cde44ac8f8"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: A single golden meadow rising to a distant cobalt-green treeline, one broad shadow from the forest across the foreground and simple open azure sky. Sun-warmed grain takes more than half of the image.",
+      "exports": [
+        {
+          "file": "public/art/collection/A01-03.webp",
+          "size": 512,
+          "bytes": 37586,
+          "sha256": "9a9d32ef53a072ffd17d0959b2f0b1370abcf2fc2df448f15b61a28c366e786f"
+        },
+        {
+          "file": "public/art/collection/A01-03-thumb.webp",
+          "size": 160,
+          "bytes": 5058,
+          "sha256": "233d98b5046000fdc4694efd09ab595961954b23e2ada2542f50c20acd180128"
+        }
+      ]
+    },
+    {
+      "id": "A01-G",
+      "title": "Берёзовый край",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "8495b62326cbac0d2f990c35397d06fe469b8cadf7c2295b28bb7d09c88d34db"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: A separate panoramic composition rendered in a square crop, seen from above a birch grove. Bold blue river curves in an S through pale birch canopies and a golden field, low distant light. One continuous landscape rather than fragments or a montage.",
+      "exports": [
+        {
+          "file": "public/art/collection/A01-G.webp",
+          "size": 512,
+          "bytes": 48750,
+          "sha256": "fba6824f43abc9df6bde9a591bd5c049dbed97c480967709f01a3e0114c29957"
+        },
+        {
+          "file": "public/art/collection/A01-G-thumb.webp",
+          "size": 160,
+          "bytes": 7356,
+          "sha256": "d4512b3f4657ff550e1fda239da7a3996aed535899c1ee02ed908e6d6e01abbe"
+        }
+      ]
+    },
+    {
+      "id": "A02-01",
+      "title": "Резная изба",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "dcc230219d2e15844c2a4ecee6f5c8a3070c1a55185f8d0775d027412565cc94"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Large three-quarter Russian log izba, broad gabled dark roof, one white carved window frame prominent, rowan branch with large sparse clusters along one side. Ochre timber, calm pale sky and subdued moss green plane.",
+      "exports": [
+        {
+          "file": "public/art/collection/A02-01.webp",
+          "size": 512,
+          "bytes": 44452,
+          "sha256": "65ec5e677b8fbe1b8fed99f3a6497465e3e9385d1d7d30ed60dad992a133796d"
+        },
+        {
+          "file": "public/art/collection/A02-01-thumb.webp",
+          "size": 160,
+          "bytes": 6744,
+          "sha256": "86e6cfc4b0ebd108b360743826c9ae124337c41095960fa370e0d47657e8383c"
+        }
+      ]
+    },
+    {
+      "id": "A02-02",
+      "title": "Колодец",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "56a5bc769aa92e51fbbb0f12d6d75aae5eeb01dde4b298727a2f0b3cad2ddcb2"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Деревенский двор. Original subject Колодец. Composition A single old square log well with an oversized wooden roof and one suspended bucket, painted against a broad sunny courtyard.. Palette охра, рябиновый красный. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A02-02.webp",
+          "size": 512,
+          "bytes": 56106,
+          "sha256": "9e3aab73d365467b0e5372ec2332e60e05e7b44c1fe0629d6be32da8f7b619aa"
+        },
+        {
+          "file": "public/art/collection/A02-02-thumb.webp",
+          "size": 160,
+          "bytes": 8036,
+          "sha256": "ee43c690eda49b3688172280acb3abbe79aca197aac31e43f1246e5f910b693b"
+        }
+      ]
+    },
+    {
+      "id": "A02-03",
+      "title": "Рябина у ворот",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "baf67823b0b63e9ef247165f7cf9ee3c4dc986cecc821903d9e44a67b16e9f20"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Деревенский двор. Original subject Рябина у ворот. Composition гроздь, деревянная створка. Palette охра, рябиновый красный. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A02-03.webp",
+          "size": 512,
+          "bytes": 54038,
+          "sha256": "bc5194de1549c908e54d4d91876c179c5f3b8ef4e12350cee402cf3aa63c4eec"
+        },
+        {
+          "file": "public/art/collection/A02-03-thumb.webp",
+          "size": 160,
+          "bytes": 7856,
+          "sha256": "3ae7114f0a2ccaea06cd4ddf962754341cd5e5d3f4008dad39b604cb99bd84e6"
+        }
+      ]
+    },
+    {
+      "id": "A02-G",
+      "title": "Село у реки",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e3d91c0254f41da517d43d19f7a17efc75616aa8ff01ad895d39d79e8f0dc0d3"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Деревенский двор. Original subject Село у реки. Composition крупная изба, берег и тёплая даль. Palette охра, рябиновый красный. Create one distinct album finale scene with an original composition. Do not repeat or combine existing pictures.",
+      "exports": [
+        {
+          "file": "public/art/collection/A02-G.webp",
+          "size": 512,
+          "bytes": 55622,
+          "sha256": "68b3c1dc83bf02de2217c7dade4be5e23018419bea4c70f613965eaaaff45823"
+        },
+        {
+          "file": "public/art/collection/A02-G-thumb.webp",
+          "size": 160,
+          "bytes": 7414,
+          "sha256": "ba851d5eec356157cf4e1ae05ab6ac4df24f5611b99250ccaf2df68499e42045"
+        }
+      ]
+    },
+    {
+      "id": "A03-01",
+      "title": "Лисички",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "75c8b0bf1df26b8d0d6c551b3241900b30100dc4e9af7b88f480e82286d566da"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Three broad golden-orange chanterelle mushrooms with characteristic funnel caps and elegant wide curves, one sweeping fern leaf, a mossy green patch. Dark teal forest ground mass recedes behind apricot and moss.",
+      "exports": [
+        {
+          "file": "public/art/collection/A03-01.webp",
+          "size": 512,
+          "bytes": 39396,
+          "sha256": "0893712bb24b2bfded24bde765309fb41a743f111a7e5cb078d0ef8697be68be"
+        },
+        {
+          "file": "public/art/collection/A03-01-thumb.webp",
+          "size": 160,
+          "bytes": 6834,
+          "sha256": "8968f2a541cc5ffe2d61696af0f5a9509df71b481596ac1b0e2f4fc6fe5ec145"
+        }
+      ]
+    },
+    {
+      "id": "A03-02",
+      "title": "Белый гриб",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "2432f4361d0ec66a47746be70939708c14d9ac3cdc068d62814e41f64432b76d"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Лесные дары. Original subject Белый гриб. Composition широкая коричневая шляпка, берёзовая опушка. Palette янтарь, мох, бордо. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A03-02.webp",
+          "size": 512,
+          "bytes": 40188,
+          "sha256": "eecf17cf6b7ec352da9b26edb37e99d04a2350f641e0fc57a9befcb3a65cd419"
+        },
+        {
+          "file": "public/art/collection/A03-02-thumb.webp",
+          "size": 160,
+          "bytes": 5990,
+          "sha256": "7e21fc5d8c60b19fb98499994b422c8380f0d45e0c005c17076b2834cab4c638"
+        }
+      ]
+    },
+    {
+      "id": "A03-03",
+      "title": "Лукошко с ягодами",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "fe1c3e8250ba4ced674d4b5b2629044e0629d35343dfb13a7a2ed45a2fc41de4"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Лесные дары. Original subject Лукошко с ягодами. Composition корзинка, красные ягоды. Palette янтарь, мох, бордо. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A03-03.webp",
+          "size": 512,
+          "bytes": 50190,
+          "sha256": "a92b99e8b357e167114ec42f8f249d81caa1a6701f40151eef32100930a756b8"
+        },
+        {
+          "file": "public/art/collection/A03-03-thumb.webp",
+          "size": 160,
+          "bytes": 7560,
+          "sha256": "6cec758f0559b2326f9a8d560160f58f9f85f6c1fa0a32d4f0f217715dbf262a"
+        }
+      ]
+    },
+    {
+      "id": "A03-G",
+      "title": "Осенняя полянка",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "327125a2a7a68a7e27150ba9c6789fb3f7c1f6a5d6866866e018bbcf1e658e88"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Лесные дары. Original subject Осенняя полянка. Composition лукошко в центре и тёплый лес. Palette янтарь, мох, бордо. Create one distinct album finale scene with an original composition. Do not repeat or combine existing pictures.",
+      "exports": [
+        {
+          "file": "public/art/collection/A03-G.webp",
+          "size": 512,
+          "bytes": 65958,
+          "sha256": "d3b468a81c597e4882af50da8a6f74a41f212d05a7990c247f5432f5c596ac3f"
+        },
+        {
+          "file": "public/art/collection/A03-G-thumb.webp",
+          "size": 160,
+          "bytes": 8930,
+          "sha256": "7514439f564968a5db8d655dad9f4c20b24ee9ea83a181dfa9b68529085590f0"
+        }
+      ]
+    },
+    {
+      "id": "A04-01",
+      "title": "Самовар",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "7346c59660e8852b7f9610d914e2159ae655e86fdd3e86454d1f8192d9899415"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Single traditional Russian copper samovar fills center, prominent spigot and two handles, restrained engraved band, one cream teacup. Broad cream backlight and cinnabar table, copper and cream dominate; simple warm shadows.",
+      "exports": [
+        {
+          "file": "public/art/collection/A04-01.webp",
+          "size": 512,
+          "bytes": 28208,
+          "sha256": "c8a8e3526e0bbf46e8e728e617fb2ccc4dbef2b29363b0b0d705d925a77fec6e"
+        },
+        {
+          "file": "public/art/collection/A04-01-thumb.webp",
+          "size": 160,
+          "bytes": 4828,
+          "sha256": "8d56d3f1f7fcd11e207c0ade33dbf91c7ef876c0af89d5ba52adacaf4fa876d6"
+        }
+      ]
+    },
+    {
+      "id": "A04-02",
+      "title": "Баранки",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e9dccd0886b58797ff3d8fa8a76a2d6a5c4d5e20d0a4df720dd0012796dc5a4e"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Чаепитие. Original subject Баранки. Composition связка и полотенце. Palette медь, тёплый крем, киноварь. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A04-02.webp",
+          "size": 512,
+          "bytes": 42278,
+          "sha256": "7f88a62fa96210be0e577f737db2d0bba1c583c404d25b92c79223706f8b570a"
+        },
+        {
+          "file": "public/art/collection/A04-02-thumb.webp",
+          "size": 160,
+          "bytes": 7128,
+          "sha256": "5ed4311b7cf03d6b489430198e9872c3ea6f02aca5590cb647a607dae8b137f7"
+        }
+      ]
+    },
+    {
+      "id": "A04-03",
+      "title": "Варенье",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e39bcb91d6fdaca1b83f2ac7520105615e3f2d0d0862aeb3dec94cae3b3939bd"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Чаепитие. Original subject Варенье. Composition банка, ложка, крупные ягоды. Palette медь, тёплый крем, киноварь. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A04-03.webp",
+          "size": 512,
+          "bytes": 38392,
+          "sha256": "bd778c859c28cd4ea6bff3fa23e9f763626ce66e8d344ba626c12dac23702c56"
+        },
+        {
+          "file": "public/art/collection/A04-03-thumb.webp",
+          "size": 160,
+          "bytes": 6384,
+          "sha256": "dd031a443c2b5a8ffe2b8945dd1693cb7eb256da158e93efe89ab3cf41e0aa6e"
+        }
+      ]
+    },
+    {
+      "id": "A04-G",
+      "title": "Чай на веранде",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e8e169cdd1a40fd63b4acfa7310cd1344b70a544d497013b37de0c9b13291afe"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Чаепитие. Original subject Чай на веранде. Composition самовар и свет из окна, цельный натюрморт. Palette медь, тёплый крем, киноварь. Create one distinct album finale scene with an original composition. Do not repeat or combine existing pictures.",
+      "exports": [
+        {
+          "file": "public/art/collection/A04-G.webp",
+          "size": 512,
+          "bytes": 50302,
+          "sha256": "d43782e524825fe9267c6d181b96b3797ee3cc6a0065d4bb4ceaa1428225d1ac"
+        },
+        {
+          "file": "public/art/collection/A04-G-thumb.webp",
+          "size": 160,
+          "bytes": 7648,
+          "sha256": "5d04291958c662b5bc46777da5fb61e3579ea43591e1a910c3e85473bda60a13"
+        }
+      ]
+    },
+    {
+      "id": "A05-01",
+      "title": "Балалайка",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "ea5b1f6bebc0f466a50307a343fbe4429883ec1cbf418607e1b9b340be4748cc"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Народная музыка. Original subject Балалайка. Composition характерный треугольный корпус. Palette медовое дерево, тёмный зелёный, красный. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A05-01.webp",
+          "size": 512,
+          "bytes": 48690,
+          "sha256": "9ae9c41c945db909667fbb6e3f5068b1303c61d366b14acc0304b6b0145af4f7"
+        },
+        {
+          "file": "public/art/collection/A05-01-thumb.webp",
+          "size": 160,
+          "bytes": 7824,
+          "sha256": "b11a4f963d779a35961199556098f5ae1ef721abbb0107a3700ca65d32c674a2"
+        }
+      ]
+    },
+    {
+      "id": "A05-02",
+      "title": "Гусли",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "b3cdafe24116e8b6097be79de3bcf0ec46c613f7da40471451e20d11fabfb5f9"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Народная музыка. Original subject Гусли. Composition Wing-shaped flat wooden gusli zither on an angle, broad honey spruce and six ordered strings; no fretboard or long guitar neck.. Palette медовое дерево, тёмный зелёный, красный. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A05-02.webp",
+          "size": 512,
+          "bytes": 41174,
+          "sha256": "9bb29c177875ccad6b6dcf5a8071c5339c13e5d3c24917846ed3149386c5f93b"
+        },
+        {
+          "file": "public/art/collection/A05-02-thumb.webp",
+          "size": 160,
+          "bytes": 6742,
+          "sha256": "e4062d785c4d204440252b21402e1e2d734a85aa51f6d5a3a9262e879bd72aa7"
+        }
+      ]
+    },
+    {
+      "id": "A05-03",
+      "title": "Гармонь",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "7e074541ec1e5416709b057f687abbce5fd0baab5e3f4c3118938094301c1df4"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Народная музыка. Original subject Гармонь. Composition широкие мехи и контрастные кнопки. Palette медовое дерево, тёмный зелёный, красный. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A05-03.webp",
+          "size": 512,
+          "bytes": 51918,
+          "sha256": "be7bb7b49597fc75050265e1a307f9ef791178ecf39fdbf626b82c20618ccdb6"
+        },
+        {
+          "file": "public/art/collection/A05-03-thumb.webp",
+          "size": 160,
+          "bytes": 9102,
+          "sha256": "ebc4644c0f722e47467c31a65d0cd8fb165f1bf2b0a2d2906f80426c5258b9b6"
+        }
+      ]
+    },
+    {
+      "id": "A05-G",
+      "title": "Музыка у крыльца",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "6a2bdce017f8572abdb2a2c605f302767f85a42f5873c936031c339b2e2679bd"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Народная музыка. Original subject Музыка у крыльца. Composition композиция инструментов на тёплом дереве. Palette медовое дерево, тёмный зелёный, красный. Create one distinct album finale scene with an original composition. Do not repeat or combine existing pictures.",
+      "exports": [
+        {
+          "file": "public/art/collection/A05-G.webp",
+          "size": 512,
+          "bytes": 53486,
+          "sha256": "78aaa659c28cda72db2035fa9a117a1135ab845358345c58dcf4c22223d7775a"
+        },
+        {
+          "file": "public/art/collection/A05-G-thumb.webp",
+          "size": 160,
+          "bytes": 8166,
+          "sha256": "52529cfac0be0fb483b5613b7032ab0fb995e19a62192de43d81ac37dcfb5470"
+        }
+      ]
+    },
+    {
+      "id": "A06-01",
+      "title": "Берёзовый веник",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "d8a4d6330ca5847b1db859db346a73bcfb63e45d0bae7376271a18759a461766"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Русская баня. Original subject Берёзовый веник. Composition связка крупных листьев. Palette берёзовый зелёный, дерево, молочный. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A06-01.webp",
+          "size": 512,
+          "bytes": 39590,
+          "sha256": "dc268e3be0246047702fd56164a1710aedfe27b432043a5191cac7d301d5faa0"
+        },
+        {
+          "file": "public/art/collection/A06-01-thumb.webp",
+          "size": 160,
+          "bytes": 6050,
+          "sha256": "4d45ee7b79f657767f7402c341d34f308562b7a29562f1b5fc7b47c21676e2f9"
+        }
+      ]
+    },
+    {
+      "id": "A06-02",
+      "title": "Кадка и ковш",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "dc9439d60c0b724b3626f7b04b6debf07cff5151ad5a3ef429cb756ee04ec2a8"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Русская баня. Original subject Кадка и ковш. Composition две читаемые деревянные формы. Palette берёзовый зелёный, дерево, молочный. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A06-02.webp",
+          "size": 512,
+          "bytes": 35420,
+          "sha256": "419354e196bec5f4886eae9bbdd9cbbd35f5073b744c0e3744b3e44c94ee8bc8"
+        },
+        {
+          "file": "public/art/collection/A06-02-thumb.webp",
+          "size": 160,
+          "bytes": 5574,
+          "sha256": "b8a400eef674edafa638daaac5e61d3596efec370dcdcb1d8d6a933c2fbfe96a"
+        }
+      ]
+    },
+    {
+      "id": "A06-03",
+      "title": "Банька у пруда",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "d0674165cc74e1930178761bd627c3ddb7d2bfbdca5b5eb8328c864042aa9bf8"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Русская баня. Original subject Банька у пруда. Composition небольшая баня, крупный пар/отражение. Palette берёзовый зелёный, дерево, молочный. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A06-03.webp",
+          "size": 512,
+          "bytes": 40938,
+          "sha256": "76b0a4e916f114177c806f35b80357d85595a90984230095ca9e68b85363b24d"
+        },
+        {
+          "file": "public/art/collection/A06-03-thumb.webp",
+          "size": 160,
+          "bytes": 6290,
+          "sha256": "c084f565c1943e29eb552f91fbbe9af10e7600dcbd183e0bb9b1e854e2bcc1d2"
+        }
+      ]
+    },
+    {
+      "id": "A06-G",
+      "title": "Тихий банный вечер",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "ddecaf7a7d1f1ec6a29fa0763fe2b9a48ac170501732a12f365fce19af93a306"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Русская баня. Original subject Тихий банный вечер. Composition берег, тёплые окна, пар. Palette берёзовый зелёный, дерево, молочный. Create one distinct album finale scene with an original composition. Do not repeat or combine existing pictures.",
+      "exports": [
+        {
+          "file": "public/art/collection/A06-G.webp",
+          "size": 512,
+          "bytes": 52796,
+          "sha256": "588681bb655f7fa4347f05f368ca4f3b6ee533f5813a93edcd02d3ec0a9b95bd"
+        },
+        {
+          "file": "public/art/collection/A06-G-thumb.webp",
+          "size": 160,
+          "bytes": 7704,
+          "sha256": "17b452c710a725b6d2fe4c632abc1c112a9063d99d22241317b65d8a79482a96"
+        }
+      ]
+    },
+    {
+      "id": "A07-01",
+      "title": "Снегирь",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "40050ed6f951db764265a0f8a4d1292ac640b45ae0e3a01beda3c917f40be760"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Зимние вечера. Original subject Снегирь. Composition крупная птица и ветка. Palette синий, снег, янтарь. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A07-01.webp",
+          "size": 512,
+          "bytes": 41616,
+          "sha256": "3bbeeaf81317c2d7c79127727d8723e86f6da80da73f2725baaf1bee6a4d646c"
+        },
+        {
+          "file": "public/art/collection/A07-01-thumb.webp",
+          "size": 160,
+          "bytes": 6444,
+          "sha256": "4b61420c2736b94ec69218561ed038a0d1be851d7c74d634096667171fd44acf"
+        }
+      ]
+    },
+    {
+      "id": "A07-02",
+      "title": "Сани",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "2056407255a1cb3c249f08199709e4b35b882fca32dce37892d4a432f62fda92"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Зимние вечера. Original subject Сани. Composition красные полозья, снежный склон. Palette синий, снег, янтарь. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A07-02.webp",
+          "size": 512,
+          "bytes": 39408,
+          "sha256": "2de7cd476aa5abcd54f2dd31f8c070f2ad4f915d9ec554cbd818ab0699cd16f9"
+        },
+        {
+          "file": "public/art/collection/A07-02-thumb.webp",
+          "size": 160,
+          "bytes": 6146,
+          "sha256": "44b7167fe2f7cce5d8bfeb40ac9a8a3ff46e9da3eb3d227ceb532400db04e31f"
+        }
+      ]
+    },
+    {
+      "id": "A07-03",
+      "title": "Тёплое окно",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "2a80046e4fa10260c2a47ed177c2a296003180a85b25004f924f5209289d52d2"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Зимние вечера. Original subject Тёплое окно. Composition один фасадный фрагмент и свет. Palette синий, снег, янтарь. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A07-03.webp",
+          "size": 512,
+          "bytes": 44978,
+          "sha256": "6a9159b7e201208c065e7498067e24cd8e600ce6071f39a582f0e7fd5abfc2b7"
+        },
+        {
+          "file": "public/art/collection/A07-03-thumb.webp",
+          "size": 160,
+          "bytes": 7034,
+          "sha256": "59639df0d9a94df645396bf4db0ffca5610d8fe2b8b79a11ed72e77ebeacce29"
+        }
+      ]
+    },
+    {
+      "id": "A07-G",
+      "title": "Зимний вечер",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "71d87da112ef389f8ffc7d0a5e31aad0f36913a880fc76a85ead43de2986e65d"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Зимние вечера. Original subject Зимний вечер. Composition заснеженная улица с выразительным тёплым домом. Palette синий, снег, янтарь. Create one distinct album finale scene with an original composition. Do not repeat or combine existing pictures.",
+      "exports": [
+        {
+          "file": "public/art/collection/A07-G.webp",
+          "size": 512,
+          "bytes": 59564,
+          "sha256": "f704d7817d9dd5f8571b744c6fd2bd304c57949034b8a401879f9f9ba8c7b403"
+        },
+        {
+          "file": "public/art/collection/A07-G-thumb.webp",
+          "size": 160,
+          "bytes": 8192,
+          "sha256": "a656a3b3a68ec0d63c538feff6d0c57dc3e869953a5793242428728f9ac20d88"
+        }
+      ]
+    },
+    {
+      "id": "A08-01",
+      "title": "Матрёшка",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "df0cdaa85cc30891cba91a1783e74af8a6118b31b073ad916f2c68a4a2d1c97d"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Ярмарка. Original subject Матрёшка. Composition один крупный узнаваемый силуэт. Palette киноварь, охра, синий. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A08-01.webp",
+          "size": 512,
+          "bytes": 48500,
+          "sha256": "17becc54b58e7a04774f19cf19651ebdc651a8e856ef86b9ad7553984c5b7eaf"
+        },
+        {
+          "file": "public/art/collection/A08-01-thumb.webp",
+          "size": 160,
+          "bytes": 8390,
+          "sha256": "9abda0c2e3f5eed918a1b505caf9662e539d210611b85c390468ec025a6a43ac"
+        }
+      ]
+    },
+    {
+      "id": "A08-02",
+      "title": "Деревянный конёк",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "79440853f252c74c213dcedd062c99a163dbf8832d78880cb4ca0dc49c67043f"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Ярмарка. Original subject Деревянный конёк. Composition расписная игрушка. Palette киноварь, охра, синий. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A08-02.webp",
+          "size": 512,
+          "bytes": 39014,
+          "sha256": "af1989fac13f55f1ad7761fa65b5439b2675814b7ad9c974e7a578c73419a27e"
+        },
+        {
+          "file": "public/art/collection/A08-02-thumb.webp",
+          "size": 160,
+          "bytes": 6992,
+          "sha256": "47a025b6623f92aa35554cc1f0d9e45983713874056876cc60b6f9fb87221a25"
+        }
+      ]
+    },
+    {
+      "id": "A08-03",
+      "title": "Печатный пряник",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "a2366b65e5cb21ee7e730f04f8eb1eb0fcd1fec3194a9e753ac24e5a5f98dcba"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Ярмарка. Original subject Печатный пряник. Composition крупная форма и один рельефный мотив. Palette киноварь, охра, синий. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A08-03.webp",
+          "size": 512,
+          "bytes": 45138,
+          "sha256": "c552e51f0b7e5fcfc9404ebfcb4206abeb1c3d38882b98a59a385908c8a27aab"
+        },
+        {
+          "file": "public/art/collection/A08-03-thumb.webp",
+          "size": 160,
+          "bytes": 6474,
+          "sha256": "97331dc35f677b08c86675dbd8cc58d68358e96fbe15d18555319b41278d20e6"
+        }
+      ]
+    },
+    {
+      "id": "A08-G",
+      "title": "Ярмарочный день",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "7e65ad8ee152032e1bafedc275b29ee062d26f4b8cc35c2b197a432739a347a9"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Ярмарка. Original subject Ярмарочный день. Composition центральная лавка, флажки как крупные формы, не сотни товаров. Palette киноварь, охра, синий. Create one distinct album finale scene with an original composition. Do not repeat or combine existing pictures.",
+      "exports": [
+        {
+          "file": "public/art/collection/A08-G.webp",
+          "size": 512,
+          "bytes": 50270,
+          "sha256": "ebecd82e6f00bc3b529b6d6bde2ffd58c3a74e0a4b31424632c07988f8ce6222"
+        },
+        {
+          "file": "public/art/collection/A08-G-thumb.webp",
+          "size": 160,
+          "bytes": 8042,
+          "sha256": "19f5b87eea424ce91e9686e96e9b9ff9a4ef7e0209224d01595bc9810a23f5dd"
+        }
+      ]
+    },
+    {
+      "id": "A09-01",
+      "title": "Жар-птица",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "91e4d0c039d3eab1d8d08c25e03d6c812b7bc9b6c5caafa577ae40620fab5375"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Сказочные птицы. Original subject Жар-птица. Composition крупный веерообразный хвост. Palette глубокий синий, золото, коралл. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A09-01.webp",
+          "size": 512,
+          "bytes": 53118,
+          "sha256": "e93c492ae70bca9014cc4c42defe0543aa61afe8b65919b04632f528c66566e3"
+        },
+        {
+          "file": "public/art/collection/A09-01-thumb.webp",
+          "size": 160,
+          "bytes": 8428,
+          "sha256": "84fad52a671152090a156c18c341390b94da8b3ee70713988121f13e4559c96b"
+        }
+      ]
+    },
+    {
+      "id": "A09-02",
+      "title": "Белый лебедь",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "3b201d4a543a5000ab87d2375648de6eed18e8ec2d71b70f522b35b1550ac69c"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Сказочные птицы. Original subject Белый лебедь. Composition силуэт и отражение. Palette глубокий синий, золото, коралл. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A09-02.webp",
+          "size": 512,
+          "bytes": 40730,
+          "sha256": "45ef567c0d1a2d62b9e2ddf2863802171f87cf94bbf86223f01e9e0a57091ea9"
+        },
+        {
+          "file": "public/art/collection/A09-02-thumb.webp",
+          "size": 160,
+          "bytes": 7192,
+          "sha256": "8e6b446b2f3ecce51df5d34d8025d1b635ba2fa4cee62c801a06484bdc19a14e"
+        }
+      ]
+    },
+    {
+      "id": "A09-03",
+      "title": "Сокол",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "bd605c38764355e126a6e8778ddf82b8c4b0c2de165fd50f10fca891f51d3b9b"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Сказочные птицы. Original subject Сокол. Composition крылья, светлая даль. Palette глубокий синий, золото, коралл. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A09-03.webp",
+          "size": 512,
+          "bytes": 47212,
+          "sha256": "b6abd470c9b18ec0b138984a2416dcc4a83fdc167f56760b855bb03b4fd10004"
+        },
+        {
+          "file": "public/art/collection/A09-03-thumb.webp",
+          "size": 160,
+          "bytes": 7502,
+          "sha256": "1769c254952bc4671feaf8ef63f41ddcac640254f692073d29299565dce979ad"
+        }
+      ]
+    },
+    {
+      "id": "A09-G",
+      "title": "Сказочный сад",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "5fd80b363c57446c7c93740297d4c3b6facc83f9f04ed3d53a0406eaca4dc61c"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Сказочные птицы. Original subject Сказочный сад. Composition одна главная фантастическая птица и широкие ветви. Palette глубокий синий, золото, коралл. Create one distinct album finale scene with an original composition. Do not repeat or combine existing pictures.",
+      "exports": [
+        {
+          "file": "public/art/collection/A09-G.webp",
+          "size": 512,
+          "bytes": 64882,
+          "sha256": "cb72c7caeb49f20017551921d756fc510b75aa18c5f352e3b02b5733d8a3c3e9"
+        },
+        {
+          "file": "public/art/collection/A09-G-thumb.webp",
+          "size": 160,
+          "bytes": 9808,
+          "sha256": "397f77cc7632acf0cb8e0b06ce962044a881969c4ed2260e18cac71473ec0259"
+        }
+      ]
+    },
+    {
+      "id": "A10-01",
+      "title": "Гжельский кувшин",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "2c4f7f9d34b0cbf699c14104a74072b90799773a853464b19e1cf135aaa246dd"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Ремёсла. Original subject Гжельский кувшин. Composition One clearly white porcelain pitcher with a blue Gzhel floral brush motif, generous clean white ground and a cobalt shadow, no gold ornament.. Palette кобальт, белый, чёрный, золото. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A10-01.webp",
+          "size": 512,
+          "bytes": 45396,
+          "sha256": "e2214378e71232f2b5ab1d322adb057bf25e40625dac8ef3d85c96cc04319cd8"
+        },
+        {
+          "file": "public/art/collection/A10-01-thumb.webp",
+          "size": 160,
+          "bytes": 7824,
+          "sha256": "315508eb4803fbee1a88d5c0e891af67105e3b8e022f50e396dc50b70c405f30"
+        }
+      ]
+    },
+    {
+      "id": "A10-02",
+      "title": "Расписная ложка",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "fa2a9d0fa4dc678c3f240630c714c6ae865fb772a12843c75ca1e700ca49f79d"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Ремёсла. Original subject Расписная ложка. Composition A large painted wooden spoon displayed diagonally against a quiet light tabletop; genuine Khokhloma style bold red berries and gold leaves on the black spoon belly, large simple forms.. Palette кобальт, белый, чёрный, золото. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A10-02.webp",
+          "size": 512,
+          "bytes": 43042,
+          "sha256": "7479dd20356e6a43430c2658b19a5ffefc3292e3ab68365598b03f6963475280"
+        },
+        {
+          "file": "public/art/collection/A10-02-thumb.webp",
+          "size": 160,
+          "bytes": 6904,
+          "sha256": "e674067e8e26e989297e42c1f316754a28533e7c55f917b07a291d64d7087e59"
+        }
+      ]
+    },
+    {
+      "id": "A10-03",
+      "title": "Палехский ларец",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "6e196e61254a720aaad03ad5d3baaf8601d62ca462e4dc371919640ebeea471f"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Ремёсла. Original subject Палехский ларец. Composition One dark rectangular Palekh lacquer box with a single enlarged folk-story motif in gold and cinnabar on the lid; simple form and one ornamental border, no tiny scenic narrative.. Palette кобальт, белый, чёрный, золото. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A10-03.webp",
+          "size": 512,
+          "bytes": 50662,
+          "sha256": "6d66a37a0b473177b69b2c59c9a6fce8400f37c1c90593d414bac840182cfadd"
+        },
+        {
+          "file": "public/art/collection/A10-03-thumb.webp",
+          "size": 160,
+          "bytes": 8250,
+          "sha256": "6440b16b02ee70bf70ff5e7a9b0b5a6c08be700a67c73cc800331aad465820b8"
+        }
+      ]
+    },
+    {
+      "id": "A10-G",
+      "title": "Мастерская",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e2a54e268eed5de6e0ad0d6c7bf99f39eb352022c19938efc0381db5464b7e81"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Ремёсла. Original subject Мастерская. Composition A modest wooden craft studio still life, porcelain pitcher, painted spoon and lacquer box in three clearly distinct material groups. Keep white and blue porcelain decoration separate from black and gold folk lacquer.. Palette кобальт, белый, чёрный, золото. Create one distinct album finale scene with an original composition. Do not repeat or combine existing pictures.",
+      "exports": [
+        {
+          "file": "public/art/collection/A10-G.webp",
+          "size": 512,
+          "bytes": 62102,
+          "sha256": "0d4ad8a4d58827da2e99116b547d58910175a5ef25c283f5f6a53f3024af0e49"
+        },
+        {
+          "file": "public/art/collection/A10-G-thumb.webp",
+          "size": 160,
+          "bytes": 9338,
+          "sha256": "f7d880c0220bfd61a231a146d6bc36cc87eb9dc90fdc337adcc0d88a66a021c4"
+        }
+      ]
+    },
+    {
+      "id": "A11-01",
+      "title": "Волга на рассвете",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "1069f2a7550c685614f8295cd89005bcc36d2a7b64d8a2dae3b6184d165eccaf"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Просторы. Original subject Волга на рассвете. Composition широкая вода, один парус. Palette бирюза, золотой свет, приглушённый алый. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A11-01.webp",
+          "size": 512,
+          "bytes": 34372,
+          "sha256": "9c61b3505fd136feab212598d06263838574327babc0dec9101c38cf90581be5"
+        },
+        {
+          "file": "public/art/collection/A11-01-thumb.webp",
+          "size": 160,
+          "bytes": 5002,
+          "sha256": "83690037d309740d7ad9ed7108510448f64f7dac3c3a9122fff421ef5529f17d"
+        }
+      ]
+    },
+    {
+      "id": "A11-02",
+      "title": "Белокаменный город",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "9d8f2fe199480d21d5255463b91c57af4d720c7a9f00839ceb45e623320c8ee5"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Просторы. Original subject Белокаменный город. Composition крупная архитектурная группа. Palette бирюза, золотой свет, приглушённый алый. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A11-02.webp",
+          "size": 512,
+          "bytes": 39382,
+          "sha256": "c9dee84c0319fcd3d201520bbf6451ec3cf0fb5a8360b7fa22ff345b50402687"
+        },
+        {
+          "file": "public/art/collection/A11-02-thumb.webp",
+          "size": 160,
+          "bytes": 6148,
+          "sha256": "e53e250813eb4a723bc2152fab2ac41f77ada73d4ee6657aeb92cb3254a53143"
+        }
+      ]
+    },
+    {
+      "id": "A11-03",
+      "title": "Северные холмы",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "f6aef16d93448af065da1ff3fcbb2d98ef6be8196410d29795efe99d95b842ef"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Просторы. Original subject Северные холмы. Composition чистый рельеф и широкое небо. Palette бирюза, золотой свет, приглушённый алый. Keep the main focal shape large and the design natural, simple and attractive at postage stamp size.",
+      "exports": [
+        {
+          "file": "public/art/collection/A11-03.webp",
+          "size": 512,
+          "bytes": 29286,
+          "sha256": "127d0e28369af91e1635f19dad2574403bf76c9525f432702f4cba354597a880"
+        },
+        {
+          "file": "public/art/collection/A11-03-thumb.webp",
+          "size": 160,
+          "bytes": 4470,
+          "sha256": "c32dd95a578fbae19ee1fe495e42e1c0cf7d796d5c5aa6e62fce18c4a423e74f"
+        }
+      ]
+    },
+    {
+      "id": "A11-G",
+      "title": "Широкая Русь",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "08ca0bd4963a56a7f08741d91b6b3915e681668f15646514dc4f32ec63797cb8"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album Просторы. Original subject Широкая Русь. Composition величественный речной пейзаж и узнаваемый силуэт города. Palette бирюза, золотой свет, приглушённый алый. Create one distinct album finale scene with an original composition. Do not repeat or combine existing pictures.",
+      "exports": [
+        {
+          "file": "public/art/collection/A11-G.webp",
+          "size": 512,
+          "bytes": 63886,
+          "sha256": "96d36a712e1fdc3ec51290c3cc399831e2bfe5f81616b4e0203e1216a220a219"
+        },
+        {
+          "file": "public/art/collection/A11-G-thumb.webp",
+          "size": 160,
+          "bytes": 8836,
+          "sha256": "f4285e82087b427bdf26ca16228ed8b3d13290d9d3c0ba0f631a52f393bc3b29"
+        }
+      ]
+    },
+    {
+      "id": "A00-G",
+      "title": "Путешествие по Руси",
+      "original": {
+        "format": "PNG",
+        "width": 1254,
+        "height": 1254,
+        "sha256": "45c5fe8d6a9b4f0d42eb64933afa42eda1589c907d77990f87164699885bfee5"
+      },
+      "prompt": "Original square full-bleed Russian collectible postcard illustration for Russian Solitaire. One focal silhouette, calm secondary forms, 3–5 broad color masses, hand-painted matte gouache with mild rounded shading, warm paper tonality, sophisticated decorative book illustration, subtle lubok composition, readable at 48 pixels, vibrant local color. Use whole square for one coherent scene with information distributed across a 3 by 2 crop. Keep primary subject intact within center 75%. No card frame, writing, insignia, signature, user interface, photorealism, wire outlines, micrograin or tiny patterns. Scene: Russian album superfinal. Original subject Путешествие по Руси. Composition Unbroken wide panorama with one dominant sweeping blue river, bright birch grove in the foreground and white stone city on distant bank below golden sky. One coherent grand landscape. No montage, collage or panels.. Palette river blue, birch cream, warm gold and touches of cinnabar. Create one distinct album finale scene with an original composition. Do not repeat or combine existing pictures.",
+      "exports": [
+        {
+          "file": "public/art/collection/A00-G.webp",
+          "size": 512,
+          "bytes": 62132,
+          "sha256": "2426ccae8ed2fcbdcdf9edb352d5ad04bfcf8ca1dc9641e484fde56639067cca"
+        },
+        {
+          "file": "public/art/collection/A00-G-thumb.webp",
+          "size": 160,
+          "bytes": 8192,
+          "sha256": "1d293f9ad7aa2f4bd078ef80d1174152908d33ef8adc79acd0f78f1a1329f2ba"
+        }
+      ]
+    }
+  ]
+}

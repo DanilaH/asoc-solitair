@@ -1,0 +1,607 @@
+@font-face {
+  font-family: Kurale;
+  src: url('/fonts/cozy271/kurale-cyrillic.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+:root { --cozy-display: Kurale, Georgia, serif; --cozy-paper: #fff0d0; --cozy-gold: #eec57e; }
+#home[data-collection-shell] .brand-scene .heritage-wordmark {
+  font-family: var(--cozy-display);
+  font-weight: 400;
+  font-size: clamp(29px, 9.8vw, 48px);
+  line-height: 1;
+  letter-spacing: -.043em;
+  color: var(--cozy-paper);
+  text-shadow: 0 2px #634633, 0 3px 12px #072f37;
+  white-space: normal;
+  text-wrap: balance;
+  text-transform: none;
+}
+#home[data-collection-shell] .heritage-wordmark::first-letter { font-size: 1.24em; color: #f4c77d; }
+#home[data-collection-shell] .brand-scene h1 { max-width: 100%; min-width: 0; }
+#home[data-collection-shell] .brand-scene h1 small { font-size: clamp(15px, 4.7vw, 22px); line-height: 1.18; letter-spacing: .105em; }
+#home[data-collection-shell] .home-v5-shortcuts { grid-template-columns: clamp(96px,25vw,108px) 1fr clamp(96px,25vw,108px); }
+#home[data-collection-shell] .home-v5-shortcut { width: 100%; }
+#home[data-collection-shell] .home-v5-shortcut strong { overflow-wrap: normal; }
+html[data-collection] :is(.collection-window-header h2, #appearance-title, #calendar-scene-title, #cycle-title, #daily-tasks-title, #daily-bonus-title, .coffee-card strong, #learn-title, #pause-title) {
+  font-family: var(--cozy-display); font-weight: 400;
+}
+html[data-collection] dialog#result[data-larets][data-won=true] #result-title { font-family: var(--cozy-display); font-weight: 400; }
+#action-feedback[data-tone=success], .board-praise { font-family: var(--cozy-display); }
+
+[data-cozy=linen] { --cozy-table: url('/art/cozy271/tables/linen-table.webp'); --cozy-back: url('/art/cozy271/tables/linen-back.webp'); --cozy-table-tint: #5e463653; --cozy-table-material: #9a795c; }
+[data-cozy=rowan] { --cozy-table: url('/art/cozy271/tables/rowan-table.webp'); --cozy-back: url('/art/cozy271/tables/rowan-back.webp'); --cozy-table-tint: #1b443831; --cozy-table-material: #2f5040; }
+[data-cozy=embroidery] { --cozy-table: url('/art/cozy271/tables/embroidery-table.webp'); --cozy-back: url('/art/cozy271/tables/embroidery-back.webp'); --cozy-table-tint: #622f4b4d; --cozy-table-material: #69404d; }
+[data-cozy=gzhel] { --cozy-table: url('/art/cozy271/tables/gzhel-table.webp'); --cozy-back: url('/art/cozy271/tables/gzhel-back.webp'); --cozy-table-tint: #26527454; --cozy-table-material: #426881; }
+[data-cozy=palekh] { --cozy-table: url('/art/cozy271/tables/palekh-table.webp'); --cozy-back: url('/art/cozy271/tables/palekh-back.webp'); --cozy-table-tint: #18131d48; --cozy-table-material: #272128; }
+#app[data-screen=game][data-cozy]:not([data-reward-theme]), html[data-casual][data-collection] dialog#appearance[data-panel-family] #appearance-preview[data-cozy] {
+  background: linear-gradient(var(--cozy-table-tint), var(--cozy-table-tint)), var(--cozy-table) center / 100% 100% no-repeat var(--cozy-table-material);
+}
+html[data-casual][data-collection] dialog#appearance[data-panel-family] #appearance-preview { height: clamp(174px,34dvh,282px); border: 1px solid #a17e4d; }
+
+.cozy-workshop-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-block-start: 9px; }
+.cozy-workshop-grid button {
+  min-width: 0; width: 100%; display: grid; grid-template-rows: 38px minmax(2.2em,auto) auto; justify-items: center;
+  align-items: center; gap: 3px; padding: 5px 3px; border: 1px solid #bb9d70; background: #fff3d7; color: #274841;
+  border-radius: 9px; line-height: 1.15; text-align: center;
+}
+.cozy-workshop-grid button img { max-height: 38px; max-width: 42px; object-fit: contain; }
+.cozy-workshop-grid button strong { font-size: .83rem; overflow-wrap: normal; }
+.cozy-workshop-grid button small { font-size: .72rem; color: #61492e; font-variant-numeric: tabular-nums; }
+.cozy-workshop-grid button[data-locked] { background: #f0e4c9; }
+.cozy-workshop-grid button[aria-pressed=true] { border-color: #47756a; background: #e6ead0; box-shadow: inset 0 0 0 1px #47756a; }
+#cozy-workshop-status { color: #33594a; font-size: .83rem; min-height: 1.15em; margin: 4px 0; }
+#appearance .sheet-actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 8px; }
+#appearance .sheet-actions button { margin: 0; }
+.curriculum-card-back { object-fit: contain; padding: 5px; }
+#cozy-result-try:not([hidden]) {
+  align-self: end; z-index: 2; min-height: 44px; padding: 2px 7px; margin: 0;
+  color: #fff1ce; background: #1c5053; border: 1px solid #d7b577; border-radius: 9px;
+}
+@media (max-height: 590px) {
+  #cozy-result-try:not([hidden]) { position: absolute; right: calc(8px + var(--native-safe-right,0px)); bottom: 3px; font-size: .72rem; }
+  #result:has(#cozy-result-try:not([hidden])) #curriculum-victory { margin-inline-end: 66px; width: min(65%, 245px); }
+}
+
+html[data-collection] #treasure-path[open] {
+  --edge-scene-top: #244637;
+  --edge-scene-side: #12372f;
+  --edge-scene-art: linear-gradient(#10392f36, #0b302655 37%, #0c3428a1), url('/art/cozy271/scenes/woodland.webp') center / cover;
+  grid-template-rows: auto auto minmax(0,1fr) auto auto;
+  padding-inline: max(10px,var(--native-safe-left,0px)) max(10px,var(--native-safe-right,0px)) !important;
+}
+#treasure-path :is(h2,.treasure-topline strong) { font-family: var(--cozy-display); text-shadow: 0 2px 4px #122b22; }
+#treasure-path .collection-window-header h2 { font-size: clamp(24px, 7.2vw, 36px); }
+#treasure-path .treasure-topline strong { background: none; border: 0; }
+#treasure-path .treasure-topline time { height: 29px; padding-inline: 10px; box-shadow: 0 2px 6px #142a21; }
+#treasure-path .treasure-board { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+#treasure-path .treasure-object::before { content: none; }
+#treasure-path .treasure-object img { filter: drop-shadow(0 5px 3px #15190fdd); }
+#treasure-path .treasure-stop[data-state=locked] .treasure-object img { filter: saturate(.7) brightness(.81) drop-shadow(0 5px 3px #15190fdd); }
+#treasure-path .treasure-stop[data-state=ready] .treasure-object::after {
+  content: ''; position: absolute; inset: -12% 0 -16%; z-index: -1;
+  background: radial-gradient(ellipse at center,#ffd7779c,transparent 68%); animation: cozy-aura 2.3s ease-in-out infinite alternate;
+}
+#treasure-path .treasure-values, #treasure-path .treasure-kind { text-shadow: 0 2px 3px #06291f,0 0 6px #09211a; }
+#treasure-path .treasure-stop[data-state=ready] .treasure-kind { color: #fff4c4; }
+#treasure-path .treasure-land { filter: drop-shadow(0 3px 3px #0b2b21bc); }
+#treasure-path .treasure-marker { top: auto; bottom: 1%; right: 3%; }
+#treasure-path .treasure-claim { background: linear-gradient(#ffd3a0,#ee9e78); color: #44291d; }
+#treasure-path .treasure-claim[data-kind=rewarded] { background: linear-gradient(#a75d47,#87372c); color: #fff2d4; }
+#treasure-path .treasure-status:empty { display: none; }
+#treasure-path .treasure-land path[data-aura] { animation: cozy-path 680ms ease-out both; }
+@keyframes cozy-path { from { stroke-dashoffset: 1; opacity: .35; } to { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes cozy-aura { from { opacity: .53; } to { opacity: 1; } }
+
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family][open] {
+  --cozy-scene: url('/art/cozy271/scenes/evening.webp');
+  --edge-scene-side: #183c37;
+  --edge-scene-top: #244940;
+  --edge-scene-bottom: #11362d;
+  --edge-scene-art: linear-gradient(#0e342e50,#102f2788 55%,#11362ddd), var(--cozy-scene) center / cover;
+  --cozy-sheet-footer: #0e342c;
+  --cozy-sheet-footer-strength: 46.67%;
+  --edge-sheet-bottom: color-mix(in srgb, var(--cozy-sheet-footer) var(--cozy-sheet-footer-strength), var(--edge-scene-bottom));
+  display: grid; grid-template-rows: auto minmax(0,1fr) auto;
+  position: fixed; inset: var(--collection-safe-top) 0 var(--collection-safe-bottom);
+  width: min(100%,520px); height: calc(100dvh - var(--collection-safe-top) - var(--collection-safe-bottom));
+  max-width: none; max-height: none; margin: 0 auto; padding: 0; border: 0; border-radius: 0; transform: none;
+  overflow: hidden; color: var(--cozy-paper);
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading {
+  position: relative; padding: 9px max(12px,var(--native-safe-right,0px)) 6px max(12px,var(--native-safe-left,0px));
+  background: none; border: 0; color: var(--cozy-paper); text-align: center;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading h2 {
+  max-width: 100%; padding-inline: 8px; margin: 2px 0 5px; color: var(--cozy-paper);
+  font-size: clamp(26px,7.5vw,38px); line-height: 1.1; text-shadow: 0 2px 4px #05281f;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading .close {
+  position: absolute; left: max(9px,var(--native-safe-left,0px)); right: auto; top: 5px;
+  color: #24453c; background: #f6e7c7; border: 1px solid #dfbd7a; width: 44px; height: 44px; margin: 0;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-body {
+  min-height: 0; max-height: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #deb777 #12392e;
+  padding: 7px max(12px,var(--native-safe-right,0px)) 8px max(12px,var(--native-safe-left,0px));
+  background: transparent; color: var(--cozy-paper);
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-actions {
+  padding: 7px max(12px,var(--native-safe-right,0px)) 9px max(12px,var(--native-safe-left,0px));
+  background: color-mix(in srgb, var(--cozy-sheet-footer) var(--cozy-sheet-footer-strength), transparent); color: var(--cozy-paper); border: none; max-height: none;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-actions button { min-height: 44px; }
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] :is(.small, .small p) { color: #f1dfb5; }
+html[data-casual][data-collection] dialog#calendar[data-panel-family][data-season=winter] { --cozy-scene: url('/art/cozy271/scenes/winter.webp'); }
+html[data-casual][data-collection] dialog#calendar[data-panel-family][data-season=spring] { --cozy-scene: url('/art/cozy271/scenes/spring.webp'); }
+html[data-casual][data-collection] dialog#calendar[data-panel-family][data-season=summer] { --cozy-scene: url('/art/cozy271/scenes/summer.webp'); }
+html[data-casual][data-collection] dialog#calendar[data-panel-family][data-season=autumn] { --cozy-scene: url('/art/cozy271/scenes/autumn.webp'); }
+#calendar-month { margin: 0; font: 400 1.28rem var(--cozy-display); text-align: center; }
+.cozy-calendar-paper {
+  border-radius: 16px; padding: 8px; border: 2px solid #e3c891;
+  background: linear-gradient(#fff4d8,#f1e3c0); color: #345448; box-shadow: 0 4px 15px #102b25a8;
+}
+#calendar .calendar-day { background: #efdfba; color: #4d583d; border-color: #e8d5ab; }
+#calendar .calendar-day.future { opacity: .77; }
+#calendar .calendar-day.today { background: #a65842; color: #fff0ce; }
+#calendar .calendar-day.complete { background: #c6d4aa; color: #245044; }
+#calendar .calendar-day.today.complete { background: #a35943; color: #fff7d8; }
+#calendar .calendar-day.stamp-new { background: #a65943 url('/art/cozy271/events/seal.webp') center / contain no-repeat; }
+#calendar .cozy-daily-chain { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; margin: 6px 0; padding: 0; list-style: none; }
+#calendar .cozy-daily-chain li {
+  display: grid; place-items: center; min-height: 29px; border: 1px solid #c8a064; border-radius: 50%;
+  background: #244b3dba; font-size: .8rem; color: #f8e5b9; font-weight: 800;
+}
+#calendar .cozy-daily-chain li[data-complete] { background: #e9bd72; color: #4f321d; }
+#calendar .cozy-daily-chain li[data-next] { outline: 1px solid #fcdaa1; }
+#calendar .cozy-daily-chain li img { max-width: 75%; max-height: 32px; object-fit: contain; }
+#calendar #calendar-summary { margin: 6px 0 2px; font-weight: 800; text-align: center; }
+#calendar #calendar-reward-copy { margin-block: 4px 0; text-align: center; }
+
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards {
+  grid-template-columns: repeat(4,minmax(0,1fr)); width: min(100%,365px);
+  margin: 7px auto; gap: 6px; contain: layout; position: relative; perspective: 600px;
+}
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card {
+  aspect-ratio: 4 / 5; height: auto; min-height: 0; border: 1px solid #d7b97d; border-radius: 9px; padding: 2px;
+}
+#daily-bonus-dialog .daily-bonus-card[data-won=true] { box-shadow: 0 0 13px #ffd97cdc; border-color: #ffdc83; }
+#daily-bonus-dialog .daily-bonus-cards[data-winner] .daily-bonus-card[data-won=false] { opacity: .52; }
+#daily-bonus-combinations { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; max-width: 365px; margin: auto; }
+#daily-bonus-combinations > span {
+  display: grid; justify-items: center; min-height: 31px; padding: 3px; border: 1px solid #c2a06a87;
+  border-radius: 7px; background: #133b33ab; font-variant-numeric: tabular-nums; font-size: .8rem;
+}
+#daily-bonus-combinations > span[data-matched] { border-color: #f4db8e; background: #365748; }
+
+#daily-tasks-dialog .task-card { background: #f6e9cc; color: #284f40; border: 1px solid #ceaa6c; }
+#daily-tasks-dialog #daily-tasks-list { border-radius: 10px; box-shadow: 0 4px 14px #142e23; }
+#daily-tasks-dialog #daily-tasks-day-status { margin: 0; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #weekly-main {
+  background: #183f34b3; border: 1px solid #aa8b53; color: #fff0ca;
+}
+#daily-tasks-dialog .cozy-week-pips { display: grid; grid-template-columns: repeat(5,1fr); gap: 2px; margin-block: 4px; }
+#cozy-task-stamp {
+  color: #fff0c9; border: 1px solid #f6bd88; background: #904d3abf; border-radius: 6px; padding: 2px 8px;
+  transform: rotate(-3deg); display: inline-block; font-size: .85rem; font-weight: 900;
+}
+#cozy-task-stamp[hidden] { display: none; }
+.coffee-fullscreen .coffee-card { position: relative; isolation: isolate; }
+.coffee-fullscreen .coffee-card img { position: relative; object-fit: contain; }
+.coffee-fullscreen .coffee-card small { font-size: .8rem; display: block; margin-top: 2px; opacity: .9; }
+.tea-steam {
+  position: absolute; z-index: -1; top: 4%; left: 40%; width: 25%; height: 30%; border-radius: 50%;
+  background: radial-gradient(ellipse at 55% 85%,#fff2d099,transparent 68%); pointer-events: none;
+  animation: cozy-steam 1.1s ease-out infinite;
+}
+@keyframes cozy-steam { from { transform: translateY(8px) scale(.64); opacity: .78; } to { transform: translateY(-15px) scale(1.2); opacity: 0; } }
+html[data-collection] #treasure-path[open]::after, html[data-collection] :is(#daily-bonus-dialog,#cycle-info,#calendar)[open]::after {
+  content: ''; pointer-events: none; position: absolute; inset: 0; opacity: .66;
+  background: radial-gradient(circle at 10% 64%,#ffde84 0 1px, transparent 3px),
+    radial-gradient(circle at 82% 25%,#fff1ba 0 1px, transparent 3px),
+    radial-gradient(circle at 23% 33%,#eac16b 0 1px, transparent 2px),
+    radial-gradient(circle at 92% 66%,#eac16b 0 1px, transparent 3px);
+  animation: cozy-drift 5s ease-in-out alternate infinite;
+}
+@keyframes cozy-drift { from { translate: 0 3px; opacity: .32; } to { translate: 6px -7px; opacity: .78; } }
+html[data-reduced=true] :is(.tea-steam,#treasure-path,.daily-bonus-cards,#daily-bonus-dialog,#cycle-info,#calendar)::after,
+html[data-u271-inactive] :is(.tea-steam,#treasure-path,#daily-bonus-dialog,#cycle-info,#calendar)::after { animation-play-state: paused; }
+html[data-reduced=true] :is(.tea-steam,.treasure-object)::after, html[data-reduced=true] .tea-steam,
+html[data-u271-inactive] :is(.tea-steam,.treasure-object)::after, html[data-u271-inactive] .tea-steam { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tea-steam, #treasure-path::after, #daily-bonus-dialog::after, #cycle-info::after, #calendar::after,
+  #treasure-path .treasure-object::after, #treasure-path .treasure-land path[data-aura] { animation: none !important; }
+}
+@media (max-height: 565px) {
+  html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards { width: min(100%,275px); gap: 4px; margin-block: 3px; }
+  html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card { aspect-ratio: 5 / 4; }
+  html[data-casual][data-collection] dialog#cycle-info[data-panel-family] #cycle-stages li { min-height: 53px; grid-template-columns: 54px minmax(0,1fr) auto; }
+  #cycle-info #cycle-stages li > .casual-icon { width: 48px; height: 48px; }
+  #cycle-info #cycle-stages::before { left: 28px; }
+}
+#daily-bonus-combinations .casual-icon { width: 23px; height: 23px; }
+#daily-bonus-dialog .daily-bonus-card[data-matched=true]:not([data-won=true]) {
+  border-color: #e9c77e; box-shadow: inset 0 0 0 2px #dfb5599c;
+}
+#cozy-daily-prize { text-align: center; margin: 3px 0; color: #ffe4ad; font-weight: 800; }
+#cozy-task-week-clock { margin: 2px 0; font-variant-numeric: tabular-nums; font-size: .8rem; }
+#result[data-won=false][open] .result-star img { filter: drop-shadow(0 3px 5px #143727); }
+#app[data-home-motion=true] .brand-scene::after {
+  content: ''; position: absolute; pointer-events: none; width: 84px; height: 70px;
+  right: 7%; top: 19%; background: url('/art/cozy271/subjects/rowan-sprig.webp') center / contain no-repeat;
+  opacity: .4; transform-origin: right; animation: cozy-brand-sprig 6s ease-in-out alternate infinite;
+}
+@keyframes cozy-brand-sprig { from { rotate: -4deg; } to { rotate: 2deg; } }
+.cozy-bonus-link {
+  position: absolute; z-index: 4; pointer-events: none; height: 3px; border-radius: 5px; transform-origin: 0 50%;
+  background: #fff0b4; box-shadow: 0 0 7px 2px #efb85c;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] {
+  --panel-ink: #fff0d0;
+  --panel-muted: #e8d7af;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .casual-dialog-title {
+  display: flex; justify-content: center; margin: 0 44px;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] :is(.panel-hero,.casual-dialog-title > .casual-icon) {
+  display: none;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-actions .primary:not(:disabled) {
+  color: #422b24; background: linear-gradient(#ffd7ad,#eda07a); border: 1px solid #f6ce94; box-shadow: 0 2px #744c30;
+}
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card[data-revealed=true] { color: #315248; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .countdown-panel { text-align: center; color: #2d5144; }
+html[data-casual][data-collection] dialog#appearance[data-panel-family] .cozy-workshop-grid button { padding: 5px 3px; }
+html[data-casual][data-collection] dialog#calendar[data-panel-family] .sheet-actions { display: grid; grid-template-columns: minmax(70px,1fr) minmax(0,2fr); gap: 8px; }
+html[data-casual][data-collection] dialog#calendar[data-panel-family] .sheet-actions button { margin: 0; }
+html[data-collection] :is(#collection-details,#helpers,#coins-dialog) :is(h2,.panel-headline) { font-family: var(--cozy-display); }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #weekly-main :is(summary,h3) { color: #ffedc1; }
+html[data-casual][data-collection] #daily-tasks-dialog .cozy-week-pips { max-width: 350px; margin-inline: auto; }
+html[data-casual][data-collection] #daily-tasks-dialog .task-card { border-left: 3px solid #be9963; }
+html[data-casual][data-collection] #cycle-info #cycle-claim-empty { color: #f4e2bb; }
+
+/* The R2 content region scrolls as one scene. Its heading and actions own their rows. */
+html[data-casual][data-collection] dialog[data-panel-family] :is(.sheet-heading h2, .sheet-actions button, .cozy-workshop-grid button) {
+  overflow-wrap: normal;
+  hyphens: none;
+}
+html[data-casual][data-collection] :is(dialog[data-panel-family] .sheet-heading h2, #menu-dialog h2, #pause-title, #word-title, .collection-window-header h2) {
+  font-family: var(--cozy-display);
+  font-weight: 400;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading {
+  min-height: 54px;
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 16px;
+  align-items: center;
+  gap: 6px;
+  padding-block: 4px;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading .close {
+  position: static;
+  grid-column: 1;
+  grid-row: 1;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .casual-dialog-title {
+  grid-column: 2;
+  margin: 0;
+  min-width: 0;
+}
+html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading h2 {
+  padding-inline: 0;
+  margin: 0;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+html[data-casual][data-collection] :is(#daily-bonus-dialog,#daily-tasks-dialog,#calendar,#cycle-info) .sheet-actions > button {
+  margin: 0;
+  min-width: 0;
+  white-space: normal;
+}
+html[data-casual][data-collection] :is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info) .sheet-actions > button:not([hidden]):only-of-type,
+html[data-casual][data-collection] :is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info) .sheet-actions > .primary { width: 100%; }
+
+/* R2 bonus: separate flip cards, a stable four-combination tray and a prize at the CTA. */
+:where(html[data-collection]) #daily-bonus-dialog .sheet-body { display: flex; flex-direction: column; align-items: center; gap: clamp(5px,1.3dvh,13px); }
+#daily-bonus-dialog .bonus-top { display: grid; justify-items: center; gap: 5px; }
+#daily-bonus-status { margin: 0; text-align: center; color: var(--cozy-paper); font-weight: 750; }
+.cozy-beads { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.cozy-beads > i { width: 11px; height: 11px; border: 1px solid #dbbb7d; border-radius: 50%; background: #214a3c; box-shadow: inset 0 1px 2px #0c2a23; }
+.cozy-beads > i[data-lit] { background: #f7cb73; box-shadow: 0 0 8px #f4bc71ad; }
+#daily-bonus-progress > i { width: 15px; height: 15px; }
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards {
+  flex: 1 0 auto;
+  width: min(100%,410px);
+  min-height: 150px;
+  max-height: 480px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  grid-template-rows: repeat(3,minmax(50px,1fr));
+  gap: clamp(5px,1.65vw,10px);
+}
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards .daily-bonus-card {
+  width: 100%; height: 100%; aspect-ratio: auto; margin: 0;
+  border-radius: 10px; box-shadow: 0 3px 0 #4b3727, 0 4px 7px #14291f90;
+}
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards .daily-bonus-card[data-revealed=false] {
+  position: relative;
+  padding: clamp(6px,1.85vw,9px);
+  background: url('/art/cozy271/events/bonus-rowan-back.webp') center / contain no-repeat content-box,
+    radial-gradient(ellipse at 42% 26%,#803946,#59232f 82%);
+}
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .daily-bonus-card[data-revealed=false]::before {
+  --bonus-corner: radial-gradient(circle,#e4b675 1px,transparent 1.7px);
+  content: '';
+  position: absolute; inset: 4px; border: 1px solid #e4b67586; border-radius: 6px;
+  background: var(--bonus-corner) top left / 8px 8px no-repeat,
+    var(--bonus-corner) top right / 8px 8px no-repeat,
+    var(--bonus-corner) bottom left / 8px 8px no-repeat,
+    var(--bonus-corner) bottom right / 8px 8px no-repeat;
+  pointer-events: none;
+}
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards .daily-bonus-card[data-won=true] {
+  border: 2px solid #ffdd83; box-shadow: 0 0 16px #ffcc6c;
+}
+#daily-bonus-dialog .daily-bonus-card[data-revealed=true] .prize-token .casual-icon { width: clamp(22px,7.5vw,42px); height: clamp(22px,7.5vw,42px); }
+#daily-bonus-combinations { flex: none; width: min(100%,410px); max-width: none; margin: 0; }
+#daily-bonus-combinations > span { display: grid; align-content: center; gap: 4px; min-height: 42px; }
+#daily-bonus-combinations .cozy-beads > i { width: 7px; height: 7px; }
+#daily-bonus-reward:not([hidden]) {
+  display: flex; grid-column: 1 / -1; justify-content: center; align-items: center; gap: 8px;
+  min-height: 42px; color: #ffe5a6; text-align: start;
+}
+#daily-bonus-reward img { width: 44px; height: 44px; }
+#daily-bonus-reward span { display: grid; }
+#daily-bonus-reward strong { font-size: 1.15em; }
+html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] .sheet-actions { display: grid; gap: 5px; }
+#daily-bonus-dialog .sheet-actions > .reward-counts {
+  grid-column: 1 / -1;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+}
+#daily-bonus-dialog .sheet-actions > .reward-counts:empty { display: none; }
+
+/* R2 notebook and its five actual weekly claims. */
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #weekly-main {
+  background: #153b30bd;
+  padding: 8px;
+  margin: 0 0 8px;
+  border-radius: 14px;
+  box-shadow: 0 4px 9px #15261b74;
+}
+#weekly-main .weekheading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #daily-tasks-week-title {
+  font: 400 clamp(19px,5.7vw,26px)/1.14 var(--cozy-display); margin: 0;
+}
+#weekly-main #daily-tasks-medals.weekscore { display: flex; justify-content: center; align-items: center; gap: 7px; margin: 4px auto; color: #3a3326; background: #f4dfae; border-radius: 9px; padding: 4px 10px; width: max-content; max-width: 100%; font-size: clamp(17px,5vw,24px); font-variant-numeric: tabular-nums; }
+#daily-tasks-medals > .casual-icon { width: 27px; height: 27px; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #weekly-main[data-week-inline] #daily-tasks-week-details > summary { display: none; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #daily-tasks-milestones {
+  position: relative; isolation: isolate; display: grid;
+  grid-template-columns: none; grid-auto-columns: minmax(0,1fr); grid-auto-flow: column; gap: 3px;
+  padding: 5px 0 2px;
+}
+#daily-tasks-milestones::before, #daily-tasks-milestones::after {
+  content: ''; position: absolute; z-index: -1; left: 10%; top: 29px; height: 6px; border-radius: 8px;
+}
+#daily-tasks-milestones::before { width: 80%; background: #856d45; }
+#daily-tasks-milestones::after { width: calc(.8 * var(--week-progress,0%)); background: linear-gradient(#ffeab1,#d7a65c); }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #daily-tasks-milestones button {
+  display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; align-items: start; align-content: start;
+  min-width: 0; min-height: 64px; margin: 0; padding: 2px 0; border: 1px solid transparent; background: transparent;
+  color: #fff0c7; box-shadow: none; line-height: 1.1; gap: 1px; font-variant-numeric: tabular-nums;
+}
+#daily-tasks-milestones button > img { width: min(100%,39px); height: 44px; object-fit: contain; filter: drop-shadow(0 2px 2px #0b2d24); }
+#daily-tasks-milestones button[data-chest] > img { width: min(100%,64px); }
+#daily-tasks-milestones button[data-week-claim=locked] > img { filter: saturate(.55) drop-shadow(0 2px 2px #0b2d24); }
+#daily-tasks-milestones button[data-week-claim=ready] > img { filter: drop-shadow(0 0 5px #ffd782); }
+#daily-tasks-milestones button .weektrack-rewards { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 3px; }
+#daily-tasks-milestones button .prize-token { font-size: 11px; gap: 0; }
+#daily-tasks-milestones :is(.weektrack-rewards img,.weektrack-rewards .casual-icon) { width: 14px; height: 14px; }
+#daily-tasks-milestones .weektrack-status { display: none; }
+#daily-tasks-milestones [data-week-claim=ready] .weektrack-status { display: inline; font-size: 10px; color: #ffe18e; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .countdown-panel { padding-block: 4px; min-height: 0; }
+#daily-tasks-day-status { margin: 0; }
+html[data-casual][data-collection] #daily-tasks-dialog #daily-tasks-list { background: #f6e9cc; overflow: hidden; border: 1px solid #d3b587; }
+html[data-casual][data-collection] #daily-tasks-dialog .sheet-body .task-card {
+  grid-template-columns: 26px minmax(0,1fr) minmax(50px,24%);
+  min-height: 54px; gap: 6px; padding: 4px 6px;
+  border: 0; border-bottom: 1px solid #dbc49d; border-radius: 0;
+}
+#daily-tasks-dialog .task-card strong { font-size: clamp(13px,3.65vw,16px); overflow-wrap: normal; color: #24483a; }
+#daily-tasks-dialog .task-card button { min-width: 0; overflow-wrap: normal; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .sheet-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 4px; }
+
+@media (max-width: 379px) {
+  html[data-collection] .streak-row:has(#streak-label:not([hidden])) {
+    grid-template-columns: minmax(0,max-content) max-content;
+  }
+  html[data-collection] #streak { gap: 2px; min-width: 0; align-items: stretch; }
+  html[data-collection] #streak i { min-width: 0; flex: 0 1 12px; }
+  html[data-collection] #streak i.filled::after {
+    width: min(6px,60%);
+    margin-inline: auto;
+  }
+}
+
+/* R2 streak: three large medallions above one woven route. */
+html[data-casual][data-collection] dialog#cycle-info[data-panel-family] .sheet-body { display: flex; flex-direction: column; }
+.streak-top { text-align: center; }
+#cycle-copy { margin: 2px 0; }
+#cycle-progress { display: block; color: #ffe9ac; font-size: clamp(21px,6vw,29px); }
+#cycle-progress[hidden] { display: none; }
+.streak-map { position: relative; isolation: isolate; flex: 1 0 auto; min-height: 205px; }
+.streak-ribbon { position: absolute; width: 100%; height: 100%; inset: 0; z-index: -1; overflow: visible; }
+.streak-ribbon path { stroke-linecap: round; fill: none; vector-effect: non-scaling-stroke; }
+#cycle-route-edge { stroke: #5a3d24; stroke-width: 21; }
+#cycle-route-base { stroke: #ad8856; stroke-width: 15; }
+#cycle-route-progress { stroke: #ffd989; stroke-width: 9; }
+html:not([data-collection]) .streak-ribbon { display: none; }
+html[data-casual][data-collection] dialog#cycle-info[data-panel-family] #cycle-stages {
+  position: relative; display: grid; grid-template-rows: repeat(3,minmax(66px,1fr)); height: 100%;
+  margin: 0; padding: 0; list-style: none;
+}
+html[data-casual][data-collection] dialog#cycle-info[data-panel-family] #cycle-stages li {
+  --medal-x: 22%;
+  position: relative; display: grid; align-items: center; margin: 0; padding: 2px 0 2px calc(var(--medal-x) + clamp(32px,13vw,67px));
+  min-width: 0; min-height: 0; background: transparent; border: 0;
+}
+html[data-casual][data-collection] dialog#cycle-info[data-panel-family] #cycle-stages li:nth-child(2) { --medal-x: 44%; }
+html[data-casual][data-collection] dialog#cycle-info[data-panel-family] #cycle-stages li:nth-child(3) { --medal-x: 26%; }
+.streak-medallion {
+  position: absolute; left: var(--medal-x); top: 50%; translate: -50% -50%;
+  width: min(19vw,82px); aspect-ratio: 1;
+  display: grid; place-items: center; background: radial-gradient(#fff0ae,#bb7f38);
+  border: 3px solid #f4c771; border-radius: 50%; color: #4d2d1c;
+  box-shadow: inset 0 0 0 2px #9e693a, 0 3px 5px #133124;
+}
+.streak-medallion img { width: 78%; height: 78%; object-fit: contain; }
+.streak-medallion b { position: absolute; bottom: 3px; right: -3px; min-width: 22px; padding: 1px 3px; border-radius: 12px; text-align: center; border: 1px solid #f6d992; background: #f7df9e; line-height: 1.1; }
+#cycle-stages [data-stage=locked] .streak-medallion { filter: saturate(.6) brightness(.86); }
+#cycle-stages [data-stage=current] .streak-medallion, #cycle-map[data-finale] li:last-child .streak-medallion { box-shadow: 0 0 22px #f8c26f9c, inset 0 0 0 2px #a3702e; }
+.streak-stage-copy { display: grid; justify-items: start; align-content: center; gap: 2px; }
+#cycle-stages .streak-stage-copy strong { color: #fff0c8; font-size: clamp(14px,4.6vw,22px); }
+#cycle-stages .series-prizes { display: flex; gap: 4px; align-items: center; justify-content: start; }
+#cycle-stages .series-prizes .casual-icon { width: 22px; height: 22px; }
+#cycle-rule { margin: 8px 0 0; text-align: center; }
+#cycle-map[data-celebrate] .streak-medallion { animation: cozy-circle-finale .55s ease-out both; }
+@keyframes cozy-circle-finale { from { scale: .87; } 65% { scale: 1.07; } to { scale: 1; } }
+
+/* R2 calendar: the date grid and the seven-day reward chain share the body. */
+#calendar .calendar-day { margin: 0; padding: 0; min-width: 0; width: 100%; height: auto; min-height: clamp(27px,5.1dvh,43px); }
+#calendar .calendar-day[aria-pressed=true] { outline: 2px solid #316d68; outline-offset: -2px; box-shadow: inset 0 0 0 3px #f2d88b; }
+#calendar .calendar-day.today { box-shadow: 0 0 8px #f6bd82; }
+#calendar .calendar-day.today[aria-pressed=true] { outline-color: #f7dc91; }
+.daily-route { margin-block: 8px 0; border-radius: 15px; padding: 5px 8px; background: #123e35c7; }
+#calendar .cozy-daily-chain { position: relative; isolation: isolate; align-items: center; margin: 5px 0; }
+#calendar .cozy-daily-chain::before { content: ''; position: absolute; z-index: -1; top: calc(50% - 3px); height: 6px; inset-inline: 6%; background: #b48a53; border-radius: 8px; }
+#calendar .cozy-daily-chain li { width: min(100%,32px); min-height: 25px; justify-self: center; }
+#calendar .cozy-daily-chain li[data-prize] { width: 100%; min-height: 50px; grid-template-columns: 1fr auto; border-radius: 7px; border-color: transparent; background: #183d31; }
+#calendar .cozy-daily-chain li[data-prize] img { grid-column: 1 / -1; max-width: 100%; max-height: 42px; width: 100%; height: 38px; }
+#calendar .cozy-daily-chain li[data-prize] b, #calendar .cozy-daily-chain li[data-prize] span { padding-inline: 2px; font-size: .75rem; }
+#calendar .cozy-daily-chain li[data-prize][data-complete] { background: #d7ae64; }
+#calendar .cozy-daily-chain li[data-next] { outline: 1px solid #ffdc92; }
+
+@media (min-width: 380px) {
+  html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading { grid-template-columns: 44px minmax(0,1fr) 44px; }
+}
+@media (max-height: 570px) {
+  html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-heading { min-height: 44px; padding-block: 0; }
+  html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-body { padding-block: 4px; }
+  html[data-casual][data-collection] dialog:is(#daily-bonus-dialog,#daily-tasks-dialog,#cycle-info,#calendar)[data-panel-family] .sheet-actions { padding-block: 4px; }
+  #daily-bonus-dialog .sheet-body { gap: 4px; }
+  #daily-bonus-dialog #daily-bonus-status { margin-block-end: 0; }
+  html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] #daily-bonus-cards {
+    flex-basis: 0;
+    min-height: 144px;
+    grid-template-rows: repeat(3,minmax(44px,1fr));
+  }
+  #daily-bonus-dialog #daily-bonus-cards .prize-token { display: flex; }
+  #daily-bonus-dialog #daily-bonus-cards .prize-token .casual-icon { width: 19px; height: 19px; }
+  #daily-bonus-dialog .sheet-actions:has(#daily-bonus-new[hidden]):has(#daily-bonus-claim[hidden]):has(> .reward-counts:not(:empty)) {
+    grid-template-columns: minmax(0,1fr) auto auto minmax(0,1fr);
+    align-items: center;
+  }
+  #daily-bonus-dialog .sheet-actions:has(> .reward-counts:not(:empty)) #daily-bonus-reward { grid-column: 2; }
+  #daily-bonus-dialog .sheet-actions > .reward-counts:not(:empty) { grid-column: 3; justify-self: start; }
+  #daily-bonus-dialog .sheet-actions:has(> .reward-counts:not(:empty)) > button { grid-column: 1 / -1; }
+  #daily-bonus-combinations > span { min-height: 30px; gap: 2px; padding: 1px; }
+  .streak-map { min-height: 155px; }
+  html[data-casual][data-collection] dialog#cycle-info[data-panel-family] #cycle-stages { grid-template-rows: repeat(3,minmax(49px,1fr)); }
+  .streak-medallion { width: min(17vw,64px); }
+  #daily-bonus-reward img { width: 35px; height: 35px; }
+}
+html[data-reduced=true] #cycle-map .streak-medallion,
+html[data-u271-inactive] #cycle-map .streak-medallion { animation: none; }
+
+.workshop-board { position: absolute; inset: 4px; overflow: hidden; isolation: isolate; }
+.workshop-card {
+  position: absolute; translate: -50% -50%; display: grid; place-items: center;
+  background: center / 100% 100% no-repeat; padding: 2px 3px;
+  color: #253e40; font-weight: 800; line-height: 1.1; text-align: center; overflow: hidden;
+}
+.workshop-card img { width: 69%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.cozy-workshop-grid { grid-template-columns: repeat(auto-fit,minmax(min(32%,117px),1fr)); }
+.cozy-workshop-grid button small { overflow-wrap: normal; }
+.workshop-board-settings > summary { cursor: pointer; padding-block: 10px; font-weight: 750; }
+.curriculum-icon { display: grid; place-items: center; }
+.curriculum-icon > img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.curriculum-icon[data-combined] { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1px; }
+@media (max-width: 360px) {
+  .cozy-workshop-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+/* v5.1 trail anchors sit just below the object and above its text. */
+#treasure-path .treasure-pin {
+  position: absolute; z-index: 0; left: 50%; bottom: 27px; translate: -50% 50%;
+  width: 9px; height: 9px; border: 1px solid #f1dba0; border-radius: 50%;
+  background: #806c3e; box-shadow: 0 1px 2px #081f18;
+}
+#treasure-path [data-state=done] .treasure-pin { background: #d5e4a8; }
+#treasure-path [data-state=ready] .treasure-pin { background: #fff0ad; box-shadow: 0 0 10px 2px #ffc774; }
+#treasure-path .treasure-object { z-index: 1; }
+#treasure-path .treasure-object::before {
+  content: ''; inset: auto 7% -3px; width: auto; height: 19%; border: 0;
+  background: radial-gradient(ellipse,#061e16df,transparent 74%); box-shadow: none;
+}
+#treasure-path .treasure-stop[data-state=locked] .treasure-object img { filter: saturate(.84) brightness(.96) drop-shadow(0 3px 4px #091d17dc); }
+#treasure-path .treasure-stop[data-state=done] .treasure-object img { opacity: .92; }
+#treasure-path .treasure-topline time { min-width: 59px; justify-content: center; font-variant-numeric: tabular-nums; }
+#treasure-path .treasure-claim { min-height: 62px; }
+#treasure-path .treasure-status:empty { display: block; min-height: 14px; }
+#treasure-path .treasure-values, #treasure-path .treasure-kind { z-index: 2; }
+@container treasure-screen (max-height: 490px) {
+  #treasure-path .treasure-claim { min-height: 47px; }
+  #treasure-path .treasure-status:empty { min-height: 10px; }
+  #treasure-path .treasure-pin { width: 7px; height: 7px; bottom: 24px; }
+}
+
+html[data-casual][data-collection] dialog#calendar[data-panel-family] .calendar-day {
+  min-width: 0; padding: 0; white-space: nowrap; overflow-wrap: normal; word-break: normal;
+  font-variant-numeric: tabular-nums;
+}
+#cycle-stages .streak-stage-copy { min-width: 0; }
+#cycle-stages .streak-stage-copy strong { white-space: nowrap; overflow-wrap: normal; }
+#daily-tasks-dialog .weektrack-status { font-size: 9px; }
+@media (min-height: 650px) {
+  html[data-casual][data-collection] #daily-tasks-dialog .sheet-body .task-card { min-height: clamp(61px,9dvh,84px); }
+  #calendar .daily-route { padding-block: 12px; }
+}
+
+.bonus-links { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.bonus-links path { fill: none; stroke: #ffe6a1; stroke-width: 3px; stroke-linecap: round; filter: drop-shadow(0 0 4px #ebac53); }
+#task-chest-prize:not([hidden]) { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 4px 0; color: #ffe5a1; }
+#task-chest-prize :is(img,canvas) { width: 54px; height: 47px; object-fit: contain; }
+#task-chest-prize:has(canvas) img { display: none; }
+
+.calendar-month-nav { display: grid; grid-template-columns: 38px minmax(0,1fr) 38px; align-items: center; gap: 4px; margin-bottom: 5px; }
+html[data-casual][data-collection] dialog#calendar[data-panel-family] .calendar-month-nav button { width: 38px; min-height: 38px; margin: 0; padding: 0; border: 1px solid #d1b886; border-radius: 8px; font-size: 21px; color: #2c5043; background: #f7e6bf; }
+html[data-casual][data-collection] dialog#calendar[data-panel-family] .calendar-month-nav button:disabled { color: #6a7466; background: #e9dfc6; }
+#calendar-date-state { margin: 4px 0; text-align: center; color: #ffebbf; }
+html:not([data-collection]) #calendar-date-state { display: none; }
+.calendar-month-nav h3 { grid-column: 2; grid-row: 1; }
+#calendar-prev-month { grid-column: 1; grid-row: 1; }
+#calendar-next-month { grid-column: 3; grid-row: 1; }
+
+#notification-settings fieldset{min-inline-size:0;border:0;margin:0;padding:0}
+#notification-settings legend{padding:0;margin:.75rem 0 .5rem;color:var(--muted)}
+#notification-settings .setting{gap:.8rem;min-height:44px}
+#notification-settings .setting span{min-width:0;overflow-wrap:normal}
+#notification-settings .notification-daily{padding-inline-start:1rem}
+#notification-settings .sheet-actions,#notification-return .sheet-actions{flex-wrap:wrap}
+.notification-gift{display:grid;justify-items:center;text-align:center;gap:.6rem}
+#notification-return .sheet-heading,#daily-reminder-dialog[data-notification-guide] .sheet-heading{text-align:center}
+.notification-hero:not([hidden]){display:block;width:clamp(58px,16vh,132px);height:auto;aspect-ratio:1;margin:0 auto .2rem;object-fit:contain}
+#notification-return .sheet-heading h2,#daily-reminder-dialog[data-notification-guide] h2{margin-inline:0}
+.notification-prize{width:min(100%,22rem);display:flex;justify-content:center;gap:.8rem;flex-wrap:wrap;padding:.55rem;border:1px solid #deb877;background:#fff1ce;border-radius:.7rem}
+.notification-prize strong{display:flex;align-items:center;gap:.3rem;font-size:1.2rem}
+.notification-prize img,.notification-benefits img{width:2rem;height:2rem;object-fit:contain}
+.notification-benefits:not([hidden]){display:grid;gap:0;list-style:none;padding:0;margin:0}
+.notification-benefits li{display:flex;align-items:center;gap:.65rem;min-height:2.65rem;border-top:1px solid #d8be8b;padding-block:.3rem}
+#daily-reminder-dialog[data-notification-guide] .sheet-body>p:first-child{text-align:center}
+#notification-return .primary,#notification-settings .primary,#daily-reminder-dialog[data-notification-guide] .primary{
+  background:linear-gradient(#35775a,#194936);color:#fff6df;border-color:#224938;box-shadow:0 3px 0 #153c2e
+}

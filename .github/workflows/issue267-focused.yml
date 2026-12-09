@@ -1,0 +1,173 @@
+name: Issue 267 focused checks
+on:
+  push:
+    branches: ['feat/267-prerelease']
+permissions:
+  contents: read
+concurrency:
+  group: issue267-focused-${{ github.repository }}-${{ github.ref_name }}
+  # Preserve a valuable independent run when its successor needs a different focused check.
+  cancel-in-progress: ${{ !contains(github.event.head_commit.message, '[finish-current-checks]') }}
+jobs:
+  advertising-and-post-campaign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: disabled
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - run: node tools/qa/verify-porting-ledger.mjs
+      - name: Verify the code84 migration and historical preservation fixtures
+        env:
+          VITE_ASOC_ISSUANCE: rc255-v1
+        run: |
+          git fetch --no-tags --depth=1 origin f1ffac26501e9a848a7e3a20e19d9c574ba6f706
+          git fetch --no-tags --depth=1 origin 8f18e4b3b6cae708e076e4c81bd24199cb65b784
+          node tools/qa/verify-release255-contract.mjs
+          npx vite build --ssr tools/qa/release255-native-fixtures.ts --outDir .recording/issue267-native-fixtures
+          node .recording/issue267-native-fixtures/release255-native-fixtures.js
+      - run: npx vitest run tests/unit/release-ad-cadence-210.test.ts tests/unit/campaign-advertising.test.ts tests/unit/interstitial-reservation.test.ts
+      - run: npm run build
+      - id: chromium
+        run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/browser/hitapps-rules4.spec.ts --project=phone -g 'finished campaign'
+      - name: Check the curriculum path in the actual victory shell
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        env:
+          VITE_HITAPPS_FIXTURES: '1'
+        run: |
+          npm run build
+          npx playwright test tests/browser/hitapps-rules4.spec.ts -g 'curriculum path' --output=test-results/curriculum
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue267-focused-browser
+          path: test-results/
+          retention-days: 14
+  curriculum-and-campaign-authoring:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      ASOC_AD_MODE: disabled
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npx vitest run tests/unit/campaign-curriculum.test.ts tests/unit/campaign-director-267.test.ts tests/unit/issue267-bank.test.ts
+      - name: Probe long geometries with the Rules4 engine and independent oracle
+        if: ${{ contains(github.event.head_commit.message, '[issue267-authoring]') }}
+        run: |
+          mkdir -p .recording/issue267
+          npx vite build --ssr tools/content/probe-issue267-campaign.ts --outDir .authoring/issue267-campaign
+          node .authoring/issue267-campaign/probe-issue267-campaign.js .recording/issue267/campaign-feasibility.json .recording/issue267/geometry-drafts.json
+          jq -r '.cases[] | [.id, .total, .stock, ([.attempts[] | select(.status == "CERTIFIED_ROUTE")] | length)] | @tsv' .recording/issue267/campaign-feasibility.json
+      - name: Author special-rule lesson and practice drafts at the planned levels
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[issue267-authoring]') }}
+        run: |
+          mkdir -p .recording/issue267
+          npx vite build --ssr tools/content/author-issue267-lessons.ts --outDir .authoring/issue267-lessons
+          node .authoring/issue267-lessons/author-issue267-lessons.js .recording/issue267/lesson-drafts.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && contains(github.event.head_commit.message, '[issue267-authoring]') }}
+        with:
+          name: issue267-campaign-feasibility
+          path: .recording/issue267/
+          retention-days: 14
+      - name: Author the recurring late campaign wave
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[issue267-wave]') }}
+        run: |
+          mkdir -p .recording/issue267-wave
+          npx vite build --ssr tools/content/probe-issue267-campaign.ts --outDir .authoring/issue267-wave
+          node .authoring/issue267-wave/probe-issue267-campaign.js .recording/issue267-wave/campaign-feasibility.json .recording/issue267-wave/geometry-drafts.json --wave
+      - name: Prove the slot lesson with an ordinary win and a useful extra-space branch
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[issue267-wave]') }}
+        run: |
+          npx vite build --ssr tools/content/author-issue267-slots.ts --outDir .authoring/issue267-slots
+          node .authoring/issue267-slots/author-issue267-slots.js .recording/issue267-wave/slot-drafts.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && contains(github.event.head_commit.message, '[issue267-wave]') }}
+        with:
+          name: issue267-wave
+          path: .recording/issue267-wave/
+          retention-days: 14
+      - name: Replay weekly reachability and frozen payouts on actual boards
+        if: ${{ !cancelled() }}
+        run: npx vitest run tests/unit/issue267-retention.test.ts tests/unit/issue267-daily-fallback.test.ts
+      - name: Compare M1 and M2 on the same production-domain scenario without voluntary ads
+        if: ${{ !cancelled() }}
+        env:
+          VITE_ASOC_ISSUANCE: rc255-v1
+          PF253_PLAYER_POLICY: '1'
+          R255_STUDY: '1'
+          TREASURE_R3_POLICY: 'off'
+          TREASURE_R3_PACE: slow
+          TREASURE_R3_DAYS: '14'
+          A235_COLLECTION_POLICY: partial
+          ISSUE267_FREE_ENGAGEMENT: full
+        run: |
+          npx vite build --ssr tools/qa/audit-pf253-economy.ts --outDir .recording/issue267-economy-ssr
+          for policy in m1 m2; do
+            ISSUE267_RETENTION_POLICY="$policy" node .recording/issue267-economy-ssr/audit-pf253-economy.js rc255-v1 free no-optional 5
+          done
+      - name: Compare M1 and M2 across postgame, no-fill and voluntary Treasure scenarios
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[issue267-economy]') }}
+        env:
+          VITE_ASOC_ISSUANCE: rc255-v1
+          PF253_PLAYER_POLICY: '1'
+          R255_STUDY: '1'
+          TREASURE_R3_DAYS: '84'
+        run: |
+          for policy in m1 m2; do
+            export ISSUE267_RETENTION_POLICY="$policy"
+            TREASURE_R3_PACE=postgame TREASURE_R3_POLICY=free A235_COLLECTION_POLICY=immediate ISSUE267_FREE_ENGAGEMENT=full \
+              node .recording/issue267-economy-ssr/audit-pf253-economy.js rc255-v1 free no-optional 5
+            TREASURE_R3_PACE=regular TREASURE_R3_POLICY=no-fill A235_COLLECTION_POLICY=partial ISSUE267_FREE_ENGAGEMENT=partial \
+              node .recording/issue267-economy-ssr/audit-pf253-economy.js rc255-v1 rv-nofill partial 5
+            for substitute in full wallet; do
+              TREASURE_R3_PACE=fast TREASURE_R3_POLICY="$substitute" A235_COLLECTION_POLICY=immediate ISSUE267_FREE_ENGAGEMENT=full \
+                node .recording/issue267-economy-ssr/audit-pf253-economy.js rc255-v1 rv full 5
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue267-economy-control
+          path: .recording/issue267/economy/
+          retention-days: 14
+      - name: Record actual candidate and current production issuance differences
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p .recording/issue267/issuance
+          VITE_ASOC_ISSUANCE=rc255-v1 npx vite build --ssr tools/qa/audit-issue267-issuance.ts --outDir .authoring/issue267-rc-issuance
+          node .authoring/issue267-rc-issuance/audit-issue267-issuance.js .recording/issue267/issuance/rc255.json
+          npx vite build --ssr tools/qa/audit-issue267-issuance.ts --outDir .authoring/issue267-production-issuance
+          node .authoring/issue267-production-issuance/audit-issue267-issuance.js .recording/issue267/issuance/production.json .recording/issue267/issuance/rc255.json --require-match
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue267-issuance-control
+          path: .recording/issue267/issuance/
+          retention-days: 14

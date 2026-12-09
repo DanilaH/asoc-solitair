@@ -5,6 +5,8 @@ import { chromium, type Page } from '@playwright/test';
 import { preview } from 'vite';
 import { campaignDeals } from '../src/content/campaign';
 import { dailyForDay } from '../src/content/daily';
+import { releaseProfile } from '../src/config/profile';
+import { ruleIntroduction } from '../src/app/tutorial';
 import { dispatch, freshSave } from '../src/domain/engine';
 import type { Save } from '../src/domain/types';
 // This audit reads rendered DOM and screenshots. It deliberately does not use
@@ -39,7 +41,7 @@ async function audit(page: Page, state: string, home = false) {
   const result: string[] = [], rect = (s:string)=>document.querySelector(s)!.getBoundingClientRect();
   const shown=(e:Element)=>e.getBoundingClientRect().width>0&&getComputedStyle(e).visibility!=='hidden';
   const overlap=(a:DOMRect,b:DOMRect)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;
-  const selectors=home?['#appearance-open','.daily-card','#win-cycle-open','#looks-open','.linked-emblem','.brand-scene h1','#daily-resume-old','#home-play','#level-picker-open']:['#menu','#wallet-open','.streak-row','#dock button:not([hidden])'];
+  const selectors=home?['#appearance-open','.daily-card','#win-cycle-open','.linked-emblem','.brand-scene h1','#daily-resume-old','#home-play','#level-picker-open']:['#menu','#wallet-open','.streak-row','#dock button:not([hidden])'];
   const elements=selectors.flatMap(s=>[...document.querySelectorAll(s)]).filter(shown);
   for(let i=0;i<elements.length;i++)for(let j=i+1;j<elements.length;j++)if(overlap(elements[i].getBoundingClientRect(),elements[j].getBoundingClientRect()))result.push('DOM overlap: '+(elements[i].id||elements[i].className)+' / '+(elements[j].id||elements[j].className));
   for(const e of document.querySelectorAll<HTMLElement>('header button,header #coins,header .streak-row'))if(shown(e)){
@@ -53,8 +55,8 @@ async function audit(page: Page, state: string, home = false) {
  found.forEach(reason=>issues.push({state,reason}));
  await page.screenshot({path:`${output}/${state}.png`,scale:'css'});
  if(!home){
-  const raster = await page.evaluate(()=>{const canvas=document.querySelector('#game-root')!.getBoundingClientRect();return {width:canvas.width,height:canvas.height,controls:[...document.querySelectorAll('.deck-tools .moves,#inspect')].map(e=>{const r=e.getBoundingClientRect();return {name:e.id||e.className,x:r.x-canvas.x,y:r.y-canvas.y,width:r.width,height:r.height}})};});
-  await page.locator('.deck-tools, #inspect').evaluateAll(es=>es.forEach(e=>(e as HTMLElement).style.visibility='hidden'));
+  const raster = await page.evaluate(()=>{const canvas=document.querySelector('#game-root')!.getBoundingClientRect();return {width:canvas.width,height:canvas.height,controls:[...document.querySelectorAll('.moves,#inspect')].map(e=>{const r=e.getBoundingClientRect();return {name:e.id||e.className,x:r.x-canvas.x,y:r.y-canvas.y,width:r.width,height:r.height}})};});
+  await page.locator('.moves, #inspect').evaluateAll(es=>es.forEach(e=>(e as HTMLElement).style.visibility='hidden'));
   const pixels = await page.locator('#game-root').screenshot({path:`${output}/${state}-raster.png`,scale:'css'});
   // Transfer the PNG as ordinary local HTTP bytes; decode pixels with the browser.
   await page.route('http://127.0.0.1:4195/qa-raster.png', route=>route.fulfill({body:pixels,contentType:'image/png',headers:{'Cache-Control':'no-store'}}), {times:1});
@@ -63,7 +65,14 @@ async function audit(page: Page, state: string, home = false) {
     const bitmap=document.createElement('canvas');bitmap.width=image.width;bitmap.height=image.height;
     const ctx=bitmap.getContext('2d')!;ctx.drawImage(image,0,0);const rgba=ctx.getImageData(0,0,image.width,image.height).data;
     let cards=0,tabs=0;const w=image.width,h=image.height,seen=new Uint8Array(w*h),found:{reason:string;rendered:number[]}[]=[];
-    const kind=(i:number)=>Math.abs(rgba[i*4]-237)+Math.abs(rgba[i*4+1]-187)+Math.abs(rgba[i*4+2]-141)<15?1:rgba[i*4]>248&&rgba[i*4+1]>230&&rgba[i*4+2]>200?2:0;
+    const kind = (i: number) => {
+      const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2];
+      // Match both the older tab and the rounded, higher-contrast C8 label.
+      const oldTab = Math.abs(r - 237) + Math.abs(g - 187) + Math.abs(b - 141) < 15;
+      const currentTab = Math.abs(r - 255) + Math.abs(g - 219) + Math.abs(b - 172) < 15;
+      if (oldTab || currentTab) return 1;
+      return r > 248 && g > 230 && b > 200 ? 2 : 0;
+    };
     for(let start=0;start<w*h;start++){
       if(seen[start])continue;const color=kind(start);if(!color)continue;
       const todo=[start];seen[start]=1;let count=0,left=w,right=0,top=h,bottom=0;
@@ -78,7 +87,7 @@ async function audit(page: Page, state: string, home = false) {
     return found;
   },raster.controls);
   rasterIssues.push(...collisions.map(c=>({state,...c})));
-  await page.locator('.deck-tools, #inspect').evaluateAll(es=>es.forEach(e=>(e as HTMLElement).style.removeProperty('visibility')));
+  await page.locator('.moves, #inspect').evaluateAll(es=>es.forEach(e=>(e as HTMLElement).style.removeProperty('visibility')));
   captures.push({state,...raster});
  }
 }
@@ -93,9 +102,9 @@ try {
    if(kind==='stale')s.parked={daily:freshSave(dailyForDay('2026-11-09'),'audit-old-daily').attempt};
    await load(page,s);await audit(page,`${width}x${height}-home-${kind}`,true);
   }
-  if(!dialogsOnly)for(const level of [1,17,21,23,26])for(const position of ['top','bottom'] as const)for(const side of ['left','right'] as const){
+  if(!dialogsOnly)for(const level of [1,16,21,30,49,76])for(const position of ['top','bottom'] as const)for(const side of ['left','right'] as const){
    if(level===1&&(position!=='top'||side!=='right'))continue;
-   let s=seed(level-1,true);if(level===21){const column=s.attempt.board.tableau.reduce((last,ids,i)=>ids.length?i:last,-1);const result=dispatch(s,{type:'place-joker',column},campaignDeals[level-1]);if(!result.accepted)throw Error('Joker audit fixture refused');s=result.next;}if(level===17){s.profile.coins=9999999;s.attempt.streak.tier=3;s.attempt.streak.progress=6;}s.settings.deckPosition=position;s.settings.deckSide=side;
+   let s=seed(level-1,true);if(level===21){const column=s.attempt.board.tableau.reduce((last,ids,i)=>ids.length?i:last,-1);const result=dispatch(s,{type:'place-joker',column},campaignDeals[level-1]);if(!result.accepted)throw Error('Joker audit fixture refused');s=result.next;}if(level===16){s.profile.coins=9999999;s.attempt.streak.tier=3;s.attempt.streak.progress=6;}s.settings.deckPosition=position;s.settings.deckSide=side;
    await load(page,s);await page.locator('#home-play').tap();
    // Model a short native content viewport and measured banner reservation,
    // not a claim of an Android SDK or physical-inset check.
@@ -109,7 +118,19 @@ try {
    await load(page,seed(25));await page.locator('#home-play').tap();
    for(const id of ['settings','settings-expanded','appearance','helpers','level-picker','calendar','cycle-info','restart-confirm','replace-daily','switch-level','inspect-dialog','result','result-exhausted','learn-joker','learn-ordered','learn-keys']){
     const dialogId=id.startsWith('result')?'result':id.startsWith('learn-')?'learn-rule':id.startsWith('settings')?'settings':id;
-    if (id.startsWith('learn-')) { const index = ({'learn-joker':20,'learn-ordered':22,'learn-keys':25} as Record<string,number>)[id]; await load(page,seed(index)); await page.locator('#home-play').tap(); await page.locator('#learn-rule[open]').waitFor(); }
+    if (id.startsWith('learn-')) {
+      let index = ({ 'learn-joker': 7, 'learn-ordered': 29, 'learn-keys': 48 } as Record<string, number>)[id];
+      if (releaseProfile) {
+        index = campaignDeals.findIndex((deal, i) => id === 'learn-joker'
+          ? i >= 8 && deal.training !== 'joker' && !ruleIntroduction(seed(i), deal)
+          : ruleIntroduction(seed(i), deal) === id.slice(6));
+        if (index < 0) throw Error('Missing C8 tutorial fixture: ' + id);
+      }
+      await load(page, seed(index));
+      await page.locator('#home-play').tap();
+      if (id === 'learn-joker' && !await page.locator('#learn-rule').isVisible()) await page.locator('#joker').tap();
+      await page.locator('#learn-rule[open]').waitFor();
+    }
     if(dialogId==='result'){
      const index=id==='result-exhausted'?16:19;let state=seed(index);state.meta!.winCycle=4;
      if(id!=='result-exhausted')for(const cmd of campaignDeals[index].winningPath)state=dispatch(state,cmd,campaignDeals[index]).next;

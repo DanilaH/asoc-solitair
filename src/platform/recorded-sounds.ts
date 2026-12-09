@@ -3,7 +3,16 @@ export const recordedCues: Record<string, readonly string[]> = {
   lift: ['card-lift-1','card-lift-2','card-lift-3'], transfer: ['card-place-1','card-place-2','card-place-3'],
   flip: ['card-flip-1','card-flip-2'], draw: ['card-draw-1','card-draw-2','card-draw-3'],
   gather: ['card-flip-2'], recycle: ['card-shuffle'], undo: ['card-undo'],
-  ui: ['ui-tap'], invalid: ['card-place-3'], coins: ['coin-arrive'], win: ['card-flip-1'], complete: ['card-place-2'],
+  deal: ['card-deal'], coins: ['coins-arrive'],
+  ui: ['ui-tap'],
+  complete: ['cozy-theme'],
+  'cozy-chest': ['cozy-chest'], 'cozy-unlock': ['cozy-unlock'], 'cozy-album': ['cozy-album'],
+  'cozy-medal': ['cozy-medal'], 'cozy-seal': ['cozy-seal'], 'cozy-combo': ['cozy-combo'],
+  'cozy-tea': ['cozy-tea'], 'cozy-rescue': ['cozy-rescue'],
+
+  key: ['special-key'], unlock: ['special-unlock'],
+  'special-thaw': ['special-thaw-1', 'special-thaw-2'], 'special-cut': ['special-cut'],
+  'special-join': ['special-join'], 'special-gold': ['special-gold'], 'special-booster': ['special-booster'],
 };
 export function decodePcm16(raw: ArrayBuffer): { samples: Float32Array<ArrayBuffer>; rate: number } {
   const v = new DataView(raw), tag = (at: number) => String.fromCharCode(...new Uint8Array(raw, at, 4));

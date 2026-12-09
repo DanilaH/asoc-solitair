@@ -17,7 +17,7 @@ async function seed(page: Page, deal: Deal, state: Save) {
 }
 async function geometry(page: Page, deal: Deal) {
   const state = await read(page), r = (await page.locator('#game-root').boundingBox())!, f = boardFrame(r.width, r.height, state.settings.deckPosition, deal);
-  const g = layout(state.attempt.board, deal, f.height, state.settings.deckSide, state.settings.deckPosition);
+  const g = layout(state.attempt.board, deal, f, state.settings.deckSide, state.settings.deckPosition);
   return { state, f, g, point: (p: { x: number; y: number }) => ({ x: r.x + f.offsetX + p.x * f.unit, y: r.y + p.y * f.unit }) };
 }
 async function move(page: Page, deal: Deal, command: BoardCommand) {
@@ -120,17 +120,19 @@ test('a foundation keeps a paper surface throughout an ordinary accepted flight'
   expect(minimum, 'No intermediate empty frame under the title/counter').toBeGreaterThan(.45);
 });
 
-test('an off-target release is neutral and draws no rejection below the finger', async ({ page, context }) => {
+test('an off-target release preserves the attempt and shows no rejection feedback', async ({ page, context }) => {
   const d = campaignDeals[5]; await seed(page, d, lightsState(5));
-  const { state, g, point, f } = await geometry(page, d), a = point(g.poses.find(p => p.id === 'lights_1')!), destination = { x: page.viewportSize()!.width - 45, y: page.viewportSize()!.height * .72 };
-  const before = await page.screenshot({ scale: 'css' }), c = await context.newCDPSession(page);
+  const { state, g, point, f } = await geometry(page, d), a = point(g.poses.find(p => p.id === 'lights_1')!);
+  const firstSlotTop = Math.min(...g.targets.map(slot => point({ x: slot.x, y: slot.y - slot.height / 2 }).y));
+  const destination = { x: page.viewportSize()!.width / 2, y: firstSlotTop - cardMetrics(d).height * f.unit / 2 - 28 };
+  const c = await context.newCDPSession(page);
   await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
   for (let i = 1; i <= 10; i++) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + (destination.x - a.x) * i / 10, y: a.y + (destination.y - a.y) * i / 10 }] }); await page.waitForTimeout(12); }
   await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await c.detach();
-  const after = await page.screenshot({ scale: 'css', path: test.info().outputPath('neutral-release.png') });
-  const bottom = { x: destination.x, y: destination.y + (cardMetrics(d).height / 2 - 2) * f.unit };
-  const oldColor = await patchMean(before, bottom), newColor = await patchMean(after, bottom);
-  expect(Math.max(...oldColor.map((v, i) => Math.abs(v - newColor[i])))).toBeLessThan(8);
+  await page.screenshot({ scale: 'css', path: test.info().outputPath('neutral-release.png') });
+  // The returning card may cross the release point. An actual rejection
+  // produces an error status and changes the prepared streak.
+  await expect(page.locator('#message')).not.toHaveClass(/\berror\b/);
   expect((await read(page)).attempt).toEqual(state.attempt);
 });
 
@@ -172,6 +174,11 @@ test('pause interrupts collection without leaving a ghost above the empty slot',
 test('Undo after reload restores a collected group from the upper area, without flashing at the viewport origin', async ({ page, context }) => {
   const d = campaignDeals[5]; await seed(page, d, lightsState(6));
   const before = await read(page); expect(before.attempt.board.collected.length).toBe(5);
+  // PF10 legitimately puts a cream HUD in this area. Count newly appearing
+  // paper against the actual resting frame, retaining the same flash limit.
+  const roi={left:80,top:100,width:150,height:65};
+  const baseline=await sharp(await page.screenshot({scale:'css'})).extract(roi).removeAlpha().raw().toBuffer();
+  const hud=(await page.locator('.level').boundingBox())!;
   const c = await context.newCDPSession(page), frames: Buffer[] = [];
   c.on('Page.screencastFrame', frame => { frames.push(Buffer.from(frame.data, 'base64')); void c.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {}); });
   await c.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
@@ -179,8 +186,15 @@ test('Undo after reload restores a collected group from the upper area, without 
   await page.waitForTimeout(350); await c.send('Page.stopScreencast'); await c.detach();
   let mostPaper = 0, worst = frames[0];
   for (const frame of frames) {
-    const { data, info } = await sharp(frame).extract({ left: 80, top: 100, width: 150, height: 65 }).removeAlpha().raw().toBuffer({ resolveWithObject: true }); let paper = 0;
-    for (let i = 0; i < data.length; i += info.channels) if (data[i] > 210 && data[i + 1] > 190 && data[i + 2] > 140) paper++;
+    const { data, info } = await sharp(frame).extract(roi).removeAlpha().raw().toBuffer({ resolveWithObject: true }); let paper = 0;
+    for (let i = 0; i < data.length; i += info.channels) {
+      const x=roi.left+(i/info.channels)%info.width,y=roi.top+Math.floor(i/info.channels/info.width);
+      // A changing digit can reveal its own resting paper. The HUD is an
+      // opaque legitimate surface; inspect all the surrounding background.
+      if(x>=hud.x-2&&x<=hud.x+hud.width+2&&y>=hud.y-2&&y<=hud.y+hud.height+2)continue;
+      if (data[i] > 210 && data[i + 1] > 190 && data[i + 2] > 140 &&
+        !(baseline[i]>210&&baseline[i+1]>190&&baseline[i+2]>140)) paper++;
+    }
     if (paper > mostPaper) { mostPaper = paper; worst = frame; }
   }
   await test.info().attach('undo-upper-background', { body: worst, contentType: 'image/png' });

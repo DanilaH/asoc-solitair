@@ -5,6 +5,7 @@ import { campaignDeals } from '../../src/content/campaign';
 import { dailyPool } from '../../src/content/daily';
 import { freshSave, dispatch, packet } from '../../src/domain/engine';
 import { categoryCaption } from '../../src/game/captions';
+import {cardArtwork} from '../../src/game/art';
 import { boardFrame, layout } from '../../src/game/layout';
 import type { Save } from '../../src/domain/types';
 const read=(p:Page)=>p.evaluate(()=>JSON.parse(localStorage.getItem('asoc-solitaire.save.v1')!) as Save);
@@ -23,12 +24,21 @@ test('all published category names stay distinct and fit the readable title floo
   expect(overflowing).toEqual([]);
 });
 test('a picture opens a real preview and closing it ends the mode without a charge',async({page})=>{
-  await load(page,10);const before=await read(page),deal=campaignDeals[10],r=(await page.locator('#game-root').boundingBox())!,f=boardFrame(r.width,r.height),g=layout(before.attempt.board,deal,f.height);
-  const id=deal.initial.tableau.map(c=>c.at(-1)!).find(id=>deal.cards[id].image)!,pose=g.poses.find(p=>p.id===id)!;
-  await page.locator('#inspect').tap();await page.touchscreen.tap(r.x+pose.x*f.unit,r.y+pose.y*f.unit);
+  await load(page,7);const before=await read(page),deal=campaignDeals[7],r=(await page.locator('#game-root').boundingBox())!,f=boardFrame(r.width,r.height,before.settings.deckPosition,deal),g=layout(before.attempt.board,deal,f,before.settings.deckSide,before.settings.deckPosition);
+  const id=deal.initial.tableau.map(c=>c.at(-1)!).find(id=>cardArtwork(deal.cards[id],deal))!,pose=g.poses.find(p=>p.id===id)!;
+  expect(id).toBeDefined();expect(pose).toBeDefined();
+  await page.locator('#inspect').tap();await page.touchscreen.tap(r.x+f.offsetX+pose.x*f.unit,r.y+pose.y*f.unit);
   await expect(page.locator('#word-image')).toBeVisible();expect(await page.locator('#word-image').evaluate(e=>(e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator('#word-description')).toBeHidden();await page.locator('#inspect-dialog .primary').tap();await expect(page.locator('#inspect')).toHaveAttribute('aria-pressed','false');
   expect((await read(page)).attempt.board).toEqual(before.attempt.board);expect((await read(page)).profile).toEqual(before.profile);
+});
+test('reader opens only on release so the opening finger cannot click its close button',async({page,context})=>{
+  await load(page,7);const before=await read(page),deal=campaignDeals[7],r=(await page.locator('#game-root').boundingBox())!,f=boardFrame(r.width,r.height,before.settings.deckPosition,deal),g=layout(before.attempt.board,deal,f,before.settings.deckSide,before.settings.deckPosition);
+  const id=deal.initial.tableau.map(c=>c.at(-1)!).find(id=>cardArtwork(deal.cards[id],deal))!,pose=g.poses.find(p=>p.id===id)!;
+  const p={x:r.x+f.offsetX+pose.x*f.unit,y:r.y+pose.y*f.unit};await page.locator('#inspect').tap();const cdp=await context.newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p]});await expect(page.locator('#inspect-dialog')).toBeHidden();expect((await read(page)).attempt).toEqual(before.attempt);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();await expect(page.locator('#inspect-dialog')).toBeVisible();await expect(page.locator('#word-title')).toHaveText(deal.cards[id].text);await expect(page.locator('#word-image')).toBeVisible();
+  await page.locator('#inspect-dialog .primary').tap();expect((await read(page)).attempt).toEqual(before.attempt);expect((await read(page)).profile).toEqual(before.profile);
 });
 test('empty Undo opens only Undo, purchase returns to the same board without applying it',async({page})=>{
   await load(page,16,s=>{Object.assign(s,dispatch(s,campaignDeals[16].winningPath[0],campaignDeals[16]).next);s.profile.undos=0;});const before=await read(page);
@@ -44,8 +54,8 @@ test('failure promotes available Undo, and a stored continue credit takes priori
 
 test('an isolated near drop is accepted, a distant miss is cancelled, and repeated Hint is free',async({page,context})=>{
   for(const near of [true,false]){
-    await load(page,16);const before=await read(page),deal=campaignDeals[16],r=(await page.locator('#game-root').boundingBox())!,f=boardFrame(r.width,r.height),g=layout(before.attempt.board,deal,f.height),cmd=deal.winningPath[0];if(cmd.type!=='transfer')throw Error('changed witness');
-    const id=cmd.from.kind==='waste'?before.attempt.board.waste.at(-1):packet(before.attempt.board,cmd.from.index,deal).at(-1),from=g.poses.find(p=>p.id===id)!,to=g.targets.find(t=>t.location.kind===cmd.to.kind&&t.location.index===cmd.to.index)!,a={x:r.x+from.x*f.unit,y:r.y+from.y*f.unit},b={x:r.x+to.x*f.unit,y:r.y+(to.y+to.height/2)*f.unit+(near?8:155)};
+    await load(page,16);const before=await read(page),deal=campaignDeals[16],r=(await page.locator('#game-root').boundingBox())!,f=boardFrame(r.width, r.height, before.settings.deckPosition, deal),g=layout(before.attempt.board,deal,f),cmd=deal.winningPath[0];if(cmd.type!=='transfer')throw Error('changed witness');
+    const id=cmd.from.kind==='waste'?before.attempt.board.waste.at(-1):packet(before.attempt.board,cmd.from.index,deal).at(-1),from=g.poses.find(p=>p.id===id)!,to=g.targets.find(t=>t.location.kind===cmd.to.kind&&t.location.index===cmd.to.index)!,a={x:r.x+f.offsetX+from.x*f.unit,y:r.y+from.y*f.unit},b={x:r.x+f.offsetX+to.x*f.unit,y:r.y+(to.y+to.height/2)*f.unit+(near?8:155)};
     const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[a]});for(let i=1;i<=10;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:a.x+(b.x-a.x)*i/10,y:a.y+(b.y-a.y)*i/10}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
     if(near)await expect.poll(async()=>(await read(page)).attempt.board).toEqual(dispatch(before,cmd,deal).next.attempt.board);
     else {await page.waitForTimeout(350);expect((await read(page)).attempt.board).toEqual(before.attempt.board);expect((await read(page)).profile).toEqual(before.profile);}
@@ -54,13 +64,13 @@ test('an isolated near drop is accepted, a distant miss is cancelled, and repeat
 });
 
 test('a brand new profile starts in the first deal and daily appears after the basics',async({page})=>{
-  await page.goto('/');await page.locator('#app[data-ready=true]').waitFor();await expect(page.locator('#app')).toHaveAttribute('data-screen','game');await expect(page.locator('#level-number')).toHaveText('УРОВЕНЬ 1');
+  await page.goto('/');await page.locator('#app[data-ready=true]').waitFor();await expect(page.locator('#app')).toHaveAttribute('data-screen','game');await expect(page.locator('#level-number')).toHaveText('Уровень 1');
   await page.locator('#menu').tap();await page.locator('#levels-open').tap();await expect(page.locator('#daily-play')).toBeHidden();
   await load(page,2);await page.locator('#menu').tap();await page.locator('#levels-open').tap();await expect(page.locator('#daily-play')).toBeVisible();
 });
 test('first modifier lessons can be dismissed without spending and stay dismissed after reload',async({page})=>{
-  for(const [index,rule] of [[20,'joker'],[22,'ordered'],[25,'keys']] as const){
-    await load(page,index);await expect(page.locator('#learn-rule')).toBeVisible();await expect(page.locator('#learn-rule')).toHaveAttribute('data-rule',rule);const before=await read(page);
+  for(const [index,rule] of [[7,'joker'],[29,'ordered'],[48,'keys']] as const){
+    await load(page,index);if(rule==='joker')await page.locator('#joker').tap();await expect(page.locator('#learn-rule')).toBeVisible();await expect(page.locator('#learn-rule')).toHaveAttribute('data-rule',rule);const before=await read(page);
     await page.locator('#learn-rule .primary').tap();await expect(page.locator('#learn-rule')).toBeHidden();const after=await read(page);expect(after.campaign!.tutorials).toContain(`intro:${rule}`);expect(after.profile).toEqual(before.profile);expect(after.attempt.board).toEqual(before.attempt.board);
     await page.reload();await page.locator('#app[data-ready=true]').waitFor();await page.locator('#home-play').tap();await expect(page.locator('#learn-rule')).toBeHidden();
   }

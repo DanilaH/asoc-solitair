@@ -4,7 +4,7 @@ import { mkdir, writeFile, access } from 'node:fs/promises';
 import { dailyPool } from '../src/content/daily';
 import { expansionRecords } from '../src/content/expansion';
 import { introDeal } from '../src/content/intro';
-import { campaignDeals, legacyCampaignDeals, campaignRecords } from '../src/content/campaign';
+import { campaignDeals, integratedCampaignDeals, legacyCampaignDeals, campaignRecords } from '../src/content/campaign';
 import { applyBoard, assertBoard, boardRules, dispatch, freshSave } from '../src/domain/engine';
 import { openingDeals } from '../src/content/opening';
 import { RULES_VERSION, CONTENT_VERSION } from '../src/domain/types';
@@ -15,7 +15,7 @@ await mkdir(validationDir, { recursive: true });
 const verified: unknown[] = [];
 const summary = [];
 const dailySummary = [];
-for (const deal of [introDeal, ...legacyCampaignDeals, ...openingDeals, ...dailyPool]) {
+for (const deal of [introDeal, ...legacyCampaignDeals, ...openingDeals, ...campaignDeals, ...integratedCampaignDeals, ...dailyPool]) {
   let board = structuredClone(deal.initial);
   const expected = Object.keys(deal.cards).sort();
   let largestPacket = 0, flips = 0, completions = 0;
@@ -24,10 +24,16 @@ for (const deal of [introDeal, ...legacyCampaignDeals, ...openingDeals, ...daily
     if (JSON.stringify(ids) !== JSON.stringify(expected) || new Set(ids).size !== expected.length) throw Error(`${deal.id}: card conservation failed`);
     const { width, height } = cardMetrics(deal);
     for (const side of ['left', 'right'] as const) for (const position of ['top', 'bottom'] as const) {
-      const frame = boardFrame(540, 565, position, deal), geometry = layout(board, deal, frame.height, side, position);
+      const frame = boardFrame(540, 565, position, deal), geometry = layout(board, deal, frame, side, position);
+      const bottomDeckTop = geometry.stock.y - height / 2;
       for (const pose of geometry.poses) {
-        if (pose.x - width / 2 < 0 || pose.x + width / 2 > 540 || pose.y - height / 2 < 0 || pose.y + height / 2 > frame.height + .01) throw Error(`${deal.id}: out-of-board card ${pose.id} (${position}/${side})`);
-        if (position === 'bottom' && (deal.initial.stock.length || deal.initial.waste.length) && board.tableau.some(col => col.includes(pose.id)) && pose.y + height / 2 > geometry.stock.y - height / 2 - 27.99) throw Error(`${deal.id}: tableau covers bottom deck`);
+        if (pose.x - width / 2 < -.01 || pose.x + width / 2 > frame.width + .01 || pose.y - height / 2 < 0 || pose.y + height / 2 > frame.height + .01) throw Error(`${deal.id}: out-of-board card ${pose.id} (${position}/${side})`);
+        // The compact contract reserves ten units at the bottom deck. This
+        // clearance includes the shadow below the last card in each pile.
+        if (position === 'bottom' && (deal.initial.stock.length || deal.initial.waste.length) &&
+          board.tableau.some(col => col.includes(pose.id)) && pose.y + height / 2 > bottomDeckTop - 9.99) {
+          throw Error(`${deal.id}: tableau intrudes into the bottom deck clearance`);
+        }
       }
     }
   };
@@ -76,8 +82,10 @@ for (const deal of [introDeal, ...legacyCampaignDeals, ...openingDeals, ...daily
   if (deal.campaignLevel && campaignDeals.some(d => d.id === deal.id)) summary.push({ level: deal.campaignLevel, title: deal.title, ...record, exactInitialState: undefined, winningPath: undefined });
   console.info(`${deal.id}: PASS, ${record.moveCount} moves, ${record.coverage.recycleCount} recycle, slack ${record.slack ?? '∞'}`);
 }
-if (campaignDeals.length !== 80 || campaignDeals[0].initial.movesLeft !== null || campaignDeals[1].initial.movesLeft !== null) throw Error('Campaign/tutor bank contract failed');
-if (!summary.some(r => r.coverage.largestPacket >= 2) || !summary.some(r => r.coverage.recycleCount >= 2) || !summary.some(r => r.slack === 0)) throw Error('Missing advertised campaign coverage');
+const guidedUnlimitedLevels = CONTENT_VERSION === 8 ? 1 : 2;
+if (campaignDeals.length !== 80 || campaignDeals.some((deal, index) =>
+  (deal.initial.movesLeft === null) !== (index < guidedUnlimitedLevels))) throw Error('Campaign/tutor bank contract failed');
+if (!summary.some(r => r.coverage.largestPacket >= 2) || summary.some(r => r.slack !== null && r.slack < 4)) throw Error('Missing advertised campaign coverage');
 await writeFile(`${validationDir}/campaign-index.json`, JSON.stringify({ version: 1, contentVersion: CONTENT_VERSION, deals: summary, authoring: [...campaignRecords, ...expansionRecords].map(r => ({ id: r.id, seed: r.authoringSeed, searchVisited: r.searchVisited })) }, null, 2) + '\n');
 
 if (dailySummary.length !== 28 || new Set(dailySummary.map(r => r.initialSha256)).size !== 28) throw Error('Daily bank must contain 28 distinct fixed orders');
@@ -85,6 +93,6 @@ await writeFile(`${validationDir}/daily-index.json`, JSON.stringify({ dailyConte
 
 const selected = new Set(campaignDeals.flatMap(d => Object.values(d.cards).filter(c => !c.leader).map(c => c.text)));
 const modes = Object.fromEntries(['ordinary','ordered','keys'].map(tag => [tag, campaignDeals.filter(d => d.campaignLevel! > 26 && d.tags?.includes(tag)).length]));
-await writeFile(`${validationDir}/release-bank.json`, JSON.stringify({ contentVersion: CONTENT_VERSION, campaignDeals: campaignDeals.length, legacyDefinitions: legacyCampaignDeals.length, revisedOpening: openingDeals.length, unchangedCurrentSuffix: 65, appended: expansionRecords.length, uniqueMemberCaptions: selected.size, appendedModes: modes, maxWitnessMoves: Math.max(...summary.map(r => r.moveCount)), minFiniteSlack: Math.min(...summary.filter(r => r.slack !== null).map(r => r.slack!)), distinctNewOrders: new Set(expansionRecords.map(r => JSON.stringify([r.initial.tableau, r.initial.stock, r.initial.faceUp]))).size, independentHumanDifficultyReview: 'PENDING' }, null, 2) + '\n');
+await writeFile(`${validationDir}/release-bank.json`, JSON.stringify({ contentVersion: CONTENT_VERSION, campaignDeals: campaignDeals.length, legacyDefinitions: legacyCampaignDeals.length, revisedOpening: openingDeals.length, unchangedCurrentSuffix: 0, appended: expansionRecords.length, uniqueMemberCaptions: selected.size, appendedModes: modes, maxWitnessMoves: Math.max(...summary.map(r => r.moveCount)), minFiniteSlack: Math.min(...summary.filter(r => r.slack !== null).map(r => r.slack!)), distinctNewOrders: new Set(expansionRecords.map(r => JSON.stringify([r.initial.tableau, r.initial.stock, r.initial.faceUp]))).size, independentHumanDifficultyReview: 'PENDING' }, null, 2) + '\n');
 // Preserve the original per-deal v2 records. Publish a separate, compact v3 verification.
-await writeFile('docs/validation/content-v6.json', '{\n"rulesVersion":'+RULES_VERSION+',\n"records":[\n'+verified.map(r=>JSON.stringify(r)).join(',\n')+'\n]}\n');
+await writeFile(CONTENT_VERSION === 8 ? `${validationDir}/content-v8.json` : 'docs/validation/content-v7.json', '{\n"rulesVersion":'+RULES_VERSION+',\n"records":[\n'+verified.map(r=>JSON.stringify(r)).join(',\n')+'\n]}\n');

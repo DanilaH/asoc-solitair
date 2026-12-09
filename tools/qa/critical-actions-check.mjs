@@ -1,10 +1,10 @@
 // Provenance: DanilaH/mini-games-kit aab9dc8e06bf1b487da9b3a5e67444975e7c8ac0, tools/critical-actions-check.mjs. QA-only copy; no runtime dependency upgrade.
 // Opt-in Playwright QA helper. Not a runtime export and never scrolls or clicks.
 import assert from 'node:assert/strict';
-export async function inspectInitialActions(page, selectors, {minimumCssSize = 0} = {}) {
+export async function inspectInitialActions(page, selectors, {minimumCssSize = 0, interiorOnly = false} = {}) {
   if (!selectors.length || !Number.isFinite(minimumCssSize) || minimumCssSize < 0)
     throw new TypeError('Provide critical selectors and a nonnegative CSS target size');
-  return page.evaluate(({selectors, minimumCssSize}) => selectors.map(selector => {
+  return page.evaluate(({selectors, minimumCssSize, interiorOnly}) => selectors.map(selector => {
     const matches = document.querySelectorAll(selector);
     if (matches.length !== 1) return {selector, passed: false, reason: 'missing-or-ambiguous', count: matches.length};
     const node = matches[0], r = node.getBoundingClientRect(), style = getComputedStyle(node);
@@ -29,12 +29,13 @@ export async function inspectInitialActions(page, selectors, {minimumCssSize = 0
           (r.top < top-.5 || r.bottom > top+parent.clientHeight*sy+.5)) return fail('clipped-y');
     }
     const inset = Math.min(3, r.width/4, r.height/4);
-    const points = [[r.x+r.width/2,r.y+r.height/2], [r.left+inset,r.top+inset],
+    const center = [r.x + r.width / 2, r.y + r.height / 2];
+    const points = interiorOnly ? [center, [r.left+r.width/4, center[1]], [r.right-r.width/4, center[1]]] : [center, [r.left+inset,r.top+inset],
       [r.right-inset,r.top+inset], [r.left+inset,r.bottom-inset], [r.right-inset,r.bottom-inset]];
     if (!points.every(([x,y]) => { const hit = document.elementFromPoint(x,y); return hit && (hit === node || node.contains(hit)); }))
       return fail('occluded-or-not-interactive');
     return {selector, rect, passed:true};
-  }), {selectors,minimumCssSize});
+  }), {selectors,minimumCssSize,interiorOnly});
 }
 export async function assertInitialActions(page, selectors, options) {
   const result = await inspectInitialActions(page, selectors, options);

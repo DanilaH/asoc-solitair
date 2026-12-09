@@ -1,0 +1,49 @@
+{
+  "6": {
+    "tools": "computer",
+    "fish": "road",
+    "clothes": "music",
+    "dishes": "furniture"
+  },
+  "9": {
+    "road": "dogs",
+    "drinks": "games"
+  },
+  "10": {
+    "sea": "boardgames"
+  },
+  "11": {
+    "office": "baking",
+    "shapes": "hats",
+    "fish": "cliffs"
+  },
+  "12": {
+    "trees": "fasteners",
+    "shoes": "jobs"
+  },
+  "13": {
+    "hats": "shapes",
+    "computer": "pasta"
+  },
+  "14": {
+    "vegetables": "lengthunits"
+  },
+  "15": {
+    "shapes": "hats",
+    "air": "genres"
+  },
+  "16": {
+    "drinks": "movies",
+    "weather": "space",
+    "shoes": "islands",
+    "hats": "drawing",
+    "shapes": "furniture",
+    "sea": "gardening"
+  },
+  "20": {
+    "dishes": "sewing"
+  },
+  "21": {
+    "tools": "writing"
+  }
+}

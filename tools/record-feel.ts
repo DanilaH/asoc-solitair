@@ -15,7 +15,7 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 4186, strictP
 async function move(page: Page, context: BrowserContext, deal: Deal, cmd: BoardCommand) {
   console.info('touch', deal.id, JSON.stringify(cmd));
   const before = await read(page), rect = (await page.locator('#game-root').boundingBox())!, frame = boardFrame(rect.width, rect.height, before.settings.deckPosition, deal);
-  const g = layout(before.attempt.board, deal, frame.height, before.settings.deckSide, before.settings.deckPosition);
+  const g = layout(before.attempt.board, deal, frame, before.settings.deckSide, before.settings.deckPosition);
   const point = (p: { x: number; y: number }) => ({ x: rect.x + frame.offsetX + p.x * frame.unit, y: rect.y + p.y * frame.unit });
   if (cmd.type === 'transfer') {
     const id = cmd.from.kind === 'waste' ? before.attempt.board.waste.at(-1) : packet(before.attempt.board, cmd.from.index, deal).at(-1);
@@ -81,7 +81,7 @@ try {
   await compactPage.reload(); await compactPage.waitForSelector('#app[data-ready=true]'); await compactPage.locator('#home-play').tap(); await wait(compactPage, 300);
   await compactPage.screenshot({ path: '.recording/feel-evidence/feel-dense-compact.png' });
   await compactPage.locator('#menu').tap(); await pauseOptions(compactPage); await compactPage.locator('#appearance-settings').tap();
-  await compactPage.locator('button[data-deck-position=bottom]').tap(); await compactPage.locator('button[data-deck-side=left]').tap(); await compactPage.locator('#appearance .primary').tap(); await wait(compactPage, 300);
+  await compactPage.locator('button[data-deck-position=bottom]').tap(); await compactPage.locator('button[data-deck-side=left]').tap(); await compactPage.locator('#appearance-done').tap(); await compactPage.locator('#settings-done').tap(); await wait(compactPage, 300);
   await compactPage.screenshot({ path: '.recording/feel-evidence/feel-bottom-compact.png' }); await compactContext.close();
   if (errors.length) throw Error(errors.join('\n'));
   console.info('PASS: real touch first win / Next and reachable dense completion / overlapping next move / Undo / settings.');

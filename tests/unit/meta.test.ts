@@ -1,6 +1,7 @@
+import { content7Deals } from '../../src/content/campaign-v7';
 import {campaignId} from '../../src/domain/progression';
 import { describe, expect, it } from 'vitest';
-import { campaignDeals, findDeal } from '../../src/content/campaign';
+import { campaignDeals, legacyCampaignDeals, findDeal } from '../../src/content/campaign';
 import { dailyForDay, dailyPool } from '../../src/content/daily';
 import { dispatch, freshSave } from '../../src/domain/engine';
 import { beginDeal } from '../../src/domain/campaign';
@@ -31,7 +32,7 @@ describe('compact campaign goals', () => {
     expect(save.attempt.payout!.map(r => r.reason)).toEqual(['win']);
   });
   it('pausing and temporary exhaustion preserve the cycle; Undo/continue preserve it; restart resets it', () => {
-    const deal = campaignDeals[2]; let save = freshSave(deal, 'cycle'); completed(save, 2); save.meta!.winCycle = 4;
+    const deal = content7Deals[2]; let save = freshSave(deal, 'cycle'); completed(save, 2); save.meta!.winCycle = 4;
     const oneMove = structuredClone(save); oneMove.attempt.board.movesLeft = 1;
     save = dispatch(oneMove, deal.winningPath[0], deal).next; expect(save.attempt.board.phase).toBe('exhausted'); expect(save.meta!.winCycle).toBe(4);
     completed(save, 3); const undone = dispatch(save, { type: 'undo' }, deal).next;
@@ -47,7 +48,7 @@ describe('compact campaign goals', () => {
     beginDeal(save, campaignDeals[3], 'other-level'); expect(save.meta!.winCycle).toBe(0);
   });
   it('migrates the 0.4 save once, preserving attempts/receipts and granting earned cosmetics/milestones without inventing a win cycle', () => {
-    const save = freshSave(campaignDeals[19], 'old20'); completed(save, 20); save.platform!.receipts = ['already-earned']; save.rulesVersion = 2; save.contentVersion = 3; save.balanceVersion = 2; delete save.meta;
+    const save = freshSave(legacyCampaignDeals[19], 'old20'); completed(save, 20); save.platform!.receipts = ['already-earned']; save.rulesVersion = 2; save.contentVersion = 3; save.balanceVersion = 2; delete save.meta;
     save.attempt.board.rulesVersion = 2;
     const before = structuredClone(save), next = decodeSave(JSON.stringify(save), findDeal);
     expect(next.attempt).toEqual(before.attempt); expect(next.platform).toEqual(before.platform); expect(next.profile.coins).toBe(before.profile.coins + 80);

@@ -1,0 +1,319 @@
+/* Card Table B · shared paper, fixed navigation and receipt presentation. */
+html[data-casual] {
+  --table-paper:#fff7e4;
+  --table-stroke:#d7c39c;
+  --table-ink:#294c54;
+  --table-action:#ffe0a0;
+}
+[data-casual] .casual-dialog-title h2{overflow-wrap:anywhere;word-break:normal}
+[data-casual] .casual-dialog-title .casual-icon{flex:none}
+[data-casual] .sheet-heading:has(>.close){padding-inline-end:49px}
+[data-casual] #daily-bonus-dialog .sheet-heading{padding-inline-end:49px}
+[data-casual] #daily-bonus-dialog h2{padding-inline-end:0}
+[data-casual] #campaign-lives .sheet-heading{padding-inline-end:0}
+[data-casual] :is(.casual-dialog,#home) :is(button,summary):focus-visible{outline:2px solid #257881;outline-offset:2px}
+[data-casual] .casual-dialog .sheet-body,[data-casual] #pause-options{scrollbar-color:#9b8361 #f3e8d5;scrollbar-gutter:stable;overflow-anchor:none}
+[data-casual] .casual-dialog:has(.sheet-body) .sheet-actions{position:relative;padding-top:17px}
+[data-casual] .casual-dialog[data-scroll-down] .sheet-actions::before{
+  content:'Ещё ниже ↓';position:absolute;inset:0 0 auto;text-align:right;padding-inline:4px;
+  font-size:10px;line-height:13px;font-weight:850;color:#705f43;pointer-events:none;
+}
+[data-casual] .casual-dialog[data-scroll-up] .sheet-body{border-top:1px solid var(--table-stroke);padding-top:0}
+[data-casual] .casual-dialog .sheet-body{border-top:1px solid transparent}
+[data-casual] #settings[open]{height:auto;max-height:calc(100dvh - 30px)}
+[data-casual] #settings .casual-dialog-title h2{margin:7px 0 10px;height:auto}
+[data-casual] #pause-options summary{min-height:44px;padding:10px;border:1px solid var(--table-stroke);background:linear-gradient(#fff4dc,#ecdebf);color:var(--table-ink);font-weight:850;cursor:pointer}
+[data-casual] #settings[data-direct-settings] #pause-options summary{display:none}
+[data-casual] #settings[data-scroll-down] #settings-done{box-shadow:0 2px #ae684d,0 -6px 11px #e2d2ae95}
+[data-casual] #settings .setting input{accent-color:#366f69}
+[data-casual] #helpers .helper-offer h3::before{content:none}
+[data-casual] #helpers .helper-offer h3{padding-inline-start:0;display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+[data-casual] #helpers .helper-offer h3 .casual-icon{margin:0}
+[data-casual] #helpers .helper-offer h3 span{margin-inline-start:auto}
+[data-casual] #wallet-open[aria-disabled=true] .wallet-plus{display:none}
+[data-casual] #wallet-open[aria-disabled=true]{cursor:default}
+[data-casual] #home #daily-play #daily-status:not(:empty){display:block;font-size:10px;font-weight:850;color:#315c55;line-height:1}
+[data-casual] #home #daily-tasks-open[data-reward-ready=true]::after{
+  content:attr(data-task-claims);position:absolute;inset:2px 2px auto auto;min-width:15px;height:15px;
+  line-height:15px;padding:0 2px;border-radius:8px;background:#ffdc9b;color:#523215;font-size:10px;font-weight:900;
+}
+[data-casual] #campaign-monthly-bonus{grid-template-columns:21px auto minmax(18px,1fr) auto auto;color:#345746}
+[data-casual] #campaign-monthly-bonus strong{font-size:12px;line-height:1.2;text-align:start}
+[data-casual] #campaign-monthly-bonus .prize-token{color:#513d27}
+#app[data-casual][data-screen=home][data-scroll-down] #home{box-shadow:inset 0 -3px 0 #bdad7c70}
+@container home-menu (max-height:500px){
+  [data-casual] #home>.brand-scene{grid-template:auto / auto minmax(0,max-content);justify-content:center;flex:0 0 auto;min-height:68px;gap:9px}
+  [data-casual] #home>.brand-scene h1{grid-area:1/2;min-width:0;text-align:left;white-space:normal;font-size:clamp(22px,7.4vw,32px)}
+  [data-casual] #home>.brand-scene .linked-emblem{grid-area:1/1;width:66px;height:62px;max-width:none;object-fit:contain}
+  [data-casual] #home>.casual-tray{gap:4px;padding:5px 8px 5px}
+  [data-casual] #home .casual-shortcuts{gap:4px}
+  [data-casual] #home .casual-shortcuts>button{flex-basis:calc((100% - 8px) / 3)}
+  [data-casual] #home .casual-shortcuts :is(.activity-entry,.milestone-card,.calendar-link){min-height:44px;padding:2px}
+  [data-casual] #home .casual-shortcuts .casual-icon{width:21px;height:21px}
+  [data-casual] #home .casual-shortcuts .casual-short-label{text-align:center}
+  [data-casual] #home #home-unlock-track{padding:2px 4px;gap:4px}
+  [data-casual] #home #home-unlock-track>.casual-icon{width:24px;height:24px}
+  [data-casual] #home>.casual-tray:has(>#win-cycle-open:not([hidden])){
+    grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+  }
+  [data-casual] #home>.casual-tray>*{grid-column:1/-1}
+  [data-casual] #home>.casual-tray:has(>#win-cycle-open:not([hidden]))>#home-play{grid-column:1}
+  [data-casual] #home>.casual-tray>#win-cycle-open{
+    grid-column:2;display:grid;grid-template-columns:1fr auto;align-content:center;
+    justify-items:center;gap:2px 3px;padding:2px 3px;
+  }
+  [data-casual] #home #win-cycle-open .cycle-status{grid-row:1;grid-column:1/-1;white-space:normal}
+  [data-casual] #home #win-cycle-open>.cycle-pips{grid-row:2;grid-column:1}
+  [data-casual] #home #win-cycle-open>.casual-icon{grid-row:2;grid-column:2;width:20px;height:20px}
+}
+@container home-menu (max-height:350px){
+  [data-casual] #home>.brand-scene{min-height:55px}
+  [data-casual] #home>.brand-scene .linked-emblem{width:54px;height:49px}
+  [data-casual] #home #home-play{min-height:48px;padding-block:3px}
+}
+[data-casual] #inspect .inspect-icon{font-size:clamp(18px,5vw,23px);font-weight:850}
+[data-casual] #calendar-month{text-transform:capitalize;overflow-wrap:normal}
+[data-casual] #calendar .calendar-week{font-size:11px;color:#586c5d}
+[data-casual] #calendar .calendar-day{font-variant-numeric:tabular-nums;border-radius:8px;font-weight:850}
+[data-casual] #calendar .calendar-day.complete{background:#e2edd5;border-color:#acc89c;color:#27533d}
+[data-casual] #calendar .calendar-day.future{color:#666b60;background:#f0e7d5}
+[data-casual] #calendar .stamp-new{animation:stage4-stamp .38s ease-out both}
+@keyframes stage4-stamp{0%{filter:brightness(1.3);transform:scale(.92)}55%{transform:scale(1.08)}100%{transform:none}}
+[data-casual] #cycle-copy{font-size:14px;font-weight:900;margin:4px 0 7px}
+[data-casual] #cycle-stages{list-style:none;display:grid;gap:6px;margin:0;padding:0}
+[data-casual] #cycle-stages li{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:7px;padding:7px;border:1px solid var(--table-stroke);border-radius:11px;background:#f4ebd9;color:var(--table-ink)}
+[data-casual] #cycle-stages li[data-stage=current]{background:#ffebbd;border-color:#bc965c}
+[data-casual] #cycle-stages li[data-stage=complete]{background:#e6efdc;border-color:#a9bc97}
+[data-casual] #cycle-stages li>img{width:24px;height:24px}
+[data-casual] #cycle-stages strong{font-size:13px;font-variant-numeric:tabular-nums}
+[data-casual] #cycle-rule{margin:9px 0 3px;color:#51665d}
+[data-casual] .series-prizes{display:flex;gap:4px;align-items:center;font-size:12px}
+[data-casual] .series-prizes .casual-icon{width:17px;height:17px}
+[data-casual] .series-claim-slot{display:grid;align-items:center;min-height:48px;text-align:center;font-size:13px;font-weight:800;color:#577164}
+[data-casual] .series-claim-slot button{margin:0}
+[data-casual] #weekly-main[data-week-ladder]{border:1px solid var(--table-stroke);border-radius:13px;margin-bottom:9px;padding:6px;background:#fcf2d9}
+[data-casual] #weekly-main #daily-tasks-week-title{display:block;font-size:15px;margin:2px 1px 6px}
+[data-casual] #weekly-main #daily-tasks-medals{margin:3px 0 5px;min-height:37px}
+[data-casual] #daily-tasks-milestones{display:grid;grid-template-columns:1fr;gap:4px}
+[data-casual] #daily-tasks-milestones button{min-height:44px;margin:0;padding:4px 7px;font-size:12px;line-height:1.14}
+[data-casual] #daily-tasks-milestones button:has(>.casual-icon){display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;text-align:start;gap:7px}
+[data-casual] #daily-tasks-milestones button small{display:block;font-size:11px;margin-top:3px;font-weight:700}
+[data-casual] #daily-tasks-milestones button b{justify-self:end;font-size:11px}
+[data-casual] #daily-tasks-milestones button[data-week-claim=ready]{background:linear-gradient(#ffe8ae,#ffda8f);border-color:#c79042;color:#5b3918}
+[data-casual] #daily-tasks-milestones button[data-week-claim=claimed]{background:#e2ebd8;border-color:#b1c19c;color:#3b5d44}
+[data-casual] #daily-tasks-milestones button[data-week-claim=locked]{color:#666359}
+[data-casual] #task-chest-open{background:linear-gradient(#ffe7af,#f6c778);border-color:#bb874b;color:#603b23;min-height:44px}
+[data-casual] #task-chest-prize:not([hidden]){padding:8px;border:1px solid #c79757;border-radius:10px;background:#fff1bd;font-weight:850;color:#5e4126}
+[data-casual] #result-life-note,[data-casual] #result[data-won=false] #result-home{grid-column:1/-1}
+[data-casual] #result-life-note{padding:4px 6px;border-radius:8px;background:#f3e6ca;color:#63523c}
+[data-casual] #result[data-won=false] #result-home{border:1px solid var(--table-stroke);border-radius:10px;background:#f5ecd6;color:var(--table-ink)}
+[data-casual] #result #win-video-panel:has(#win-video-offers:not([hidden])){min-block-size:78px}
+[data-casual] #win-video-status{line-height:1.18;font-size:11px;min-block-size:2.36em;margin:3px 0 0;color:#6c4e37}
+[data-casual] #result #result-source-breakdown{padding:3px 8px;margin:3px 0;line-height:1.22}
+[data-casual] #result #unlock-reward:not([hidden]){display:grid;grid-template-columns:35px minmax(0,1fr) auto;margin:4px 0}
+[data-casual] #result #unlock-reward .unlock-preview{display:block;width:33px;height:32px;margin:0;overflow:hidden;border-radius:7px}
+[data-casual] #result #unlock-reward .unlock-preview :is(.preview-face,.preview-back){top:4px;left:7px;width:17px;height:22px;padding:0;line-height:19px;font-size:0;transform:none}
+[data-casual] #result #unlock-reward .unlock-preview .preview-back{left:14px;top:3px;transform:rotate(12deg);z-index:2}
+[data-casual] #result #unlock-reward .unlock-preview .preview-face b{font-size:12px}
+[data-casual] :is(#result,#cycle-info,#picture-dialog,#daily-bonus-dialog,#daily-tasks-dialog)>.reward-counts{
+  flex:none;height:24px;margin:3px 0 -3px;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;scrollbar-width:none;
+}
+[data-casual] .reward-counts>span{flex:none;padding:1px 5px;font-size:12px;min-height:22px}
+[data-casual] .reward-counts .casual-icon{width:17px;height:17px}
+@supports (transition-behavior:allow-discrete){
+  html[data-casual]:not([data-reduced=true]) dialog[data-sheet-exit]{transition:opacity 110ms ease-in,translate 110ms ease-in,overlay 110ms allow-discrete,display 110ms allow-discrete}
+  html[data-casual]:not([data-reduced=true]) dialog[data-sheet-exit]:not([open]){opacity:0;translate:0 5px;pointer-events:none}
+  html[data-casual]:not([data-reduced=true]) dialog[data-sheet-exit]::backdrop{transition:background-color 110ms ease-in,overlay 110ms allow-discrete,display 110ms allow-discrete}
+  html[data-casual]:not([data-reduced=true]) dialog[data-sheet-exit]:not([open])::backdrop{background-color:transparent;pointer-events:none}
+  @starting-style{html[data-casual]:not([data-reduced=true]) dialog[data-sheet-exit]:not([open]){opacity:1;translate:0 0}}
+}
+html[data-reduced=true] [data-casual] #calendar .stamp-new{animation:none}
+[data-casual] #cycle-info .series-claim-slot{block-size:52px;min-block-size:52px}
+[data-casual] #cycle-info .series-claim-slot button{block-size:100%;min-height:0;padding-block:4px}
+@media(max-height:520px){
+  [data-casual] #calendar .sheet-heading h2{font-size:clamp(19px,6.5vw,25px);margin:5px 0 8px}
+  [data-casual] #calendar .calendar-day{height:28px}
+  [data-casual] #calendar-summary{margin:4px 0 8px}
+}
+[data-casual] #picture-dialog #picture-title{font-size:clamp(19px,5.2vw,27px);text-wrap:balance}
+
+/* RC233: titles and balances have separate rows on narrow sheets. */
+[data-casual] .casual-dialog-title h2{overflow-wrap:normal;word-break:normal}
+[data-casual] #helpers .helper-offer h3{font-size:13px}
+[data-casual] #helpers .helper-offer h3 .casual-icon{width:18px;height:18px}
+[data-casual] #helpers .helper-offer h3 span{flex-basis:100%;margin:0;font-size:11px}
+[data-casual] #weekly-main[data-week-ladder]{padding:6px 8px}
+[data-casual] #weekly-main #daily-tasks-week-title{font-size:13px;margin:0 0 2px}
+[data-casual] #weekly-main #daily-tasks-medals{min-height:0;margin:2px 0}
+[data-casual] #daily-tasks-week-details>summary{min-height:44px;display:flex;align-items:center;font-size:12px;font-weight:800;color:var(--table-ink);cursor:pointer}
+[data-casual] #daily-tasks-week-details>summary::before{content:'▸';margin-inline-end:6px}
+[data-casual] #daily-tasks-week-details[open]>summary::before{content:'▾'}
+[data-casual] #daily-tasks-ready-milestone{min-height:44px;margin:5px 0 0;padding:6px;font-size:12px}
+@media(max-width:380px){
+  [data-casual] #campaign-lives .sheet-heading{grid-template-columns:minmax(0,1fr) 47px}
+  [data-casual] #campaign-lives #lives-wallet-anchor{grid-column:1/-1;grid-row:2;justify-self:center}
+  [data-casual] #campaign-lives .sheet-heading h2{white-space:nowrap}
+}
+
+[data-casual] #daily-tasks-ready #daily-tasks-ready-milestone{min-height:44px;margin:0;font-size:12px}
+[data-casual] #daily-tasks-ready #daily-tasks-medals{margin:0;min-height:44px}
+
+/* UI250: reserve the field before decorating the chrome. No state-dependent zoom. */
+#app[data-casual][data-screen=game] header{height:44px;padding:0;gap:6px}
+#app[data-casual][data-screen=game] :is(#menu,#wallet-open){min-height:44px}
+#app[data-casual][data-screen=game] .level{min-height:24px;gap:4px}
+#app[data-casual][data-screen=game] #dock{height:58px;gap:5px;padding-top:2px}
+#app[data-casual][data-screen=game] #dock button{width:58px;min-width:44px;height:54px;gap:2px;font-size:12px;line-height:14px}
+#app[data-casual][data-screen=game] #dock .helper-icon{width:37px;height:37px;border-width:2px;border-radius:12px}
+#app[data-casual][data-screen=game] #dock .helper-icon svg{width:27px;height:27px}
+#app[data-casual][data-screen=game] #dock .undo-icon{font-size:34px!important}
+#app[data-casual][data-screen=game] #dock #proof-shuffle{min-width:66px}
+#app[data-casual][data-screen=game] #dock #inspect{display:flex;width:48px;min-width:44px;height:54px;align-self:center}
+#app[data-casual][data-screen=game] #inspect .inspect-icon{width:37px;height:37px;border-radius:12px}
+#app[data-casual][data-screen=game] #inspect .inspect-icon img{width:26px;height:26px;object-fit:contain}
+#app[data-casual][data-screen=game] #dock b{top:-3px;right:1px;min-width:21px;height:21px;font-size:12px;color:#674324}
+#app[data-casual][data-screen=game] .bottom-note{height:0}
+#app[data-casual][data-screen=game] #feedback-row{height:18px;min-height:18px;position:relative;z-index:4}
+#app[data-casual][data-screen=game] #message{position:absolute;inset:auto 0 0;margin:0;min-height:0;padding:2px 6px;font-size:12px;line-height:16px;color:#fff4d7;pointer-events:none}
+#app[data-casual][data-screen=game] #message:not(:empty){border-radius:8px;background:#164e59;box-shadow:0 1px 3px #082d3759}
+#app[data-casual][data-screen=game] #no-transfer{font-size:12px;line-height:16px;padding:1px 0}
+#app[data-casual][data-screen=home] :is(#wallet-open,#campaign-lives-open){min-height:44px}
+[data-casual] #cycle-info .series-claim-slot button{min-height:44px}
+[data-casual] #home .casual-tray #win-cycle-open{min-height:44px}
+[data-casual] #campaign-monthly-bonus{font-size:12px}
+[data-casual] #home #home-unlock-track[data-complete=true]{height:0;min-height:0;margin:0;padding:0;border:0;overflow:hidden}
+#app[data-casual][data-screen=game][data-lesson=true] #feedback-row{height:70px;min-height:70px}
+#app[data-casual][data-screen=game] #feedback-row:has(#stock-recovery:not([hidden])){height:48px;min-height:48px}
+@container home-menu (min-height:576px) and (min-width:360px){
+  [data-casual] #home>.brand-scene{flex:0 0 clamp(112px,calc(100cqh - 465px),235px);min-height:112px}
+  [data-casual] #home>.brand-scene h1{margin-top:9px}
+  [data-casual] #home>.casual-tray{gap:11px;padding:12px 14px 16px}
+  [data-casual] #home .casual-shortcuts{gap:8px}
+  [data-casual] #home .casual-shortcuts>button{flex-basis:calc((100% - 8px) / 2)}
+  [data-casual] #home .casual-shortcuts :is(#daily-play,#calendar-open,#daily-bonus-open,#daily-tasks-open){display:grid;grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;min-height:70px;text-align:start;padding:8px;column-gap:8px;row-gap:3px}
+  [data-casual] #home .casual-shortcuts button>.casual-icon{grid-row:1/3;width:34px;height:34px}
+  [data-casual] #home .casual-shortcuts .casual-short-label{grid-column:2;grid-row:1;font-size:14px;line-height:1.15}
+  [data-casual] #home .casual-shortcuts button small{font-size:12px;line-height:1.2}
+  [data-casual] #home .casual-shortcuts button :is(#daily-date,#daily-status,#daily-bonus-home-status,#daily-tasks-home-status){display:block;grid-column:2;grid-row:2;color:#4e6656;font-size:12px;line-height:1.2}
+  [data-casual] #home .casual-shortcuts #appearance-open{display:grid;flex-basis:100%;min-height:48px;grid-template-columns:34px minmax(0,1fr) auto;grid-template-rows:auto;gap:8px;text-align:start;padding:7px}
+  [data-casual] #home .casual-shortcuts #appearance-open>.milestone-details{grid-column:3;grid-row:1;width:90px;max-width:none}
+}
+
+[data-casual] #privacy-dialog .sheet-body{font-size:13px;line-height:1.5}
+[data-casual] #privacy-dialog h2{font-size:19px}
+[data-casual] #daily-tasks-ready:has(>#daily-tasks-ready-milestone){grid-template-columns:minmax(128px,1fr) minmax(0,1fr)}
+[data-casual] #daily-tasks-ready:has(>#daily-tasks-ready-milestone[hidden]){grid-template-columns:1fr}
+[data-casual] #daily-tasks-ready:has(>#daily-tasks-ready-milestone) #daily-tasks-medals{grid-template-columns:20px minmax(65px,1fr) 20px;gap:4px;padding:4px 5px;font-size:12px}
+[data-casual] #daily-tasks-ready:has(>#daily-tasks-ready-milestone) #daily-tasks-medals>.casual-icon{width:20px;height:20px}
+/* Action, present state, then acquisition; domain handlers still own every charge. */
+[data-casual] #helpers .helper-offer{grid-template-columns:minmax(0,1fr);gap:5px;padding:10px;margin-bottom:9px}
+[data-casual] #helpers .helper-offer h3{font-size:16px;gap:6px}
+[data-casual] #helpers .helper-offer h3 .casual-icon{width:25px;height:25px}
+[data-casual] #helpers .helper-offer h3 span{flex-basis:auto;margin-inline-start:auto;font-size:12px;white-space:nowrap}
+[data-casual] #helpers .helper-offer p{font-size:12px;line-height:1.35;color:#39575a}
+[data-casual] #helpers .helper-offer button{min-height:44px;padding:7px 9px;font-size:13px;line-height:1.25}
+[data-casual] #helpers .helper-offer button .casual-icon,[data-casual] #helpers .helper-tools button .casual-icon{width:25px;height:25px;vertical-align:middle;margin-right:7px}
+[data-casual] #helpers .helper-acquire{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+[data-casual] #helpers .helper-acquire button:only-child{grid-column:1/-1}
+[data-casual] #helpers .helper-state:empty{display:none}
+[data-casual] #helpers .helper-tools{display:grid;gap:5px;padding:10px 0;border-block:1px solid #d1b997}
+[data-casual] #helpers .helper-tools button{min-height:44px;font-size:13px;margin:0}
+[data-casual] #helpers .helper-tools p{margin:0 3px 6px;font-size:12px;line-height:1.35}
+[data-casual] #helpers #helper-inventory{margin-top:10px}
+[data-casual] #helpers #helper-inventory summary{min-height:44px;align-content:center;font-size:14px;color:#254d58}
+[data-casual] #helpers .inventory-list{grid-template-columns:minmax(0,1fr)}
+[data-casual] #helpers .inventory-list dd{font-size:12px}
+[data-casual] #helpers #helper-inventory h4{font-size:12px;margin:8px 0}
+[data-casual] #helpers .balance-line{overflow-wrap:anywhere;font-size:13px}
+[data-casual] #helpers[data-focus]:not([data-focus=all]) .helper-tools{display:none}
+[data-casual] #helpers #joker-next-attempt{display:none} /* explained beside the manual action */
+[data-casual] #daily-tasks-dialog .task-row{font-size:13px}
+[data-casual] #daily-tasks-dialog .task-row small,[data-casual] #daily-tasks-dialog .task-prize,[data-casual] #daily-tasks-dialog button{font-size:12px;line-height:1.3}
+[data-casual] #daily-tasks-dialog :is(summary,button){min-height:44px}
+[data-casual] #daily-tasks-dialog .sheet-heading .weekly-ready{min-height:0}
+[data-casual] #result[data-won=false] #result-life-note{font-size:12px;line-height:1.35;color:#533e27}
+[data-casual] dialog #wallet-open{min-height:44px;height:auto}
+[data-casual] dialog .small{font-size:12px!important}
+[data-casual] #settings .small{font-size:12px!important}
+[data-casual] #daily-tasks-dialog #daily-tasks-ready{grid-column:1/-1;width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+[data-casual] #daily-tasks-dialog #daily-tasks-ready-milestone{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;line-height:1.2;padding:6px;min-height:48px}
+[data-casual] #daily-tasks-dialog #daily-tasks-ready-milestone .prize-token{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+[data-casual] #daily-tasks-dialog #daily-tasks-ready-milestone .casual-icon{width:23px;height:23px}
+[data-casual] #daily-tasks-dialog .task-card button small,[data-casual] #daily-tasks-dialog .prize-count,[data-casual] #daily-tasks-milestones button :is(small,b){font-size:12px;line-height:1.25}
+@media(max-height:699px){
+ [data-casual] #home .casual-shortcuts .casual-short-label{font-size:12px;line-height:1.15}
+}
+/* Transient feedback overlays the reserved field; teaching/recovery keep their rows above. */
+#app[data-casual][data-screen=game][data-field-note=none]:not([data-recovery-clock=true]) #feedback-row:not(:has(#stock-recovery:not([hidden]),#dead-end:not([hidden]))){height:0;min-height:0}
+#app[data-casual][data-screen=game] #no-transfer{position:absolute;inset:auto 0 0;margin:0;text-align:center;pointer-events:none;background:#164e59;border-radius:7px}
+[data-casual] .casual-dialog-title h2{overflow-wrap:anywhere;hyphens:auto}
+[data-casual] .casual-dialog-title{max-width:100%}
+[data-casual] #settings :is(label,select,summary){min-width:0;max-width:100%}
+[data-casual] #settings label{min-height:44px}
+
+[data-casual] #settings .casual-dialog-title h2{flex:1 1 auto;overflow-wrap:anywhere}
+[data-casual] #proof-shuffle .helper-icon svg{display:none}
+[data-casual] #proof-shuffle .helper-icon::after{background-image:url('/art/ui/shuffle.svg')}
+[data-casual] #daily-tasks-dialog .sheet-heading{padding-inline-end:0}
+[data-casual] #daily-tasks-dialog .sheet-heading>.casual-dialog-title{padding-inline-end:49px}
+
+#app[data-casual][data-screen=game][data-field-note=rule] #feedback-row{height:36px;min-height:36px}
+#app[data-casual][data-screen=game][data-field-note=actions] #feedback-row{height:48px;min-height:48px}
+#app[data-casual][data-screen=game]:is([data-field-note=rule],[data-field-note=actions]) #lesson-note{padding:3px 6px}
+#app[data-casual][data-screen=game]:is([data-field-note=rule],[data-field-note=actions]) #lesson-note p{font-size:12px;line-height:14px}
+#app[data-casual][data-screen=game] #lesson-note{pointer-events:none}
+#app[data-casual][data-screen=game] #source-special-actions{pointer-events:auto;min-width:0;width:100%;display:flex;flex-wrap:nowrap;justify-content:center;gap:5px}
+#app[data-casual][data-screen=game] #source-special-actions button{min-height:44px;min-width:44px;flex:1;padding:5px;font-size:12px;line-height:1.15}
+#app[data-casual][data-screen=game][data-field-note=actions] #lesson-note:has(#source-special-actions:not([hidden])) #lesson-copy{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app[data-casual][data-screen=game] #field-difficulty .difficulty-chip{max-width:100%;font-size:11px;line-height:1.15;overflow-wrap:normal}
+#app[data-casual][data-screen=home] #home-play .difficulty-chip{font-size:12px}
+[data-casual] #campaign-monthly-bonus .prize-count,[data-casual] #campaign-lives-open small{font-size:12px}
+[data-casual] #appearance .eyebrow{font-size:11px}
+[data-casual] #appearance :is(.choice-row,.milestone-details) small{font-size:12px}
+[data-casual] #calendar .calendar-weekdays{font-size:12px}
+
+#app[data-casual][data-screen=game][data-recovery-clock=true] #feedback-row{height:48px;min-height:48px}
+
+/* The HUD occupies the unused end of the existing deck row, outside the full fan. */
+#game>.level{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;text-align:left;letter-spacing:0;color:#f4edda;pointer-events:none;overflow:visible}
+#level-number{font-size:16px;line-height:1.1;white-space:nowrap}
+#field-difficulty{font-size:12px;line-height:1.15;color:#c4dfd1}
+#game>.level .moves{margin:2px 0 0;padding:4px 7px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 4px;min-height:0;flex-shrink:0;border:1px solid #fff2ce88;box-shadow:0 2px 0 #123f4355}
+#game>.level .moves>span{font-size:12px;line-height:1.1;grid-column:1/-1}
+#game>.level .moves strong{font-size:24px;line-height:1.05;text-align:left;min-width:0}
+#game>.level .move-track{display:block;width:100%;height:4px;grid-column:1/-1}
+#game>.level[data-compact=true] #level-number{font-size:14px}
+#game>.level[data-compact=true] #field-difficulty,#game>.level[data-compact=true] .moves>span{font-size:11px}
+#game>.level[data-compact=true] .moves strong{font-size:20px}
+#game>.level[data-compact=true] .moves{padding:0 4px;margin-top:0;gap:0 2px}
+#game>.level #unlimited-countdown{position:absolute;right:0;top:0;font-size:11px;line-height:15px;margin:0;color:#ffe9b8}
+#game>.level:has(#unlimited-countdown:not([hidden])) #level-number{padding-right:33px}
+#game>.level #unlimited-countdown strong{font-size:12px}
+#game>.level[data-nodeck=true]{position:relative!important;top:auto!important;left:auto!important;flex-direction:row;align-items:center;gap:6px;height:25px!important;justify-content:space-between}
+#game>.level[data-nodeck=true] .moves{display:flex;gap:4px}
+#game>.level[data-nodeck=true] #unlimited-countdown{position:static}
+#game>.level[data-nodeck=true] .move-track{display:none}
+#game:has(>.level[data-nodeck=true]) #game-root{top:25px}
+#stock-status{position:absolute;pointer-events:none;z-index:2;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:4px;color:#d5e5d4;font-size:11px;line-height:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#stock-recovery{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;text-align:left}
+#stock-recovery>span{grid-column:1;font-weight:800}
+#stock-recovery-reason{grid-column:1;margin:0;font-size:11px}
+#stock-recovery-button{grid-column:2;grid-row:1/3}
+#app[data-casual][data-screen=game] #game>.level{gap:1px}
+#game>.level[data-compact=true] .moves>span{grid-column:1;grid-row:1;line-height:1.05}
+#game>.level[data-compact=true] .moves strong{grid-column:2;grid-row:1;text-align:right}
+#game>.level[data-compact=true] .moves .move-track{height:3px}
+#game>.level[data-compact=true][data-regular-type=true] #level-number{font-size:16px}
+#game>.level[data-compact=true][data-regular-type=true] #field-difficulty,
+#game>.level[data-compact=true][data-regular-type=true] .moves>span{font-size:12px}
+#game>.level[data-compact=true][data-regular-type=true] .moves strong{font-size:24px}
+#app[data-casual][data-screen=game] #game>.level[data-nodeck=true]{gap:3px;min-height:25px;max-height:25px}
+#game>.level[data-nodeck=true] .moves{padding:1px 4px;flex-shrink:0;gap:3px}
+#game>.level[data-nodeck=true] .moves>span{white-space:nowrap}
+#game>.level[data-nodeck=true] :is(#level-number,#field-difficulty){white-space:nowrap;flex-shrink:0}
+
+#word-stack{margin:10px 0;text-align:left;font-size:14px;line-height:1.4}
+#word-stack>summary{min-height:44px;padding:8px;border:1px solid #a6bcb0;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer}
+#word-stack>ol{margin:8px 0;padding-left:28px;max-height:25vh;overflow:auto;overflow-wrap:anywhere}
+#word-stack li{padding:3px 2px}
+#peek-stack-status{display:block;font-size:12px;line-height:1.4;margin-top:8px}

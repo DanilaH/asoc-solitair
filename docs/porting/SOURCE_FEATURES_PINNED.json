@@ -1,0 +1,1067 @@
+{
+  "schema": "reference-feature-inventory-v1",
+  "id": "association-solitaire-hitapps-azur-unico-20261119",
+  "sourceCatalog": "https://github.com/DanilaH/mini-games-kit/blob/main/research/games/association-solitaire/README.md",
+  "scope": "Full-spectrum inventory of 115 registered Hitapps, AZUR and Unico mechanisms, exact-build static/asset evidence, video observations, independent models and explicitly untrusted Unico candidate. Not exhaustive original-runtime/remote coverage.",
+  "coverageStatus": "SOURCE_115_CONSOLIDATED_NOT_VENDOR_RUNTIME_EXHAUSTIVE",
+  "producer": "DanilaH/mini-games-kit",
+  "features": [
+    {
+      "id": "hitapps-stock-dealer",
+      "name": "Hitapps seeded stock/tableau layout from category/word input",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-hitapps-plain-replay/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "EmbeddedRandom + 10 whole-list passes + ordinary placement validated in conditional model; original ARM32 final post-feature board NOT captured"
+    },
+    {
+      "id": "hitapps-level-wave",
+      "name": "Hitapps level-category/card/stock counts and five-position waves",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-17-hitapps-level-map/README.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "content",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Source EN LevelBundle1–31 sizes/card/stock, not original live post-shuffle layouts; after31 exact default map UNKNOWN"
+    },
+    {
+      "id": "hitapps-candidate-priority",
+      "name": "Hitapps simulation-based Priority candidate selection",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-hitapps-candidate-selection/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native Priority accepts bot wins closest to target with tolerance; full solver strategy and live selected seed NOT captured 26.11 original ARM32: common IsMoveValid empty-destination filter, MoveType weights 1/2/3, Priority strict greater and first tie, Equality first valid. Ordered PossibleMovesSystem generation/full original runtime still open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/cdbfea62e83b9865ff5ab7067784c7de52309d9c/research/games/association-solitaire/2026-11-26-generation-native-closure/README.md 26.11 move producer: actual invoked native copies of FindPossibleMoves/FindAvailableCards/CanPlaceCard/stock gate/execution proven. Exclusive revealed-scissors branch; normal waste root then play-stack roots, Home then PlayStack per root; deck action appended iff stock or waste contains a candidate accepted by placement evaluator. This is a bot gate, not player input restriction. Exact root/placement predicates remain open. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-move-producer 26.11 further original leaf/slice proof: 1296 synthetic actual native placement-check outputs match own predicates, named event rebuild branch and exact top waste index, root-group and cut gate, rounded f32 tolerance (AwayFromZero); full placement-input producer, live config, original runtime still open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/8f95b66fb390f06275d353301eedf765f824fb01/research/games/association-solitaire/2026-11-26-hitapps-placement-predicates/README.md 26.11 native ResolvePlayStackVerdict/ResolveHomeVerdict/GetTopTargetOrder/TryGetActiveLocker clones matched in bounded normalized comparison; exact upstream verdict predicates still open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/1a1c77661735811701cde5cb3fdc86769f40981f/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md 26.11 AOT clone binding of ComputeBoundStatus, CanPlaceHammer, CanPlaceMagnet and IsBoundCardAt; separate pre-verdict and runtime gold gates, exact full override tests in separate pending probe. Source bot/full Android still open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/bbd57ddf0dbc0240f5b9e17c9f0822c5dc25a8cf/research/games/association-solitaire/2026-11-26-hitapps-golden-generator/README.md 26.11 successful follow-up: 672 bounded original observations (588 verdict+84 getters) and independent model/call-order match. Complete producer inputs, target helpers and runtime remain open. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-placement-overrides/ 26.11 recursive pass: actual Hammer/Magnet preliminary gates, 5-state bound status including both native scans, conditional magnet order/puzzle matcher verified; actual PlayStack input producer derives availability !Hidden && !activeLocker && !frozen, not raw Available bit; Home target order and category path static. Complete board/action ordering and full move costs/Undo not executed. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/"
+    },
+    {
+      "id": "hitapps-dynamic-difficulty",
+      "name": "Hitapps outcome-window difficulty adjustment and percent move penalty",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-17-hitapps-difficulty/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "balance",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native 10-entry outcome history and penalty→budget confirmed; active coefficients/winRate range and live cohort UNKNOWN 26.11 confirmed original field offsets for enable/minLevel/winRateRange/hardPenalty/easyPenalty; no live values captured. Evidence: https://github.com/DanilaH/mini-games-kit/blob/cdbfea62e83b9865ff5ab7067784c7de52309d9c/research/games/association-solitaire/2026-11-26-generation-native-closure/README.md 26.11 exact EasyDeals target uses Min(dtoPenalty,0)-decCoef, distinct from actual budget. Do not reuse DTO as pre-adjustment base; live config still unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/8f95b66fb390f06275d353301eedf765f824fb01/research/games/association-solitaire/2026-11-26-hitapps-placement-predicates/README.md"
+    },
+    {
+      "id": "hitapps-easy-deals",
+      "name": "Hitapps EasyDeals loss-threshold relief policy",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-hitapps-static/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "balance",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native evaluation of loss thresholds/isRandom/isStableMoves and special Paywall branch; active difficulty config UNKNOWN 26.11 confirmed config/result fields, native call of GetStepsLimit with MovesLimit/Penalty; complete coefficient arithmetic and live values not certified. Evidence: https://github.com/DanilaH/mini-games-kit/blob/cdbfea62e83b9865ff5ab7067784c7de52309d9c/research/games/association-solitaire/2026-11-26-generation-native-closure/README.md 26.11 exact formula closes previous arithmetic gap: targetPenalty=min(dtoPenalty,0)-decCoef, targetSteps=GetStepsLimit(true,dtoMovesLimit,targetPenalty); source Min and Round method tokens/calls verified, target not player budget. Positive coefficient/threshold and positive target gates confirmed. Active numerical config and original runtime remain unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/8f95b66fb390f06275d353301eedf765f824fb01/research/games/association-solitaire/2026-11-26-hitapps-placement-predicates/README.md"
+    },
+    {
+      "id": "hitapps-equality-paywall",
+      "name": "Hitapps NoPossibleMoves/Equality special candidate selection",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-hitapps-candidate-selection/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "monetization",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Conditional late bot-failure >=80% of move budget, NOT proof mathematically impossible deal or live activation 26.11 original EqualityStrategySystem selects first valid ordered candidate; it uses same extra empty-target filter as Priority. Actual generator order and live activation unknown. Bot loss is not mathematical impossibility. Evidence: https://github.com/DanilaH/mini-games-kit/blob/cdbfea62e83b9865ff5ab7067784c7de52309d9c/research/games/association-solitaire/2026-11-26-generation-native-closure/README.md 26.11 source candidate ordering and cut/stock branches now partially reconstructed, first-valid semantics must use actual source producer rather than generic legalCommands. Original final and live still open. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-move-producer 26.11 placement-check original leaf truth tables and exact group/cut branch tests established; ordered first-valid producer still needs remaining field inputs/feature transitions. Native bot loss is not proof of human impossibility. Evidence: https://github.com/DanilaH/mini-games-kit/blob/8f95b66fb390f06275d353301eedf765f824fb01/research/games/association-solitaire/2026-11-26-hitapps-placement-predicates/README.md 26.11 successful follow-up: Verified preliminary verdict ordering is a necessary component of first-valid selection; full ordered board-level bot replay still open. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-placement-overrides/"
+    },
+    {
+      "id": "hitapps-paywall-segmentation",
+      "name": "Hitapps eligibility gating and payer status groups",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-hitapps-paywall-activation/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "monetization",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Four eligible native conditions and payer groups; remote payerTypeList/minLevel/frequency and actual product purchase history UNKNOWN"
+    },
+    {
+      "id": "hitapps-adbreak",
+      "name": "Hitapps in-level interstitial trigger/cooldown/per-difficulty caps",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-systems/SYSTEMS.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "ads",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native per-level/per-difficulty trigger and cap guards exist; in-game actual placement frequency from live remote config UNKNOWN 27 Nov: Do not conflate rewarded payer overrides with in-level interstitial policy; ordinary and payer RV buckets separate; existing interstitial limits unchanged. Evidence: https://github.com/DanilaH/mini-games-kit/blob/13315d7fcd2fbb4a62dc1d2e3b352cba9086655c/research/games/association-solitaire/2026-11-27-hitapps-commerce/README.md"
+    },
+    {
+      "id": "hitapps-stock-restore",
+      "name": "Hitapps free-then-priced stock restoration",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-hitapps-static/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "help",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "First free then base+(n-1)*increment formula proven, real base/increment/reset trigger UNKNOWN 26 Nov: original native cost and first-free/disabled/paid state, refund count and reset verified (113 restore-related rows incl price and reset); actual OnRestoreStockUndone dispatches refund interface slot7, direct TryAgain/ExitWithFail reset call chain; refund recomputes cost after decrement. Consumer Undo currently board-only. Full original save/next-win and currency settlement runtime unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/main/research/games/association-solitaire/2026-11-26-hitapps-recovery-lives/README.md"
+    },
+    {
+      "id": "hitapps-revive-offers",
+      "name": "Hitapps extra moves offer policy by purchase segment, cap and cooldown",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-systems/SYSTEMS.md",
+      "evidenceTier": "METADATA",
+      "surface": "monetization",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Segment/cooldown/cap product config names present; exact active revive grant offers/click behavior not observed 26 Nov: exact revive amount min(cap,5*ceilf(f32(coef*remainingCards/5))) (270 native rows); compiled gates min-level, remaining strict min, daily shown count, cooldown bypass before first purchase, separate policy. MovesOfferSaveData and ExtraMovesBubbleSaveData are distinct persisted pending-purchase rights; confirmed positive bubble can apply on fresh/restart/restored level, CurrentSteps+=extra and LoseReason=0, read/mark/reset separate (82 native rows). Ordinary leftover moves carryover not proved; original runtime transaction and active values unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/main/research/games/association-solitaire/2026-11-26-hitapps-recovery-lives/README.md 27 Nov: Recent payer rewarded placement policy separate from ordinary buckets and paywall segmentation; preserve 26 Nov native recovery evidence. Runtime/active values unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/13315d7fcd2fbb4a62dc1d2e3b352cba9086655c/research/games/association-solitaire/2026-11-27-hitapps-commerce/README.md"
+    },
+    {
+      "id": "azur-coin-moves",
+      "name": "AZUR coin-paid extra moves on exhausted board",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-loss-ads-flow/AZUR_NATIVE_PASS_2026-11-18.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "monetization",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Native confirmed spend coins then add positive moves; 900/10 local defaults subject to override, not live prices"
+    },
+    {
+      "id": "azur-rewarded-moves",
+      "name": "AZUR rewarded-earned moves: exhausted and proactive in-game placements",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/b551921741f81ccfbb2ba97b5debfd50bd5b4bca/research/games/association-solitaire/2026-11-25-azur-proactive-rewarded-ilrd/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "monetization",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "NATIVE_STATIC: exhausted and proactive rewarded_moves_ingame callbacks share UTC-day counter, actual earned increments/saves and grants captured amount; default +5/cap -1, enabled proactive button L3/common timer remaining <=30s, 30s display, 0.5s poll, no Unlimited, SDK ready and quota; expiration doesn't reset eligibility stamp; loading timeout 8 unscaled seconds. Live remote config, actual SDK/device and crash-atomicity UNKNOWN. Product continue is exhausted-only; separate in-game placement needed without losing existing recovery."
+    },
+    {
+      "id": "azur-extra-foundation",
+      "name": "AZUR additional upper foundation offer for currency/rewarded",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/228fb2b99b91f5be45a175151b0b6eab2eaf2c3b/research/games/association-solitaire/2026-11-20-azur-bonus-gates-and-reward/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "help",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Original video shows upper foundation extra slot 500 coins/video offer, while native GameController+BonusRewardedSlot source bodies verify type2 foundation gating by remote enabled/startLevel, ordinary count 3/4 and prefab, coin debit before grant, rewarded readiness dispatch, type-scoped unlock and save-state persistence. Original live enabled values, actual offer price/SDK earned callback, real UI geometry and original Android purchase result UNKNOWN. 26.11 compiled enabled=true minimum12, coin enabled=true; key names and minimum clamp verified. Recorded S2 L4 offer differs from local default. Default counterfactual 1426/2000 with eligible slot count and assumed prefab; live policy unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/cdbfea62e83b9865ff5ab7067784c7de52309d9c/research/games/association-solitaire/2026-11-26-generation-native-closure/README.md"
+    },
+    {
+      "id": "azur-win-multiplier",
+      "name": "AZUR optional post-win x3/x5 rewarded multiplier",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/d6ad1b7ea0f0f3b8d78373a2d2c5bfb346b22e29/research/games/association-solitaire/2026-11-23-azur-victory-claim-multipliers/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "monetization",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Original AZUR 1.3.3.8 SHA-verified native: compiled defaults claim3/x5factor5/x5maxDifficulty3/x5eligibleFrequency3, x5 counter PlayerPrefs persists, claim extra=(factor-1)*coinsReward tier base EXCLUDING remaining-moves bonus; earned vs ad-closed callbacks distinct. Remote active config, actual Android ad earned, SDK receipt and payer cohorts UNKNOWN. Own P20 multipliers use product total and are PRODUCT_ADAPTED."
+    },
+    {
+      "id": "hitapps-golden-cards",
+      "name": "Hitapps conditional Gold Rush golden-card insertion and event",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-17-hitapps-final-phase/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core+events",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Gold card insertion is native Final-phase gated by CascadeEvents; actual Gold Rush config and final board UNKNOWN 26.11 native golden generator: initial layout eligibility puzzleId/order/bound zero and next-above bound zero, health4, exact .96/2/.999/1/distance4 defaults, weighted column balance and nearest intervening-slot count, Unity Random.value picker and first-valid fallback. 192 eligibility,219 weight,30 picker,12 mark original bounded observations. Live/first-gold/health lifecycle and full generic requested-count/board trace remain open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/bbd57ddf0dbc0240f5b9e17c9f0822c5dc25a8cf/research/games/association-solitaire/2026-11-26-hitapps-golden-generator/README.md 26.11 recursive pass: 160 native decay gate cases (12 actual decrement writes), 10 activation/event-branch rows, 80 requested/generated/count arithmetic rows; initial appearance static, alive available cards lose one health except appearance/reveal/unlock move; activation sets health0+flag, extra event2 at health1/3 at zero. Runtime generation requests total-generated, first count complete >=. Full first selection, actual event awards, whole client order/Undo unverified. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/"
+    },
+    {
+      "id": "hitapps-ordered-category",
+      "name": "Hitapps ordered-category special rule",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-17-hitapps-final-phase/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native ordered-category feature applier and observed Hitapps level49 I/II/III/IV behavior; original live unlock schedule UNKNOWN 26.11 actual placement-check native leaf order formula verified: PlayStack source0 or target=source+1; Home source0 or source=topTarget+1. Precomputed verdict and other flags apply; complete producer and active live config still open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/8f95b66fb390f06275d353301eedf765f824fb01/research/games/association-solitaire/2026-11-26-hitapps-placement-predicates/README.md"
+    },
+    {
+      "id": "hitapps-lockers",
+      "name": "Hitapps key/lock patterns and feature-seeded application",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-17-hitapps-shuffle-features/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native Lockers Shuffle-phase pattern/feature seed; original player-visible placement only partially sampled 26.11 static exact coordinate selector and commit: PlayStack type2, configured column/position; clear Available64, lockerType, keyCount, keysCollected0; key carries keyCount and owning lockerType. Full pattern validation and original lifecycle remain open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/1a1c77661735811701cde5cb3fdc86769f40981f/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md Follow-up 26.11: 288 original selector calls (lock/key),54 original lock write slices match; exact field writes and coordinate gates confirmed. Complete collision/duplicate validation and runtime key lifecycle still open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/b1fe7f73c43e68c3193a8891d52aeb170c846da9/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md 26.11 recursive pass: 192 native collected-key state-write rows, uint16 sum, collected flag bit8, >=required opens; top-suffix collection and type matching static, lock/key authoring prevalidation before writes. Cross-pattern collisions, full key collection/Undo and exact generic lookup semantics unverified. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/"
+    },
+    {
+      "id": "hitapps-frozen",
+      "name": "Hitapps frozen card modifier",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/b77af51259a85b8f6302c8ee3a5f7a5405bab954/research/games/association-solitaire/2026-11-23-hitapps-frozen-positive/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native FrozenCard applier conditions and Failed bits found; exact activation/postFinal board UNKNOWN Original authenticated ARM32 #129 IsPositiveMove: first Joker false; starter uses boosterSpendsMove; numeric discriminator 2 depends on index/previous Joker and placeOnJokerPositive, discriminator 3 true, fallback placeOnJokerPositive. Full thaw schedule and destination labels UNKNOWN. Earlier evidence: https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-17-hitapps-shuffle-features/README.md. 26.11 static exact column/position selector and commit: frozenLayers from pattern, clear Available64, prevalidate targets before write loop. Exact complete validation/failure and runtime thaw open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/1a1c77661735811701cde5cb3fdc86769f40981f/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md Follow-up 26.11: 144 native selector calls,11 layer boundary cases,30 original ice write slices; layers valid 1..99, clear Available64. Complete prevalidation and failure/runtime thaw remain open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/b1fe7f73c43e68c3193a8891d52aeb170c846da9/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md 26.11 recursive pass: 128 native per-move ice gates, 4 actual decrement/event branch slices; no thaw on hidden/active lock/just-revealed or just-unlocked card. Source positive-move update and all eligible-card decrement, not category completion. 10 pattern lookup/duplicate gate rows. Full update ordering/Undo and generic comparer unverified. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/"
+    },
+    {
+      "id": "hitapps-bound",
+      "name": "Hitapps bound card modifier",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/b77af51259a85b8f6302c8ee3a5f7a5405bab954/research/games/association-solitaire/2026-11-23-hitapps-public-acquisition/P11_P12_ORIGINAL_NUMERIC_PREDICATES_2026-11-23.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native BoundCard applier conditions and Failed bits found; exact activation/postFinal board UNKNOWN Original #125 reveals numeric scissors dispatch: 0 DiscardScissors, 1 Cut, 2 return, other retry. Exact target-evaluator identity, gesture, cost and Undo UNKNOWN. Earlier evidence: https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-17-hitapps-shuffle-features/README.md. 26.11 original TryFindRevealedScissors actual copy confirmed, PossibleMovesSystem returns cut-list-only branch on success; exact cut list/target predicate and player transitions remain open. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-move-producer 26.11 native root extension permits unequal categories across attached upper bound (2), detached1 blocks; candidate lower must be Available and nonJoker. Cut candidate gate Attached2 && !Hidden1, not unconditional Available. 36 original synthetic native branch checks pass; full action, target/Undo/cost still open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/8f95b66fb390f06275d353301eedf765f824fb01/research/games/association-solitaire/2026-11-26-hitapps-placement-predicates/README.md 26.11 verified original authoring eligibility: both Word, distinct category, no locker/frozen/puzzle/order/gold conflicts; coordinate upper and position-1 lower; partial retention equalizes scissors and pairs by squared Euclidean distance, tie earlier column then position. 737 predicate,42 nearest,84 balance executions on synthetic DTOs; full original cut lifecycle still open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/1a1c77661735811701cde5cb3fdc86769f40981f/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md Follow-up 26.11: 144 original bound coordinate selector calls passed; complete pattern duplicate/failure and runtime behavior remain open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/b1fe7f73c43e68c3193a8891d52aeb170c846da9/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md 26.11 successful follow-up: Home preliminary verdict rejects computed bound status 2 LowerDetachedBlock, 3 UpperAttachedBlock, 4 LowerAttachedBlock before booster handling; status producer substituted. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-placement-overrides/ 26.11 recursive pass: 504 native initial status rows and 432 three-card column fixtures (actual anchor and status scans, synthetic ECS and uint16 equality); statuses 0..4 confirmed. Cut clears scissors and writes Detached1; Unbind writes None0; Discard clears scissors only, native write slices. Costs/Undo and full gesture path unverified. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/"
+    },
+    {
+      "id": "hitapps-magnet-hammer",
+      "name": "Hitapps booster-in-stock Magnet and Hammer insertion",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-17-hitapps-final-phase/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "help",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native StarterBooster inserts Magnet/Hammer into stock after simulation using distinct Unity RNG; final stock target and behavior UNKNOWN 26.11 static positive stock insertion combines levelId/type/placementSeed with multiplication397/XOR; increments eligible stock positions >= insertion index. Exact final index helper and runtime unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/1a1c77661735811701cde5cb3fdc86769f40981f/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md Follow-up 26.11 exact IsInStock and max(position+1) slot count; Mix unsigned 32-bit ((level*397 XOR CardType)*397 XOR seed), modulo stockSlots+1, zero if <1, shift eligible positions. 60 native stock predicates,40 Mix,160 original insertions match; full new DTO constructor and live seed/entitlement/behavior remain open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/b1fe7f73c43e68c3193a8891d52aeb170c846da9/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md 26.11 successful follow-up: Preliminary placement calls dedicated target evaluator for each; Hammer cannot enter Home and Magnet uses its own target evaluator after bound gate. Evaluator internals substituted, not proven. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-placement-overrides/ 26.11 recursive pass: 420 actual Hammer preliminary rows, 2304 Magnet rows with lower helper results substituted, 1200 inner ordered/puzzle-match rows (actual PuzzleID getter; common predicate supplied). Frozen or upper attached status provides direct Magnet branch; active locker requires direct key search. Common/search order inspected statically; full search/activation/Undo/cost still open. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/"
+    },
+    {
+      "id": "azur-shuffle-helper",
+      "name": "AZUR later unlockable Shuffle helper",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/aa8340cfdec50d66502fbf9234f358ca15ee5921/research/games/association-solitaire/2026-11-21-azur-shuffle-hint-native/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "help",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Original SHA-verified ARM64 GameManager.ShuffleClosedCards: pool = hidden tableau + stock after direct waste Reset, shared Unity Random list shuffle, retain revealed, set residual stock, clear Undo on nonempty pool; UseHint spends 1 Shuffle charge and refunds if ShuffleBoard false. One-card/identity permutation may return true without changed board. Live unlock/entitlement/Android behavior UNKNOWN.\n25 Nov helper economy supplement: Source-local 3 initial, unlock10 (exact level free), 250/+1, ordinary director; live overrides/runtime remain open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/5ef479201e957b79a6d63e33c7c05eb5583f1b6e/research/games/association-solitaire/2026-11-25-azur-helper-economy/README.md"
+    },
+    {
+      "id": "hitapps-joker",
+      "name": "Hitapps Joker on existing lower tableau",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "help",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "S1 player video purchase and placement on existing column; full cost/grant lifecycle and edge states unknown 26.11 successful follow-up: Preliminary PlayStack Joker allows nonempty target unless locked/frozen; Home rejects Joker after bound/booster gate. Earlier CanPlaceCard and costs/runtime still separate. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-placement-overrides/"
+    },
+    {
+      "id": "hitapps-ghost-hint",
+      "name": "Hitapps ghost path hint with player-executed action",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "help",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "S1 ghost card movement visibly separate from player's executed transfer; original algorithm for suggested move UNKNOWN"
+    },
+    {
+      "id": "azur-action-ftue",
+      "name": "AZUR staged action-based first-use teaching and helper unlocks",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "ftue",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "S2 action-gated initial onboarding and demo Hint infinite/free state; general first-use schedule varies by build"
+    },
+    {
+      "id": "azur-difficulty-label",
+      "name": "AZUR source difficulty-to-show and visible hard level UI",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-azur-static/README.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "ftue",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "AZUR LevelConfig Difficulty-to-show verified plus video Hard label; exact scoring formula or Hitapps type mapping UNKNOWN"
+    },
+    {
+      "id": "azur-topic-rotation",
+      "name": "AZUR independent theme scheduling from repeated layout templates",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-azur-static/README.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "content",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "AZUR 2000-row level config shows zero adjacent topic ID overlap, min162-level reappearance; actual topic content may be remote"
+    },
+    {
+      "id": "hitapps-puzzle-event",
+      "name": "Hitapps picture-fragment collection/reveal reward event",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-retention-loops/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native 6-piece timed picture-event earning/spending/claim schema and video; active schedule/pricing unknown"
+    },
+    {
+      "id": "azur-daily-tasks",
+      "name": "AZUR task kinds, daily tasks and weekly milestones",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/18e6dd93c4a9b759ce1c9e1d154dd93be50725cb/research/games/association-solitaire/2026-11-24-azur-medal-award-paths/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "AZUR 1.3.3.8 original SHA-verified BuildTasksForBalanceDay has exact 7×4=28 task rows with per-task targets, medals and resource extras: max1210 medals; MakePurchase day6=250, without it max960<1000 milestone; BuyExtraMoves/BuyBoosters/MakePurchase task classes total480, without them max730. Exact source 5 chest milestones at 50/100/300/600/1000, 12/3 booster chest, shared claim commit/reload. This is compiled local schedule ONLY; remote active schedule, additional source medal grants, successful real IAP/user cohorts and original Android runtime UNKNOWN. Own daily/weekly preview PRODUCT_ADAPTED. New 2026-11-24 SHA-pinned source audit: DailyTasksEventData.totalMedals starts at 0 and ClaimTask increments only when task kind reward Medals6 is actually claimed, then TryCommitClaim. AddMedalsForCheat has one original direct BL caller DevToolsController.AddMedals; GrantTaskMedals has no direct BL callers and equivalent logic is inlined in ClaimTask. No other ordinary medal source established in this source pass; indirect writes, remote/server hydrated events and real Android/SDK remain UNKNOWN. Evidence: research/games/association-solitaire/2026-11-24-azur-medal-award-paths/README.md. Consolidated #138/#141: exact chest pool [1,2,3,4] = MoveHint, Undo, Definition, Shuffle, not Joker; 3 distinct selected without replacement, 12/3=4 each. Fresh event saves the selection, Ensure reuses a correctly sized list, normal preview and grant read it; missing or malformed list fallback may reroll. Crash-atomicity UNKNOWN. Compiled unlock fallbacks level 2/event day 1; active server config UNKNOWN. See 2026-11-23-azur-dailytasks-chest/README.md and 2026-11-23-azur-dailytasks-seven-day/README.md. Earlier evidence: https://github.com/DanilaH/mini-games-kit/blob/research/azur-dailytasks-seven-day-28-source-20261123/research/games/association-solitaire/2026-11-23-azur-dailytasks-seven-day/README.md."
+    },
+    {
+      "id": "azur-daily-bonus",
+      "name": "AZUR day-keyed card-choice daily bonus",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/d6ad1b7ea0f0f3b8d78373a2d2c5bfb346b22e29/research/games/association-solitaire/2026-11-23-azur-dailybonus-weighted-pool/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Authentic AZUR 1.3.3.8: DailyBonus weighted 16-row source table (raw weights sum93 if all unlocked), four non-conflicting prize columns, >2 revealed same source column to win, 5-field saved round, maxReachedLevel helper unlock gates and separate source day-key claim/cache/save. Conditional all-unlocked model is NOT live drop/win odds; exact helper minimum levels, UI cell count, source RNG state, server-day, actual probabilities, original device/ads unknown. Original BuildShuffledColumnIndices and WeightedPick call shared Unity Random.Range; ordering relative to deal generation UNKNOWN."
+    },
+    {
+      "id": "hitapps-weekend-race",
+      "name": "Hitapps staged Weekend Race with bot parameters",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-retention-loops/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Race/bot config and visible event, synchronous human multiplayer NOT proven and bot results vary by config 26.11 exact-source event pass: Implement sampled per-bot interval and cumulative progress with persistent plan, rank/result/claims; exact original comparator and finish predicate still open. Static original and 340 native kernel rows matched; exact RNG/shuffle/rank/claims remain partial. See 2026-11-26-hitapps-events-native/README.md",
+      "additionalEvidence": [
+        "research/games/association-solitaire/2026-11-26-hitapps-events-native/README.md"
+      ]
+    },
+    {
+      "id": "hitapps-lava-quest",
+      "name": "Hitapps Lava Quest first-try win streak participant presentation",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "S1 shows stage participants and seven first-try wins requirement; actual participant reality/live payouts not verified 26.11 exact-source event pass: Implement preselected finalists and memoized feasible dropout trajectory, loss reset/cooldown, per-finalist floor share and claim; preserve first-try and existing legacy claims. Static original and 48 native seed rows matched; bounds/split and full lifecycle static/model only. See 2026-11-26-hitapps-events-native/README.md",
+      "additionalEvidence": [
+        "research/games/association-solitaire/2026-11-26-hitapps-events-native/README.md"
+      ]
+    },
+    {
+      "id": "hitapps-daily-rewards",
+      "name": "Hitapps daily login/claim reward service",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-retention-loops/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native date-indexed daily reward getter/claim, visible S1 7-day calendar; server time/rate and actual grant rules unknown"
+    },
+    {
+      "id": "hitapps-win-streak",
+      "name": "Hitapps consecutive-win milestone event",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-retention-loops/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native win-streak progress/failure/claim state, live reward amounts/schedule unknown 26 Nov: capped stage and overflow, loss current milestone only, joined/progress warning, claim ordered completed milestones, leave after final claim or expired without unclaimed, pending key application. Native arithmetic/gates plus static callers. Live schedule/reward values, original runtime/claim atomicity unknown. See research/games/association-solitaire/2026-11-26-streak-combo-native/README.md",
+      "additionalEvidence": [
+        "research/games/association-solitaire/2026-11-26-streak-combo-native/README.md"
+      ]
+    },
+    {
+      "id": "hitapps-meta-regions",
+      "name": "Hitapps stars/buildings/regions progression",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/3e4ace47f7661535f3408bad0b3fa721a2641fd3/research/games/association-solitaire/2026-11-27-hitapps-meta-rewards/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Unlock/prewarm native matched; multi-step object prerequisites, stars/XP, completion and distinct XP/region rewards, frozen balance and reducer/service architecture statically reconstructed. Original star producer, settlement/dedup, live catalog and asset activation unknown."
+    },
+    {
+      "id": "hitapps-piggy-bank",
+      "name": "Hitapps accumulated purchasable piggy-bank rewards",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "S1 piggy bank UI/time and saved currency visible, actual IAP purchase fulfillment/refund unobserved 27 Nov: Separate min purchase/max fill, clamped accumulation, period activation cap and cycling, pinned rewards. Live values/settlement unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/13315d7fcd2fbb4a62dc1d2e3b352cba9086655c/research/games/association-solitaire/2026-11-27-hitapps-commerce/README.md"
+    },
+    {
+      "id": "hitapps-lives",
+      "name": "Hitapps lives and unlimited-lives states",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "S1 5 lives and temporary infinite-life reward observed, full loss/regen policy unknown 26 Nov: finite-life cap, offline elapsed/interval refill, infinite deadline max(now,old)+duration, daily expiry and price power/decade-floor (native kernels); finite spend, infinite bypass, timer callback amount, explicit channel config/purchase caps and transient spend marker verified. Actual life reservation/debit full flow, source midpoint math full execution and active values unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/main/research/games/association-solitaire/2026-11-26-hitapps-recovery-lives/README.md"
+    },
+    {
+      "id": "azur-play-pass",
+      "name": "AZUR Play Pass premium/free rewards",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-retention-loops/README.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "meta",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "AZUR PlayPass UI prefab/config and IAP Gold Pass type0 present, real premium purchase and season claims unverified"
+    },
+    {
+      "id": "hitapps-rotating-offers",
+      "name": "Hitapps starter/event/IAP/offer family and timed eligibility",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-systems/SYSTEMS.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "commerce",
+      "originalBuild": "Hitapps 1.26.2 or cross-game research",
+      "knownLimit": "Native offer family configs/thresholds exist, exact real eligible offer triggers and payouts UNKNOWN 27 Nov: Buy All subfeature: per-variant calendar, options snapshot, purchase pins, priority conditions and eligibility enum. Generic native bodies and live values unresolved. Evidence: https://github.com/DanilaH/mini-games-kit/blob/13315d7fcd2fbb4a62dc1d2e3b352cba9086655c/research/games/association-solitaire/2026-11-27-hitapps-commerce/README.md"
+    },
+    {
+      "id": "unico-win-and-task-streak",
+      "name": "Unico distinct win streak versus task streak progression",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "meta",
+      "originalBuild": "Unico video S3 (build unverified)",
+      "knownLimit": "S3 distinct task and win streak screens; win-loss resets and grants not exercised #128/#130: signed public 1.1.10/code37 candidate and native method catalog exist; trusted publisher signer and original device execution UNKNOWN (2026-11-23-unico-native-candidate/README.md). Candidate metadata does not upgrade original-source tier. 27 Nov consumer/provenance audit: Distinct observed tracks; offline consumer reset/thresholds are own, not source. Original signing trust remains unverified; source candidate read-only investigation recorded in https://github.com/DanilaH/mini-games-kit/blob/8130ba2fa1e420acaa29325dda695c7aa5f459d3/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md 27 Nov successful project CI 45888593172: SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC, Candidate regular-win event excludes Daily, pending gift/claim and conditional milestone rollback; distinct task pools, sequential gating and task/day/streak claims. Publisher attribution remains UNKNOWN; original evidence tier unchanged. Full candidate register and handoff: https://github.com/DanilaH/mini-games-kit/blob/d7789bcce481e18a13293c8065509cd5fb5c0b6a/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "ui-motion-audio-coin",
+      "name": "Hitapps/AZUR card movement, sound, completion, coin flights, feedback",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-ui-feel-native/README.md",
+      "evidenceTier": "METADATA",
+      "surface": "feel",
+      "originalBuild": "AZUR 1.3.3.8 metadata and Hitapps/AZUR/Unico recorded UX comparison",
+      "knownLimit": "The cited AZUR audit verifies 10 UI/audio feel type schemas via IL2CPP metadata, NOT executable native timing/body parity; phones untested"
+    },
+    {
+      "id": "hitapps-ingame-streak",
+      "name": "Hitapps move/collection in-game coin streak",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "economy",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Streak 4→2,5→3,6→4,7→5 is verified from video; edge cases Undo and native coin route not fully replayed 26 Nov: exact source regular/reject/stock gates, Home and PlayStack resolved branches, repeat final tier and snapshot Undo, Reverted rule; native matrices and win-flow streak coin anchors. Complete producer fact0/coin accumulation+refund and device remain unknown. See research/games/association-solitaire/2026-11-26-streak-combo-native/README.md",
+      "additionalEvidence": [
+        "research/games/association-solitaire/2026-11-26-streak-combo-native/README.md"
+      ]
+    },
+    {
+      "id": "hitapps-gold-rush-event",
+      "name": "Hitapps Gold Rush timed golden-card collection event",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "events",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "First-attempt x2 and 90-card/20000 visible example, not universal active event balance 26.11 exact compiled gold placement parameters, independent Unity RNG selection, health4, separate initial vs runtime hidden eligibility; actual event active amount, schedule, full health/bonus and economy remain unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/bbd57ddf0dbc0240f5b9e17c9f0822c5dc25a8cf/research/games/association-solitaire/2026-11-26-hitapps-golden-generator/README.md 26.11 recursive pass: separate GoldenCards runtime decay, activation, count and event numeric kernels now verified. No source proof of coin payout, event tier, first-attempt grant, real config or live schedule. Do not equate activated flag with money receipt. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/ 26.11 exact-source event pass: Integrate GoldenCard activation with shared Cascade token buffer, first-gold/difficulty plan, final multiplier/overflow and idempotent event reward; no analytics payout inference. Static original/model evidence; token execution matrices not reached. See 2026-11-26-hitapps-events-native/README.md",
+      "additionalEvidence": [
+        "research/games/association-solitaire/2026-11-26-hitapps-events-native/README.md"
+      ]
+    },
+    {
+      "id": "hitapps-puzzle-gallery",
+      "name": "Hitapps Puzzle Journey multi-picture gallery progression",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Gallery with six images in video; separate identity from timed PuzzleEvent not source-joined"
+    },
+    {
+      "id": "hitapps-cascade-events",
+      "name": "Hitapps cascade-event orchestration and event hooks",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-systems/SYSTEMS.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "events",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Native golden applier uses CascadeEventsHook; no full scheduler/remote config or cadence 26.11 exact-source event pass: Build single-active event lifecycle, weekly schedule with explicit own boundary, category/gold sources, tentative→final tokens, stage progression and claim queue. Static original/model evidence; token execution matrices not reached. See 2026-11-26-hitapps-events-native/README.md",
+      "additionalEvidence": [
+        "research/games/association-solitaire/2026-11-26-hitapps-events-native/README.md"
+      ]
+    },
+    {
+      "id": "hitapps-digging-event",
+      "name": "Hitapps Digging event system",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/3e4ace47f7661535f3408bad0b3fa721a2641fd3/research/games/association-solitaire/2026-11-27-hitapps-meta-rewards/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "events",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Native grid/index/margin/gates matched. Authored first launch, later seeded placement (200 attempts + authored fallback), rectangle finds, durability, bonuses, mole chains, stage rewards. Exact seed hash/PRNG, failed fallback, full chain/claim and live maps/config unknown."
+    },
+    {
+      "id": "hitapps-lucky-wheel",
+      "name": "Hitapps LuckyWheel prize system",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/3e4ace47f7661535f3408bad0b3fa721a2641fd3/research/games/association-solitaire/2026-11-27-hitapps-meta-rewards/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Native float32 cutoff, min-spin gate, segment flags and upgrade branch matched. Staged deactivation, final repeated sectors, task quotas/used IDs and reward/save flow statically recovered. Full task draw/expiry/receipt, probability display and live weights unknown."
+    },
+    {
+      "id": "hitapps-endless-treasure",
+      "name": "Hitapps EndlessTreasure event system",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/3e4ace47f7661535f3408bad0b3fa721a2641fd3/research/games/association-solitaire/2026-11-27-hitapps-meta-rewards/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Native event config rotation matched. Configured Free/Rewarded/Paid step sequence and separate resource progress/pending awards recovered statically; full milestone claims, callback atomicity, schedules and live economy unknown."
+    },
+    {
+      "id": "hitapps-birthday-offer",
+      "name": "Hitapps BirthdayOffer contextual sale",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-systems/SYSTEMS.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "commerce",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Offer name/config present; triggering conditions and products unknown 27 Nov: Calendar editions, distinct show/cooldown/purchase state, priority selection, pins; no proven player-birthdate requirement. Live calendar unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/13315d7fcd2fbb4a62dc1d2e3b352cba9086655c/research/games/association-solitaire/2026-11-27-hitapps-commerce/README.md"
+    },
+    {
+      "id": "hitapps-decoy-offer",
+      "name": "Hitapps DecoyOffer contextual sale",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-systems/SYSTEMS.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "commerce",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Offer config present; real offer UI and eligibility unknown 27 Nov: Strict min-level/fresh notPaid gate, show cap, schedule, prioritized eligible content and pins. Prices and full lifecycle unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/13315d7fcd2fbb4a62dc1d2e3b352cba9086655c/research/games/association-solitaire/2026-11-27-hitapps-commerce/README.md"
+    },
+    {
+      "id": "hitapps-starter-offer",
+      "name": "Hitapps StarterOffer first-time offer",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-systems/SYSTEMS.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "commerce",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Config present; actual pricing, eligibility and available IAP unknown 27 Nov: Level interval, fresh vs active payer gate, offer-type scan/loop, content priority, pins. Live pricing and lifecycle unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/13315d7fcd2fbb4a62dc1d2e3b352cba9086655c/research/games/association-solitaire/2026-11-27-hitapps-commerce/README.md"
+    },
+    {
+      "id": "hitapps-meta-prewarm",
+      "name": "Hitapps pre-unlock/prewarm gate for meta screens",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-systems/SYSTEMS.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Source comparison currentLevel vs configuredUnlockLevel−1; actual unlock values unknown"
+    },
+    {
+      "id": "hitapps-daily-puzzle",
+      "name": "Hitapps daily puzzle availability — NOT yet verified (distinct from proven DailyRewards)",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "UNKNOWN",
+      "surface": "meta",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "S1 video and static Hitapps research prove DailyRewards, not a separately playable daily puzzle. Treat this as an evidence question; observed Unico daily puzzle is a separate verified feature."
+    },
+    {
+      "id": "hitapps-win-rewarded-offer",
+      "name": "Hitapps WinScreenRvReward offer policy",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-systems/SYSTEMS.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "monetization",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Config exists; actual payout formula/offer trigger and live activity unknown 27 Nov: Static exact total ceilf(f32(multiplier)*f32(level+streak)), extra=total-base; separate recent-payer override (seven placements), ordinary bucket and watch settlement. Live config/Android unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/13315d7fcd2fbb4a62dc1d2e3b352cba9086655c/research/games/association-solitaire/2026-11-27-hitapps-commerce/README.md"
+    },
+    {
+      "id": "hitapps-inapp-shop",
+      "name": "Hitapps shop and purchasable booster/soft currency offers",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-systems/SYSTEMS.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "commerce",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "ShopConfig/SoftCurrencyConfig/StarterOfferConfig compiled; KYC/store prices and activation unknown 27 Nov: Offer purchase pins, product+screen show accounting, NoAds restore/revoke/receipt metadata. No actual store fulfillment/refunds tested. Evidence: https://github.com/DanilaH/mini-games-kit/blob/13315d7fcd2fbb4a62dc1d2e3b352cba9086655c/research/games/association-solitaire/2026-11-27-hitapps-commerce/README.md"
+    },
+    {
+      "id": "hitapps-ingame-banner",
+      "name": "Hitapps gameplay banner advertising placement",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "ads",
+      "originalBuild": "Hitapps 1.26.2 / recorded gameplay",
+      "knownLimit": "Banner seen during gameplay; placement/eligibility/SDK revenue unknown"
+    },
+    {
+      "id": "azur-card-dictionary",
+      "name": "AZUR word-definition card reader and unlock",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "ux",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Dictionary appears level4 in video; text/word catalog is protected content, don't copy"
+    },
+    {
+      "id": "azur-localized-move-budget",
+      "name": "AZUR source-verified locale-scaled and rounded move budget",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/e07817bddbd393bb709413a1d55b765998fdf83f/research/games/association-solitaire/2026-11-20-core-source-proof/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "balance",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "GetAdjustedMovesForCurrentLocale at native 0x262e4a8 uses 5*ceil(M*L/(5E)) with positive source M and English/local word counts, capped INT32_MAX; real enabled locale and remote flags UNKNOWN Native GetLocalizedWordCount calls CardSpriteLoader.TryGetLoadedSpriteCount (positive art-count gate) in addition to locale word data; statically packaged 33 theme banks show varying member counts. Actual enablement or original device M/E/L values not observed; see https://github.com/DanilaH/mini-games-kit/blob/1d7011a692d2146eb7aac0cadb84b6f9a2509acc/research/games/association-solitaire/2026-11-20-azur-packaged-art-locale/README.md. Original numeric E/L/adjusted moves values can now be captured by exact native RVA hooks, but none were observed on real Android. Capture status: https://github.com/DanilaH/mini-games-kit/blob/82499604c157f957074c65380b0ef47e06a4c92e/research/games/association-solitaire/2026-11-20-azur-runtime-oracle/README.md."
+    },
+    {
+      "id": "azur-stock-side-setting",
+      "name": "AZUR bottom/right deck layout toggle without game reset",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "ux",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Real video shows intact state after change; exact geometry adaptive banner behavior varies"
+    },
+    {
+      "id": "azur-remote-level-overrides",
+      "name": "AZUR LevelConfigManager ApplyRemoteOverrides / server content assignments",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-azur-static/README.md",
+      "evidenceTier": "METADATA",
+      "surface": "content",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Remote handlers exist; no actual response/config captured"
+    },
+    {
+      "id": "azur-combo-streak",
+      "name": "AZUR ComboStreak progression",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/a3f3b112c170bff6addd8cc39674feafef61c2b1/research/games/association-solitaire/2026-11-25-azur-combo-producers-lifecycle/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "meta",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Original AZUR 1.3.3.8 SHA-verified ARM64/metadata: compiled fallback feature unlock5, slots4..8, one parsed 5-step source reward track 2/4/7/10/15 coins; StartLevelSeries→PickRandomTrack→BuildSeries, completion increments stage and slot count. NEW 2026-11-24 typed MoveSummary source proof: five byte fields IsCardRelocation(bit0), IsDeckDraw(bit8), InvolvesWildCard(bit16), PlacedOnCardOrFoundation(bit24), SkippedPlayableWasteCard(bit32), with original ctor MethodDef413. IsProductiveMove requires relocation+placed without wild `(flags&0x01010001)==0x01000001`; HandleMoveExecuted resets on draw+skippedPlayable `(flags&0x100000100)==0x100000100` BEFORE productivity, invalid moves have separate reset. Original reward enum Coins/Hint/Undo/Definition/Shuffle/Joker/Moves; Moves type6 accumulates pending +0x48 and separate commit, not immediate grant. Actual board-event producer/gesture mapping, wild meaning, Undo/recycle, active remote track, stage after fifth, original device/runtime/animation and live rewards remain UNKNOWN. Own current Hitapps-style streak PRODUCT_ADAPTED. Evidence: research/games/association-solitaire/2026-11-24-azur-combo-movesummary-typed-flags/README.md. Original PickRandomTrack uses shared Unity RNG; actual producer paths and global RNG consumption remain UNKNOWN. Older consumer statements are historical, see CURRENT.md. 25 Nov follow-up: Native exhausted moves waits 0.5s then pending_moves_reward gate with timeout 6 scaled seconds; force release commits all pending then active-game defeat recheck. Normal kind6 StepComplete commits moves, level start clears counters. Exact producer, live track, duplicate/save/Undo/win/restart semantics UNKNOWN. PR211 own typed predicates and five coin stages exist; pending Moves lifecycle not implemented in combo.ts. Evidence: https://github.com/DanilaH/mini-games-kit/blob/6d8c51f8b2f6c2d9b0e1315ab49d3a7ef040cb13/research/games/association-solitaire/2026-11-25-azur-unlimited-ladder-recovery-combo/README.md 25 Nov P30 producer/lifecycle pass: GameMove Type0 draw, Type1/2 relocation, Type3 reset excluded by bridge. Wild from target top, immediately beneath source or moved stack Joker; productive target foundation or occupied column. Skip only pre-draw non-Joker waste with legal unlocked occupied non-Joker compatible target, not empty column or category->empty foundation. ResetDeck and Undo use distinct paths, no MoveExecuted; Undo leaves Combo, source positive handler no edge dedupe. Reset clears fill only. BuildSeries clamps slots and reward index, repeats 8/15 after fifth under compiled fallback. OnLevelStarted clears pending and selects fresh track; DTO no Combo fields, loaded-board level-start event path static not runtime observed. Victory waits 1s then combo_animation (6 scaled s timeout/ForceRelease); source sink adapter -> BuyMoves. Active remote tracks, actual runtime event delivery/purchase/animations/save, indirect host instance and all special producer paths UNKNOWN. Consumer PR211 finite fifth-stage, broad waste predicate, virtual Joker and anti-farm dedupe/persisted progress are PRODUCT_ADAPTED; retain old saves, prepare versioned delta. Evidence: https://github.com/DanilaH/mini-games-kit/blob/a3f3b112c170bff6addd8cc39674feafef61c2b1/research/games/association-solitaire/2026-11-25-azur-combo-producers-lifecycle/README.md 26 Nov: exact owner XAPK reacquired on consumer CI; original ARM64 productive/handler, stage clamp/index, reward/pending commit, fixed-stage loop, positive budget writes verified; prior typed producer/lifecycle findings preserved. Full Android/remote/atomic payout unknown; local r1 adapted policy unchanged. See research/games/association-solitaire/2026-11-26-streak-combo-native/README.md",
+      "additionalEvidence": [
+        "research/games/association-solitaire/2026-11-26-streak-combo-native/README.md"
+      ]
+    },
+    {
+      "id": "azur-unlimited-moves-offer",
+      "name": "AZUR unlimited-moves continuation option",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/6d8c51f8b2f6c2d9b0e1315ab49d3a7ef040cb13/research/games/association-solitaire/2026-11-25-azur-unlimited-ladder-recovery-combo/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "monetization",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Exact native purchased continuation calls SetUnlimited(true) then saves; persisted GameStateData.unlimitedMoves Boolean restored on reload; SpendMove/RefundMove bypass finite budget but adjust used; Reset clears flag. No 60s timer in bounded methods. Other commercial entitlements, external expiry, refund and original Android runtime UNKNOWN; consumer timed adaptation retained. 25 Nov follow-up: Native ShouldShowUnlimitedMovesOffer counts stock+waste+column cards excluding foundations >= compiled threshold11; selected SKU price and service availability gate, click rechecks. Matching purchase success/restored -> SetUnlimited+save; failure cleanup. Actual remote thresholds, receipts, purchase/restore runtime and other entitlement lifetimes UNKNOWN. Own timed adaptation preserved. Evidence: https://github.com/DanilaH/mini-games-kit/blob/6d8c51f8b2f6c2d9b0e1315ab49d3a7ef040cb13/research/games/association-solitaire/2026-11-25-azur-unlimited-ladder-recovery-combo/README.md"
+    },
+    {
+      "id": "azur-offer-campaign",
+      "name": "AZUR OfferCampaignService native contextual event dispatcher, source-qualified eligibility and presentation gates",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/c76c5b842d76462ad53fa1338a8feb09aae48c12/research/games/association-solitaire/2026-11-22-azur-welcome-milestone/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "commerce",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Original ARM64/IL2CPP authenticates eight direct NotifyTrigger callers for seven source enum trigger values: SessionStarted0, LevelStarted1, LevelCompleted2 (passes currentLevel-1), LevelFailed3, NoValidMoves4, OutOfCoins5 and OutOfBooster6 from both Definition and Hint; Manual7 has enum entry but direct caller not identified. Native NotifyTrigger calls IsTriggerEligibleForDefinition, CanActivate, CanShow, TryPresent; CanActivate compiled gates are player level, session count, time since install, purchased-product veto, activation/show counts and cooldown; CanShow independently gates active-not-expired state, repeat show cooldown, level and show limits; these are conditional gates, NOT original runtime active campaigns, on-screen paid offers, provider checkouts or source SKU/price verification. Native original Android and remote cohorts unknown. Subsequent original native selection: numeric priority DESC, ordinal campaignId ASC tie; NotifyTrigger calls List.Sort; TryPresent selects registered windowId presenter with global OnOfferShowRequested fallback, then only on TRUE presenter return activates if needed, increments in-activation and total shows, timestamps and persists state. HandlePurchaseSucceeded branches to HandlePurchase; matching productIds deactivate eligible active campaigns. These are source-static callbacks, not observed successful UI, vendor priority values, live checkout, actual provider receipt verification or crash-atomic rights. Source embedded Welcome definition is conditionally upserted by ConfigureDefinitions/GetDefinitions; priority=5000, max total 2 shows/2 activations, both trigger lists [OutOfCoins5,SessionStarted0]. RegisterDefaultPresenters makes 3 calls, source handlers include booster coins, booster hint/shop, WelcomeWindow. Offer campaign runtime serialization uses authenticated Unity JsonUtility.ToJson→PlayerPrefs.SetString/Save, Load uses PlayerPrefs.GetString; not remotely trusted IAP."
+    },
+    {
+      "id": "azur-fullscreen-ads-clock",
+      "name": "AZUR in-level/interstitial start and shared fullscreen cooldown clock",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/6d8c51f8b2f6c2d9b0e1315ab49d3a7ef040cb13/research/games/association-solitaire/2026-11-25-azur-unlimited-ladder-recovery-combo/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "ads",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Exact original AZUR 1.3.3.8 native: menu unconditional within common gate; theme flag default false; level_start true and complementary level_end (including failure caller); startup captured once at Apply; shared realtime fullscreen clock, default L3/120s/120s; banner L2. Optional theme AdBreakMessage flag false, reward0, duration3s. Actual remote config, runtime, SDK show and frequency UNKNOWN. 25 Nov follow-up: Native ordinary interstitial close vs FailedToShow distinct closure; one-shot isCompleted, rewardAfterClose flag and config positive -> AddCoins(ad/ad_break_interstitial); failure no coins. Default compensation false/0. Does not prove SDK shown attribution, live callback or Unico equivalent. Same product director, compensation option requires separate verified policy/settlement, not fabricated earned receipt. Evidence: https://github.com/DanilaH/mini-games-kit/blob/6d8c51f8b2f6c2d9b0e1315ab49d3a7ef040cb13/research/games/association-solitaire/2026-11-25-azur-unlimited-ladder-recovery-combo/README.md Proactive earned-moves eligibility uses same session startup/shared fullscreen cooldown remaining, default <=30s and 30s display; actual shown shifts timer. Evidence: https://github.com/DanilaH/mini-games-kit/blob/b551921741f81ccfbb2ba97b5debfd50bd5b4bca/research/games/association-solitaire/2026-11-25-azur-proactive-rewarded-ilrd/README.md"
+    },
+    {
+      "id": "azur-ad-revenue-attribution",
+      "name": "AZUR MobileAdAdapter/AppsFlyer impression-level revenue callbacks",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/b551921741f81ccfbb2ba97b5debfd50bd5b4bca/research/games/association-solitaire/2026-11-25-azur-proactive-rewarded-ilrd/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "ads",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Original callbacks banner/interstitial/rewarded route to separate AppsFlyer wrappers/common USD revenue sender and Firebase LogAdImpression; banner prefilter composite creative/revenue/network/unit and 2s scaled time; cache clear >=101. Runtime paid delivery/accuracy UNKNOWN. Consumer durable outbox exists; new UUID per banner callback cannot establish actual SDK-event dedup; don't copy lossy source heuristic."
+    },
+    {
+      "id": "azur-cosmetics",
+      "name": "AZUR card backs, visual settings and themed appearance rewards",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-retention-loops/README.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "meta",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Back rewards and UI bundles/source enum present; full cosmetics catalog not audited"
+    },
+    {
+      "id": "unico-coffee-break",
+      "name": "Unico Coffee Break mid-party interruption and +3 coin display",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "ads",
+      "originalBuild": "Unico recorded gameplay (version unavailable)",
+      "knownLimit": "Video shows in-game break with +3 coin after return; cannot equate with opt-in rewarded #128/#130: signed public 1.1.10/code37 candidate and native method catalog exist; trusted publisher signer and original device execution UNKNOWN (2026-11-23-unico-native-candidate/README.md). Candidate metadata does not upgrade original-source tier.; S3 shows two pauses in one Daily, 183s apart, not proof of universal interval/cap. Repeated pauses explicitly required by owner #210; source callback and active config unknown. 27 Nov consumer/provenance audit: Current consumer r4 shares action-bound interstitial pause in Campaign/Daily and no +3 grant. Preserve #210; actual source trigger/callback unknown. Original signing trust remains unverified; source candidate read-only investigation recorded in https://github.com/DanilaH/mini-games-kit/blob/8130ba2fa1e420acaa29325dda695c7aa5f459d3/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md 27 Nov successful project CI 45888593172: SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC, Candidate AdBreakPopup reward-enable/count clamp, coin grant method, local/global caps, category/level trigger and skip-after-play-on fields; actual callback/config unknown. Publisher attribution remains UNKNOWN; original evidence tier unchanged. Full candidate register and handoff: https://github.com/DanilaH/mini-games-kit/blob/d7789bcce481e18a13293c8065509cd5fb5c0b6a/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-daily-fortune",
+      "name": "Unico Daily Fortune card/reward selection with extra rewarded try",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "meta",
+      "originalBuild": "Unico recorded gameplay (version unavailable)",
+      "knownLimit": "Video shows option; reward probability and redemption not verified #128/#130: signed public 1.1.10/code37 candidate and native method catalog exist; trusted publisher signer and original device execution UNKNOWN (2026-11-23-unico-native-candidate/README.md). Candidate metadata does not upgrade original-source tier. 27 Nov consumer/provenance audit: Current isolated trial 4/6/10 and three slots is own model; original odds, pool and retry semantics unknown. Original signing trust remains unverified; source candidate read-only investigation recorded in https://github.com/DanilaH/mini-games-kit/blob/8130ba2fa1e420acaa29325dda695c7aa5f459d3/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md 27 Nov successful project CI 45888593172: SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC, Candidate distinct DailyMinigameContext saved cycle/attempts, max(0,count-used), free-first and configured cards/rewards; separate layered FortuneCardsService clover event retained as a candidate system. Publisher attribution remains UNKNOWN; original evidence tier unchanged. Full candidate register and handoff: https://github.com/DanilaH/mini-games-kit/blob/d7789bcce481e18a13293c8065509cd5fb5c0b6a/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-rewarded-theme",
+      "name": "Unico seasonal Halloween theme via video offer",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "meta",
+      "originalBuild": "Unico recorded gameplay (version unavailable)",
+      "knownLimit": "Try Now with video badge observed; exact entitlement and ad callback unknown #128/#130: signed public 1.1.10/code37 candidate and native method catalog exist; trusted publisher signer and original device execution UNKNOWN (2026-11-23-unico-native-candidate/README.md). Candidate metadata does not upgrade original-source tier. 27 Nov consumer/provenance audit: Own 24h amber trial distinct from video Halloween reward; original permanent/temporary grant unknown. Original signing trust remains unverified; source candidate read-only investigation recorded in https://github.com/DanilaH/mini-games-kit/blob/8130ba2fa1e420acaa29325dda695c7aa5f459d3/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md 27 Nov successful project CI 45888593172: SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC, Candidate catalogue available for follow-up; exact entitlement/acquisition and callback still unresolved. Publisher attribution remains UNKNOWN; original evidence tier unchanged. Full candidate register and handoff: https://github.com/DanilaH/mini-games-kit/blob/d7789bcce481e18a13293c8065509cd5fb5c0b6a/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-vip",
+      "name": "Unico VIP membership/premium offers",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "commerce",
+      "originalBuild": "Unico recorded gameplay (version unavailable)",
+      "knownLimit": "VIP offer in video but no successful payment/receipt or platform policy #128/#130: signed public 1.1.10/code37 candidate and native method catalog exist; trusted publisher signer and original device execution UNKNOWN (2026-11-23-unico-native-candidate/README.md). Candidate metadata does not upgrade original-source tier. 27 Nov consumer/provenance audit: Retain VIP and ten public product names; actual receipt/offer selection still unknown. Original signing trust remains unverified; source candidate read-only investigation recorded in https://github.com/DanilaH/mini-games-kit/blob/8130ba2fa1e420acaa29325dda695c7aa5f459d3/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md 27 Nov successful project CI 45888593172: SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC, Candidate difficulty/failure offer variants mapped for deeper analysis; no live price, offer timing or IAP activation established. Publisher attribution remains UNKNOWN; original evidence tier unchanged. Full candidate register and handoff: https://github.com/DanilaH/mini-games-kit/blob/d7789bcce481e18a13293c8065509cd5fb5c0b6a/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-redeal-restart",
+      "name": "Unico failure Retry deals a different board with same topics",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "core",
+      "originalBuild": "Unico recorded gameplay (version unavailable)",
+      "knownLimit": "Video shows changed visible cards and budget on next daily attempt; exact randomization/relief cause unknown #128/#130: signed public 1.1.10/code37 candidate and native method catalog exist; trusted publisher signer and original device execution UNKNOWN (2026-11-23-unico-native-candidate/README.md). Candidate metadata does not upgrade original-source tier. 27 Nov consumer/provenance audit: Rules4 campaign alternative issuance is not original Daily retry; original seed and budget unknown. Original signing trust remains unverified; source candidate read-only investigation recorded in https://github.com/DanilaH/mini-games-kit/blob/8130ba2fa1e420acaa29325dda695c7aa5f459d3/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md 27 Nov successful project CI 45888593172: SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC, Candidate LevelProvider daily override and asset-count path; exact retry generation/budget unknown. Publisher attribution remains UNKNOWN; original evidence tier unchanged. Full candidate register and handoff: https://github.com/DanilaH/mini-games-kit/blob/d7789bcce481e18a13293c8065509cd5fb5c0b6a/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-double-reward",
+      "name": "Unico post-win Double It reward action",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "monetization",
+      "originalBuild": "Unico recorded gameplay (version unavailable)",
+      "knownLimit": "Button on result; actual rewarded grant/bonus multiplication not shown #128/#130: signed public 1.1.10/code37 candidate and native method catalog exist; trusted publisher signer and original device execution UNKNOWN (2026-11-23-unico-native-candidate/README.md). Candidate metadata does not upgrade original-source tier. 27 Nov consumer/provenance audit: Prior video shows base50, Double It and one 7-move/+14 sample; source multiplier scope not proved. Original signing trust remains unverified; source candidate read-only investigation recorded in https://github.com/DanilaH/mini-games-kit/blob/8130ba2fa1e420acaa29325dda695c7aa5f459d3/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md 27 Nov successful project CI 45888593172: SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC, Candidate WinPopup requests RV and callback finalizes/refreshes; exact multiplied reward component unresolved. Publisher attribution remains UNKNOWN; original evidence tier unchanged. Full candidate register and handoff: https://github.com/DanilaH/mini-games-kit/blob/d7789bcce481e18a13293c8065509cd5fb5c0b6a/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-daily-puzzles",
+      "name": "Unico date-based daily challenge and calendar",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "meta",
+      "originalBuild": "Unico recorded gameplay (version unavailable)",
+      "knownLimit": "Daily puzzle observed; actual recurring bank/rotation unknown #128/#130: signed public 1.1.10/code37 candidate and native method catalog exist; trusted publisher signer and original device execution UNKNOWN (2026-11-23-unico-native-candidate/README.md). Candidate metadata does not upgrade original-source tier. 27 Nov consumer/provenance audit: Own 28-day pool is modulo date with fixed same-day layout, original daily retry and day generation unknown. Original signing trust remains unverified; source candidate read-only investigation recorded in https://github.com/DanilaH/mini-games-kit/blob/8130ba2fa1e420acaa29325dda695c7aa5f459d3/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md 27 Nov successful project CI 45888593172: SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC, Candidate 28-day completion, missed-day and ad-unlock, reward count/reset paths; separate login calendar retained as additional candidate. Publisher attribution remains UNKNOWN; original evidence tier unchanged. Full candidate register and handoff: https://github.com/DanilaH/mini-games-kit/blob/d7789bcce481e18a13293c8065509cd5fb5c0b6a/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "unico-loss-dialog",
+      "name": "Unico no-moves result with video/coins/Retry options",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "ux",
+      "originalBuild": "Unico recorded gameplay (version unavailable)",
+      "knownLimit": "Screen seen; exactly +10 for 1500 or video in sample, not default for our economy #128/#130: signed public 1.1.10/code37 candidate and native method catalog exist; trusted publisher signer and original device execution UNKNOWN (2026-11-23-unico-native-candidate/README.md). Candidate metadata does not upgrade original-source tier. 27 Nov consumer/provenance audit: Keep owner +10/120 continuation, source video +10/1500 sample is not a default. Original signing trust remains unverified; source candidate read-only investigation recorded in https://github.com/DanilaH/mini-games-kit/blob/8130ba2fa1e420acaa29325dda695c7aa5f459d3/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md 27 Nov successful project CI 45888593172: SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC, Candidate catalogue available; exact loss offer config and settlement not established. Publisher attribution remains UNKNOWN; original evidence tier unchanged. Full candidate register and handoff: https://github.com/DanilaH/mini-games-kit/blob/d7789bcce481e18a13293c8065509cd5fb5c0b6a/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "azur-structured-long-campaign",
+      "name": "AZUR 2000-stage structure with seven-step late-cycle geometry and semantic rotation",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-azur-static/BUDGET_MODEL.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "content",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "2000 levels and 551–2000 seven-position repetition of four shapes; dynamic stock seed not reconstructed"
+    },
+    {
+      "id": "azur-purchase-receipts",
+      "name": "AZUR purchase confirmation and processed-transaction persistence",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-azur-static/README.md",
+      "evidenceTier": "METADATA",
+      "surface": "commerce",
+      "originalBuild": "AZUR 1.3.3.8",
+      "knownLimit": "Handler method names exist but crash-atomic reward persistence not proven Original WelcomeOfferWindow purchaseSucceeded/restored/failed each guard IsRelevantWelcomeOfferProduct, clear UI waiting and restore interactivity; source UpdatePurchaseFlowTimeout uses max(configTimeout,5s). This is NOT verified provider receipt, grant/ack or crash-safe financial ledger; see kit source milestone original native report."
+    },
+    {
+      "id": "unico-themes-and-skins",
+      "name": "Unico themes Default/Coral/Earth and unlock progression",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "meta",
+      "originalBuild": "Unico recorded gameplay (version unavailable)",
+      "knownLimit": "Visible theme selection; store unlock and permanent grant conditions unknown #128/#130: signed public 1.1.10/code37 candidate and native method catalog exist; trusted publisher signer and original device execution UNKNOWN (2026-11-23-unico-native-candidate/README.md). Candidate metadata does not upgrade original-source tier. 27 Nov consumer/provenance audit: Own palette and unlocks distinct from original theme catalog/rights. Original signing trust remains unverified; source candidate read-only investigation recorded in https://github.com/DanilaH/mini-games-kit/blob/8130ba2fa1e420acaa29325dda695c7aa5f459d3/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md 27 Nov successful project CI 45888593172: SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC, Candidate catalogue available; asset/entitlement behavior not promoted to original evidence. Publisher attribution remains UNKNOWN; original evidence tier unchanged. Full candidate register and handoff: https://github.com/DanilaH/mini-games-kit/blob/d7789bcce481e18a13293c8065509cd5fb5c0b6a/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md"
+    },
+    {
+      "id": "azur-iap-product-catalog",
+      "name": "AZUR authenticated local 41-SKU product catalog: consumer/nonconsumer types",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-source-packaging/IAP_CATALOG.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "commerce",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "41 local product IDs, 28 consumable/13 nonconsumable; empty payout/storeID arrays; no subscription SKU in this asset, not proof of live SKU availability"
+    },
+    {
+      "id": "azur-iap-helper-ladder",
+      "name": "AZUR five-tier SKU offer family for Hint/Undo/Definition/Boosters",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-source-packaging/IAP_CATALOG.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "commerce",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Four product families each have Min/Min2/More/NoAds/NoAds+More tiers; live UI/amount granted/buy rates UNKNOWN"
+    },
+    {
+      "id": "azur-iap-no-ads",
+      "name": "AZUR standalone and mixed-bundle ad-removal entitlements",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/d6ad1b7ea0f0f3b8d78373a2d2c5bfb346b22e29/research/games/association-solitaire/2026-11-23-azur-noads-native/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "commerce",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Original AZUR 1.3.3.8 SHA-verified ARM64: IsAdsDisplayAllowed checks platform flag and !persisted PlayerData.IsAdsRemoved; ordinary banner + interstitial routes call it, rewarded eligibility separate (no direct NoAds call). PurchaseRewardHandler.TryHandleNoAdsFallback conditionally calls SetAdsRemoved(true), MarkPackageAsGiven and MarkOfferPurchased. Live SKU entitlements, signed purchase receipt, refunds and active ad configs UNKNOWN. Consumer distinct interstitial-only scope PRODUCT_ADAPTED."
+    },
+    {
+      "id": "azur-iap-coin-packs",
+      "name": "AZUR eight coin package product tiers",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-source-packaging/IAP_CATALOG.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "commerce",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Eight local packaged denominations; price fields are local numeric values not store prices or legal product access"
+    },
+    {
+      "id": "azur-iap-coin-offer-series",
+      "name": "AZUR Coins Offer 1 Time / Next1 / Next2 SKU series",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-source-packaging/IAP_CATALOG.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "commerce",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Three distinct named SKUs; labels do not prove transition order, personalized pricing or activation"
+    },
+    {
+      "id": "azur-iap-premium-bundles",
+      "name": "AZUR Silver/Gold/Diamond premium item bundles",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-source-packaging/IAP_CATALOG.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "commerce",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Three product IDs verified; contents, redemption and eligibility are UNKNOWN"
+    },
+    {
+      "id": "azur-iap-welcome-offer",
+      "name": "AZUR Welcome Offer SKU separate from Hitapps starter offer",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/c76c5b842d76462ad53fa1338a8feb09aae48c12/research/games/association-solitaire/2026-11-22-azur-welcome-milestone/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "commerce",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Exact AZUR original ARM64 proves CONDITIONAL OfferCampaignService.EnsureWelcomeOfferDefinitions native built-in with priority=5000, maxTotalShows=2, maxTotalActivations=2, two 2-item activation/display arrays [OutOfCoins=5,SessionStarted=0], no default show cooldown, plus WelcomeOfferWindow UI routes for succeeded/restored/failed SKU matching and >=5s purchase-flow timeout. Actual enabled state, lifetime, productIDs, original Android display, provider receipts and reward contents are UNKNOWN. Local IAP asset has Welcome concept but storeIDs/payouts empty."
+    },
+    {
+      "id": "azur-iap-unlimited-moves-tiers",
+      "name": "AZUR Unlimited Moves/+ /++ SKU ladder (product catalog)",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/6d8c51f8b2f6c2d9b0e1315ab49d3a7ef040cb13/research/games/association-solitaire/2026-11-25-azur-unlimited-ladder-recovery-combo/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "commerce",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Three local products; actual purchased entitlement duration and unlimited-moves gameplay semantics not recovered; 25 Nov native success/save and attempt Boolean are verified in https://github.com/DanilaH/mini-games-kit/blob/f4542d287d17fc085eb2e8e874bd49415a2dedfd/research/games/association-solitaire/2026-11-25-azur-ad-director-unlimited/README.md but per-SKU entitlement scope/duration remains UNKNOWN. 25 Nov follow-up: NATIVE_STATIC: original SKU suffixes and amounts in offer tier1=200 default overrideable, tier2=800, tier3=2000; Resolve selects nonpayer or option<=0 tier1, payer option1 tier2, option2 tier3, option>=3 tier2 until purchased then tier3. Compiled UnlimOptionSet=3; no proof of three timed durations. Shared attempt Unlimited success/save. All SKU grant transactions, remote, live receipts and effective price UNKNOWN; current consumer 20/120/1440-minute rights PRODUCT_ADAPTED and preserved. Local SKU pricing evidence retained in 2026-11-16-source-packaging/IAP_CATALOG.md. Evidence: https://github.com/DanilaH/mini-games-kit/blob/6d8c51f8b2f6c2d9b0e1315ab49d3a7ef040cb13/research/games/association-solitaire/2026-11-25-azur-unlimited-ladder-recovery-combo/README.md"
+    },
+    {
+      "id": "azur-definition-consumable",
+      "name": "AZUR dictionary/Definition as separately stocked consumable assistance",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/5ef479201e957b79a6d63e33c7c05eb5583f1b6e/research/games/association-solitaire/2026-11-25-azur-helper-economy/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "help",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "AZUR video shows reader and finite/intro unlimited access; exact price and charge lifecycle not isolated; IAP catalog confirms Definition product family\n25 Nov helper economy supplement: Source-local 3 charges, unlock4, 250/+1 coin path, exact unlock free, locale gate, separate reader TryUseHint; earned credits then spends one for pending query. Live remote/runtime and paid SKU grants unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/5ef479201e957b79a6d63e33c7c05eb5583f1b6e/research/games/association-solitaire/2026-11-25-azur-helper-economy/README.md\nEarlier video evidence: https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md"
+    },
+    {
+      "id": "azur-free-shop-coin-claim",
+      "name": "AZUR shop free 200-coin UTC-date claim and subsequent rewarded 400-coin offer",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/1a867be240cee70123e169ad510ae64535cf25e9/research/games/association-solitaire/2026-11-22-azur-native-free-vs-rewarded/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "economy",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Original ARM64 verifies separate free +200 and earned +400 callbacks, UTC day key, source-compiled reward cap 10/UTC date and 300s gap. Owner original video S2 confirms +200 wallet and next video+400 UI only. Actual live remote config, SDK reward callbacks, original platform clock-fraud and 400 earned payout NOT executed."
+    },
+    {
+      "id": "azur-variable-category-sizes",
+      "name": "AZUR unequal category lengths inside a single deal",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-14-gameplay/deep/references/S2_FINDINGS.txt",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "core",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Recorded S2 level2 includes 4/5/5/7 category sizes, contrasted with uniform current campaign groups; not a claim about universal distribution"
+    },
+    {
+      "id": "hitapps-mixed-word-image-cards",
+      "name": "Hitapps mixed word/text and image cards in the same association format",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "content",
+      "originalBuild": "Hitapps Solitaire Associations Journey 1.26.2/code3742 (S1 player recording; native source version not independently aligned to video)",
+      "knownLimit": "Video confirms examples in one session, not image coverage/editorial source for every category"
+    },
+    {
+      "id": "hitapps-language-change-restart",
+      "name": "Hitapps language switch restarts puzzle while keeping spent wallet/helpers",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "ux",
+      "originalBuild": "Hitapps Solitaire Associations Journey 1.26.2/code3742 (S1 player recording; native source version not independently aligned to video)",
+      "knownLimit": "S1 shows Russian switch and unchanged spent tokens; exact save migrations and multi-locale content policy UNKNOWN"
+    },
+    {
+      "id": "hitapps-win-multiresource-payout",
+      "name": "Hitapps simultaneous win resources: coins, keys, piggy-bank and puzzle fragments",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "economy",
+      "originalBuild": "Hitapps Solitaire Associations Journey 1.26.2/code3742 (S1 player recording; native source version not independently aligned to video)",
+      "knownLimit": "One result shows +50 coins, +5 keys, +150 piggy, +2 puzzle fragments; no universal reward formula or ledger dedupe proven"
+    },
+    {
+      "id": "azur-remaining-moves-coin-bonus",
+      "name": "AZUR leftover moves to reward currency conversion at victory",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/1139017f488c7c3b1993e7be1ee7ec5601c713fc/research/games/association-solitaire/2026-11-23-azur-victory-reward-native/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "economy",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Three observed wins imply 5 coins per remaining move; inference from displayed balances not native backend formula Original SHA-bound #132 verifies compiled defaults remaining-move reward enabled, coefficient 5, difficulty base tiers 25/50/100/200, fallback 100, AddCoins before presentation. Actual enabled flags, difficulty cohort, original Android and live economy UNKNOWN. Earlier evidence: https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md."
+    },
+    {
+      "id": "azur-card-animation-controller",
+      "name": "AZUR per-card motion: move/flip/shake/click and cancellation",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-ui-feel-native/README.md",
+      "evidenceTier": "METADATA",
+      "surface": "feel",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Exact CardAnimator methods/fields verified in IL2CPP metadata only; no native body timings or source-behavior parity"
+    },
+    {
+      "id": "azur-coin-flight-animator",
+      "name": "AZUR inbound/outbound coin flights with timeout and landing feedback",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-ui-feel-native/README.md",
+      "evidenceTier": "METADATA",
+      "surface": "feel",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "CoinsFlyAnimator method/field names verified; numerical durations and actual animation ownership not recovered"
+    },
+    {
+      "id": "azur-victory-reward-sequencer",
+      "name": "AZUR victory transition, pending claims, reward flights and next-level reveal",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-ui-feel-native/README.md",
+      "evidenceTier": "METADATA",
+      "surface": "feel",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "VictoryPanelController lifecycle method names verified; not proof of native execution ordering or actual timing Later #131 narrow NATIVE_STATIC proof: coin landing Sound(3) then RevealNextLevelRoutine, conditional foreground ForceRevealNextLevel; one video corroboration. Full controller remains metadata-tier; actual durations/cancel paths UNKNOWN."
+    },
+    {
+      "id": "azur-button-haptic-feedback",
+      "name": "AZUR separate button press/exit scale and Light/Medium/Heavy haptic feedback",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-18-ui-feel-native/README.md",
+      "evidenceTier": "METADATA",
+      "surface": "feel",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "ButtonScaleTween/WorldPressScaleTween/AudioHapticService metadata only, not native measured tactile latency Later #131 narrow NATIVE_STATIC proof: Light on normal PlaceCards/draw, Medium on forced placement, Heavy on rejected drag. Full ButtonScaleTween/WorldPressScaleTween remains metadata-tier; timings and measured physical intensity UNKNOWN."
+    },
+    {
+      "id": "azur-shuffle-animation-controller",
+      "name": "AZUR center rotation/hold animation for Shuffle helper",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/aa8340cfdec50d66502fbf9234f358ca15ee5921/research/games/association-solitaire/2026-11-21-azur-shuffle-hint-native/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "feel",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "GameController gate/source Shuffle result precedes UI ShuffleAnimationController.Play; cancels previous coroutine and restores alpha or refresh fallback. Actual frame timings, visual capture and live original client not executed."
+    },
+    {
+      "id": "hitapps-invalid-transfer-feedback",
+      "name": "Hitapps invalid target explanation with no hidden move penalty",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "ux",
+      "originalBuild": "Hitapps Solitaire Associations Journey 1.26.2/code3742 (S1 player recording; native source version not independently aligned to video)",
+      "knownLimit": "S1 invalid drop shows message without changing budget in sampled scene; not all invalid input classes independently observed"
+    },
+    {
+      "id": "azur-locked-helper-discovery",
+      "name": "AZUR helper unlock discovery, equality-level training and contextual acquisition director",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/5ef479201e957b79a6d63e33c7c05eb5583f1b6e/research/games/association-solitaire/2026-11-25-azur-helper-economy/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "ftue",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "S2 pre-unlock Undo and Shuffle button behavior observed; actual helpful ability use not exercised in sample\n25 Nov helper economy supplement: Source-local unlocks Hint2/Undo6/Definition4/Shuffle10; free-use equality + infinity, locked/disabled states, action/locale checks. Initial 500 coins and 3 charges each; prices 250/100/250/250. Inventory->coin +1 (auto-use from zero)->eligible rewarded->shop. Configured timed RV subfeature: global Android enable false, XCount0, level60s/per-kind600s/window15s; cached boosted earned grant, close no grant. Live overrides, replay/device, crash atomicity unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/5ef479201e957b79a6d63e33c7c05eb5583f1b6e/research/games/association-solitaire/2026-11-25-azur-helper-economy/README.md\nEarlier video evidence: https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md"
+    },
+    {
+      "id": "azur-localized-definition-packs",
+      "name": "AZUR per-locale Addressables dictionary packs and incremental topic streaming",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/4b916c834e99b9208d194e2838dc2c082898ed2d/research/games/association-solitaire/2026-11-16-source-packaging/README.md",
+      "evidenceTier": "ASSET_VERIFIED",
+      "surface": "content",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "36 locales and 468 local definition bundles; remote address list is developer HostingService, not observed live CDN; ownership/translation QA pending Separate original themes dictionary analysis: 33 bundled language theme banks × 4539 identical theme IDs; EN/RU member counts differ for 1357 themes, corresponding to source-counterfactual total card differences on 1687/2000 authored rows. The earlier 36-locale/468-definition-bundle catalog is a DIFFERENT asset family. Actual original runtime locale/remote state UNKNOWN. Proof https://github.com/DanilaH/mini-games-kit/blob/1d7011a692d2146eb7aac0cadb84b6f9a2509acc/research/games/association-solitaire/2026-11-20-azur-packaged-art-locale/README.md."
+    },
+    {
+      "id": "azur-deck-draw-and-recycle",
+      "name": "AZUR native Deck DrawNextCard/Reset/CanReset, card visibility and recycle cycle",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/e07817bddbd393bb709413a1d55b765998fdf83f/research/games/association-solitaire/2026-11-20-core-source-proof/README.md",
+      "knownLimit": "Original stock pop-last, waste reverse-to-stock, card hidden and cycle increment verified on ARM64; exact UI/order semantics with other modifiers and live callbacks UNKNOWN",
+      "originalBuild": "AZUR 1.3.3.8/code244"
+    },
+    {
+      "id": "azur-defeat-vs-no-valid-move",
+      "name": "AZUR separate budget defeat vs no-valid-action gate",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/6d8c51f8b2f6c2d9b0e1315ab49d3a7ef040cb13/research/games/association-solitaire/2026-11-25-azur-unlimited-ladder-recovery-combo/README.md",
+      "knownLimit": "GameManager.CheckAvailableMoves after native DrawCardFromDeck/MoveCard checks NOT victory, MoveValidator.HasAnyValidMove FALSE and MovesSystem.HasMovesLeft TRUE before optional delegate field +0x70, separate from CheckDefeat at budget exhaustion. MoveValidator Joker useless predicate includes >1 Joker bypass/hidden-source/foundation fallback and differs from hint. Actual delegate subscriber/early no-valid UI/remote state UNKNOWN and original Android unexecuted. Source-verified commercial downstream: GameController subscribes and forwards no-valid delegate to GameUIController.HandleNoValidMoves, which calls OfferCampaignService.NotifyTrigger(NoValidMoves=4, GetCurrentLevel) while budget positive; separate from LevelFailed. See original new native chain at commit dad3b36ddf176386289f3236c2ec4d8b469ba14e. 25 Nov follow-up: Reconfirmed positive-budget no-valid delegate vs exhausted defeat. No-valid NotifyTrigger(4); exhausted UI ShowOutOfMovesPanelDelayed. New related Combo gate defers defeat for settlement; original live result not executed. Evidence: https://github.com/DanilaH/mini-games-kit/blob/6d8c51f8b2f6c2d9b0e1315ab49d3a7ef040cb13/research/games/association-solitaire/2026-11-25-azur-unlimited-ladder-recovery-combo/README.md",
+      "originalBuild": "AZUR 1.3.3.8/code244"
+    },
+    {
+      "id": "azur-generate-deal-entrypoints",
+      "name": "AZUR GameManager GenerateCards / DealCards / DealCardsFromPreset native entry points",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/64a6871c4b0959d69ba23efb36e2e2b7f79f6e96/research/games/association-solitaire/2026-11-20-azur-dealer-bonus-body/README.md",
+      "knownLimit": "Exact original ARM64 body: InitializeGame calls GenerateCards then DealCards; DealCards uses single descending Fisher–Yates generic shuffle with Unity RandomRangeInt and distributes FirstColumnCards+c, revealing last each column and assigning remaining to stock. Separate preset path uses FindCardByPreset. Upstream Unity RNG state/seed, full preset serialization, remote inputs and original Android output UNKNOWN; partial native behavior != final-board parity. Separate level-one tutorial validated authored preset selection/fallback is tracked as azur-tutorial-preset-deal; no inference that presets govern ordinary later levels. Additional original ARM64 proof shows shared UnityEngine.Random.Range wrapper is also used by DailyBonus, ComboSeries, Joker and developer tooling; call timing and global RNG state remain UNKNOWN. Source: https://github.com/DanilaH/mini-games-kit/blob/1cee602843a0fdbdf83cb104ab94c55dd15f752a/research/games/association-solitaire/2026-11-20-azur-shared-rng-joker/README.md. New original native positive-path pre-shuffle card enumeration and art-dependent count override is independently tracked as azur-art-sprite-wordcount-override; source evidence https://github.com/DanilaH/mini-games-kit/blob/6ebc2c19798730e272ca6f8675dbccf6b7180e15/research/games/association-solitaire/2026-11-20-azur-art-sprite-card-count/README.md; exact original Android selected theme sprites and final layout still UNKNOWN. Source ABI for original numeric board capture independently verified (12 native methods/25 fields/7 IL2CPP exports). An opt-in exact-XAPK Frida probe can record actual Unity Random.Range returns and pre/post original board for at least two level loads; ANDROID ORIGINAL EXECUTION NOT PERFORMED, zero samples. Runtime gate and comparator: https://github.com/DanilaH/mini-games-kit/blob/82499604c157f957074c65380b0ef47e06a4c92e/research/games/association-solitaire/2026-11-20-azur-runtime-oracle/README.md. CORRECTION original native DealCards creates separate List<Card> copied from manager.allCards, shuffles ONLY the temporary copy and places cards from temporary list in column-major order then stock; GameManager.allCards is not the shuffled result. Previous original oracle comparator expected mutation of allCards and could falsely reject real parity; corrected v2 checks columns+stock and original allCards preservation, with positive source column/reveal/board invariants. Original XAPK 14 exact instruction and 8 branch anchors verified; 0 original Android captures. Research proof: https://github.com/DanilaH/mini-games-kit/blob/5e4588c4a58befd46358a62c10d364de68a76e40/research/games/association-solitaire/2026-11-20-azur-deal-copy-correction/README.md. 26.11 exact native restart clears saved game and reenters load/fresh dealer, matching saved non-L1 path restores state; regex level_(digits)_config and per-level whole-config override, locale-adjusted moves caller proven. Missing ID returns null in bounded lookup. Global RNG/live overrides/board output unknown. Evidence: https://github.com/DanilaH/mini-games-kit/blob/cdbfea62e83b9865ff5ab7067784c7de52309d9c/research/games/association-solitaire/2026-11-26-generation-native-closure/README.md",
+      "originalBuild": "AZUR 1.3.3.8/code244"
+    },
+    {
+      "id": "azur-bonus-lower-column",
+      "name": "AZUR bonus lower tableau column (not extra upper foundation slot)",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/228fb2b99b91f5be45a175151b0b6eab2eaf2c3b/research/games/association-solitaire/2026-11-20-azur-bonus-gates-and-reward/README.md",
+      "knownLimit": "Original ARM64 GameController.CreateBonusConfigForLevel checks type3 lower column remote enabled/minLevel, regular columns 3/4, prefab; saved board four flags retained on restore; separate coin balance/SpendCoins success and rewarded readiness UI routes; type-specific index unlock persisted via SaveCurrentGameState. UNKNOWN: current remote flags, prefab visibility/geometry, coin price, genuine SDK earned callback and original device behavior. 26.11 compiled enabled=true minimum7, coin enabled=true; key names and minimum clamp verified. Default counterfactual 1498/2000 with eligible column count and assumed prefab, not observed live frequency. Evidence: https://github.com/DanilaH/mini-games-kit/blob/cdbfea62e83b9865ff5ab7067784c7de52309d9c/research/games/association-solitaire/2026-11-26-generation-native-closure/README.md",
+      "originalBuild": "AZUR 1.3.3.8/code244"
+    },
+    {
+      "id": "hitapps-equality-three-stack-pair-placement",
+      "name": "Hitapps Equality-only 3-distinct-play-stack category-pair placement",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/7298a8d805b19e2bd31c9a336cda9a17654a0359/research/games/association-solitaire/2026-11-17-hitapps-rng-stacks/README.md",
+      "knownLimit": "Native flag enabled only by Equality=1; exactly three distinct indices via EmbeddedRandom.Next(playStackCount). Actual consumed RNG state/visible live usage UNKNOWN 26.11 original 301-word pair transform/clone verified: exchanges first stock category into selected stack position0 and matching stock Word/PuzzleTop/PuzzleBottom into position1; displaced cards become stock. Exact logicalState bits, failure boundaries, final original board and live activation open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/cdbfea62e83b9865ff5ab7067784c7de52309d9c/research/games/association-solitaire/2026-11-26-generation-native-closure/README.md 26.11 source CardState flags verified: Invisible0 Hidden1 Stock2 PlayStack4 HomeCategory8 Above16 Under32 Available64; exact flag composition of pair placement remains open. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-move-producer 26.11 original pair write slices executed with synthetic CardDto; caller Max(0,stackSize-position-1) verified. Incoming Hidden1 if positive distance else Above16|Available64=80; displaced Stock2, containerIdx0. Full normal exchange model available; all failure and special-state cases/runtime not certified. Evidence: https://github.com/DanilaH/mini-games-kit/blob/8f95b66fb390f06275d353301eedf765f824fb01/research/games/association-solitaire/2026-11-26-hitapps-placement-predicates/README.md Follow-up 26.11 exact ComputeDealtPlayStackCardState leaf 8 native cases: positive1, zero80, negative100 (negative unreachable through Max(0,...) in ordinary exchange). Evidence: https://github.com/DanilaH/mini-games-kit/blob/b1fe7f73c43e68c3193a8891d52aeb170c846da9/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md",
+      "originalBuild": "Hitapps 1.26.2/code3742"
+    },
+    {
+      "id": "hitapps-feature-seed-one-time-reshuffle",
+      "name": "Hitapps feature-level seed re-shuffle once before gated Lockers/Frozen/Bound",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/7298a8d805b19e2bd31c9a336cda9a17654a0359/research/games/association-solitaire/2026-11-17-hitapps-shuffle-features/README.md",
+      "knownLimit": "First applicable Shuffle feature may reroll with FeatureLevelSeed and context.LevelShuffled blocks subsequent rerolls; after-failed-feature board may already be mutated; remote configs UNKNOWN",
+      "originalBuild": "Hitapps 1.26.2/code3742"
+    },
+    {
+      "id": "hitapps-initial-shuffle-final-pipeline",
+      "name": "Hitapps phase-separated ordered feature appliers (Initial Shuffle Final)",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/7298a8d805b19e2bd31c9a336cda9a17654a0359/research/games/association-solitaire/2026-11-17-hitapps-final-phase/README.md",
+      "knownLimit": "Initial Paywall/Ordered; Shuffle Locker/Frozen/Bound; Final Golden/StarterBooster. Order values are priorities not unlock levels; live source config UNKNOWN",
+      "originalBuild": "Hitapps 1.26.2/code3742"
+    },
+    {
+      "id": "hitapps-negative-seed-request-path",
+      "name": "Hitapps negative requested seed triggers a fresh randomized seed",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/7298a8d805b19e2bd31c9a336cda9a17654a0359/research/games/association-solitaire/2026-11-16-hitapps-native-pass3/README.md",
+      "knownLimit": "ShuffleLevelWithSeed(seed<0) takes random-seed helper branch distinct from direct EmbeddedRandom constructor's negative-seed behavior; exact source entropy and selected future seed UNKNOWN",
+      "originalBuild": "Hitapps 1.26.2/code3742"
+    },
+    {
+      "id": "hitapps-puzzle-top-bottom-cards",
+      "name": "Hitapps special PuzzleTop/PuzzleBottom/Joker card type distribution (beyond ordinary words)",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/b77af51259a85b8f6302c8ee3a5f7a5405bab954/research/games/association-solitaire/2026-11-23-hitapps-public-acquisition/P11_P12_ORIGINAL_NUMERIC_PREDICATES_2026-11-23.md",
+      "knownLimit": "CardType enum/proven source empty puzzle branch; 21 bundled levels excluded from ordinary parity due to special cards. Exact puzzle-card placement/interaction not reconstructed Original IsMatchingPair verifies equality of two nonzero +6 numeric tags, not orientation/category/adjacency/cost/UI; full placement and assembly lifecycle UNKNOWN. Earlier evidence: https://github.com/DanilaH/mini-games-kit/blob/7298a8d805b19e2bd31c9a336cda9a17654a0359/research/games/association-solitaire/2026-11-17-hitapps-allcards/README.md. 26.11 exact PlayStack formula uses resolved IsPuzzleIDMatched with category/availability/order flags, target Joker and explicit verdict. Full puzzle input computation, special distribution and assembly transitions still open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/8f95b66fb390f06275d353301eedf765f824fb01/research/games/association-solitaire/2026-11-26-hitapps-placement-predicates/README.md 26.11 static partition of puzzle stock/PlayStack halves and non-puzzle tableau, swap count Min chain, list processing and coordinate/state swap writes. Exact exchange cardinality and RNG consumption not yet fully bound. Evidence: https://github.com/DanilaH/mini-games-kit/blob/1a1c77661735811701cde5cb3fdc86769f40981f/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md Follow-up 26.11 exact positive redistribution kernel: nonempty PuzzleCards gate, collect Stock3/4, existing PlayStack halves A, target ceilf((S+A)/2)-A via ELF import, clamp to stock and non-puzzle tableau candidates, shuffle ordinary tableau list then stock halves once descending Fisher-Yates with same advanced EmbeddedRandom; exchange prefix, preserve coordinates/state. 81 original count slices and18 controlled shuffle loop tests. Whole original board/runtime/live config remain open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/b1fe7f73c43e68c3193a8891d52aeb170c846da9/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md 26.11 successful follow-up: IsPuzzleCard is nonzero PuzzleID over tested CardType 0..6 and tags 0/1/65535; Home rejects puzzle on ordinary path after bound and booster checks. Complete assembly and input derivation remain open. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-placement-overrides/ 26.11 recursive pass: native runtime top pair resolver checks containers2/3, last two cards, moved card membership, equal nonzero PuzzleID (static). 512 actual assembly-write rows: replacement Word1, category from first half, supplied order, tag zero, transfer move flag2. Container replacement helper, full activation and move cost/Undo remain open. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/",
+      "originalBuild": "Hitapps 1.26.2/code3742"
+    },
+    {
+      "id": "hitapps-bound-scissors-pattern",
+      "name": "Hitapps bound-card pattern includes scissors as separate release element",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/b77af51259a85b8f6302c8ee3a5f7a5405bab954/research/games/association-solitaire/2026-11-23-hitapps-public-acquisition/P11_P12_ORIGINAL_NUMERIC_PREDICATES_2026-11-23.md",
+      "knownLimit": "BoundCardPattern{id,boundCards,scissors} verified as config fields; scissors interaction, activation, moves cost and complete native rule UNKNOWN Exact native revealed-scissors dispatch 0 discard/1 cut/2 stop/other retry; full target legality, pattern semantics, enum names and runtime UNKNOWN. Earlier evidence: https://github.com/DanilaH/mini-games-kit/blob/7298a8d805b19e2bd31c9a336cda9a17654a0359/research/games/association-solitaire/2026-11-17-hitapps-shuffle-features/README.md. 26.11 CutTarget metadata enum None0/Single1/PlayerChoice2 recovered; exact invoked status-returning evaluator identity still unknown. GenerateCutMoves filters Attached && !Hidden and emits type4 dirty move; full pattern construction and actual player interaction not closed. Evidence: https://github.com/DanilaH/mini-games-kit/blob/8f95b66fb390f06275d353301eedf765f824fb01/research/games/association-solitaire/2026-11-26-hitapps-placement-predicates/README.md 26.11 original CanCarryScissors checks keyType==0; separate scissors positions, retained pair/scissors masks, reduction keeps equal positive count; commits Attached2/HasScissors1. Original gameplay target and entire failure path still open. Evidence: https://github.com/DanilaH/mini-games-kit/blob/1a1c77661735811701cde5cb3fdc86769f40981f/research/games/association-solitaire/2026-11-26-hitapps-special-patterns/README.md 26.11 recursive pass: separate upper-bound and scissors prefix duplicate rejection (actual 10 branch cases; generic comparer not yet concretely instantiated). Same-size nonempty arrays, lookup-before-reduce-before-commit, partial retention unchanged. Cut/Unbind/Discard writes now native-tested. Cross-list overlap semantics and costs/Undo open. Evidence: https://github.com/DanilaH/mini-games-kit/tree/main/research/games/association-solitaire/2026-11-26-hitapps-recursive-specials/",
+      "originalBuild": "Hitapps 1.26.2/code3742"
+    },
+    {
+      "id": "unico-magnet-helper",
+      "name": "Unico Magnet helper unlocked in FTUE (distinct from Hitapps starter stock booster)",
+      "evidenceTier": "VIDEO_OBSERVED",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/7298a8d805b19e2bd31c9a336cda9a17654a0359/research/games/association-solitaire/2026-11-09-reference/WORD_SOLITAIRE_VIDEO_ANALYSIS_2026-11-09.md",
+      "knownLimit": "S3 video shows level4 Magnet tooltip and glowing slot click instruction; actual activation, target selection, card movement and native algorithm NOT observed #128/#130: signed public 1.1.10/code37 candidate and native method catalog exist; trusted publisher signer and original device execution UNKNOWN (2026-11-23-unico-native-candidate/README.md). Candidate metadata does not upgrade original-source tier. 27 Nov consumer/provenance audit: P17 trial is Rules3-only, buried face-up waste source and one move are product adaptations, not source-proved. Original signing trust remains unverified; source candidate read-only investigation recorded in https://github.com/DanilaH/mini-games-kit/blob/8130ba2fa1e420acaa29325dda695c7aa5f459d3/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md 27 Nov successful project CI 45888593172: SIGNED_PUBLIC_CANDIDATE_NATIVE_STATIC, Candidate target command handles flip/tableau/stock Undo, economy spend and distinct Super Magnet win/pending claim/inventory; exact source pool/order/cost/Undo remains open. Publisher attribution remains UNKNOWN; original evidence tier unchanged. Full candidate register and handoff: https://github.com/DanilaH/mini-games-kit/blob/d7789bcce481e18a13293c8065509cd5fb5c0b6a/research/games/association-solitaire/2026-11-27-unico-mechanics/README.md",
+      "originalBuild": "Unico S3 recorded video; native build not authenticated"
+    },
+    {
+      "id": "azur-tutorial-preset-deal",
+      "name": "AZUR tutorial level-one authored card preset with validation, enable gate and ordinary-dealer fallback",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/b6be8d160ac21204fb0b2e862dcbacc62f5c059c/research/games/association-solitaire/2026-11-20-azur-preset-schema/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "ftue",
+      "originalBuild": "AZUR Word Solitaire 1.3.3.8/code244 ARM64",
+      "knownLimit": "Native AZUR 1.3.3.8 CardPresetLayout has IsEnabled, ordered columns and separate deckCards; CardPresetColumn has cards; CardPresetItem has themeId/wordIndex and wordIndex<0 denotes a category card (not just -1). GetTotalCardCount adds column-card lengths plus deck count. TutorialConfig.ValidatePreset returns success for null/disabled preset, delegates enabled config to CardPresetLayout.Validate. TutorialManager.ShouldUseCardPreset explicitly requires level==1; level-one tutorial dispatcher selects present/valid/enabled preset; InitializeGameWithPreset uses GenerateCards with null art-count map, then DealCardsFromPreset resolves theme/category/word keys via FindCardByPreset, lays ordered columns with last item revealed, initializes separate ordered stock. Exact full invalid/duplicate/error rules, original preset data, live activation and original Android final board still UNKNOWN; static source 8 method RIDs, 7 fields, 32 ARM64 instructions, 8 branch checks are not runtime parity. 26.11 restart/resume native distinction and per-level remote override verified; level-one preset remains separately gated, original runtime not executed. Evidence: https://github.com/DanilaH/mini-games-kit/blob/cdbfea62e83b9865ff5ab7067784c7de52309d9c/research/games/association-solitaire/2026-11-26-generation-native-closure/README.md"
+    },
+    {
+      "id": "azur-joker-random-column-insertion",
+      "name": "AZUR native Joker helper: choose bounded random lower tableau column, create/force-place card, clear Undo and signal success",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/1cee602843a0fdbdf83cb104ab94c55dd15f752a/research/games/association-solitaire/2026-11-20-azur-shared-rng-joker/README.md",
+      "originalBuild": "AZUR Word Solitaire: Categories 1.3.3.8/code244 original ARM64",
+      "knownLimit": "Original GameManager.AddJokerCard native: Unity Random.Range(0,min(configuredBound,tableauColumnCount)) selects GameBoard.GetColumn, constructs face-up card with discriminator 2, Column.PlaceCardForced, conditional UndoSystem.Clear; GameUIController.TryAddJokerCard reports RaiseJokerUsed only for nonnull result. UNKNOWN: original live unlock/price/SDK rewarded policy, configured bound and zero/no-target behavior, card enum semantics beyond method name, UI/Android/save/restart parity. Do not conflate with Hitapps Joker.\n25 Nov helper economy supplement: Source-local cost250, configured unlock10 (actual window entry not closed), stored uses first then one-time free flag; DailyBonus +1 stored; null coin insertion refunds, free entitlement restoration not observed. Preserve proof-before-consume. Evidence: https://github.com/DanilaH/mini-games-kit/blob/5ef479201e957b79a6d63e33c7c05eb5583f1b6e/research/games/association-solitaire/2026-11-25-azur-helper-economy/README.md"
+    },
+    {
+      "id": "azur-art-sprite-wordcount-override",
+      "name": "AZUR native art-sprite-count-conditioned category card multiplicity and cyclic word reference reuse",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/6ebc2c19798730e272ca6f8675dbccf6b7180e15/research/games/association-solitaire/2026-11-20-azur-art-sprite-card-count/README.md",
+      "originalBuild": "AZUR Word Solitaire: Categories 1.3.3.8/code244, exact ARM64 XAPK",
+      "knownLimit": "GameController.BuildArtCardCountsForThemes obtains strictly positive per-theme loaded CardSpriteData counts; normal InitializeGame passes override map to GenerateCards while level1 preset handler passes null. GenerateCards creates a category leader, uses effective member count from positive sprite override or original Words list length, selects each member reference with i % original word count and unique Card IDs; Theme.SetWordCount stores effective count. UNKNOWN original runtime loaded art packs/locale, visible card image/text variants and duplicates, full final cards/Unity RNG state, remote settings and original Android parity. Original numeric packaged-source audit: 90 local art sets, 490 Sprite refs, 89/90 match EN/RU words, exceptional ID385 5 words vs 6 sprites and only conditional +1 members in authored levels44/884/1290/1974. Preload lifecycle and live available art remain separately tracked as azur-async-theme-art-preload; proof https://github.com/DanilaH/mini-games-kit/blob/1d7011a692d2146eb7aac0cadb84b6f9a2509acc/research/games/association-solitaire/2026-11-20-azur-packaged-art-locale/README.md."
+    },
+    {
+      "id": "azur-async-theme-art-preload",
+      "name": "AZUR source-native level art-bundle preloading before card enumeration with loaded/missing count fallback",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/1d7011a692d2146eb7aac0cadb84b6f9a2509acc/research/games/association-solitaire/2026-11-20-azur-packaged-art-locale/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "core",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244, exact ARM64 original XAPK",
+      "knownLimit": "LoadAndStartLevel directly dispatches CardSpriteLoader.PreloadThemes (nonempty collection starts PreloadThemesCoroutine, empty invokes callback); later InitializeGameLogic builds per-theme positive loaded CardSpriteData counts for GenerateCards. Native GetLocalizedWordCount also calls TryGetLoadedSpriteCount so effective count can enter gated locale move budgeting. Original 90 packaged art bundles contain 490 verified Sprite refs; 89/90 art-set member counts equal EN/RU word refs, exceptional set385 contributes +1 card conditionally on levels44/884/1290/1974. UNKNOWN actual Android preload success/cache/remote state, callback ordering on failure, live localization gates, original seed/deal and visible art content. A read-only original Android probe for PreloadThemes and positive/out loaded Sprite counts is authored but never run on source: 0 original runtime observations, fail/retry callbacks and live asset manifests remain UNKNOWN. Tool: https://github.com/DanilaH/mini-games-kit/blob/82499604c157f957074c65380b0ef47e06a4c92e/research/games/association-solitaire/2026-11-20-azur-runtime-oracle/README.md."
+    },
+    {
+      "id": "azur-greedy-hint-order",
+      "name": "AZUR native MoveHintSystem five-stage local action priority with stock/recycle fallback",
+      "sourceEvidence": "https://github.com/DanilaH/mini-games-kit/blob/5022d48a273c92e40708233f4fc61fadd7b08751/research/games/association-solitaire/2026-11-22-azur-useful-moves/README.md",
+      "evidenceTier": "NATIVE_STATIC",
+      "surface": "help",
+      "originalBuild": "AZUR Word Solitaire Categories 1.3.3.8/code244 (XAPK SHA256 4990fa1a5d8dd2974e1105cf4c54fa28fad13a6f5cb197b562dfc10426cb83e4)",
+      "knownLimit": "Native FindAvailableMove five-class priority and MoveHintSystem.IsUselessJokerColumnToColumnMove are distinct from MoveValidator.IsUselessJokerColumnToColumnMove. Hint filters wouldUncoverHidden, alternate non-Joker stack and previous foundation opportunity; precise original Android chosen hint and live user outcome not fully recovered; source result not a winning-path proof. Numeric original native 17 method / 19 opcode / 14 call proof; PRODUCT_ADAPTED solver-backed consumer route remains default.\n25 Nov helper economy supplement: Acquisition and teaching source subfeature: local unlock2/3 initial/250 coins per charge, free at exact unlock; keep greedy action-selection evidence and consumer solver adaptation. Evidence: https://github.com/DanilaH/mini-games-kit/blob/5ef479201e957b79a6d63e33c7c05eb5583f1b6e/research/games/association-solitaire/2026-11-25-azur-helper-economy/README.md"
+    }
+  ],
+  "auditRevision": "2026-11-27-unico-candidate-crosswalk"
+}

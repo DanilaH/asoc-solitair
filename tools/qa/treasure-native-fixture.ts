@@ -4,10 +4,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { treasureFixture } from '../../tests/fixtures/treasure-266';
 import { claimTask, claimTaskMilestone, recordTaskSignal, scheduleTasks } from '../../src/domain/events/daily-tasks';
 import { grantShuffleIntro } from '../../src/domain/shuffle-progression';
+import { dailyTasksAvailable, RELEASE_UNLOCK } from '../../src/domain/progression';
 
 mkdirSync('.recording/issue266', { recursive: true });
 writeFileSync('.recording/issue266/native-fixture.json', JSON.stringify(treasureFixture()));
 
+const fontScale = treasureFixture(RELEASE_UNLOCK.tasks);
+if (!dailyTasksAvailable(fontScale)) throw Error('The font-scale fixture needs the actual Tasks unlock');
+fontScale.events = { schema: 1, events: [], clocks: {}, treasure: { archive: [], introSeen: true } };
+writeFileSync('.recording/issue266/font-scale-277.json', JSON.stringify(fontScale));
 
 const notification = treasureFixture();
 const progress = observeTreasureSave(notification, Date.UTC(2026, 11, 13, 11, 58));

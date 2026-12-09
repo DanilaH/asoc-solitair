@@ -326,6 +326,22 @@ test('UI250 all menu text150, exact balances and real helper routing',async({pag
    await page.locator('#daily-tasks-week-details').evaluate((e:HTMLDetailsElement)=>e.open=true);
    await scroll.evaluate(e=>e.scrollTop=e.scrollHeight);await audit(page,'text150-week-expanded',dialog);
    const last=page.locator('#daily-tasks-milestones button').last();await last.scrollIntoViewIfNeeded();await expect(last).toBeVisible();
+   const broken = await page.locator('#daily-tasks-milestones :is(.weektrack-status, .prize-count)').evaluateAll(elements => {
+    const range = document.createRange();
+    return elements.flatMap(element => {
+     const node = element.firstChild;
+     if (!node || !element.getBoundingClientRect().height) return [];
+     const value = node.textContent ?? '';
+     const start = Math.max(0, value.indexOf('брать'));
+     const glyphs = Array.from({ length: value.length - start }, (_, offset) => {
+      range.setStart(node, start + offset);
+      range.setEnd(node, start + offset + 1);
+      return Array.from(range.getClientRects()).at(-1)!;
+     });
+     return Math.max(...glyphs.map(rect => rect.top)) >= Math.min(...glyphs.map(rect => rect.bottom)) ? [value] : [];
+    });
+   });
+   expect(broken).toEqual([]);
   }
  }
  for(const amount of [0,99,100000,12345678,Number.MAX_SAFE_INTEGER]){

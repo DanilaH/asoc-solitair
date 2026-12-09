@@ -50,11 +50,21 @@ test('a paid hint stages the source before the destination, repeats for free and
   const baseline = await page.screenshot({ scale: 'css' });
   await page.touchscreen.tap(a.x, a.y); await page.locator('#hint').tap();
   await expect.poll(async () => (await read(page)).profile.hints).toBe(before.profile.hints - 1);
-  await page.clock.runFor(120);
-  const origin = await page.screenshot({ scale: 'css', path: test.info().outputPath('hint-source.png') });
-  expect(await changedStrip(origin, baseline, a, f.unit)).toBeGreaterThan(12);
-  expect(await changedStrip(origin, baseline, b, f.unit)).toBeLessThan(3);
-  await page.clock.runFor(650);
+  let peakSource = 0, earlyDestination = 0;
+  let origin = baseline;
+  // The source glow and the ghost fade at different rates. Sample the
+  // source-only phase, before the gesture starts travelling at 220 ms.
+  for (const elapsed of [48, 16, 16, 16, 16, 16, 16, 16]) {
+    await page.clock.runFor(elapsed);
+    const frame = await page.screenshot({ scale: 'css' });
+    const source = await changedStrip(frame, baseline, a, f.unit);
+    if (source > peakSource) { peakSource = source; origin = frame; }
+    earlyDestination = Math.max(earlyDestination, await changedStrip(frame, baseline, b, f.unit));
+  }
+  await test.info().attach('hint-source', { body: origin, contentType: 'image/png' });
+  expect(peakSource).toBeGreaterThan(12);
+  expect(earlyDestination).toBeLessThan(3);
+  await page.clock.runFor(610);
   const destination = await page.screenshot({ scale: 'css', path: test.info().outputPath('hint-destination.png') });
   expect(await changedStrip(destination, baseline, b, f.unit)).toBeGreaterThan(10);
   expect((await read(page)).attempt.board).toEqual(before.attempt.board);

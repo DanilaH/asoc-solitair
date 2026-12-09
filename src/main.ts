@@ -3549,7 +3549,8 @@ try {
           const amounts = document.createElement('span'); amounts.className = 'weektrack-rewards';
           for (const reward of [entry.prize, ...(entry.bundle ?? [])]) amounts.append(prizeToken(reward));
           threshold.textContent = String(entry.medals);
-          claim.append(art, threshold, amounts, Object.assign(document.createElement('small'), { className: 'weektrack-status', textContent: status }));
+          const inlineStatus = ready ? 'За\u00adбрать' : status;
+          claim.append(art, threshold, amounts, Object.assign(document.createElement('small'), { className: 'weektrack-status', textContent: inlineStatus }));
         } else claim.append(prizeIcon(entry.chest ? 'RandomBoostersChest' : entry.prize.kind), description,
           Object.assign(document.createElement('b'), { textContent: status }));
       } else claim.textContent = `${entry.medals} мед. · ${claimed ? 'Получено' : rewards}`;
@@ -4600,6 +4601,8 @@ try {
     if (event.animationName === 'combo-meter-complete') $('#streak').removeAttribute('data-combo-flash');
   }, domOptions);
   document.querySelectorAll('.sheet-body').forEach(body => body.addEventListener('scroll', () => cancelCoins(), domOptions));
+  if (notificationUi)
+    $('#treasure-intro').addEventListener('close', () => { void notificationUi.present(); }, domOptions);
   let wasBackground = runtime.activity.getBlockReasons().some(reason => reason === 'visibility' || reason === 'native-background');
   const unblock = runtime.activity.onBlockReasonsChange(() => {
     syncHomePresentation();

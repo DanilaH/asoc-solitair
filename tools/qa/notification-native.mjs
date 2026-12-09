@@ -16,6 +16,7 @@ const returning = gift || returnTier > 0;
 const scenario = returnTier ? 'return-d' + returnTier : rollover ? 'rollover' : gift ? 'gift' : treasure ? 'treasure' : reward ? 'reward' : 'daily';
 const daily = scenario === 'daily';
 const cold = !daily && process.env.ASOC_NRE_ANDROID_WARM !== '1';
+const warmIntro = !cold && returnTier > 0;
 const out = '.recording/issue274/android/' + scenario + (rollover && !cold ? '-warm' : '');
 const stateFile = 'shared_prefs/solitaire_notifications_v1.xml';
 const remote = '/sdcard/asoc-274-notification.mp4';
@@ -63,6 +64,10 @@ function tapNode(node) {
   const box = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
   assert(box, 'No actual target in the Android UI tree');
   adb('shell', 'input', 'tap', String(Math.floor((+box[1] + +box[3]) / 2)), String(Math.floor((+box[2] + +box[4]) / 2)));
+}
+function dumpUi(file) {
+  if (!adb('shell', 'uiautomator', 'dump', file).includes(file)) return '';
+  return adb('shell', 'cat', file);
 }
 const verifyPackage = () => {
   const apk = process.env.ASOC_QA_APK;
@@ -150,24 +155,26 @@ try {
     assert.equal(forecast?.target, String(episode));
     mark('committed forecast before entitlement', { tier: returnTier, episode, previousBoot: fixture.notifications.playClock.boot });
   }
-  if (!cold && returnTier) {
+  if (!cold && !daily) {
     // A committed projection precedes the last startup writes. Jumping the
     // clock before the game renders can move those writes into the alarm's
     // lead window and replace the envelope while it is being recorded.
     await until(() => {
       try {
-        adb('shell', 'uiautomator', 'dump', '/sdcard/asoc-nre-startup.xml');
-        return /resource-id="(?:home-play|treasure-intro-open)"/.test(
-          adb('shell', 'cat', '/sdcard/asoc-nre-startup.xml'));
+        const target = warmIntro ? 'treasure-intro-open' : 'home-play';
+        return dumpUi('/sdcard/asoc-nre-startup.xml').includes('resource-id="' + target + '"');
       } catch { return false; }
     }, 'Warm return did not finish the actual Home startup', 15);
+    mark('warm activity rendered', { treasureIntroOpen: warmIntro });
   }
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
-  if (returnTier) {
+  if (returnTier || rollover) {
     await until(() => {
       const focus = adb('shell', 'dumpsys', 'window').split('\n').find(line => line.includes('mCurrentFocus='));
       return focus && !focus.includes(pkg) && focus;
     }, 'The game did not leave the foreground before changing the clock', 20);
+  }
+  if (returnTier) {
     const controlled = expectedDue - 60_000;
     adb('shell', 'cmd', 'alarm', 'set-time', String(controlled));
     assert(Math.abs(clockRead() - controlled) < 20_000);
@@ -268,6 +275,17 @@ try {
   if (cold) assert.equal(appPid(), '', 'The shade tap must start a dead process');
   else assert.match(appPid(), /^\d+$/, 'The warm tap must resume the still-running app');
   tapNode(shade.title);
+  if (warmIntro) {
+    const later = await until(() => {
+      try {
+        const tree = dumpUi('/sdcard/asoc-nre-warm-intro.xml');
+        return tree.includes('resource-id="treasure-intro-open"') &&
+          (tree.match(/<node [^>]+/g) ?? []).find(node => node.includes('text="Позже"'));
+      } catch { return false; }
+    }, 'Warm tap did not resume the existing Treasure introduction', 12);
+    tapNode(later);
+    mark('dismissed the existing introduction after the warm shade tap');
+  }
   const after = await until(() => {
     try {
       const save = readSave();

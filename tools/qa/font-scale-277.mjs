@@ -18,12 +18,8 @@ assert.equal(adb('shell', 'sha256sum', installed).split(/\s+/)[0], sha256);
 assert.equal(manifest.commit, execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim());
 mkdirSync(out, { recursive: true });
 const report = { manifest, sha256, original, cases: {}, events: [] };
-const save = JSON.parse(readFileSync('.recording/issue266/native-fixture.json', 'utf8'));
+const save = JSON.parse(readFileSync('.recording/issue266/font-scale-277.json', 'utf8'));
 save.settings.reducedMotion = true;
-// Keep the same returning L16 player at every scale. The one-time Treasure
-// introduction can otherwise cover the Home tab after the first frame.
-save.events ??= { schema: 1, events: [], clocks: {} };
-save.events.treasure = { archive: [], introSeen: true };
 const reportPath = out + '/geometry.json';
 const flush = () => writeFileSync(reportPath, JSON.stringify(report, null, 2));
 const record = (name, data) => { report.events.push({ name, ...data }); flush(); };
@@ -40,6 +36,7 @@ const snapshot = (page, selectors) => page.evaluate(selectors => {
       hit: width && height ? node.contains(document.elementFromPoint(x + width / 2, y + height / 2)) : false };
   };
   return { viewport: [devicePixelRatio, innerWidth, innerHeight],
+    bannerReserve: round(document.querySelector('#banner-slot').getBoundingClientRect().height),
     textAdjust: getComputedStyle(document.documentElement).webkitTextSizeAdjust,
     elements: Object.fromEntries(selectors.map(selector => [selector, read(selector)])) };
 }, selectors);
@@ -85,8 +82,9 @@ async function waitBanner(page) {
   await page.waitForFunction(async () => {
     const slot = document.querySelector('#banner-slot');
     const native = await window.Capacitor.nativePromise('SolitaireAds', 'bannerDiagnostics', {});
-    return !slot.hidden && native.visible && window.getComputedStyle(document.documentElement)
-      .getPropertyValue('--banner-slot-height').trim();
+    // The usual slot can use its CSS fallback height. The custom property is
+    // set only when the measured native view needs a larger slot.
+    return !slot.hidden && slot.getBoundingClientRect().height > 0 && native.visible && native.rect.height > 0;
   }, null, { timeout: 35000 });
 }
 async function waitZoom(page, scale) {

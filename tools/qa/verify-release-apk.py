@@ -35,6 +35,10 @@ else:
                 or (expansion.get("first"), expansion.get("last"), expansion.get("geometries"), expansion.get("profiles")) != (201, 1000, 2400, 7200)
                 or not all(re.fullmatch(r"[a-f0-9]{64}", expansion.get(key, "")) for key in ("manifestSha256", "indexSha256"))):
             raise ValueError("Missing the certified extension bank")
+        if profile["androidVersionCode"] >= 100:
+            if (expansion.get("editorialRevision") != "extension1000-r2" or expansion.get("revisedProfiles") != 6786 or expansion.get("archivedProfiles") != 7200
+                    or not all(re.fullmatch(r"[a-f0-9]{64}", expansion.get(key, "")) for key in ("editorialSha256", "populationSha256"))):
+                raise ValueError("Missing the certified editorial revision")
     elif expansion is not None:
         raise ValueError("200-level archive must not claim an extension")
 if profile["apkVariant"] == "release" and profile["sdkMode"] == "live":

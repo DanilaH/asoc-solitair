@@ -3,7 +3,7 @@ import { matchTreasureNotification } from './domain/notifications/providers';
 import { createNotificationPresentation } from './app/notification-ui';
 import { claimReturnGift, giftReceipt, notificationExperience, notificationState, qualifyNotificationGuide,
   recordMeaningfulPlay, trackLifeNotification, type ClockSample } from './domain/notifications/state';
-import { themedSubjectArt } from './game/art';
+import { themedSubjectArt, extensionReaderArtwork } from './game/art';
 import { activeCozyCosmetic, cozyCosmetics } from './domain/cozy-cosmetics';
 import { applyCozySelection, createCozyWorkshop } from './app/cozy-workshop';
 import { collectionBalance, collectionView, collectionVisible, initializeCollection, recordCollectionWin, settleCollection, type CollectionSelection } from './domain/events/collection';
@@ -311,7 +311,7 @@ function peekCard(id: string | null, previewOnly = false, board?: Save['attempt'
   const stack=board?condensedReaderCards(id,board):[];
   $('#peek-stack-status').hidden=!stack.length;$('#peek-stack-status').textContent=stack.length?`Открытых карт: ${stack.length}. Полный список — в «Словах».`:'';
   $('#peek-title').textContent = content.title; $('#peek-description').textContent = content.description ?? '';
-  const artwork = cardArtwork(card, deal);
+  const artwork = cardArtwork(card, deal) ?? extensionReaderArtwork(card);
   $('#peek-description').hidden = !content.description; image.hidden = !artwork;
   if (artwork) { image.src = artwork; image.alt = card.text; } else image.removeAttribute('src');
   const zone = $('#inspect').getBoundingClientRect();
@@ -4508,7 +4508,7 @@ try {
       definition.textContent = `Связанное слово · ${definitionCount(save)}`;
       $('#definition-related').hidden = true;
       setInspect(false);
-      const image = $<HTMLImageElement>('#word-image'), artwork = cardArtwork(card, deal) ?? themedSubjectArt(card); image.hidden = !artwork;
+      const image = $<HTMLImageElement>('#word-image'), artwork = cardArtwork(card, deal) ?? extensionReaderArtwork(card) ?? themedSubjectArt(card); image.hidden = !artwork;
       if (artwork) { image.src = artwork; image.alt = card.text; }
       else image.removeAttribute('src');
       const content = cardReader(card, deal, save.attempt.board);

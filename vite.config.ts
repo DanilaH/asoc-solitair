@@ -3,6 +3,10 @@ import profile from './src/config/c8-release.json' with { type: 'json' };
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  if (env.VITE_ASOC_CAMPAIGN_1000 && !['0','1'].includes(env.VITE_ASOC_CAMPAIGN_1000)) throw Error('Invalid extension profile');
+  if (env.VITE_ASOC_CAMPAIGN_1000 === '1' && (env.VITE_ASOC_PROFILE !== profile.id || env.VITE_ASOC_CAMPAIGN_PLAYTEST ||
+      Object.keys(env).some(key => /^VITE_ASOC_ARCHIVE_|^VITE_HITAPPS_FIXTURES$/.test(key) && env[key] && env[key] !== '0')))
+    throw Error('Campaign expansion requires the ordinary release profile');
   if (env.VITE_ASOC_CAMPAIGN_PLAYTEST) {
     if (env.VITE_ASOC_PROFILE !== profile.id || !['azur21-v1','hybrid21-v1'].includes(env.VITE_ASOC_CAMPAIGN_PLAYTEST))
       throw Error('Unknown or unscoped campaign playtest');

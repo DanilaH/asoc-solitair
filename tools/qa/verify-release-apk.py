@@ -23,13 +23,23 @@ if playtest:
         raise ValueError("Expected an isolated historical campaign playtest")
 else:
     if (gameplay is None or gameplay.get("version") != "prerelease267-v1"
-            or gameplay.get("start") != 1 or gameplay.get("campaign") != 200 or gameplay.get("daily") != 400):
+            or gameplay.get("start") != 1 or gameplay.get("campaign") not in (200, 1000) or gameplay.get("daily") != 400):
         raise ValueError("Expected the accepted issue 267 gameplay policy")
     hybrid = gameplay.get("hybridBank") or {}
     if (hybrid.get("version") != "hybrid267-r1" or not isinstance(hybrid.get("levels"), int)
             or not 1 <= hybrid["levels"] <= 200 or not re.fullmatch(r"[a-f0-9]{64}", hybrid.get("sha256", ""))):
         raise ValueError("Missing the admitted hybrid campaign bank")
+    expansion = gameplay.get("extensionBank")
+    if gameplay["campaign"] == 1000:
+        if (not expansion or expansion.get("version") != "extension1000-r1"
+                or (expansion.get("first"), expansion.get("last"), expansion.get("geometries"), expansion.get("profiles")) != (201, 1000, 2400, 7200)
+                or not all(re.fullmatch(r"[a-f0-9]{64}", expansion.get(key, "")) for key in ("manifestSha256", "indexSha256"))):
+            raise ValueError("Missing the certified extension bank")
+    elif expansion is not None:
+        raise ValueError("200-level archive must not claim an extension")
 if profile["apkVariant"] == "release" and profile["sdkMode"] == "live":
+    if gameplay is None or gameplay.get("campaign") != 1000:
+        raise ValueError("New store build requires 1000 campaign levels")
     if gameplay.get("candidateIdentity") != "production":
         raise ValueError("Store build must use the production channel of the accepted gameplay policy")
     if (profile["packageId"] != "com.danilah.asocsolitair"

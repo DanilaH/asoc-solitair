@@ -14,4 +14,4 @@ export const CAMPAIGN_CORE_STAGE1 = releaseProfile?.policies.campaignCore === ca
   import.meta.env?.VITE_ASOC_ARCHIVE_227 !== '1';
 export const campaignCoreDealId = (id: string) =>
   /-core-stage1-v1(?:-(?:rc255-v1|prerelease267-v1))?(?:-heritage-v1)?(?:-topics260-v1)?(?:-m1)?$/.test(id) ||
-  /-hybrid267-r1-(?:standard|support|challenge)$/.test(id);
+  /-(?:hybrid267-r1|extension1000-r1)-(?:standard|support|challenge)$/.test(id);

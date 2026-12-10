@@ -1,0 +1,99 @@
+import { campaign1000Enabled } from '../config/campaign-extension';
+import { M1 } from '../config/economy';
+import { CAMPAIGN_CURRICULUM } from '../domain/campaign-curriculum';
+import { profileForFutureAttempt, startCampaignDirector } from '../domain/campaign-director';
+import type { CampaignDifficultyProfile } from '../domain/campaign-reserve';
+import type { Attempt, CampaignIssuance, Deal, Save } from '../domain/types';
+import { recordCoreRotation, rotationCandidates } from './campaign-core-stage1';
+import { hitappsGeometry } from './hitapps-r4-bank';
+import { EXTENSION_FIRST, EXTENSION_LAST, EXTENSION_PROFILES, extensionId, parseExtensionId, unpackExtension,
+  type ExtensionIndexRow, type PackedShard } from './campaign1000-codec';
+import rawIndex from './campaign1000-data/level-index.json' with { type: 'json' };
+
+// The existing synchronous Deal resolver is retained. Raw packed strings are in the
+// bundle, but only two neighboring shard dictionaries and four decoded levels are retained.
+const shards = import.meta.glob<string>('./campaign1000-data/*-*.txt', { eager: true, query: '?raw', import: 'default' });
+const index = rawIndex as ExtensionIndexRow[];
+const cache = new Map<number, PackedShard>();
+const levels = new Map<number, ExtensionEntry[]>();
+type ExtensionEntry = ReturnType<typeof unpackExtension> & { geometry: string; geometryId: string };
+const terms = (slots: number, columns: number) => ({
+  curriculum: CAMPAIGN_CURRICULUM as typeof CAMPAIGN_CURRICULUM, shufflePolicy: 'hidden-pool-r1' as const, shuffleCost: 'charge' as const,
+  randomJokerPreview: 1 as const, extraHelpers: { version: 1 as const, randomJokerCoins: M1.randomJoker, unlimitedCoins: M1.unlimited, unlimitedMs: 60_000 },
+  ...((slots === 3 || slots === 4 || columns === 3 || columns === 4) && { bonusSlots: {
+    ...(slots === 3 || slots === 4 ? { foundation: { coins: M1.upperSlot } } : {}),
+    ...(columns === 3 || columns === 4 ? { tableau: { coins: M1.lowerSlot } } : {}),
+  } }),
+});
+function getShard(level: number): PackedShard {
+  const first = EXTENSION_FIRST + Math.floor((level - EXTENSION_FIRST) / 20) * 20;
+  let shard = cache.get(first);
+  if (!shard) {
+    const raw = shards[`./campaign1000-data/${first}-${first + 19}.txt`];
+    if (!raw) throw Error(`Missing certified campaign shard L${first}`);
+    shard = JSON.parse(raw) as PackedShard;
+    if (shard[1].length !== 20 || shard[1].some((row, i) => row[0] !== first + i || row[4].length !== 3)) throw Error('Invalid campaign shard index');
+  }
+  cache.delete(first); cache.set(first, shard);
+  if (cache.size > 2) cache.delete(cache.keys().next().value!);
+  return shard;
+}
+export function extensionEntries(level: number): readonly ExtensionEntry[] {
+  if (!Number.isInteger(level) || level < EXTENSION_FIRST || level > EXTENSION_LAST) return [];
+  let result = levels.get(level);
+  if (!result) {
+    const shard = getShard(level), packed = shard[1][(level - EXTENSION_FIRST) % 20];
+    result = packed[4].flatMap(record => EXTENSION_PROFILES.map(profile => {
+      const entry = unpackExtension(shard, packed, record, profile);
+      const deal: Deal = { ...entry.deal, ...terms(packed[2], entry.deal.initial.tableau.length) };
+      return { ...entry, deal, geometry: hitappsGeometry(deal), geometryId: `extension1000-${level}-${entry.seed}` };
+    }));
+    if (new Set(result.map(entry => entry.deal.id)).size !== 9) throw Error(`Incomplete extension level ${level}`);
+  }
+  levels.delete(level); levels.set(level, result);
+  if (levels.size > 4) levels.delete(levels.keys().next().value!);
+  return result;
+}
+export function findExtensionDeal(id: string) {
+  const key = parseExtensionId(id);
+  if (!key) return;
+  return extensionEntries(key.level).find(entry => entry.deal.id === id)?.deal;
+}
+// Construct only the menu descriptors at startup, not 7200 Deals. Every field used by
+// gameplay resolves to the first real Standard certificate when accessed.
+export const extensionCampaign: readonly Deal[] = campaign1000Enabled ? index.map(([level, tier, seed, slots, columns, version, title], i) => {
+  if (level !== EXTENSION_FIRST + i) throw Error('Invalid extension level index');
+  const id = extensionId(level, seed, 'standard');
+  const resolve = () => {
+    const d = findExtensionDeal(id); if (!d) throw Error(`Missing base ${id}`); return d;
+  };
+  return { id, version, campaignLevel: level, title, difficultyTier: tier, editorialStatus: 'campaign1000-r1-editorial-review-open',
+    ...terms(slots, columns), campaignProfile: 'standard' as const,
+    get cards() { return resolve().cards; }, get initial() { return resolve().initial; },
+    get winningPath() { return resolve().winningPath; }, get hitapps() { return resolve().hitapps; },
+    get plannedReserve() { return resolve().plannedReserve; },
+  };
+}) : [];
+if (campaign1000Enabled && extensionCampaign.length !== EXTENSION_LAST - EXTENSION_FIRST + 1) throw Error('Incomplete extension campaign');
+
+export function selectExtensionDeal(save: Save, level: number, previous?: Attempt, previousDeal?: Deal): Deal {
+  const entries = extensionEntries(level);
+  const losses = previousDeal?.campaignLevel === level
+    ? (previous?.director?.previousLosses ?? 0) + Number(previous?.director?.exhausted || previous?.board.phase === 'exhausted') : 0;
+  const profile: CampaignDifficultyProfile = profileForFutureAttempt(save.campaignDirector ?? startCampaignDirector(), level, losses);
+  const matching = entries.filter(entry => entry.profile === profile);
+  if (matching.length !== 3) throw Error(`Missing ${profile} extension variants at L${level}`);
+  const candidates = rotationCandidates(matching, previous, previousDeal);
+  if (profile === 'support') candidates.sort((a, b) => a.cost - b.cost);
+  return candidates[0].deal;
+}
+export function extensionPassport(selected: Deal, target: Deal, profile: string, policy: string, previous?: Attempt): CampaignIssuance | undefined {
+  const key = parseExtensionId(selected.id);
+  if (!key) return;
+  const entry = extensionEntries(key.level).find(row => row.deal.id === selected.id);
+  if (!entry) throw Error('Unknown extension certificate');
+  return { version: 1, profile, policy, baseId: target.id, dealId: selected.id, baseBudget: entry.standardBudget,
+    effectiveBudget: selected.initial.movesLeft, source: 'certified-seed', equality: 'not-eligible',
+    rotation: recordCoreRotation(entry, previous), seed: { value: entry.seed, inputHash: entry.populationHash,
+      boardHash: entry.proof[2], routeHash: entry.proof[3] } };
+}

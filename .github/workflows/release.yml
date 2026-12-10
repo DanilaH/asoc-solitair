@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
       ASOC_AD_MODE: live
       ASOC_APK_VARIANT: release
       ASOC_OWNER_ADS_READY: ${{ vars.ASOC_OWNER_ADS_READY }}

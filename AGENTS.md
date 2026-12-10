@@ -1,5 +1,9 @@
 # Project contract
 
+## Scoped expansion candidate · 10 December 2026
+
+Issue #238 continues with the owner-requested append-only L201–1000 bank after Code98. The new candidate uses `VITE_ASOC_CAMPAIGN_1000=1`; legacy 200-level checks retain their scope. The 40 losslessly packed shards, versioned resolver, exact selector, director, rotation and manifest require focused actual-consumer acceptance before a full signed build. Preserve L1–200/Daily400, collection finale L200, pricing, ads, rewards, runtime pin, all 115/38/15/9 source entries and remaining physical/release gates. Editorial/Aa, full-domain economy, holdout and Android are OPEN; do not treat offline proof as final release admission. See docs/qa/campaign1000/INTEGRATION.md. #233 remains publication owner.
+
 ## Current repository baseline · 9 December 2026
 
 `main` contains the integrated Code94 (0.22.14) release-candidate history from PR #275. Use this branch for new development. [Content 6](docs/content/OPENING_V6.md) remains a historical baseline with its existing versioned save identities.

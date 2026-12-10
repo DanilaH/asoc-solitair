@@ -5,7 +5,7 @@ import { campaignDeals, campaignIssuance, selectCampaignDeal } from '../../src/c
 import { extensionArtRows, extensionSubjectArt } from '../../src/game/extension1000-art';
 import { cardArtwork, extensionReaderArtwork } from '../../src/game/art';
 import { cardReader } from '../../src/game/card-reader';
-import { dispatch, freshSave } from '../../src/domain/engine';
+import { dispatch } from '../../src/domain/engine';
 import { profileAt } from '../../tests/fixtures/functional-audit-225';
 import { observeTreasureSave } from '../../src/domain/events/treasure-settlement';
 import { serializeSave } from '../../src/platform/save-undo';
@@ -52,7 +52,7 @@ for(let level=201;level<=1000;level++) {
         }
         if(n===deal.winningPath.length)break;
         const result=dispatch(save,deal.winningPath[n],deal);
-        assert(result.accepted,result.reason); save=result.next;
+        assert(result.accepted,result.reason ?? 'dispatch rejected'); save=result.next;
       }
     }
   }
@@ -65,7 +65,7 @@ assert.equal(fixtures.length,10,'one real reader fixture per category');
 const boundaries=[200,999,1000].map(level=>{
   const base=campaignDeals[level-1],deal=selectCampaignDeal(profileAt(base),base);
   let save=prepare(profileAt(deal,'boundary-'+level),deal);
-  for(const command of deal.winningPath){const result=dispatch(save,command,deal);assert(result.accepted,result.reason);save=result.next;}
+  for(const command of deal.winningPath){const result=dispatch(save,command,deal);assert(result.accepted,result.reason ?? 'dispatch rejected');save=result.next;}
   assert.equal(save.attempt.board.phase,'won');
   assert.equal(decodeSave(serializeSave(save),findDeal).attempt.dealId,deal.id);
   return {level,save};

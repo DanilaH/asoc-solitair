@@ -43,6 +43,7 @@ jobs:
           path: |
             .recording/campaign1000-art
             test-results
+          include-hidden-files: true
           if-no-files-found: warn
   signed-rc:
     needs: web-art

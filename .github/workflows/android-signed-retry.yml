@@ -22,7 +22,7 @@ on:
         description: Previous signed RC APK SHA-256 (upgrade only)
         type: string
   push:
-    branches: ['qa/android-retry/**']
+    branches: ['qa/android-retry/**', '!qa/android-retry/campaign1000-editorial']
 permissions:
   contents: read
   actions: read

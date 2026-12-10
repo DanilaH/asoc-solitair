@@ -5,6 +5,7 @@ import type { CampaignDifficultyProfile } from '../domain/campaign-reserve';
 export const EXTENSION_FIRST = 201;
 export const EXTENSION_LAST = 1000;
 export const EXTENSION_VERSION = 'extension1000-r1';
+export type ExtensionRevision = 'r1' | 'r2';
 export const EXTENSION_PROFILES = ['support', 'standard', 'challenge'] as const;
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~!@';
 type Metadata = NonNullable<Board['hitapps']>['cards'][string];
@@ -16,14 +17,14 @@ export type PackedRecord = [seed: number, sourceId: string, version: number, tit
 export type PackedLevel = [level: number, tier: DifficultyTier, slots: number, cards: number[], records: PackedRecord[]];
 export type PackedShard = [Card[], PackedLevel[]];
 export type ExtensionIndexRow = [level: number, tier: DifficultyTier, seed: number, slots: number, columns: number, version: number, title: string];
-export const extensionId = (level: number, seed: number, profile: CampaignDifficultyProfile) =>
-  `campaign-ha4-${level}-${seed}-${EXTENSION_VERSION}-${profile}`;
+export const extensionId = (level: number, seed: number, profile: CampaignDifficultyProfile, revision: ExtensionRevision = 'r1') =>
+  `campaign-ha4-${level}-${seed}-extension1000-${revision}-${profile}`;
 export function parseExtensionId(id: string) {
-  const match = /^campaign-ha4-(\d+)-(\d+)-extension1000-r1-(support|standard|challenge)$/.exec(id);
+  const match = /^campaign-ha4-(\d+)-(\d+)-extension1000-(r1|r2)-(support|standard|challenge)$/.exec(id);
   if (!match) return;
-  const level = Number(match[1]), seed = Number(match[2]), profile = match[3] as CampaignDifficultyProfile;
-  if (!Number.isSafeInteger(level) || level < EXTENSION_FIRST || level > EXTENSION_LAST || !Number.isSafeInteger(seed) || seed < 1 || extensionId(level, seed, profile) !== id) return;
-  return { level, seed, profile };
+  const level = Number(match[1]), seed = Number(match[2]), revision = match[3] as ExtensionRevision, profile = match[4] as CampaignDifficultyProfile;
+  if (!Number.isSafeInteger(level) || level < EXTENSION_FIRST || level > EXTENSION_LAST || !Number.isSafeInteger(seed) || seed < 1 || extensionId(level, seed, profile, revision) !== id) return;
+  return { level, seed, profile, revision };
 }
 export function decodeExtensionRoute(s: string): BoardCommand[] {
   if (s.length % 2) throw Error('Invalid extension route length');

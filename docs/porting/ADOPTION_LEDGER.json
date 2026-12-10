@@ -2229,6 +2229,8 @@
     "scope": "append-only L201–1000, 2400 geometries, 7200 profiles",
     "status": "IN_PROGRESS",
     "evidence": "docs/qa/campaign1000/INTEGRATION.md",
-    "remaining": "Actual consumer CI, editorial/Aa, economy, holdout, physical Android and release admission; 115 source features retained."
+    "editorialRevision": "extension1000-r2",
+    "editorialEvidence": "docs/qa/campaign1000/EDITORIAL_R2.md",
+    "remaining": "R2 focused actual-consumer CI, art and human editorial review, no-optional economy deficit, six late peaks, Android and release admission; 115 source features retained."
   }
 }

@@ -1,7 +1,7 @@
 name: Campaign1000 focused acceptance
 on:
   push:
-    branches: ['qa/android-retry/campaign1000-integration']
+    branches: ['qa/android-retry/campaign1000-integration', 'qa/android-retry/campaign1000-editorial']
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,6 +42,10 @@ jobs:
           MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
           ASOC_KIT_OFFLINE_CACHE: '1'
       - run: npm run typecheck
+      - if: matrix.first == 201
+        run: npm run qa:porting
+      - if: matrix.first == 201
+        run: npm run build
       - run: npx vite build --ssr tools/qa/verify-campaign1000.ts --outDir .recording/campaign1000-verify
       - run: node .recording/campaign1000-verify/verify-campaign1000.js ${{ matrix.first }} ${{ matrix.last }}
       - uses: actions/upload-artifact@v4

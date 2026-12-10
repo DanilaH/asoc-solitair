@@ -8,6 +8,7 @@ import { recordCoreRotation, rotationCandidates } from './campaign-core-stage1';
 import { hitappsGeometry } from './hitapps-r4-bank';
 import { EXTENSION_FIRST, EXTENSION_LAST, EXTENSION_PROFILES, extensionId, parseExtensionId, unpackExtension,
   type ExtensionIndexRow, type PackedShard } from './campaign1000-codec';
+import { currentExtensionRevision, editorialCards, editorialPopulation } from './campaign1000-editorial';
 import rawIndex from './campaign1000-data/level-index.json' with { type: 'json' };
 
 // The existing synchronous Deal resolver is retained. Raw packed strings are in the
@@ -15,7 +16,7 @@ import rawIndex from './campaign1000-data/level-index.json' with { type: 'json' 
 const shards = import.meta.glob<string>('./campaign1000-data/*-*.txt', { eager: true, query: '?raw', import: 'default' });
 const index = rawIndex as ExtensionIndexRow[];
 const cache = new Map<number, PackedShard>();
-const levels = new Map<number, ExtensionEntry[]>();
+const levels = new Map<number, { archive: ExtensionEntry[]; editorial?: ExtensionEntry[] }>();
 type ExtensionEntry = ReturnType<typeof unpackExtension> & { geometry: string; geometryId: string };
 const terms = (slots: number, columns: number) => ({
   curriculum: CAMPAIGN_CURRICULUM as typeof CAMPAIGN_CURRICULUM, shufflePolicy: 'hidden-pool-r1' as const, shuffleCost: 'charge' as const,
@@ -38,36 +39,50 @@ function getShard(level: number): PackedShard {
   if (cache.size > 2) cache.delete(cache.keys().next().value!);
   return shard;
 }
-export function extensionEntries(level: number): readonly ExtensionEntry[] {
+/** Current admissions default to r2 when text changed. Archive lookup never applies the overlay. */
+export function extensionEntries(level: number, archived = false): readonly ExtensionEntry[] {
   if (!Number.isInteger(level) || level < EXTENSION_FIRST || level > EXTENSION_LAST) return [];
   let result = levels.get(level);
   if (!result) {
     const shard = getShard(level), packed = shard[1][(level - EXTENSION_FIRST) % 20];
-    result = packed[4].flatMap(record => EXTENSION_PROFILES.map(profile => {
+    const archive = packed[4].flatMap(record => EXTENSION_PROFILES.map(profile => {
       const entry = unpackExtension(shard, packed, record, profile);
       const deal: Deal = { ...entry.deal, ...terms(packed[2], entry.deal.initial.tableau.length) };
       return { ...entry, deal, geometry: hitappsGeometry(deal), geometryId: `extension1000-${level}-${entry.seed}` };
     }));
-    if (new Set(result.map(entry => entry.deal.id)).size !== 9) throw Error(`Incomplete extension level ${level}`);
+    if (new Set(archive.map(entry => entry.deal.id)).size !== 9) throw Error(`Incomplete extension level ${level}`);
+    result = { archive };
   }
   levels.delete(level); levels.set(level, result);
   if (levels.size > 4) levels.delete(levels.keys().next().value!);
-  return result;
+  if (archived || currentExtensionRevision(level) === 'r1') return result.archive;
+  if (!result.editorial) {
+    const [original, revised] = editorialPopulation(level);
+    if (result.archive.some(e => e.populationHash !== original)) throw Error('Archive population mismatch L' + level);
+    const cards = editorialCards(level, result.archive[0].deal.cards, original);
+    result.editorial = result.archive.map(entry => ({
+      ...entry, populationHash: revised,
+      deal: { ...entry.deal, id: extensionId(level, entry.seed, entry.profile, 'r2'),
+        version: entry.deal.version + 1, cards, editorialStatus: 'campaign1000-r2-editorial-review-open' },
+    }));
+  }
+  return result.editorial;
 }
 export function findExtensionDeal(id: string) {
   const key = parseExtensionId(id);
   if (!key) return;
-  return extensionEntries(key.level).find(entry => entry.deal.id === id)?.deal;
+  return extensionEntries(key.level, key.revision === 'r1').find(entry => entry.deal.id === id)?.deal;
 }
 // Construct only the menu descriptors at startup, not 7200 Deals. Every field used by
 // gameplay resolves to the first real Standard certificate when accessed.
 export const extensionCampaign: readonly Deal[] = campaign1000Enabled ? index.map(([level, tier, seed, slots, columns, version, title], i) => {
   if (level !== EXTENSION_FIRST + i) throw Error('Invalid extension level index');
-  const id = extensionId(level, seed, 'standard');
+  const revision = currentExtensionRevision(level);
+  const id = extensionId(level, seed, 'standard', revision);
   const resolve = () => {
     const d = findExtensionDeal(id); if (!d) throw Error(`Missing base ${id}`); return d;
   };
-  return { id, version, campaignLevel: level, title, difficultyTier: tier, editorialStatus: 'campaign1000-r1-editorial-review-open',
+  return { id, version: version + Number(revision === 'r2'), campaignLevel: level, title, difficultyTier: tier, editorialStatus: 'campaign1000-' + revision + '-editorial-review-open',
     ...terms(slots, columns), campaignProfile: 'standard' as const,
     get cards() { return resolve().cards; }, get initial() { return resolve().initial; },
     get winningPath() { return resolve().winningPath; }, get hitapps() { return resolve().hitapps; },
@@ -90,9 +105,11 @@ export function selectExtensionDeal(save: Save, level: number, previous?: Attemp
 export function extensionPassport(selected: Deal, target: Deal, profile: string, policy: string, previous?: Attempt): CampaignIssuance | undefined {
   const key = parseExtensionId(selected.id);
   if (!key) return;
-  const entry = extensionEntries(key.level).find(row => row.deal.id === selected.id);
+  const entry = extensionEntries(key.level, key.revision === 'r1').find(row => row.deal.id === selected.id);
   if (!entry) throw Error('Unknown extension certificate');
-  return { version: 1, profile, policy, baseId: target.id, dealId: selected.id, baseBudget: entry.standardBudget,
+  const base = parseExtensionId(target.id);
+  const baseId = base ? extensionId(base.level, base.seed, base.profile, key.revision) : target.id;
+  return { version: 1, profile, policy, baseId, dealId: selected.id, baseBudget: entry.standardBudget,
     effectiveBudget: selected.initial.movesLeft, source: 'certified-seed', equality: 'not-eligible',
     rotation: recordCoreRotation(entry, previous), seed: { value: entry.seed, inputHash: entry.populationHash,
       boardHash: entry.proof[2], routeHash: entry.proof[3] } };

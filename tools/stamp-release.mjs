@@ -80,7 +80,11 @@ if (extension1000) {
     const bytes = await readFile(new URL(row.name, dir));
     if (createHash('sha256').update(bytes).digest('hex') !== row.sha256 || bytes.length !== row.bytes) throw Error('Invalid extension shard ' + row.name);
   }
-  extensionBank = { version: 'extension1000-r1', first: 201, last: 1000, geometries: 2400, profiles: 7200,
+  const editorial = await readFile(new URL('editorial-r2.json',dir));
+  const populations = await readFile(new URL('editorial-population-r2.json',dir));
+  const editorialSha256 = createHash('sha256').update(editorial).digest('hex'), populationSha256 = createHash('sha256').update(populations).digest('hex');
+  if (editorialSha256 !== '424dc892d4a0f83c514999f04e22db4aaec2e3a615a60fc99bbb5869d34aeb62' || populationSha256 !== '068f1f60f5b2767a6547ec9895370bfed77d1e4b9b76c1ec75e3054fb184531c') throw Error('Uncertified campaign1000 editorial data');
+  extensionBank = { version: 'extension1000-r1', editorialRevision: 'extension1000-r2', revisedProfiles: 6786, archivedProfiles: 7200, editorialSha256, populationSha256, first: 201, last: 1000, geometries: 2400, profiles: 7200,
     manifestSha256: createHash('sha256').update(packedManifest).digest('hex'), indexSha256: createHash('sha256').update(index).digest('hex') };
 }
 const manifest = {

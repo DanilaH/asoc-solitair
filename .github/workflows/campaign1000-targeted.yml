@@ -1,0 +1,42 @@
+name: Campaign1000 targeted helper checks
+on:
+  push:
+    branches: ['qa/android-retry/campaign1000-targeted']
+permissions:
+  contents: read
+concurrency:
+  group: campaign1000-targeted-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  targeted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        level: [394, 457, 604, 646, 793, 982]
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
+      ASOC_AD_MODE: disabled
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npx vite build --ssr tools/qa/audit-campaign1000-targeted.ts --outDir .recording/campaign1000-targeted-build
+      - run: node .recording/campaign1000-targeted-build/audit-campaign1000-targeted.js ${{ matrix.level }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: targeted-${{ matrix.level }}
+          path: .recording/campaign1000-targeted
+          if-no-files-found: warn

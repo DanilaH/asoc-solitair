@@ -135,6 +135,7 @@ async function finishFullscreen(kind, offset, earn = false) {
         for (const selector of [
           { text: /^(skip|close|пропустить|закрыть)$/i }, { desc: /^(skip|close|пропустить|закрыть)$/i },
           { res: /.*(close(?:_button|_with_padding)?|skip|button_close)$/ }, { observedDemoChrome: true },
+          { observedDemoVideoAdvance: true },
         ]) {
           let control;
           try { control = await browser.nativeInfo({ pkg, enabled: true, clickable: true, ...selector }); } catch { continue; }
@@ -145,11 +146,11 @@ async function finishFullscreen(kind, offset, earn = false) {
           break;
         }
       }
-      if (earn && !backSent && phase(text, kind, 'earned') && Date.now() - openedAt >= 90_000 &&
+      if (!backSent && (!earn || phase(text, kind, 'earned')) && Date.now() - openedAt >= 90_000 &&
           focus?.includes(pkg + '/com.yandex.mobile.ads.common.AdActivity')) {
         backSent = true;
         adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
-        record('actual-system-back-after-earned', { kind });
+        record('actual-sdk-system-back', { kind, earned: earn, focus });
       }
       return false;
     }, 150000, kind + ' actual terminal callback or native foreground absent');
@@ -322,21 +323,38 @@ async function recordCleanOpening() {
       if (await lesson.isVisible()) await nativeTap(page, lesson);
       await page.waitForSelector('#game-root[data-dealing="0"]');
       const before = await saved(), bounds = await page.locator('#game-root').boundingBox();
-      const move = openingMove(before, bounds, i), offset = logs.length;
-      for (const point of move.points) await nativeTouch(page, point.x, point.y);
-      await until(async () => savedOpeningMove(before, await saved(), move.board), 10000,
-        'Accepted board command absent on L' + level + ' action ' + (i + 1));
-      await pause(400);
-      if (phase(logs.slice(offset), 'interstitial', 'reserved')) {
-        await until(() => phase(logs.slice(offset), 'interstitial', 'show') ||
-          phase(logs.slice(offset), 'interstitial', 'reservation_released'), 7000, 'Coffee reservation did not settle');
-        if (phase(logs.slice(offset), 'interstitial', 'show')) {
-          await finishFullscreen('interstitial', offset);
-          if (persistentBanner) persistentBanner = await sameBanner('banner-after-coffee', persistentBanner, true);
-          shownCoffee = true;
-          record('natural-coffee', { level });
+      const move = openingMove(before, bounds, i);
+      const missing = 'Accepted board command absent on L' + level + ' action ' + (i + 1);
+      let accepted = false;
+      for (let input = 0; input < 2 && !accepted; input++) {
+        const offset = logs.length;
+        for (const point of move.points) await nativeTouch(page, point.x, point.y);
+        accepted = await until(async () => {
+          if (savedOpeningMove(before, await saved(), move.board)) return 'committed';
+          const ad = logs.slice(offset);
+          return phase(ad, 'interstitial', 'reserved') || phase(ad, 'interstitial', 'show') ?
+            'fullscreen' : false;
+        }, 10000, missing) === 'committed';
+        if (accepted) await pause(400);
+        if (!accepted || phase(logs.slice(offset), 'interstitial', 'reserved') ||
+            phase(logs.slice(offset), 'interstitial', 'show')) {
+          await until(() => phase(logs.slice(offset), 'interstitial', 'show') ||
+            phase(logs.slice(offset), 'interstitial', 'reservation_released'), 10000, 'Coffee reservation did not settle');
+          if (phase(logs.slice(offset), 'interstitial', 'show')) {
+            await finishFullscreen('interstitial', offset);
+            if (persistentBanner) persistentBanner = await sameBanner('banner-after-coffee', persistentBanner, true);
+            shownCoffee = true;
+            record('natural-coffee', { level });
+          }
+          const after = await saved();
+          accepted = savedOpeningMove(before, after, move.board);
+          if (!accepted) {
+            assert.deepEqual(after.attempt, before.attempt, 'Fullscreen recovery must preserve the uncommitted attempt');
+            record('opening-input-interrupted-by-fullscreen', { level, action: i + 1, attempt: before.attempt.id });
+          }
         }
       }
+      assert(accepted, missing);
     }
     await page.waitForSelector('#result[open]');
     if (persistentBanner && level === 2) await sameBanner('L2-result', persistentBanner);

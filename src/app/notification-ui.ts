@@ -1,6 +1,6 @@
 import { prizeIcon } from './casual-ui';
 import type { Save } from '../domain/types';
-import { notificationFacts, type NotificationFact } from '../domain/notifications/providers';
+import { notificationFacts, resolveTreasureEntry, type NotificationFact } from '../domain/notifications/providers';
 import { DAY, giftRewards, mayShowNotificationGuide, notificationCategories, notificationState, observeReturnGift,
   type ClockSample, type NotificationState } from '../domain/notifications/state';
 import type { createEngagement, NotificationEntry } from '../platform/engagement';
@@ -97,7 +97,10 @@ export function createNotificationPresentation(engagement: Engagement, ui: Notif
         return part;
       }));
     get('#notification-return-status').hidden = true;
-    get<HTMLButtonElement>('#notification-return-claim').disabled = false;
+    const claim = get<HTMLButtonElement>('#notification-return-claim');
+    claim.hidden = false;
+    claim.disabled = false;
+    get('#notification-return-copy').hidden = false;
     ui.open('#notification-return', back);
     return true;
   }
@@ -110,14 +113,15 @@ export function createNotificationPresentation(engagement: Engagement, ui: Notif
       if (entry) {
         ui.track('tap', entry);
         const current = state(), now = Date.now();
-        const fact = current?.enabled && entry.expires > now && notificationFacts(ui.state(), current, now).find(row =>
-          row.key === entry.key && row.reason === entry.reason && row.route === entry.route && row.target === entry.target && row.available <= now);
+        const fact = current?.enabled && entry.expires > now && (resolveTreasureEntry(ui.state(), current, now, entry) ??
+          notificationFacts(ui.state(), current, now).find(row => row.key === entry.key &&
+            row.reason === entry.reason && row.route === entry.route && row.target === entry.target && row.available <= now));
         let routed = false;
         const returning = /^return\.d(?:7|14|30)$/.test(entry.reason) && entry.route === 'return';
         const matchingGift = () => state()?.gift?.episode === Number(entry.target);
         if (returning && current?.enabled && current.categories.return && entry.expires > now &&
-            (fact || matchingGift())) {
-          if (fact && !matchingGift()) await materializeGift(now);
+            (fact || matchingGift() || current.pendingGift?.gift.episode === Number(entry.target))) {
+          if (!matchingGift()) await materializeGift(now);
           if (matchingGift() && ui.safe()) {
             if (!ui.home()) ui.fallback();
             routed = openGift();
@@ -153,8 +157,12 @@ export function createNotificationPresentation(engagement: Engagement, ui: Notif
 
   async function materializeGift(now: number) {
     const before = state();
-    if (before && !before.gift && before.lastPlay && now - before.lastPlay >= 7 * DAY &&
-        (await ui.refreshClock() || !before.playClock) && ui.safe())
+    if (!before || before.gift || !before.pendingGift && (!before.lastPlay || now - before.lastPlay < 7 * DAY)) return;
+    const previous = before.pendingGift?.clock ?? before.playClock;
+    const sampled = ui.clock();
+    // The boot identity stays constant in a WebView process. A different boot
+    // already establishes the wall-clock path, even if the bridge is busy.
+    if ((!previous || sampled && sampled.boot !== previous.boot || await ui.refreshClock()) && ui.safe())
       await ui.update(save => observeReturnGift(save, Date.now(), ui.clock()));
   }
 
@@ -202,6 +210,8 @@ export function createNotificationPresentation(engagement: Engagement, ui: Notif
     const status = get('#notification-return-status');
     try {
       if (!await ui.claim(gift.episode, origin)) { button.disabled = false; return; }
+      button.hidden = true;
+      get('#notification-return-copy').hidden = true;
       status.textContent = 'Подарок получен';
     } catch {
       button.disabled = false;

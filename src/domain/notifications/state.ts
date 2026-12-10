@@ -26,6 +26,7 @@ export interface NotificationState {
   playClock?: ClockSample;
   playDays: { date: string; bin: number }[];
   gift?: Gift;
+  pendingGift?: { gift: Gift; clock: ClockSample };
   lastGiftClaimAt: number;
   workshopSeen: number;
   nativeCursor?: number;
@@ -63,7 +64,14 @@ export function validNotifications(state: NotificationState) {
     state.playDays.every(row => row && /^\d{4}-\d\d-\d\d$/.test(row.date) && natural(row.bin) && row.bin < 48) &&
     new Set(state.playDays.map(row => row.date)).size === state.playDays.length &&
     (!state.playClock || natural(state.playClock.boot) && natural(state.playClock.elapsed)) &&
-    (!state.gift || natural(state.gift.episode) && state.gift.episode > 0 && [7, 14, 30].includes(state.gift.tier)));
+    (state.gift === undefined || validGift(state.gift)) &&
+    (state.pendingGift === undefined || validGift(state.pendingGift?.gift) &&
+      state.pendingGift.gift.episode < state.lastPlay &&
+      natural(state.pendingGift.clock?.boot) && natural(state.pendingGift.clock?.elapsed)));
+}
+
+function validGift(gift: Gift | undefined) {
+  return gift && natural(gift.episode) && gift.episode > 0 && [7, 14, 30].includes(gift.tier);
 }
 
 export function qualifyNotificationGuide(save: Save, now: number) {
@@ -81,26 +89,42 @@ export function mayShowNotificationGuide(state: NotificationState, now: number) 
 export function observeReturnGift(save: Save, now: number, clock?: ClockSample): Gift | undefined {
   const state = notificationState(save);
   if (state.gift) return state.gift;
+  const pending = state.pendingGift;
+  if (pending) {
+    if (!clock || now < state.lastPlay) return;
+    delete state.pendingGift;
+    if (!save.profile.rewards.includes(giftReceipt(pending.gift.episode)) &&
+        clockAgrees(pending.gift.episode, pending.clock, now, clock)) return state.gift = pending.gift;
+  }
   const tier = returnGiftTierAt(save, state, now);
-  if (!tier) return;
-  const absence = now - state.lastPlay;
-  const previous = state.playClock;
-  if (previous && clock && previous.boot === clock.boot &&
-      (clock.elapsed < previous.elapsed || Math.abs(absence - (clock.elapsed - previous.elapsed)) > 5 * 60_000)) return;
+  if (!tier || state.playClock && (!clock || !clockAgrees(state.lastPlay, state.playClock, now, clock))) return;
   return state.gift = { episode: state.lastPlay, tier };
 }
 
+function clockAgrees(episode: number, previous: ClockSample, now: number, current: ClockSample) {
+  return previous.boot !== current.boot || current.elapsed >= previous.elapsed &&
+    Math.abs(now - episode - (current.elapsed - previous.elapsed)) <= 5 * 60_000;
+}
+
 export function returnGiftTierAt(save: Save, state: NotificationState, now: number): GiftTier | undefined {
-  if (!natural(now) || !state.lastPlay || state.gift || now - state.lastPlay < 7 * DAY ||
+  if (!natural(now) || !state.lastPlay || state.gift || state.pendingGift || now - state.lastPlay < 7 * DAY ||
       state.lastGiftClaimAt > 0 && now - state.lastGiftClaimAt < 30 * DAY ||
       save.profile.rewards.includes(giftReceipt(state.lastPlay))) return;
   const absence = now - state.lastPlay;
   return absence >= 30 * DAY ? 30 : absence >= 14 * DAY ? 14 : 7;
 }
 
-export function recordMeaningfulPlay(save: Save, now: number, clock?: ClockSample) {
+export function recordMeaningfulPlay(save: Save, now: number, clock?: ClockSample, freshClock = true) {
   const state = notificationState(save);
   if (!natural(now) || now <= state.lastPlay) return;
+  // Resolve the previous episode in the same durable write as the accepted move.
+  // If a native sample is pending, freeze the tier at the first return.
+  const returnClock = freshClock ? clock : undefined;
+  observeReturnGift(save, now, returnClock);
+  if (state.playClock && !returnClock && !state.pendingGift) {
+    const tier = returnGiftTierAt(save, state, now);
+    if (tier) state.pendingGift = { gift: { episode: state.lastPlay, tier }, clock: state.playClock };
+  }
   if (!state.lastPlay || now - state.lastPlay >= 30 * 60_000) {
     const date = new Date(now), day = localDay(date);
     if (!state.playDays.some(row => row.date === day)) {

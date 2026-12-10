@@ -252,7 +252,11 @@ html[data-casual][data-collection] dialog#daily-bonus-dialog[data-panel-family] 
 html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .countdown-panel { text-align: center; color: #2d5144; }
 html[data-casual][data-collection] dialog#appearance[data-panel-family] .cozy-workshop-grid button { padding: 5px 3px; }
 html[data-casual][data-collection] dialog#calendar[data-panel-family] .sheet-actions { display: grid; grid-template-columns: minmax(70px,1fr) minmax(0,2fr); gap: 8px; }
-html[data-casual][data-collection] dialog#calendar[data-panel-family] .sheet-actions button { margin: 0; }
+html[data-casual][data-collection] dialog#calendar[data-panel-family] .sheet-actions button {
+  margin: 0;
+  padding-block: 4px;
+  min-height: max(48px, calc(2lh + 10px));
+}
 html[data-collection] :is(#collection-details,#helpers,#coins-dialog) :is(h2,.panel-headline) { font-family: var(--cozy-display); }
 html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] #weekly-main :is(summary,h3) { color: #ffedc1; }
 html[data-casual][data-collection] #daily-tasks-dialog .cozy-week-pips { max-width: 350px; margin-inline: auto; }
@@ -399,7 +403,8 @@ html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] 
 #daily-tasks-milestones button[data-week-claim=locked] > img { filter: saturate(.55) drop-shadow(0 2px 2px #0b2d24); }
 #daily-tasks-milestones button[data-week-claim=ready] > img { filter: drop-shadow(0 0 5px #ffd782); }
 #daily-tasks-milestones button .weektrack-rewards { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 3px; }
-#daily-tasks-milestones button .prize-token { font-size: 11px; gap: 0; }
+#daily-tasks-milestones button .prize-token { font-size: 11px; gap: 0; flex-wrap: wrap; }
+#daily-tasks-milestones button .prize-count { white-space: nowrap; overflow-wrap: normal; }
 #daily-tasks-milestones :is(.weektrack-rewards img,.weektrack-rewards .casual-icon) { width: 14px; height: 14px; }
 #daily-tasks-milestones .weektrack-status { display: none; }
 #daily-tasks-milestones [data-week-claim=ready] .weektrack-status { display: inline; font-size: 10px; color: #ffe18e; }
@@ -411,8 +416,25 @@ html[data-casual][data-collection] #daily-tasks-dialog .sheet-body .task-card {
   min-height: 54px; gap: 6px; padding: 4px 6px;
   border: 0; border-bottom: 1px solid #dbc49d; border-radius: 0;
 }
+/* One reward column across all rows, sized for the longest visible claim. */
+@supports (grid-template-columns: subgrid) {
+  html[data-casual][data-collection] #daily-tasks-dialog #daily-tasks-list {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) minmax(24%, max-content);
+    column-gap: 6px;
+  }
+  html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .sheet-body .task-card {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+}
 #daily-tasks-dialog .task-card strong { font-size: clamp(13px,3.65vw,16px); overflow-wrap: normal; color: #24483a; }
-#daily-tasks-dialog .task-card button { min-width: 0; overflow-wrap: normal; }
+html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .task-card button {
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+  padding-inline: 4px;
+}
 html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .sheet-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 4px; }
 
 @media (max-width: 379px) {
@@ -464,14 +486,16 @@ html[data-casual][data-collection] dialog#cycle-info[data-panel-family] #cycle-s
 #cycle-stages [data-stage=current] .streak-medallion, #cycle-map[data-finale] li:last-child .streak-medallion { box-shadow: 0 0 22px #f8c26f9c, inset 0 0 0 2px #a3702e; }
 .streak-stage-copy { display: grid; justify-items: start; align-content: center; gap: 2px; }
 #cycle-stages .streak-stage-copy strong { color: #fff0c8; font-size: clamp(14px,4.6vw,22px); }
-#cycle-stages .series-prizes { display: flex; gap: 4px; align-items: center; justify-content: start; }
+#cycle-stages .series-prizes { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: start; color: #fff1c5; }
+#cycle-stages .series-prizes .prize-token { color: inherit; }
 #cycle-stages .series-prizes .casual-icon { width: 22px; height: 22px; }
 #cycle-rule { margin: 8px 0 0; text-align: center; }
 #cycle-map[data-celebrate] .streak-medallion { animation: cozy-circle-finale .55s ease-out both; }
 @keyframes cozy-circle-finale { from { scale: .87; } 65% { scale: 1.07; } to { scale: 1; } }
 
 /* R2 calendar: the date grid and the seven-day reward chain share the body. */
-#calendar .calendar-day { margin: 0; padding: 0; min-width: 0; width: 100%; height: auto; min-height: clamp(27px,5.1dvh,43px); }
+#calendar #calendar-grid { grid-template-rows: repeat(6, clamp(38px,5.1dvh,44px)); }
+#calendar .calendar-day { margin: 0; padding: 0; min-width: 0; width: 100%; height: auto; min-height: 0; }
 #calendar .calendar-day[aria-pressed=true] { outline: 2px solid #316d68; outline-offset: -2px; box-shadow: inset 0 0 0 3px #f2d88b; }
 #calendar .calendar-day.today { box-shadow: 0 0 8px #f6bd82; }
 #calendar .calendar-day.today[aria-pressed=true] { outline-color: #f7dc91; }
@@ -560,12 +584,14 @@ html[data-u271-inactive] #cycle-map .streak-medallion { animation: none; }
 }
 
 html[data-casual][data-collection] dialog#calendar[data-panel-family] .calendar-day {
-  min-width: 0; padding: 0; white-space: nowrap; overflow-wrap: normal; word-break: normal;
+  min-width: 0; min-height: 0; padding: 0; white-space: nowrap; overflow-wrap: normal; word-break: normal;
   font-variant-numeric: tabular-nums;
 }
 #cycle-stages .streak-stage-copy { min-width: 0; }
 #cycle-stages .streak-stage-copy strong { white-space: nowrap; overflow-wrap: normal; }
-#daily-tasks-dialog .weektrack-status { font-size: 9px; }
+#daily-tasks-milestones [data-week-claim=ready] .weektrack-status {
+  font-size: .75rem; overflow-wrap: normal; hyphens: manual;
+}
 @media (min-height: 650px) {
   html[data-casual][data-collection] #daily-tasks-dialog .sheet-body .task-card { min-height: clamp(61px,9dvh,84px); }
   #calendar .daily-route { padding-block: 12px; }
@@ -604,4 +630,31 @@ html:not([data-collection]) #calendar-date-state { display: none; }
 #daily-reminder-dialog[data-notification-guide] .sheet-body>p:first-child{text-align:center}
 #notification-return .primary,#notification-settings .primary,#daily-reminder-dialog[data-notification-guide] .primary{
   background:linear-gradient(#35775a,#194936);color:#fff6df;border-color:#224938;box-shadow:0 3px 0 #153c2e
+}
+
+/* Compact sheets keep their existing actions and scroll containers. */
+@media (max-height: 620px) {
+  html[data-casual][data-collection] dialog#appearance[data-panel-family] #appearance-preview {
+    width: min(100%, clamp(180px, 46dvh, 255px));
+    height: auto;
+    aspect-ratio: 2;
+    margin-inline: auto;
+  }
+  html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .sheet-body {
+    padding-block: 8px;
+    scrollbar-width: thin;
+  }
+  html[data-casual][data-collection] dialog#daily-tasks-dialog[data-panel-family] .sheet-actions {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+  #daily-tasks-dialog .sheet-actions:has(#daily-tasks-primary[hidden]) > [data-close] { grid-column: 1 / -1; }
+  html[data-casual] dialog#helpers[data-panel-family]:has(.sheet-actions > #helper-play) .panel-helper-intro { display: none; }
+  html[data-casual] dialog#helpers[data-panel-family] .helper-offer { padding: 6px; gap: 4px; }
+  html[data-casual] dialog:is(#helpers,#coins-dialog,#settings)[data-panel-family] .sheet-body { padding-block: 8px; }
+  html[data-casual] dialog#settings[data-panel-family] .setting { padding-block: 6px; }
+  html[data-casual] dialog#coins-dialog[data-panel-family] .panel-offer-art { width: 37px; height: 37px; }
+}
+
+html[data-casual] dialog#helpers[data-panel-family] .sheet-actions:has(> #helper-play:not([hidden])) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

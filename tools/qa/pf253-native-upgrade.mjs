@@ -21,7 +21,7 @@ async function connect(){
   let pid='';for(let i=0;i<30&&!pid;i++){try{pid=adb('shell','pidof',pkg);}catch{}if(!pid)await new Promise(r=>setTimeout(r,1000));}
   if(!pid)throw Error('BLOCKED_DEVICE: app process unavailable');
   await capture('device-before-cdp-'+Date.now());
-  browser=await androidWebView(pkg,event);
+  browser=await androidWebView(pkg,event,{outDir:out});
   page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()))??browser.contexts()[0].pages()[0];await page.waitForSelector('#app[data-ready=true]',{timeout:60000});
 }
 async function saved(){return page.evaluate(async()=>{
@@ -30,7 +30,18 @@ async function saved(){return page.evaluate(async()=>{
 });}
 async function capture(name){writeFileSync(out+'/'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],captureOptions));}
 try{
-  await connect();assert.equal(Number(adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1]),oldVersion);let cold=await saved();assert.equal(cold.profile.coins,100);assert.equal(cold.platform?.completedCampaign.length??0,upgradeCase==='azur'?80:0);
+  try { await connect(); }
+  catch (error) {
+    const startup = report.events.findLast(row => row.name === 'webview-startup-state');
+    if (oldVersion !== 71 || !startup?.shape || startup.shape.ready ||
+        startup.shape.documentState !== 'complete' || startup.shape.fatal ||
+        !startup.focus?.includes(pkg + '/')) throw error;
+    writeFileSync(out + '/baseline-startup-logcat.txt', adb('logcat', '-d', '-t', '1500'));
+    event('baseline-startup-relaunch', { versionCode: oldVersion, retainsData: true });
+    adb('shell','am','force-stop',pkg);
+    await connect();
+  }
+  assert.equal(Number(adb('shell','dumpsys','package',pkg).match(/versionCode=(\d+)/)?.[1]),oldVersion);let cold=await saved();assert.equal(cold.profile.coins,100);assert.equal(cold.platform?.completedCampaign.length??0,upgradeCase==='azur'?80:0);
   event('old-fresh-start',{version:adb('shell','dumpsys','package',pkg).match(/versionCode=\d+[^\n]*/)?.[0],dealId:cold.attempt.dealId,wallet:cold.profile.coins,completed:upgradeCase==='azur'?80:0});
   if(process.env.ASOC_NATIVE_FIXTURES){
     const fixtures=JSON.parse(readFileSync(process.env.ASOC_NATIVE_FIXTURES,'utf8')),fixture=fixtures[upgradeCase];assert(fixture);assert.equal(fixture.packageId,pkg);

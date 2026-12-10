@@ -76,7 +76,21 @@ export function configureReleasePanels(){
   offer.append(image('art/generated/coin.webp','panel-offer-art'),detail,document.getElementById(statusId)!,document.getElementById(buttonId)!);body.append(offer);
  }
  const app=document.querySelector<HTMLElement>('#app')!,banner=document.querySelector<HTMLElement>('#banner-slot')!;
- const updateReservation=()=>document.documentElement.style.setProperty('--panel-banner-space',banner.getBoundingClientRect().height+'px');
+ const helperPlay = document.querySelector<HTMLButtonElement>('#helper-play')!;
+ const helperBody = document.querySelector('#helpers > .sheet-body')!;
+ const helperFooter = document.querySelector('#helpers > .sheet-actions')!;
+ const helperIntro = document.querySelector('#helpers .panel-helper-intro')!;
+ const updateReservation = () => {
+  const reserve = banner.getBoundingClientRect().height;
+  document.documentElement.style.setProperty('--panel-banner-space', reserve + 'px');
+  const compact = document.documentElement.hasAttribute('data-collection') &&
+    app.getBoundingClientRect().height - reserve <= 540;
+  if (helperPlay.parentElement === (compact ? helperFooter : helperBody)) return;
+  const focused = document.activeElement === helperPlay;
+  if (compact) helperFooter.prepend(helperPlay);
+  else helperIntro.after(helperPlay);
+  if (focused) helperPlay.focus({ preventScroll: true });
+ };
  const observer=new ResizeObserver(updateReservation);observer.observe(banner);observer.observe(app);updateReservation();
 }
 export function syncCoinPanels(available:boolean,free:number,video:number){

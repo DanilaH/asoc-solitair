@@ -4,10 +4,10 @@ import { cozyCosmetics } from '../cozy-cosmetics';
 import { dailyBonusState } from '../events/daily-bonus';
 import { collectionView } from '../events/collection';
 import { pendingTaskRewards, taskRewardState, type TaskPrize } from '../events/daily-tasks';
-import { treasureAction, treasureWindow } from '../events/treasure';
+import { observeTreasure, treasureAction, treasureWindow, type TreasureOrigin } from '../events/treasure';
 import { streakStatus, WIN_STREAK } from '../events/win-streak';
 import { campaignCount, dayNumber, localDay } from '../meta';
-import { dailyModeAvailable, dailyTasksAvailable } from '../progression';
+import { dailyModeAvailable, dailyTasksAvailable, completedLevels } from '../progression';
 import type { Save } from '../types';
 import { DAY, HOUR, giftRewards, returnGiftTierAt, type Category, type GiftTier, type NotificationState } from './state';
 
@@ -30,9 +30,11 @@ export interface NotificationFact {
   civilDay?: string;
   comeback?: true;
   forecastTier?: GiftTier;
+  entryExpires?: number;
+  delivery?: false;
 }
-type Options = Pick<NotificationFact, 'major' | 'repeat' | 'values' | 'art' | 'civilDay' | 'comeback' | 'forecastTier'> &
-  { available?: number; expires?: number };
+type Options = Pick<NotificationFact, 'major' | 'repeat' | 'values' | 'art' | 'civilDay' | 'comeback' | 'forecastTier' | 'entryExpires' | 'delivery'> &
+  { available?: number; expires?: number; dedup?: string };
 const major = { major: true } as const, repeat = { repeat: true } as const;
 const plural = new Intl.PluralRules('ru');
 export function notificationCount(n: number, one: string, few: string, many: string) {
@@ -53,6 +55,39 @@ const rewardPhrase = (prizes: TaskPrize[]) => prizes.map(prize =>
   prize.kind === 'RandomBoostersChest' ? 'сундук' : prize.kind === 'CardBack' ? 'рубашка карт' :
     prizeQuantity[prize.kind](prize.quantity)).join(' + ');
 
+export const treasureNotificationTarget = (origin: TreasureOrigin) => `${origin.start}:${origin.version}:${origin.item}`;
+const treasureLegacyTarget = (origin: TreasureOrigin) => `${origin.start}:${origin.item}`;
+
+// A legacy signed entry lacks the config version. Resolve it only when the
+// saved right makes the old identity unambiguous.
+export function matchTreasureNotification(origins: TreasureOrigin[], target: string) {
+  const matches = origins.filter(origin =>
+    target === treasureNotificationTarget(origin) || target === treasureLegacyTarget(origin));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+export function resolveTreasureEntry(save: Save, state: NotificationState, now: number,
+    entry: Pick<NotificationFact, 'key' | 'reason' | 'target' | 'route' | 'expires'>) {
+  if (!state.enabled || !state.categories.timed || now < state.lastPlay || now >= entry.expires ||
+      now < (save.events?.clocks.local ?? 0) || entry.key !== entry.reason + ':' + entry.target ||
+      !(entry.reason === 'treasure.chest' && entry.route === 'treasure' ||
+        entry.reason === 'treasure.archive' && entry.route === 'treasure-archive')) return;
+  const progress = observeTreasure(save.events?.treasure ?? { archive: [] }, now,
+    save.events?.clocks.local ?? 0, completedLevels(save));
+  const period = progress.current;
+  const current = period && treasureAction(period, now, save.events?.clocks.local ?? 0);
+  const archived = progress.archive.flatMap(row => row.kind === 'gift' ? [row.origin] : []);
+  const origin = matchTreasureNotification(current?.kind === 'gift' ? [current.origin, ...archived] : archived, entry.target);
+  if (!origin) return;
+  const isCurrent = current?.kind === 'gift' && origin === current.origin;
+  if (isCurrent && entry.reason === 'treasure.archive') return;
+  const target = treasureNotificationTarget(origin);
+  const reason = isCurrent ? 'treasure.chest' : 'treasure.archive';
+  const route = isCurrent ? 'treasure' : 'treasure-archive';
+  return { ...entry, reason, route, key: reason + ':' + target, target, category: 'timed',
+    priority: 90, major: true, repeat: true, available: 0, dedup: 'treasure.chest:' + treasureLegacyTarget(origin) } satisfies NotificationFact;
+}
+
 export function notificationFacts(save: Save, state: NotificationState, now: number): NotificationFact[] {
   if (!state.enabled || now < state.lastPlay) return [];
   const facts: NotificationFact[] = [];
@@ -61,11 +96,11 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
   const endOfDay = (dayNumber(utc) + 1) * DAY;
   const add = (category: Category, reason: string, route: NotificationRoute, target: string, priority: number, options: Options = {}) => {
     if (!state.categories[category]) return;
-    const { available = 0, expires = activeUntil, ...details } = options;
+    const { available = 0, expires = activeUntil, dedup, ...details } = options;
     if (expires <= now || available >= expires) return;
     const family = route === 'daily' ? 'daily' : reason === 'bonus.new' || reason === 'bonus.resume' ? 'bonus.round' :
       reason === 'tasks.current' || reason === 'tasks.near' ? 'tasks.day' : reason;
-    facts.push({ category, reason, key: reason + ':' + target, dedup: family + ':' + target,
+    facts.push({ category, reason, key: reason + ':' + target, dedup: dedup ?? family + ':' + target,
       route, target, priority, available, expires, ...details });
   };
   if (dailyModeAvailable(save) && state.categories.daily) {
@@ -127,9 +162,10 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
     }
   }
 
-  const prefix = campaignCount(save), treasure = save.events?.treasure, period = treasure?.current;
-  if (prefix >= 15 && now >= (save.events?.clocks.local ?? 0)) {
-    const window = treasureWindow(now);
+  const prefix = campaignCount(save), highWater = save.events?.clocks.local ?? 0;
+  if (prefix >= 15 && now >= highWater) {
+    const treasure = observeTreasure(save.events?.treasure ?? { archive: [] }, now, highWater, completedLevels(save));
+    const period = treasure.current, window = treasureWindow(now), horizon = now + 31 * DAY;
     if (window && (!period || period.start <= window.start)) {
       if (window.start > (state.treasureSeen ?? 0))
         add('timed', 'treasure.start', 'treasure', String(window.start), 70,
@@ -138,19 +174,26 @@ export function notificationFacts(save: Save, state: NotificationState, now: num
       if (next) add('timed', 'treasure.start', 'treasure', String(next.start), 70,
         { ...major, available: next.start, expires: Math.min(next.start + DAY, activeUntil) });
     }
-    if (period) {
-      const action = treasureAction(period, now, save.events?.clocks.local ?? 0);
-      if (action?.kind === 'free' || action?.kind === 'gift') {
-        const item = `${period.start}:${action.origin.item}`;
-        add('timed', action.kind === 'gift' ? 'treasure.chest' : 'treasure.free', 'treasure', item, 90,
-          { ...major, expires: action.kind === 'gift' ? now + 31 * DAY : period.end, ...(action.kind === 'gift' && repeat) });
-        if (action.kind === 'free') add('timed', 'treasure.expiry', 'treasure', item, 100,
-          { ...major, available: period.end - DAY, expires: period.end });
-      }
+    const archived = treasure.archive.filter(row => row.kind === 'gift');
+    const addArchived = (origin: TreasureOrigin, delivery: boolean, available?: number) =>
+      add('timed', 'treasure.archive', 'treasure-archive', treasureNotificationTarget(origin), 90,
+        { ...major, ...repeat, available, expires: horizon, dedup: 'treasure.chest:' + treasureLegacyTarget(origin),
+          ...(!delivery && { delivery: false }) });
+    const action = period && treasureAction(period, now, highWater);
+    if (period && action?.kind === 'gift') {
+      add('timed', 'treasure.chest', 'treasure', treasureNotificationTarget(action.origin), 90,
+        { ...major, ...repeat, expires: period.end, entryExpires: horizon, dedup: 'treasure.chest:' + treasureLegacyTarget(action.origin) });
+      // The native receiver can change phase while the WebView is closed.
+      addArchived(action.origin, !archived.length, period.end);
+    } else if (period && action?.kind === 'free') {
+      const item = treasureNotificationTarget(action.origin);
+      add('timed', 'treasure.free', 'treasure', item, 90, { ...major, expires: period.end });
+      add('timed', 'treasure.expiry', 'treasure', item, 100,
+        { ...major, available: period.end - DAY, expires: period.end });
     }
-    const archived = treasure?.archive.find(row => row.kind === 'gift');
-    if (archived?.kind === 'gift') add('timed', 'treasure.archive', 'treasure-archive',
-      `${archived.origin.start}:${archived.origin.item}`, 90, { ...major, ...repeat, expires: now + 31 * DAY });
+    // Only the oldest archive right is a delivery candidate. Other occurrences
+    // validate live signed cards that were posted before that right rolled over.
+    for (const [index, right] of archived.slice(0, 24).entries()) addArchived(right.origin, index === 0);
   }
   const streak = save.meta?.winStreak, stage = streakStatus(save);
   if (streak && stage.ready) {

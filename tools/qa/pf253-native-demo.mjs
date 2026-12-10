@@ -60,7 +60,8 @@ try {
     // Strict Close/Skip semantics, actual SDK control IDs and observed
     // clickable ancestors; the complete live tree is retained for review.
     const closeText=/^(close|dismiss|skip|закрыть|пропустить)(\s+((the\s+)?(ad|ads|video)|рекламу|видео))?[.!]?$/i;
-    for(const role of [{desc:closeText},{text:closeText},{res:/.*(close(?:_button|_with_padding)?|skip|button_close)$/},{observedDemoChrome:true}]){
+    for(const role of [{desc:closeText},{text:closeText},{res:/.*(close(?:_button|_with_padding)?|skip|button_close)$/},
+      {observedDemoChrome:true},{observedDemoVideoAdvance:true}]){
       let control;try{control=await browser.nativeInfo({pkg,enabled:true,clickable:true,...role});}catch(error){record('native-control-query-refused',{role:Object.keys(role)[0],reason:String(error)});continue;}
       const {bounds}=control;if(control.pkg!==pkg||!bounds||bounds.width<=0||bounds.height<=0)continue;
       const focus=adb('shell','dumpsys','window').split('\n').find(l=>l.includes('mCurrentFocus='))?.trim();

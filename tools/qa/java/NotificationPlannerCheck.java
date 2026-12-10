@@ -1,6 +1,11 @@
 package com.danilah.asocsolitair;
 
 import java.time.Instant;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Random;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -18,7 +23,7 @@ final class NotificationPlannerCheck {
     private static void check(boolean expected, String label) {
         if (!expected) throw new AssertionError(label);
     }
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         Candidate earned = candidate("claim", 90, at(9), at(21), true, false);
         Candidate normal = candidate("resume", 40, at(9), at(21), false, false);
         Candidate daily = candidate("today", 110, at(9), at(21), false, false);
@@ -43,6 +48,14 @@ final class NotificationPlannerCheck {
         check(!permits(daily, List.of(new Dispatch("future", at(19), false, true)), at(18), at(9), UTC), "backwards clock");
         check(!permits(earned, List.of(new Dispatch("x", at(17) - DAY + HOUR, true, true),
             new Dispatch("y", at(9), true, true), new Dispatch("z", at(13), true, true)), at(17), at(9), UTC), "rolling cap");
+        var constrainedDaily = candidate("fixed daily", 110, at(19), at(19) + SLOT, false, false);
+        var constrainedReturn = candidate("fixed return", 20, at(19), at(19) + SLOT, false, true);
+        var collision = next(List.of(constrainedDaily, constrainedReturn), List.of(), CHANNELS,
+            at(18), at(9), at(9), 38, UTC);
+        check(collision.candidate().equals(constrainedDaily), "Keep explicit priority when the joint window is impossible");
+        var uncertain = List.of(new Dispatch("sdk-unknown", at(18), false, true));
+        check(next(List.of(constrainedDaily, constrainedReturn), uncertain, CHANNELS,
+            at(18), at(9), at(9), 38, UTC) == null, "An interrupted attempt still suppresses unsafe catch-up");
         var bins = List.of(new ActivityBin("2026-12-07", 25), new ActivityBin("2026-12-06", 25),
             new ActivityBin("2026-12-05", 25), new ActivityBin("2026-12-04", 25), new ActivityBin("2026-12-03", 39));
         check(preferredBin(bins, "2026-12-07", UTC, 38) == 25, "five-day learning");
@@ -94,5 +107,59 @@ final class NotificationPlannerCheck {
         check(maximum == 3 && quiet == 7, "regular play during 35 days permits valuable third slots and silent days");
         System.out.println("regular days=35 posted=" + regular.size() + " quiet=" + quiet + " max=" + maximum);
         System.out.println("PASS native planner policy and civil-time boundaries");
+        for (String file : args) {
+            String[] configuration = null;
+            List<Candidate> projected = new ArrayList<>();
+            for (String line : Files.readAllLines(Path.of(file))) {
+                String[] fields = line.split("\t");
+                if (fields[0].equals("case")) {
+                    if (configuration != null) mixed(configuration, projected);
+                    configuration = fields;
+                    projected = new ArrayList<>();
+                } else {
+                    projected.add(new Candidate(fields[0], fields[1], fields[2], fields[3], Integer.parseInt(fields[4]),
+                        Long.parseLong(fields[5]), Long.parseLong(fields[6]), fields[7].equals("-") ? null : fields[7],
+                        Boolean.parseBoolean(fields[8]), Boolean.parseBoolean(fields[9]), Boolean.parseBoolean(fields[10])));
+                }
+            }
+            mixed(configuration, projected);
+        }
+
     }
+    private static void mixed(String[] configuration, List<Candidate> projected) {
+        TimeZone zone = TimeZone.getTimeZone(configuration[1]);
+        long lastPlay = Long.parseLong(configuration[2]);
+        int anchor = Integer.parseInt(configuration[3]);
+        List<Candidate> permuted = new ArrayList<>(projected);
+        Collections.shuffle(permuted, new Random(277));
+        List<Dispatch> history = new ArrayList<>();
+        Set<String> returns = new HashSet<>();
+        long now = lastPlay;
+        int dailies = 0;
+        while (now < lastPlay + 35 * DAY) {
+            Plan plan = next(projected, history, CHANNELS, now, lastPlay, lastPlay, anchor, zone);
+            check(java.util.Objects.equals(plan, next(permuted, history, CHANNELS, now, lastPlay, lastPlay, anchor, zone)),
+                "Candidate permutation must not change the next real alarm");
+            if (plan == null) break;
+            Candidate candidate = plan.candidate();
+            now = plan.due();
+            check(permits(candidate, history, now, lastPlay, zone), "Scheduled plan satisfies the real journal");
+            history.add(new Dispatch(candidate.dedup(), now, false, true));
+            if (candidate.priority() == 110) dailies++;
+            if (candidate.comeback()) {
+                check(returns.add(candidate.reason()), "A comeback occurrence is never duplicated");
+                check(candidate.priority() == 20, "Generic comeback rank remains 20");
+            }
+            System.out.println("mixed " + zone.getID() + " " + Instant.ofEpochMilli(lastPlay) + " " +
+                anchor + " " + candidate.reason() + " " + Instant.ofEpochMilli(now));
+        }
+        int maxDaily = lastPlay < slotTime(date(lastPlay, zone), 41, zone) ? 31 : 30;
+        check(dailies == maxDaily, "Mixed projection preserves the lawful explicit Daily occurrences");
+        check(returns.equals(Set.of("return.d1", "return.d3", "return.d7", "return.d14", "return.d30")),
+            "Mixed projection preserves all five legally distributable comeback stages: " +
+            zone.getID() + " " + Instant.ofEpochMilli(lastPlay) + " " + anchor + " " + returns);
+        check(next(projected, List.of(), Set.of("timed"), lastPlay, lastPlay, lastPlay, anchor, zone) == null,
+            "Disabled providers cannot occupy slots");
+    }
+
 }

@@ -22,12 +22,22 @@ public final class NotificationArtTest {
         }
         Method decode = SolitaireNotifications.class.getDeclaredMethod("art", Context.class, JSONObject.class, int.class);
         decode.setAccessible(true);
+        Method expanded = SolitaireNotifications.class.getDeclaredMethod("expandedArt", Context.class, JSONObject.class);
+        expanded.setAccessible(true);
         JSONObject creatives = catalog.getJSONObject("creatives");
         assertEquals(71, creatives.length());
         int parsed = 0;
         for (var ids = creatives.keys(); ids.hasNext();) {
             String id = ids.next();
             JSONObject creative = creatives.getJSONObject(id);
+            if (creative.optBoolean("focusObject")) {
+                Bitmap picture = (Bitmap) expanded.invoke(null, app, creative);
+                assertNotNull(id, picture);
+                try {
+                    assertEquals(id, 640, picture.getWidth());
+                    assertEquals(id, 320, picture.getHeight());
+                } finally { picture.recycle(); }
+            }
             for (String slot : new String[] {"largeIcon", "bigPicture"}) {
                 JSONObject source = creative.optJSONObject(slot);
                 if (source == null) continue;

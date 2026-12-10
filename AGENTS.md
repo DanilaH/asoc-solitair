@@ -221,6 +221,7 @@ General guidance snapshot pin: aab9dc8e06bf1b487da9b3a5e67444975e7c8ac0. Researc
 - Before material work read [project context](docs/PROJECT_DECISIONS.md) and choose relevant routes in [TASK_ROUTER.md](docs/kit-guidance/TASK_ROUTER.md). For UI, use the routed UX/art, stable progress and motion recipes while retaining the approved compact board and casual art.
 - For a supplied reference follow [REFERENCE_PROTOCOL.md](docs/kit-guidance/REFERENCE_PROTOCOL.md); distinguish observed footage from inference and unavailable originals.
 - Check essential actions on the initial viewport before test auto-scroll, rapid input/cancel, pending/error and reduced motion as relevant. A rounded button's bounding-box corner is not necessarily part of its real hit shape; compare actual interior taps before calling it occluded.
+- For shared grids, typography, render scaling or safe-area changes, capture matched before/after geometry and real touches using [G02/G04/G06](docs/qa/issue277/ACCEPTANCE.md). Keep Android WebView at textZoom 100. Layout changes preserve balance and ad policy. Register every new dialog in `releasePanels` and the reachable-state matrix.
 - Report KIT IMPACT using [KIT_FEEDBACK_LOOP.md](docs/kit-guidance/KIT_FEEDBACK_LOOP.md). Keep domain/economy/SDK authority outside optional presentation. Do not add kit features solely because the newer docs mention them.
 
 ## Content7 contract

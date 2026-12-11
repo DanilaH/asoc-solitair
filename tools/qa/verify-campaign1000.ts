@@ -4,6 +4,7 @@ import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { campaignDeals, campaignIssuance, findDeal, selectCampaignDeal, selectRetryLayout, isCurrentCampaignDeal } from '../../src/content/campaign';
 import { extensionEntries } from '../../src/content/campaign1000';
+import replacement from '../../src/content/campaign1000-data/l604-reselection.json' with { type: 'json' };
 import { editorialPopulation, currentExtensionRevision } from '../../src/content/campaign1000-editorial';
 import { extensionId, parseExtensionId, EXTENSION_PROFILES } from '../../src/content/campaign1000-codec';
 import { CAMPAIGN_LENGTH, campaignId, completedLevels, unlockedLevel } from '../../src/domain/progression';
@@ -37,19 +38,36 @@ for (let level = from; level <= through; level++) {
   const normalized = (s: string) => s.normalize('NFKC').toLocaleLowerCase('ru').replace(/ё/g,'е').trim().replace(/\s+/g,' ');
   for (const e of entries) {
     const d = e.deal; assert(!seen.has(d.id)); seen.add(d.id);
-    const archive = archives.find(a => a.seed === e.seed && a.profile === e.profile)!;
+    const reselected = level === replacement.level && e.seed === replacement.seed;
+    const originalSeed = reselected ? replacement.retiredSeed : e.seed;
+    const archive = archives.find(a => a.seed === originalSeed && a.profile === e.profile)!;
     assert(archive); const old = archive.deal;
-    assert.equal(old.id, extensionId(level, e.seed, e.profile, 'r1'));
+    assert.equal(old.id, extensionId(level, originalSeed, e.profile, 'r1'));
     assert.equal(hash(old.cards), oldHash); assert.equal(archive.populationHash, oldHash);
     assert.equal(hash(d.cards), newHash); assert.equal(e.populationHash, newHash);
-    assert.equal(d.version, old.version + Number(revision === 'r2'));
+    assert.equal(d.version, old.version + Number(revision === 'r2') + Number(reselected));
     assert.equal(d.id, extensionId(level, e.seed, e.profile, revision));
     assert.deepEqual(findDeal(old.id), old); assert(isCurrentCampaignDeal(old.id, target));
-    assert.deepEqual(e.proof, archive.proof); assert.equal(e.structuralHash, archive.structuralHash);
-    assert.equal(e.geometryHash, archive.geometryHash); assert.deepEqual(d.initial, old.initial);
-    assert.deepEqual(d.winningPath, old.winningPath); assert.deepEqual(d.hitapps, old.hitapps);
-    const mechanical = (deal: typeof d) => {const {id, version, editorialStatus, cards, ...rest} = deal; return rest;};
-    assert.deepEqual(mechanical(d), mechanical(old));
+    assert.equal(hash(old.initial),archive.proof[2]); assert.equal(hash(old.winningPath),archive.proof[3]);
+    assert.deepEqual(d.hitapps, old.hitapps);
+    if(!reselected){
+      assert.deepEqual(e.proof, archive.proof); assert.equal(e.structuralHash, archive.structuralHash);
+      assert.equal(e.geometryHash, archive.geometryHash); assert.deepEqual(d.initial, old.initial);
+      assert.deepEqual(d.winningPath, old.winningPath);
+      const mechanical = (deal: typeof d) => {const {id, version, editorialStatus, cards, ...rest} = deal; return rest;};
+      assert.deepEqual(mechanical(d), mechanical(old));
+    }else{
+      assert.equal(d.initial.stock.length,80);assert.deepEqual(d.initial.tableau.map(p=>p.length),[6,7,8,9,10]);
+      assert.equal(d.initial.foundations.length,5);assert.equal(d.difficultyTier,'superhard');
+      assert.deepEqual(d.initial.hitapps,old.initial.hitapps);
+      const mechanical = (deal: typeof d) => {const {id, version, editorialStatus, cards, initial, winningPath, plannedReserve,...rest} = deal;return rest;};
+      assert.deepEqual(mechanical(d), mechanical(old));
+      assert.equal(e.structuralHash,replacement.structuralHash);assert.equal(e.geometryHash,replacement.geometryHash);
+      const retired = findDeal(extensionId(level, originalSeed,e.profile,'r2'))!;
+      assert(retired);assert.deepEqual(retired.initial,old.initial);assert.deepEqual(retired.winningPath,old.winningPath);
+      assert.equal(hash(retired.cards),newHash);assert(isCurrentCampaignDeal(retired.id,target));
+      assert.equal(findDeal(extensionId(level,replacement.seed,e.profile,'r1')),undefined);
+    }
     let delta = 0; const labels = new Map<string,string>();
     assert.deepEqual(Object.keys(d.cards), Object.keys(old.cards));
     for (const [id, card] of Object.entries(d.cards)) {
@@ -85,17 +103,18 @@ for (let level = from; level <= through; level++) {
     const d = selectCampaignDeal(save, target); assert.equal(d.campaignProfile, profile);
     const p = campaignIssuance(save, target, d); assert(p?.seed && p.effectiveBudget === d.initial.movesLeft && p.dealId === d.id);
     assert.equal(p.seed.inputHash, newHash); assert.equal(p.baseId, target.id);
-    const old = findDeal(extensionId(level, parseExtensionId(d.id)!.seed, profile, 'r1'))!;
+    const selectedSeed = parseExtensionId(d.id)!.seed;
+    const old = findDeal(extensionId(level, level===replacement.level&&selectedSeed===replacement.seed?replacement.retiredSeed:selectedSeed, profile, 'r1'))!;
     const oldPassport = campaignIssuance(save, target, old); assert(oldPassport?.seed);
     assert.equal(oldPassport.seed.inputHash, oldHash); assert.equal(oldPassport.baseId, extensionId(level,parseExtensionId(target.id)!.seed,'standard','r1'));
   }
   if (level % 20 === 0) console.log('Verified extension through L' + level, certificates, actions);
 }
-function boundary(level: number, archived = false) {
+function boundary(level: number, archived = false, forcedId?: string) {
   let save: Save = freshSave(campaignDeals[0], 'boundary-' + level);
   platformState(save).completedCampaign = Array.from({ length: level - 1 }, (_, i) => campaignId(i + 1));
   const base = campaignDeals[level - 1], selected = selectCampaignDeal(save, base);
-  const deal = archived ? findDeal(extensionId(level, parseExtensionId(selected.id)!.seed, selected.campaignProfile!, 'r1'))! : selected;
+  const deal = forcedId ? findDeal(forcedId)! : archived ? findDeal(extensionId(level, parseExtensionId(selected.id)!.seed, selected.campaignProfile!, 'r1'))! : selected;
   const previous = save.attempt;
   beginDeal(save, deal, 'level-' + level);
   save.attempt.issuance = campaignIssuance(save, base, deal, previous);
@@ -113,6 +132,7 @@ function boundary(level: number, archived = false) {
   const exhausted = structuredClone(save); exhausted.attempt.board.phase = 'exhausted'; exhausted.attempt.board.movesLeft = 0;
   exhausted.attempt.director = { restarts: 1, previousLosses: 1, exhausted: true };
   const retry = selectRetryLayout(exhausted, base, deal); assert(retry && retry.campaignProfile === 'support'); assert.notEqual(retry.id, deal.id); assert.equal(parseExtensionId(retry.id)?.revision, currentExtensionRevision(level));
+  if(level===604)assert.notEqual(parseExtensionId(retry.id)?.seed,replacement.retiredSeed);
   save.attempt.board = structuredClone(deal.initial); save.attempt.undo = [];
   for (const cmd of deal.winningPath.slice(0, -1)) { const step = applyBoard(save.attempt.board, cmd, deal); assert(typeof step !== 'string'); save.attempt.board = step.board; }
   const win = dispatch(save, deal.winningPath.at(-1)!, deal); assert(win.accepted); save = win.next;
@@ -120,10 +140,21 @@ function boundary(level: number, archived = false) {
   assert.equal(save.platform?.completedCampaign.filter(id => id === campaignId(level)).length, 1);
 }
 if (from === 201) { for (const level of [201,999,1000]) { boundary(level); boundary(level,true); } }
+if (from <= 604 && through >= 604) {
+  const shapes = new Set<string>();
+  for(let level=201;level<=1000;level++)for(const e of extensionEntries(level))if(e.profile==='standard'){
+    assert(!shapes.has(e.structuralHash),'duplicate geometry '+e.deal.id);shapes.add(e.structuralHash);
+  }
+  assert.equal(shapes.size,2400);
+  for(const profile of EXTENSION_PROFILES){
+    for(const revision of ['r1','r2'] as const) boundary(604,false,extensionId(604,replacement.retiredSeed,profile,revision));
+    boundary(604,false,extensionId(604,replacement.seed,profile,'r2'));
+  }
+}
 assert.equal(certificates, (through - from + 1) * 9);
 assert.equal(archivedCertificates, certificates); assert.equal(revisedCertificates, revisedLevels * 9);
 if (from === 201 && through === 1000) { assert.equal(revisedCertificates,6786); assert.equal(changedCards,32384); }
 mkdirSync('.recording/campaign1000', { recursive: true });
-const summary = { from, through, certificates, archivedCertificates, revisedCertificates, revisedLevels, changedCards, geometries: layouts.size, actions, boundaries: from === 201 ? [201, 999, 1000] : [], status: 'PASS' };
+const summary = { from, through, certificates, archivedCertificates, revisedCertificates, revisedLevels, changedCards, geometries: layouts.size, actions, boundaries: [...(from === 201 ? [201, 999, 1000] : []),...(from<=604&&through>=604?[604]:[])], status: 'PASS' };
 writeFileSync(`.recording/campaign1000/verify-${from}-${through}.json`, JSON.stringify(summary, null, 2));
 console.log(summary);

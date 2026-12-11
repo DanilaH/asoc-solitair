@@ -39,6 +39,9 @@ else:
             if (expansion.get("editorialRevision") != "extension1000-r2" or expansion.get("revisedProfiles") != 6786 or expansion.get("archivedProfiles") != 7200
                     or not all(re.fullmatch(r"[a-f0-9]{64}", expansion.get(key, "")) for key in ("editorialSha256", "populationSha256"))):
                 raise ValueError("Missing the certified editorial revision")
+        if profile["androidVersionCode"] >= 101:
+            if expansion.get("retiredR2Profiles") != 3 or expansion.get("reselectionSha256") != "824f7117e2edefb300c71c1d059bddd053fb1a0577a45c3678e57b3b7b88bde4":
+                raise ValueError("Missing the certified L604 reselection")
     elif expansion is not None:
         raise ValueError("200-level archive must not claim an extension")
 if profile["apkVariant"] == "release" and profile["sdkMode"] == "live":

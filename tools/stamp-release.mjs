@@ -84,7 +84,10 @@ if (extension1000) {
   const populations = await readFile(new URL('editorial-population-r2.json',dir));
   const editorialSha256 = createHash('sha256').update(editorial).digest('hex'), populationSha256 = createHash('sha256').update(populations).digest('hex');
   if (editorialSha256 !== '424dc892d4a0f83c514999f04e22db4aaec2e3a615a60fc99bbb5869d34aeb62' || populationSha256 !== '068f1f60f5b2767a6547ec9895370bfed77d1e4b9b76c1ec75e3054fb184531c') throw Error('Uncertified campaign1000 editorial data');
-  extensionBank = { version: 'extension1000-r1', editorialRevision: 'extension1000-r2', revisedProfiles: 6786, archivedProfiles: 7200, editorialSha256, populationSha256, first: 201, last: 1000, geometries: 2400, profiles: 7200,
+  const reselection = await readFile(new URL('l604-reselection.json',dir));
+  const reselectionSha256 = createHash('sha256').update(reselection).digest('hex');
+  if (reselectionSha256 !== '824f7117e2edefb300c71c1d059bddd053fb1a0577a45c3678e57b3b7b88bde4') throw Error('Uncertified L604 reselection');
+  extensionBank = { reselectionSha256, retiredR2Profiles: 3, version: 'extension1000-r1', editorialRevision: 'extension1000-r2', revisedProfiles: 6786, archivedProfiles: 7200, editorialSha256, populationSha256, first: 201, last: 1000, geometries: 2400, profiles: 7200,
     manifestSha256: createHash('sha256').update(packedManifest).digest('hex'), indexSha256: createHash('sha256').update(index).digest('hex') };
 }
 const manifest = {

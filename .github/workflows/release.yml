@@ -65,9 +65,13 @@ jobs:
           EXPECTED_COMMIT: ${{ inputs.expected_commit }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
       - name: Verify historical contracts in their ordinary baseline
-        run: env -u VITE_ASOC_PROFILE npm run check
-      - name: Verify current Rules4, M1 and save contracts
-        run: npx vitest run tests/unit/campaign-meta.test.ts tests/unit/e4-m1.test.ts tests/unit/functional-audit-225.test.ts --testTimeout=30000
+        run: env -u VITE_ASOC_PROFILE -u VITE_ASOC_CAMPAIGN_1000 ASOC_AD_MODE=disabled ASOC_APK_VARIANT=web npm run check
+      - name: Verify historical 200-level Rules4, M1 and save contracts
+        run: env -u VITE_ASOC_CAMPAIGN_1000 ASOC_AD_MODE=disabled ASOC_APK_VARIANT=web npx vitest run tests/unit/campaign-meta.test.ts tests/unit/e4-m1.test.ts tests/unit/functional-audit-225.test.ts --testTimeout=30000
+      - name: Verify changed 1000-level content and immutable L604 saves
+        run: |
+          npx vite build --ssr tools/qa/verify-campaign1000.ts --outDir .recording/campaign1000-verify
+          node .recording/campaign1000-verify/verify-campaign1000.js 603 605
       - run: npm run android:sync
       - name: Build using configured signing identity
         env:

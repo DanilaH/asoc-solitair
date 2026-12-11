@@ -3,12 +3,13 @@ import { M1 } from '../config/economy';
 import { CAMPAIGN_CURRICULUM } from '../domain/campaign-curriculum';
 import { profileForFutureAttempt, startCampaignDirector } from '../domain/campaign-director';
 import type { CampaignDifficultyProfile } from '../domain/campaign-reserve';
-import type { Attempt, CampaignIssuance, Deal, Save } from '../domain/types';
+import type { Attempt, BoardCommand, CampaignIssuance, Deal, Save } from '../domain/types';
 import { recordCoreRotation, rotationCandidates } from './campaign-core-stage1';
 import { hitappsGeometry } from './hitapps-r4-bank';
 import { EXTENSION_FIRST, EXTENSION_LAST, EXTENSION_PROFILES, extensionId, parseExtensionId, unpackExtension,
-  type ExtensionIndexRow, type PackedShard } from './campaign1000-codec';
+  type ExtensionIndexRow, type PackedProof, type PackedShard } from './campaign1000-codec';
 import { currentExtensionRevision, editorialCards, editorialPopulation } from './campaign1000-editorial';
+import rawReplacement from './campaign1000-data/l604-reselection.json' with { type: 'json' };
 import rawIndex from './campaign1000-data/level-index.json' with { type: 'json' };
 
 // The existing synchronous Deal resolver is retained. Raw packed strings are in the
@@ -16,8 +17,40 @@ import rawIndex from './campaign1000-data/level-index.json' with { type: 'json' 
 const shards = import.meta.glob<string>('./campaign1000-data/*-*.txt', { eager: true, query: '?raw', import: 'default' });
 const index = rawIndex as ExtensionIndexRow[];
 const cache = new Map<number, PackedShard>();
-const levels = new Map<number, { archive: ExtensionEntry[]; editorial?: ExtensionEntry[] }>();
+const levels = new Map<number, { archive: ExtensionEntry[]; editorial?: ExtensionEntry[]; current?: ExtensionEntry[] }>();
 type ExtensionEntry = ReturnType<typeof unpackExtension> & { geometry: string; geometryId: string };
+const replacement = rawReplacement as unknown as {
+  level: number; retiredSeed: number; donorSeed: number; seed: number; cost: number;
+  tableau: number[][]; stock: number[]; path: BoardCommand[];
+  populationHash: string; structuralHash: string; geometryHash: string; proofs: PackedProof[];
+};
+function reselect604(editorial: ExtensionEntry[]): ExtensionEntry[] {
+  const p = replacement;
+  const donor = editorial.find(e => e.seed === p.donorSeed && e.profile === 'standard');
+  if (!donor || p.level !== 604 || p.seed === p.retiredSeed || editorial.some(e => e.seed === p.seed) ||
+      donor.populationHash !== p.populationHash || p.path.length !== p.cost || p.proofs.length !== 3 ||
+      p.tableau.map(x => x.length).join(',') !== '6,7,8,9,10' || p.stock.length !== 80)
+    throw Error('Invalid frozen L604 replacement');
+  const ids = Object.keys(donor.deal.cards);
+  const positions = [...p.tableau.flat(), ...p.stock];
+  if (ids.length !== 120 || positions.length !== 120 || new Set(positions).size !== 120 ||
+      positions.some(i => !Number.isInteger(i) || i < 0 || i >= ids.length))
+    throw Error('Invalid L604 population');
+  const tableau = p.tableau.map(pile => pile.map(i => ids[i]));
+  return editorial.map(entry => {
+    if (entry.seed !== p.retiredSeed) return entry;
+    const proof = p.proofs[EXTENSION_PROFILES.indexOf(entry.profile)];
+    if (proof[0] !== p.cost + proof[1]) throw Error('Invalid L604 reserve');
+    const deal: Deal = { ...entry.deal, id: extensionId(604,p.seed,entry.profile,'r2'), version: entry.deal.version + 1,
+      initial: { ...donor.deal.initial, tableau, stock: p.stock.map(i=>ids[i]),
+        faceUp: tableau.map(pile=>pile.at(-1)!), movesLeft: proof[0] },
+      winningPath: p.path, plannedReserve: proof[1] };
+    return { ...entry, deal, seed: p.seed, sourceId: 'campaign-ha4-604-'+p.seed+'-wave-r1',
+      mode: 'wave-interleaved-r1', cost:p.cost, populationHash:p.populationHash,
+      structuralHash:p.structuralHash, geometryHash:p.geometryHash, proof,
+      standardBudget:p.proofs[1][0], geometry:hitappsGeometry(deal), geometryId:'extension1000-604-'+p.seed };
+  });
+}
 const terms = (slots: number, columns: number) => ({
   curriculum: CAMPAIGN_CURRICULUM as typeof CAMPAIGN_CURRICULUM, shufflePolicy: 'hidden-pool-r1' as const, shuffleCost: 'charge' as const,
   randomJokerPreview: 1 as const, extraHelpers: { version: 1 as const, randomJokerCoins: M1.randomJoker, unlimitedCoins: M1.unlimited, unlimitedMs: 60_000 },
@@ -40,7 +73,7 @@ function getShard(level: number): PackedShard {
   return shard;
 }
 /** Current admissions default to r2 when text changed. Archive lookup never applies the overlay. */
-export function extensionEntries(level: number, archived = false): readonly ExtensionEntry[] {
+export function extensionEntries(level: number, archived = false, includeRetired = false): readonly ExtensionEntry[] {
   if (!Number.isInteger(level) || level < EXTENSION_FIRST || level > EXTENSION_LAST) return [];
   let result = levels.get(level);
   if (!result) {
@@ -66,12 +99,16 @@ export function extensionEntries(level: number, archived = false): readonly Exte
         version: entry.deal.version + 1, cards, editorialStatus: 'campaign1000-r2-editorial-review-open' },
     }));
   }
-  return result.editorial;
+  if (level !== replacement.level) return result.editorial;
+  result.current ??= reselect604(result.editorial);
+  if (result.current.length !== 9 || new Set(result.current.map(e=>e.deal.id)).size !== 9) throw Error('Invalid L604 admission');
+  // Existing r2 saves can restore a retired seed; future issues never select it.
+  return includeRetired ? [...result.current, ...result.editorial.filter(e=>e.seed===replacement.retiredSeed)] : result.current;
 }
 export function findExtensionDeal(id: string) {
   const key = parseExtensionId(id);
   if (!key) return;
-  return extensionEntries(key.level, key.revision === 'r1').find(entry => entry.deal.id === id)?.deal;
+  return extensionEntries(key.level, key.revision === 'r1', true).find(entry => entry.deal.id === id)?.deal;
 }
 // Construct only the menu descriptors at startup, not 7200 Deals. Every field used by
 // gameplay resolves to the first real Standard certificate when accessed.
@@ -105,7 +142,7 @@ export function selectExtensionDeal(save: Save, level: number, previous?: Attemp
 export function extensionPassport(selected: Deal, target: Deal, profile: string, policy: string, previous?: Attempt): CampaignIssuance | undefined {
   const key = parseExtensionId(selected.id);
   if (!key) return;
-  const entry = extensionEntries(key.level, key.revision === 'r1').find(row => row.deal.id === selected.id);
+  const entry = extensionEntries(key.level, key.revision === 'r1', true).find(row => row.deal.id === selected.id);
   if (!entry) throw Error('Unknown extension certificate');
   const base = parseExtensionId(target.id);
   const baseId = base ? extensionId(base.level, base.seed, base.profile, key.revision) : target.id;

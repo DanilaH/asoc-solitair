@@ -2232,6 +2232,7 @@
     "editorialRevision": "extension1000-r2",
     "editorialEvidence": "docs/qa/campaign1000/EDITORIAL_R2.md",
     "focusedDomainEvidence": "CI 48605320744: 4/4 PASS, 7200 current profiles incl. 6786 revised, archive identities, save/Undo/passports, typecheck/build/ledger",
-    "remaining": "26 scoped illustrations integrated; targeted browser/APK CI and human editorial/art review, no-optional economy deficit, six late peaks, physical Android and release admission; 115 source features retained."
+    "releaseFinishEvidence": "docs/qa/campaign1000/RELEASE_FINISH.md",
+    "remaining": "Code100 signed test APK/browser 28 PASS; L604 candidate holdout 27/27; Code101 focused actual-consumer gate, human difficulty/readability, organic economy/engagement, physical Android, live SDK/analytics and release admission; 115 source features retained."
   }
 }

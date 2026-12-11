@@ -1,0 +1,74 @@
+name: L604 frozen wave-layout selection
+on:
+  push:
+    branches: ['qa/android-retry/campaign1000-l604-wave-search']
+permissions:
+  contents: read
+concurrency:
+  group: l604-wave-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
+      ASOC_AD_MODE: disabled
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - run: npx vite build --ssr tools/qa/audit-l604-wave-search.ts --outDir .recording/l604-wave-build
+      - run: node .recording/l604-wave-build/audit-l604-wave-search.js select
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: l604-wave-frozen
+          path: .recording/l604-wave-search
+          if-no-files-found: error
+          include-hidden-files: true
+  holdout:
+    needs: select
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
+      ASOC_AD_MODE: disabled
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - uses: actions/download-artifact@v4
+        with:
+          name: l604-wave-frozen
+          path: .recording/l604-wave-search
+      - run: npx vite build --ssr tools/qa/audit-l604-wave-search.ts --outDir .recording/l604-wave-build
+      - run: node .recording/l604-wave-build/audit-l604-wave-search.js holdout
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: l604-wave-holdout
+          path: .recording/l604-wave-search
+          if-no-files-found: error
+          include-hidden-files: true

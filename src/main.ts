@@ -4746,7 +4746,13 @@ try {
     else if ($<HTMLDialogElement>('#result').open) openWallet(() => outcome());
     else openWallet();
   }, domOptions);
-  $('#helpers-coins-open').addEventListener('click', () => openWallet(() => openHelpers(helperFocus, false, helperResource)), domOptions);
+  $('#helpers-coins-open').addEventListener('click', () => {
+    if (!casual) { openWallet(); return; }
+    renderRewardOffers();
+    // The helper sheet is already rendered. Preserve its ancestor, scroll and
+    // opener rather than re-entering it as an unrelated top-level sheet.
+    openChildDialog('#coins-dialog', '#helpers', $('#helpers-coins-open'));
+  }, domOptions);
   $('#privacy-copy').innerHTML = privacyPolicy;
   $('#privacy-open').addEventListener('click', () => openChildDialog('#privacy-dialog', '#settings', $('#privacy-open')), domOptions);
   $('#appearance-settings').addEventListener('click', () => {

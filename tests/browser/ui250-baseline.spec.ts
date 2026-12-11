@@ -336,3 +336,46 @@ test('UI250 exact-base dense deck placements, eight special effects and animated
  expect(errors).toEqual([]);writeFileSync(root+'/report.json',JSON.stringify({family,errors,report},null,2));await info.attach('final-ui250-report',{path:root+'/report.json',contentType:'application/json'});
 });
 
+
+
+// Reproduce only the failing 640x360 final action from the historical UI250
+// matrix. Do not change the actual hit algorithm or its expected board.
+test('UI250 short last-action diagnostic',async({page},info:TestInfo)=>{
+ test.skip(process.env.ASOC_SHORT_WIN_DIAG!=='1','Isolated differential diagnostic');
+ test.setTimeout(90000);
+ const winDeal=at(81);
+ const before=play(sample(winDeal),winDeal,winDeal.winningPath.slice(0,-1));
+ before.campaignLives!.remaining=5;delete before.campaignLives!.refillAt;
+ await page.setViewportSize({width:640,height:360});
+ await load(page,before,0);
+ await page.locator('#home-play').tap();
+ await expect(page.locator('#game-root')).toHaveAttribute('data-dealing','0',{timeout:12000});
+ const live=await read(page);
+ const cmd=winDeal.winningPath.at(-1)!;
+ const expected=applyBoard(live.attempt.board,cmd,winDeal);
+ if(typeof expected==='string')throw Error('Invalid precondition: '+expected);
+ const rect=(await page.locator('#game-root').boundingBox())!;
+ const frame=boardFrame(rect.width,rect.height,live.settings.deckPosition,winDeal);
+ const g=layout(live.attempt.board,winDeal,frame,live.settings.deckSide,live.settings.deckPosition);
+ const summary=(s:Save)=>({dealId:s.attempt.dealId,attempt:s.attempt.id,revision:s.revision,board:s.attempt.board});
+ const infoRow={family,viewport:[640,360],command:cmd,rect,frame,stock:g.stock,waste:g.waste,
+   source:cmd.type==='transfer'?sourceCards(live.attempt.board,cmd.from,winDeal,cmd.root):[],
+   poses:g.poses,targets:g.targets,fixture:summary(before),before:summary(live),expected:expected.board};
+ await page.screenshot({path:info.outputPath('short-win-before.png'),scale:'css'});
+ console.log('SHORT_WIN_BEFORE '+JSON.stringify(infoRow));
+ try{
+   expect(live.attempt.dealId).toBe(winDeal.id);
+   expect(live.attempt.board).toEqual(before.attempt.board);
+   await touch(page,winDeal,cmd);
+   await expect(page.locator('#result[open]')).toBeVisible({timeout:8000});
+   console.log('SHORT_WIN_RESULT PASS');
+ }catch(error){
+   console.log('SHORT_WIN_RESULT FAIL '+String(error).slice(0,3500));
+   throw error;
+ }finally{
+   const after=await read(page);
+   console.log('SHORT_WIN_AFTER '+JSON.stringify(summary(after)));
+   writeFileSync(info.outputPath('short-win-diagnostic.json'),JSON.stringify({...infoRow,after:summary(after)},null,2));
+   await page.screenshot({path:info.outputPath('short-win-after.png'),scale:'css'}).catch(()=>{});
+ }
+});

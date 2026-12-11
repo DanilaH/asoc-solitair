@@ -8,7 +8,7 @@ import { visitHomeControl } from '../fixtures/home-controls';
 
 test.skip(process.env.ASOC_ISSUE277 !== '1', 'Use the current consumer release profile');
 
-async function load(page: Page, width: number, height: number, reserve: number, now = Date.UTC(2027, 1, 25, 12)) {
+async function load(page: Page, width: number, height: number, reserve: number, now = Date.UTC(2027, 1, 25, 12), retainSaveOnReload = false) {
   const save = treasureFixture();
   save.profile.coins = 500;
   const treasure = observeTreasureSave(save, now);
@@ -16,7 +16,10 @@ async function load(page: Page, width: number, height: number, reserve: number, 
   await page.setViewportSize({ width, height });
   await page.clock.setFixedTime(new Date(now));
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(save => localStorage.setItem('asoc-solitaire.save.v1', JSON.stringify(save)), save);
+  await page.addInitScript(({save, retainSaveOnReload}) => {
+    const key = 'asoc-solitaire.save.v1';
+    if (!retainSaveOnReload || !localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save));
+  }, {save, retainSaveOnReload});
   await page.goto('/');
   await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
   if (reserve) await page.locator('#banner-slot').evaluate((slot, h) => {
@@ -148,3 +151,119 @@ test.describe('calendar uses the game’s local civil date', () => {
     expect((await days.boundingBox())?.height).toBe(footprint);
   });
 });
+
+
+// #277 A01: a real nested navigation regression, not a new product mode.
+const navigationViewports = [[320,480,90],[320,568,60],[360,640,60],[360,780,0],[390,844,60],
+  [412,915,60],[520,700,90],[768,1024,0],[640,360,0]];
+for (const [width, height, reserve] of navigationViewports) {
+  test(`nested helper wallet returns to its ancestor at ${width}x${height}+${reserve}`, async ({page}, info) => {
+    test.setTimeout(90000);
+    // 90px/short landscape are synthetic stress cases, not native SDK placement claims.
+    await load(page, width, height, 0, Date.UTC(2026,11,10,12), true);
+    await page.evaluate(h => {
+      const root = document.documentElement;
+      const slot = document.querySelector<HTMLElement>('#banner-slot')!;
+      slot.hidden = !h;
+      root.toggleAttribute('data-banner-slot', Boolean(h));
+      if (h) root.style.setProperty('--banner-slot-height', h + 'px');
+      else root.style.removeProperty('--banner-slot-height');
+      slot.style.removeProperty('height');
+    }, reserve);
+    const trace: unknown[] = [];
+    const rawTap = async (selector: string, optionalScroll = false) => {
+      const target = page.locator(selector);
+      await expect(target).toBeVisible();
+      await expect(target).toBeEnabled();
+      if (optionalScroll) await target.scrollIntoViewIfNeeded();
+      const rect = await target.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const x = r.x + r.width / 2, y = r.y + r.height / 2;
+        const slot = document.querySelector<HTMLElement>('#banner-slot')!;
+        const floor = slot.hidden ? innerHeight : slot.getBoundingClientRect().top;
+        let clipped = false;
+        for (let node = el.parentElement; node; node = node.parentElement) {
+          const s = getComputedStyle(node), b = node.getBoundingClientRect();
+          if (/auto|scroll|clip|hidden/.test(s.overflowY) && (r.top < b.top-1 || r.bottom > b.bottom+1)) clipped = true;
+          if (/auto|scroll|clip|hidden/.test(s.overflowX) && (r.left < b.left-1 || r.right > b.right+1)) clipped = true;
+        }
+        return {x,y,rect:r.toJSON(),floor,hit:el.contains(document.elementFromPoint(x,y)),
+          inside:!clipped && r.top>=-1 && r.left>=-1 && r.right<=innerWidth+1 && r.bottom<=floor+1};
+      });
+      trace.push({selector, optionalScroll, ...rect});
+      expect(rect.hit, selector).toBe(true);
+      expect(rect.inside, selector).toBe(true);
+      await page.touchscreen.tap(rect.x,rect.y);
+    };
+    const expectOwner = async (id: string) => {
+      await expect(page.locator('dialog[open]')).toHaveCount(1);
+      await expect(page.locator('#'+id+'[open]')).toBeVisible();
+    };
+    const helperBody = page.locator('#helpers .sheet-body');
+    const before = await read(page);
+    let claimedDay: number | undefined;
+    try {
+      for (let pass = 0; pass < 2; pass++) {
+        await rawTap('#menu');
+        await expectOwner('settings');
+        await rawTap('#helpers-open',true);
+        await expectOwner('helpers');
+        const opener = page.locator('#helpers-coins-open');
+        // The secondary wallet entry is intentionally scrollable. Record the
+        // real entry position, not an artificial zero-scroll expectation.
+        await opener.scrollIntoViewIfNeeded();
+        const scroll = await helperBody.evaluate(el=>el.scrollTop);
+        const order = await page.locator('#helpers .helper-offer').evaluateAll(els=>els.map(el=>el.id));
+        await rawTap('#helpers-coins-open');
+        await expectOwner('coins-dialog');
+        await expect(page.locator('#coins-return')).toHaveText('Назад');
+        // Exercise actual durable free claim once at a normal portrait viewport.
+        if (width === 390 && pass === 0) {
+          await rawTap('#shop-free-claim');
+          await expect.poll(async()=> (await read(page)).profile.coins).toBe(before.profile.coins+100);
+          claimedDay = (await read(page)).rewardOffers?.shop?.freeDay;
+          expect(claimedDay).toBeDefined();
+        } else if (width === 390 && pass === 1) {
+          await expect(page.locator('#shop-free-claim')).toBeHidden();
+        }
+        if (pass === 0) await rawTap('#coins-return');
+        else await page.keyboard.press('Escape');
+        await expectOwner('helpers');
+        await expect(page.locator('#helper-return')).toHaveText('Назад');
+        await expect(opener).toBeFocused();
+        const restored = await helperBody.evaluate((el,old)=>({actual:el.scrollTop, expected:Math.min(old,Math.max(0,el.scrollHeight-el.clientHeight))}),scroll);
+        trace.push({pass,scroll,restored});
+        expect(Math.abs(restored.actual-restored.expected)).toBeLessThanOrEqual(1);
+        expect(await page.locator('#helpers .helper-offer').evaluateAll(els=>els.map(el=>el.id))).toEqual(order);
+        if (pass === 0) await rawTap('#helper-return');
+        else await page.keyboard.press('Escape');
+        await expectOwner('settings');
+        await expect(page.locator('#helpers-open')).toBeFocused();
+        await rawTap('#settings-done');
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
+        await expect(page.locator('#app')).toHaveAttribute('data-screen','home');
+      }
+      const after = await read(page);
+      expect(after.attempt.dealId).toBe(before.attempt.dealId);
+      expect(after.attempt.board).toEqual(before.attempt.board);
+      expect(after.attempt.undo).toEqual(before.attempt.undo);
+      expect(after.profile.coins).toBe(before.profile.coins+(width===390?100:0));
+      if (width===390) {
+        await page.reload();
+        await expect(page.locator('#app')).toHaveAttribute('data-ready','true');
+        const saved = await read(page);
+        expect(saved.profile.coins).toBe(after.profile.coins);
+        expect(saved.rewardOffers?.shop?.freeDay).toBe(claimedDay);
+        expect(saved.attempt.board).toEqual(after.attempt.board);
+        await rawTap('#wallet-open');
+        await expectOwner('coins-dialog');
+        await expect(page.locator('#shop-free-claim')).toBeHidden();
+        await rawTap('#coins-return');
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
+      }
+    } finally {
+      writeFileSync(info.outputPath('nested-wallet-navigation.json'),JSON.stringify({width,height,reserve,trace},null,2));
+      await page.screenshot({path:info.outputPath('nested-wallet-final.png'),scale:'css'}).catch(()=>{});
+    }
+  });
+}

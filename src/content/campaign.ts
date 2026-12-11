@@ -45,6 +45,9 @@ import { playtestLatestCore, playtestCoreById } from './campaign-playtest';
 import { semanticExtendedCore } from './meta253-semantic';
 import { campaignPlaytest, playtestReserve } from '../config/campaign-playtest';
 import {acceptedGameplay267, releaseCandidate255} from '../config/release-candidate';
+import { campaign1000Enabled } from '../config/campaign-extension';
+import { extensionCampaign, findExtensionDeal, selectExtensionDeal, extensionPassport } from './campaign1000';
+import { EXTENSION_FIRST } from './campaign1000-codec';
 import {release255Core,release267Core} from './release255';
 import { findIssue267AuthoredDeal, issue267AuthoredPassport, selectIssue267AuthoredDeal } from './issue267-bank';
 import { heritageDeal, heritageSourceId, heritageThemes, isHeritageDealId } from './heritage';
@@ -89,7 +92,7 @@ const variants = new Map([
   return [deal.campaignLevel, { deal, ids: new Set([base.id, deal.id, specialByLevel.get(deal.campaignLevel)?.id, ...content8Special.filter(item => item.campaignLevel === deal.campaignLevel).map(item => item.id)]) }] as const;
 }));
 export const campaignDeals: readonly Deal[] = CONTENT8_PREVIEW
-  ? [...content8Campaign.map(deal => specialByLevel.get(deal.campaignLevel) ?? deal), ...(CAMPAIGN_META ? extendedCampaign : BEYOND80_PREVIEW ? beyond80Deals : [])]
+  ? [...content8Campaign.map(deal => specialByLevel.get(deal.campaignLevel) ?? deal), ...(CAMPAIGN_META ? extendedCampaign : BEYOND80_PREVIEW ? beyond80Deals : []), ...extensionCampaign]
   : content7Deals;
 const adaptiveBases = [...content8Campaign, ...beyond80Deals, englishBeyondDeal, ...content8Special, ...content8BonusDeals, ...coreSpecialDeals];
 const archivedAdaptive = adaptiveBank(adaptiveBases);
@@ -276,10 +279,12 @@ export const hitappsR4Deals = () => hitappsR4Bank.values();
 export const campaignCoreDeals = () => Array.from(campaignCore.byId.values()).filter(entry => !entry.deal.id.endsWith('-m1')).values();
 export const campaignLevelPreview = (deal: Deal | undefined) => CAMPAIGN_CORE_STAGE1 && deal && (deal.campaignLevel ?? 0) <= 15
   ? campaignCore.byLevel.get(deal.campaignLevel!)?.[0]?.deal ?? deal : deal;
-export const findDeal = (id: string) => all.get(id) ?? findIssue267AuthoredDeal(id) ?? coreById(id)?.deal ?? findDaily(id);
+export const findDeal = (id: string) => all.get(id) ?? (campaign1000Enabled ? findExtensionDeal(id) : undefined) ?? findIssue267AuthoredDeal(id) ?? coreById(id)?.deal ?? findDaily(id);
 /** Includes every campaign definition that can be restored from a saved Deal ID. */
 export const savedDealDefinitions = () => all.values();
 export function isCurrentCampaignDeal(dealId: string, base: Deal): boolean {
+  if (campaign1000Enabled && (base.campaignLevel ?? 0) >= EXTENSION_FIRST)
+    return findExtensionDeal(dealId)?.campaignLevel === base.campaignLevel;
   const authored = findIssue267AuthoredDeal(dealId);
   if (authored) return authored.campaignLevel === base.campaignLevel;
   const r4 = coreById(dealId) ?? hitappsR4Bank.get(dealId);
@@ -305,6 +310,7 @@ export function isCurrentCampaignDeal(dealId: string, base: Deal): boolean {
 export function selectCampaignDeal(save: Save, base: Deal, previous?: Attempt): Deal {
   if (!CONTENT8_PREVIEW) return base;
   const level = base.campaignLevel!;
+  if (campaign1000Enabled && level >= EXTENSION_FIRST) return selectExtensionDeal(save, level, previous, previous && findDeal(previous.dealId));
   const lesson = teachingByLevel.get(level);
   if (CAMPAIGN_CORE_STAGE1 && level <= CAMPAIGN_LENGTH && (level < EXTENDED_CHAPTER.first || CAMPAIGN_META)) {
     // Rotation compares the physical layout of the prior attempt to the source bank.
@@ -342,6 +348,7 @@ export function selectCampaignDeal(save: Save, base: Deal, previous?: Attempt): 
 
 /** Offline authoring starts from the authored card and mechanic contract. */
 export function campaignAuthoringTemplate(save: Save, base: Deal, previous?: Attempt): Deal {
+  if (campaign1000Enabled && (base.campaignLevel ?? 0) >= EXTENSION_FIRST) return selectExtensionDeal(save, base.campaignLevel!, previous, previous && findDeal(previous.dealId));
   const selected = localizedCampaignDeal(save, selectC8Deal(save, base, previous));
   const original = previous && (bonusOrigin.get(previous.dealId) ?? previous.dealId);
   const previousSource = original && (releaseSourceById.get(original) ?? original);
@@ -362,6 +369,8 @@ const directorRecordsById = new Map(hitappsDirectorRecords.map(record => [record
 
 export function campaignIssuance(save: Save, target: Deal, selected: Deal, previous?: Attempt): CampaignIssuance | undefined {
   if (!releaseProfile || selected.campaignLevel === undefined) return;
+  const extension = campaign1000Enabled && extensionPassport(selected, target, releaseProfile.id, campaignCorePolicy, previous);
+  if (extension) return extension;
   const authored = issue267AuthoredPassport(selected, target, releaseProfile.id, campaignCorePolicy, previous);
   if (authored) return authored;
   const core = coreById(selected.id);
@@ -414,6 +423,11 @@ function ruleFamily(deal: Deal) {
 /** Pass only replay-certified layouts from the same campaign and rule family. */
 export function selectRetryLayout(save: Save, base: Deal, current: Deal): Deal | undefined {
   const level = base.campaignLevel!;
+  if (campaign1000Enabled && level >= EXTENSION_FIRST) {
+    const next = selectExtensionDeal(save, level, save.attempt, current);
+    return next.id !== current.id && (layoutFingerprint(next) !== layoutFingerprint(current) ||
+      (save.attempt.board.phase === 'exhausted' && (next.initial.movesLeft ?? 0) > (current.initial.movesLeft ?? 0))) ? next : undefined;
+  }
   if (CAMPAIGN_CORE_STAGE1 && level <= CAMPAIGN_LENGTH && (level < EXTENDED_CHAPTER.first || CAMPAIGN_META)) {
     if (level === 1 || hitappsR4Bank.get(current.id)?.record.use === 'feature-check') return;
     const next = selectCampaignDeal(save, base, save.attempt);

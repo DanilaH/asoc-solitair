@@ -1,5 +1,17 @@
 # Project contract
 
+## Scoped release finish · 11 December 2026
+
+#238: replace only L604 seed 20321611 with independently held-out seed 20321900. Keep all old R1/R2 IDs, immutable saved boards/passports/Undo and canonical rewards. Preserve current 1000 levels, all terms and 115/38/15/9 scope. Existing M1/M2 and DDA retained: paired actual-domain diagnostic confirms existing free wallet+earned streak can relieve shortage, frugal policy also helps; no human parity claim. No live settings/keys or publication changes. See docs/qa/campaign1000/RELEASE_FINISH.md.
+
+## Scoped editorial integration · 10 December 2026
+
+Owner requested direct integration of the Code99 editorial package in #238. Base `29f7c03`; keep r1 original shards, IDs, exact save/Undo/passports, and all established contracts. Current 754 revised levels use r2; unchanged 46 levels remain r1. Verify all 7200 current profiles, original population hashes and archived restoration. Do not admit the failed L604 replacement seeds, alter DDA/economy, enable live SDKs or publish. See docs/qa/campaign1000/EDITORIAL_R2.md. Art, independent human readability, Android and signed APK remain acceptance gates. All source features retained.
+
+## Scoped expansion candidate · 10 December 2026
+
+Issue #238 continues with the owner-requested append-only L201–1000 bank after Code98. The new candidate uses `VITE_ASOC_CAMPAIGN_1000=1`; legacy 200-level checks retain their scope. The 40 losslessly packed shards, versioned resolver, exact selector, director, rotation and manifest require focused actual-consumer acceptance before a full signed build. Preserve L1–200/Daily400, collection finale L200, pricing, ads, rewards, runtime pin, all 115/38/15/9 source entries and remaining physical/release gates. Editorial/Aa, full-domain economy, holdout and Android are OPEN; do not treat offline proof as final release admission. See docs/qa/campaign1000/INTEGRATION.md. #233 remains publication owner.
+
 ## Current repository baseline · 9 December 2026
 
 `main` contains the integrated Code94 (0.22.14) release-candidate history from PR #275. Use this branch for new development. [Content 6](docs/content/OPENING_V6.md) remains a historical baseline with its existing versioned save identities.

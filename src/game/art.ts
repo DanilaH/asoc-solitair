@@ -3,6 +3,7 @@ import { cozySubjectArt, cozyTopics } from '../content/cozy-topics';
 import { picturePair } from '../domain/puzzle-pairs';
 import type { Card, Deal } from '../domain/types';
 import subjectsByText from './subject-art.json' with { type: 'json' };
+import { extensionReaderOnly, extensionSubjectArt } from './extension1000-art';
 export const UI_ART = ['card-face', 'card-category', 'card-back-classic', 'card-back-diamonds', 'slot-tableau', 'slot-foundation', 'hint', 'undo', 'joker', 'coin', 'daily', 'cycle', 'looks', 'milestone', 'key', 'lock', 'lock-open', 'spark', 'ribbon', 'card-frozen', 'card-golden', 'rope-special', 'scissors-special', 'magnet-special', 'hammer-special'] as const;
 const boardMaterials: Record<string, string> = {
   key: 'special-v1/key', lock: 'special-v1/lock', 'lock-open': 'special-v1/lock-open', joker: 'special-v1/joker',
@@ -37,7 +38,12 @@ const subjectArt: Readonly<Record<string, string>> = subjectsByText;
 const textThemes = new Set(['books', 'building', 'drinks', 'weather']);
 export function subjectIllustration(card: Card | undefined) {
   const subject = card && Object.hasOwn(subjectArt, card.text) && subjectArt[card.text];
-  return card && (themedSubjectArt(card) ?? (subject ? artUrl(subject) : undefined));
+  return card && (extensionSubjectArt(card) ?? themedSubjectArt(card) ?? (subject ? artUrl(subject) : undefined));
+}
+
+/** Ambiguous subjects keep readable words on the board, with illustration in Aa. */
+export function extensionReaderArtwork(card: Card): string | undefined {
+  return extensionSubjectArt(card) ?? (!card.leader && extensionReaderOnly(card.category) ? subjectIllustration(card) : undefined);
 }
 
 function splitArtwork(card: Card, deal: Deal) {
@@ -57,7 +63,7 @@ export function cardArtwork(card: Card, deal: Deal): string | undefined {
     art = new Map();
     const themes = new Map<string, Card[]>();
     for (const member of Object.values(deal.cards)) {
-      if (member.leader || textThemes.has(member.category) || splitArtwork(member, deal)) continue;
+      if (member.leader || textThemes.has(member.category) || extensionReaderOnly(member.category) || splitArtwork(member, deal)) continue;
       const group = themes.get(member.category) ?? [];
       group.push(member);
       themes.set(member.category, group);

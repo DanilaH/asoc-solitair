@@ -1,0 +1,116 @@
+name: Campaign1000 editorial art and signed RC
+on:
+  push:
+    branches: ['qa/android-retry/campaign1000-editorial-art']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: campaign1000-editorial-art-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web-art:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
+      ASOC_AD_MODE: disabled
+      ASOC_CAMPAIGN1000_ART: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - run: npx vite build --ssr tools/qa/verify-campaign1000-art.ts --outDir .recording/campaign1000-art-build
+      - run: node .recording/campaign1000-art-build/verify-campaign1000-art.js
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/browser/campaign1000-art.spec.ts --workers=2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign1000-art-browser
+          path: |
+            .recording/campaign1000-art
+            test-results
+          include-hidden-files: true
+          if-no-files-found: warn
+  signed-rc:
+    needs: web-art
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
+      VITE_ASOC_ISSUANCE: rc255-v1
+      ASOC_AD_MODE: test
+      ASOC_APK_VARIANT: debug
+      ASOC_RC: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run android:sync
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+          key: asoc-solitair-preview-signing-v2
+      - run: test -s "$RUNNER_TEMP/asoc-debug-signing/debug.keystore"
+      - name: Build with existing preview identity
+        shell: bash
+        run: |
+          set -o pipefail
+          if ./gradlew --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee "$RUNNER_TEMP/asoc-gradle.log"; then
+            exit 0
+          fi
+          grep -q 'https://repo.maven.apache.org/maven2' "$RUNNER_TEMP/asoc-gradle.log"
+          ASOC_MAVEN_CENTRAL_MIRROR=1 ./gradlew --no-daemon --init-script ci-maven-mirror.gradle testDebugUnitTest assembleDebug
+        working-directory: native/android
+        env:
+          ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+      - name: Verify APK identity and exact payload
+        run: |
+          apk=native/android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
+          python3 tools/qa/verify-release-apk.py "$apk"
+          python3 tools/qa/verify-android-identity.py "$apk"
+          jq -e '.androidVersionCode == 100 and .gameplayPolicy.campaign == 1000 and .gameplayPolicy.extensionBank.editorialRevision == "extension1000-r2"' dist/release-manifest.json
+          sha256sum "$apk" > dist/apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campaign1000-code100-signed-rc
+          if-no-files-found: error
+          path: |
+            native/android/app/build/outputs/apk/debug/app-debug.apk
+            dist/release-manifest.json
+            dist/apk.sha256
+          retention-days: 14

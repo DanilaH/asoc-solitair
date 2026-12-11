@@ -53,7 +53,12 @@
     "implementationBranch": "feat/257-russian-solitaire",
     "evidence": "docs/qa/issue257/DELIVERY.md",
     "policy": "heritage-v1",
-    "levels": [6, 7, 10, 13],
+    "levels": [
+      6,
+      7,
+      10,
+      13
+    ],
     "authority": "OWN_PRESENTATION_AND_CONTENT_ADAPTATION",
     "acceptance": "NATIVE_SDK_AND_OWNER_PENDING"
   },
@@ -2211,11 +2216,23 @@
       "stockOrientations": 4,
       "livesResponsiveStates": 4,
       "retainedLivesTitleWalletSeparation": true,
-    "panelFitContent": true,
+      "panelFitContent": true,
       "independentBudgetExceptions": 0
     },
     "limits": "Owner physical Android smoke, organic provider no-fill and closing rewarded before earned require separately observed evidence. CI/model paths do not establish human balance or source-wide native parity.",
     "roadmap": "All115 source IDs/38 packets/15 commerce families/9 Unico retained. No live IDs, IAP, production key or publication.",
     "nativeScope": "Fresh L1/test identity and own-Activity immersive observed on API36; final exact-head SDK/window/navigation/upgrade results are separate CI artifacts, never inferred from browser evidence."
+  },
+  "campaign1000": {
+    "issue": "https://github.com/DanilaH/asoc-solitair/issues/238#issuecomment-7584054825",
+    "base": "7f5533fb7575c2d0d701dbb413685892af8cf406",
+    "scope": "append-only L201–1000, 2400 geometries, 7200 profiles",
+    "status": "IN_PROGRESS",
+    "evidence": "docs/qa/campaign1000/INTEGRATION.md",
+    "editorialRevision": "extension1000-r2",
+    "editorialEvidence": "docs/qa/campaign1000/EDITORIAL_R2.md",
+    "focusedDomainEvidence": "CI 48605320744: 4/4 PASS, 7200 current profiles incl. 6786 revised, archive identities, save/Undo/passports, typecheck/build/ledger",
+    "releaseFinishEvidence": "docs/qa/campaign1000/RELEASE_FINISH.md",
+    "remaining": "Code100 signed test APK/browser 28 PASS; L604 candidate holdout 27/27; Code101 focused actual-consumer gate, human difficulty/readability, organic economy/engagement, physical Android, live SDK/analytics and release admission; 115 source features retained."
   }
 }

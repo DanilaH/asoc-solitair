@@ -27,7 +27,7 @@ async function boot(page:Page,save:Save,width:number,height:number,reserve:numbe
 }
 async function geometry(page:Page,selector:string){
  const target=page.locator(selector).filter({visible:true}).first();
- if(!await target.count())return {visible:false,selector};
+ if(!await target.count())return {visible:false,selector,disabled:true,hit:false,inside:false,cx:0,cy:0};
  return target.evaluate((el,selector)=>{
   const r=el.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;
   const reserve=document.querySelector<HTMLElement>('#banner-slot')!;
@@ -122,7 +122,7 @@ for(const [width,height,reserve] of viewports.filter((_,i)=>i%3===segment)){
   await run('workshop-back',async()=>{await tap(page,'#menu-collection',rows);await tap(page,'#appearance-open',rows,true);await panel(page,'appearance',info,rows,['#cozy-workshop-apply','#appearance-done']);await tap(page,'#appearance-done',rows);});
   await run('settings-privacy-return',async()=>{await tap(page,'#menu',rows);await panel(page,'settings',info,rows,['#settings-done']);await tap(page,'#privacy-open',rows,true);await panel(page,'privacy-dialog',info,rows);await close(page,'privacy-dialog',rows);await returnParent(page,'settings');await close(page,'settings',rows);});
   await run('settings-notifications-return',async()=>{await tap(page,'#menu',rows);await tap(page,'#notification-settings-open',rows,true);await panel(page,'notification-settings',info,rows,['#notification-os-settings']);await close(page,'notification-settings',rows);await returnParent(page,'settings');await close(page,'settings',rows);});
-  await run('settings-helpers-wallet-return',async()=>{await tap(page,'#menu',rows);await tap(page,'#helpers-open',rows,true);await panel(page,'helpers',info,rows,['#buy-hint','#helper-return']);await tap(page,'#helpers-coins-open',rows,true);await panel(page,'coins-dialog',info,rows,['#coins-return']);await tap(page,'#coins-return',rows);await returnParent(page,'helpers');await tap(page,'#helper-return',rows);});
+  await run('settings-helpers-wallet-return',async()=>{await tap(page,'#menu',rows);await tap(page,'#helpers-open',rows,true);await panel(page,'helpers',info,rows,['#buy-hint','#helper-return']);await tap(page,'#helpers-coins-open',rows,true);await panel(page,'coins-dialog',info,rows,['#coins-return']);await tap(page,'#coins-return',rows);await returnParent(page,'helpers');await tap(page,'#helper-return',rows);await returnParent(page,'settings');await close(page,'settings',rows);});
   await run('life-wallet-life-return',async()=>{await tap(page,'#campaign-lives-open',rows);await panel(page,'campaign-lives',info,rows,['#campaign-life-coin']);await tap(page,'#wallet-open',rows);await panel(page,'coins-dialog',info,rows,['#coins-return']);await tap(page,'#coins-return',rows);await returnParent(page,'campaign-lives');await close(page,'campaign-lives',rows);});
   const after=await state(page);expect(after.attempt.dealId).toBe(initial.attempt.dealId);expect(after.attempt.board).toEqual(initial.attempt.board);expect(after.attempt.undo).toEqual(initial.attempt.undo);
   writeFileSync(info.outputPath('matrix.json'),JSON.stringify({width,height,reserve,rows,failures},null,2));

@@ -1,0 +1,71 @@
+name: Code102 store screenshot capture (exact signed payload)
+on:
+  push:
+    branches: ['qa/android-retry/code102-aso-capture']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: code102-aso-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
+      VITE_ASOC_ISSUANCE: rc255-v1
+      ASOC_AD_MODE: disabled
+      ASOC_ASO_CAPTURE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - run: npx vite build --ssr tools/qa/aso-code102-fixtures.ts --outDir .recording/aso-code102-build
+      - run: node .recording/aso-code102-build/aso-code102-fixtures.js
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48814090253
+          name: campaign1000-code102-signed-rc
+          path: .recording/aso-apk
+      - name: Verify and extract the exact signed payload, never rebuild UI
+        run: |
+          python3 - <<'PY'
+          import pathlib,zipfile,hashlib,json
+          base=pathlib.Path('.recording/aso-apk')
+          apk=next(base.rglob('app-debug.apk'))
+          expected=next(base.rglob('apk.sha256')).read_text().split()[0]
+          assert hashlib.sha256(apk.read_bytes()).hexdigest()==expected
+          z=zipfile.ZipFile(apk);pre='assets/public/'
+          m=json.loads(z.read(pre+'release-manifest.json'))
+          assert m['commit']=='a6b2fb454b680bf0498e32ab8bf0a9adf26cac02' and m['androidVersionCode']==102 and m['gameplayPolicy']['campaign']==1000
+          for name,h in m['webPayload']['files'].items():
+              assert hashlib.sha256(z.read(pre+name)).hexdigest()==h,name
+          for name in z.namelist():
+              if name.startswith(pre) and not name.endswith('/'):
+                  p=pathlib.Path('dist')/name[len(pre):];p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(name))
+          print('EXACT_CODE102_PAYLOAD_OK',m['commit'],expected,len(m['webPayload']['files']))
+          PY
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/browser/aso-code102-capture.spec.ts --project=compact --workers=2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aso-code102-real-boards
+          path: |
+            test-results/
+            .recording/aso-code102/selection.json
+          include-hidden-files: true
+          if-no-files-found: warn

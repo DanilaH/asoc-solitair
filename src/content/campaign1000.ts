@@ -14,7 +14,9 @@ import rawIndex from './campaign1000-data/level-index.json' with { type: 'json' 
 
 // The existing synchronous Deal resolver is retained. Raw packed strings are in the
 // bundle, but only two neighboring shard dictionaries and four decoded levels are retained.
-const shards = import.meta.glob<string>('./campaign1000-data/*-*.txt', { eager: true, query: '?raw', import: 'default' });
+// Node/Playwright import the historical 200-level fixture modules without Vite.
+// Only the enabled expansion needs raw shard definitions.
+const shards = campaign1000Enabled ? import.meta.glob<string>('./campaign1000-data/*-*.txt', { eager: true, query: '?raw', import: 'default' }) : {};
 const index = rawIndex as ExtensionIndexRow[];
 const cache = new Map<number, PackedShard>();
 const levels = new Map<number, { archive: ExtensionEntry[]; editorial?: ExtensionEntry[]; current?: ExtensionEntry[] }>();

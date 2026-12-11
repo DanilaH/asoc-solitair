@@ -1,0 +1,135 @@
+name: Code101 exact APK screen and transition audit
+on:
+  push:
+    branches: ['qa/android-retry/code101-screen-transition-audit']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: code101-screen-audit-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        segment: [0,1,2]
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
+      ASOC_AD_MODE: disabled
+      ASOC_CODE101_AUDIT: '1'
+      ASOC_CODE101_SEGMENT: ${{ matrix.segment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run typecheck
+      - run: npx vite build --ssr tools/qa/code101-screen-fixtures.ts --outDir .recording/code101-screen-build
+      - run: node .recording/code101-screen-build/code101-screen-fixtures.js
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48728428850
+          name: campaign1000-code101-signed-rc
+          path: .recording/code101-apk
+      - name: Unpack exact previously signed Code101 web payload (no rebuilt game)
+        run: |
+          python3 - <<'PY'
+          import pathlib,zipfile,hashlib,json
+          base=pathlib.Path('.recording/code101-apk')
+          apk=next(base.rglob('app-debug.apk'))
+          assert hashlib.sha256(apk.read_bytes()).hexdigest()=='5adc7abddc4ade2fd511a1bf10c666c58ec7b86962bc1597a30765573fb721b8'
+          z=zipfile.ZipFile(apk);pre='assets/public/'
+          m=json.loads(z.read(pre+'release-manifest.json'))
+          assert m['commit']=='91ef79538e5648c203746816ccb3b1bf650f7533' and m['androidVersionCode']==101 and m['gameplayPolicy']['campaign']==1000
+          assert len(m['webPayload']['files'])==490
+          for name,h in m['webPayload']['files'].items():
+              assert hashlib.sha256(z.read(pre+name)).hexdigest()==h,name
+          for name in z.namelist():
+              if name.startswith(pre) and not name.endswith('/'):
+                  p=pathlib.Path('dist')/name[len(pre):];p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(name))
+          print('EXACT_CODE101_PAYLOAD_OK',m['commit'],len(m['webPayload']['files']))
+          PY
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/browser/code101-screen-audit.spec.ts --project=phone --workers=2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: code101-screen-matrix-${{ matrix.segment }}
+          path: |
+            test-results
+            .recording/code101-screen-audit
+          include-hidden-files: true
+          if-no-files-found: warn
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
+      ASOC_AD_MODE: disabled
+      ASOC_ISSUE277: '1'
+      ASOC_ISSUE276: '1'
+      ASOC_ISSUE271: '1'
+      ASOC_ISSUE235: '1'
+      ASOC_ISSUE266: '1'
+      ASOC_ISSUE274: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48728428850
+          name: campaign1000-code101-signed-rc
+          path: .recording/code101-apk
+      - name: Unpack exact previously signed Code101 web payload (no rebuilt game)
+        run: |
+          python3 - <<'PY'
+          import pathlib,zipfile,hashlib,json
+          base=pathlib.Path('.recording/code101-apk')
+          apk=next(base.rglob('app-debug.apk'))
+          assert hashlib.sha256(apk.read_bytes()).hexdigest()=='5adc7abddc4ade2fd511a1bf10c666c58ec7b86962bc1597a30765573fb721b8'
+          z=zipfile.ZipFile(apk);pre='assets/public/'
+          m=json.loads(z.read(pre+'release-manifest.json'))
+          assert m['commit']=='91ef79538e5648c203746816ccb3b1bf650f7533' and m['androidVersionCode']==101 and m['gameplayPolicy']['campaign']==1000
+          assert len(m['webPayload']['files'])==490
+          for name,h in m['webPayload']['files'].items():
+              assert hashlib.sha256(z.read(pre+name)).hexdigest()==h,name
+          for name in z.namelist():
+              if name.startswith(pre) and not name.endswith('/'):
+                  p=pathlib.Path('dist')/name[len(pre):];p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(name))
+          print('EXACT_CODE101_PAYLOAD_OK',m['commit'],len(m['webPayload']['files']))
+          PY
+      - run: npx playwright install --with-deps chromium
+      - name: Existing normative focused contracts against exact signed payload
+        run: npx playwright test tests/browser/layout-277.spec.ts tests/browser/edge-surfaces.spec.ts tests/browser/cozy271.spec.ts tests/browser/collection-235.spec.ts tests/browser/treasure-266.spec.ts tests/browser/notification-return.spec.ts --project=compact --workers=2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: code101-existing-ui-contracts
+          path: test-results
+          include-hidden-files: true
+          if-no-files-found: warn

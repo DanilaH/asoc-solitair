@@ -14,7 +14,12 @@ import rawIndex from './campaign1000-data/level-index.json' with { type: 'json' 
 
 // The existing synchronous Deal resolver is retained. Raw packed strings are in the
 // bundle, but only two neighboring shard dictionaries and four decoded levels are retained.
-const shards = import.meta.glob<string>('./campaign1000-data/*-*.txt', { eager: true, query: '?raw', import: 'default' });
+// Node/Playwright load the historical fixture modules outside Vite. Only an
+// enabled extension requires Vite's eager raw imports; it must fail closed.
+const shards: Record<string, string> = campaign1000Enabled
+  ? import.meta.glob<string>('./campaign1000-data/*-*.txt', { eager: true, query: '?raw', import: 'default' })
+  : {};
+if (campaign1000Enabled && Object.keys(shards).length !== 40) throw Error('Incomplete extension shard bank');
 const index = rawIndex as ExtensionIndexRow[];
 const cache = new Map<number, PackedShard>();
 const levels = new Map<number, { archive: ExtensionEntry[]; editorial?: ExtensionEntry[]; current?: ExtensionEntry[] }>();

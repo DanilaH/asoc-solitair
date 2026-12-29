@@ -1,4 +1,4 @@
-name: Code103 store screenshots (exact signed demo payload)
+name: Code103 store screenshots (actual complete painting and daily)
 on:
   push:
     branches: ['qa/android-retry/code102-aso-capture']
@@ -92,11 +92,11 @@ jobs:
         working-directory: product
       - name: Capture actual signed UI and legitimate game states
         working-directory: product
-        run: npx playwright test tests/browser/aso-code103-capture.spec.ts --project=compact --workers=2
+        run: npx playwright test tests/browser/aso-code103-capture.spec.ts --project=compact --workers=2 --grep 'winning move and actual reward|daily / calendar'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aso-code103-real-gallery
+          name: aso-code103-complete-picture-daily
           path: |
             product/test-results/**/*.png
             product/test-results/**/*.json

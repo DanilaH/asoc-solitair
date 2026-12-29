@@ -80,6 +80,34 @@ test('winning move and actual reward',async({page},info)=>{
     if(await first.isVisible()&&await first.isEnabled()){
       await first.tap();await page.waitForTimeout(700);await capture(page,info,'actual-win-fragment');
       writeFileSync(info.outputPath('fragment-provenance.json'),JSON.stringify({opened:await first.getAttribute('data-open'),profile:(await state(page)).profile,authority:'actual album interaction after committed win'},null,2));
+      // Open remaining five tiles using the real UI, spending only the existing earned balance.
+      await expect(first).toHaveAttribute('data-open','true');
+      const balance=page.locator('#collection-balance b');
+      const beforeRemaining=Number(await balance.innerText());
+      expect(beforeRemaining).toBeGreaterThanOrEqual(11);
+      for(let index=1;index<6;index++){
+        const tile=page.locator('#collection-part-'+index);
+        await expect(tile).toBeEnabled();
+        await tile.tap();
+        if(index<5) await expect(tile).toHaveAttribute('data-open','true');
+      }
+      const frame=page.locator('#collection-frame');
+      await expect(frame).toHaveAttribute('data-phase','complete');
+      await expect(frame.locator('img')).toBeVisible();
+      await frame.locator('img').evaluate((image:HTMLImageElement)=>image.decode());
+      await expect(balance).toHaveText(String(beforeRemaining-11));
+      await capture(page,info,'actual-complete-picture');
+      const beforeClaim=(await state(page)).profile.coins;
+      const claim=page.locator('#collection-action');
+      await expect(claim).toHaveText('Сохранить картину');
+      await claim.tap();
+      await expect(frame).toHaveAttribute('data-phase','kept');
+      await expect(claim).toHaveText('Дальше');
+      await expect.poll(async()=>(await state(page)).profile.coins).toBe(beforeClaim+100);
+      await frame.locator('img').evaluate((image:HTMLImageElement)=>image.decode());
+      await capture(page,info,'actual-saved-picture');
+      writeFileSync(info.outputPath('picture-provenance.json'),JSON.stringify({remainingBefore:beforeRemaining,remainingAfter:Number(await balance.innerText()),spent:11,claimCoins:100,profile:(await state(page)).profile,authority:'all six actual fragment UI clicks; complete picture and actual committed 100 coin claim'},null,2));
+
     }
   }
 });
@@ -90,6 +118,11 @@ test('daily / calendar on native Home navigation',async({page},info)=>{
   const calendar=page.locator('#calendar-open');
   await expect(calendar).toBeVisible();
   await calendar.tap();await expect(page.locator('#calendar')).toBeVisible();await capture(page,info,'actual-calendar');
+  await page.locator('#cozy-calendar-play').tap();
+  await expect(page.locator('#game-root[data-dealing="0"]')).toBeVisible({timeout:20000});
+  const daily=await state(page);expect(daily.attempt.daily).toBeDefined();
+  await capture(page,info,'actual-daily-board');
+  writeFileSync(info.outputPath('daily-provenance.json'),JSON.stringify({daily:daily.attempt.daily,dealId:daily.attempt.dealId,profile:daily.profile,authority:'actual calendar play action in signed UI; no daily results seeded'},null,2));
 });
 test('collection gallery and album via Home navigation',async({page},info)=>{
   await ready(page,data!.retention);

@@ -2431,7 +2431,7 @@ try {
     const difficulty = $('#field-difficulty');
     difficulty.hidden = false;
     difficulty.textContent = difficultyLabel(deal) || 'Обычный';
-    $('#pause-level').textContent = screen === 'home' ? 'РУССКИЙ СОЛИТЁР: АССОЦИАЦИИ' : $('#level-number').textContent;
+    $('#pause-level').textContent = screen === 'home' ? 'ПАСЬЯНС: СЛОВА ПО СМЫСЛУ' : $('#level-number').textContent;
     const hasDeck = Boolean(deal.initial.stock.length || deal.initial.waste.length);
     $('#app').dataset.deckEdge = hasDeck ? save.settings.deckSide ?? 'right' : 'right';
     $('#app').dataset.deckRow = hasDeck ? save.settings.deckPosition ?? 'top' : 'top';

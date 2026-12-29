@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.danilah.qa.sdkprobe'
+    compileSdk 36
+    defaultConfig { applicationId 'com.danilah.qa.sdkprobe'; minSdk 24; targetSdk 36; versionCode 1; versionName '1.0' }
+    flavorDimensions 'sdk'
+    productFlavors {
+       sdk85 { dimension 'sdk'; applicationIdSuffix '.v85' }
+       sdk86 { dimension 'sdk'; applicationIdSuffix '.v86' }
+    }
+}
+dependencies {
+    implementation 'androidx.annotation:annotation:1.9.1'
+    sdk85Implementation 'com.yandex.android:mobileads:8.5.0'
+    sdk86Implementation 'com.yandex.android:mobileads:8.6.0'
+}

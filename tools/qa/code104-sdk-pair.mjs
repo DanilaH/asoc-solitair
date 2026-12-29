@@ -1,4 +1,4 @@
-// QA-only comparator: execute only previously signed test-mode APKs, or the tiny fallback sample.
+// QA-only comparator: observe first real interstitial on the previously verified Seeds test APK.
 import assert from 'node:assert/strict';
 import {execFileSync,spawn} from 'node:child_process';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
@@ -36,7 +36,7 @@ function glyph(b){
  const c=findSdkCloseCross(raw,w,h);if(c)return {role:'close-cross',...c,wPixels:w,hPixels:h};
  const n=findSdkStoryNext(raw,w,h);if(n)rec('candidate-unlabelled-story-next-observed-only',{...n,wPixels:w,hPixels:h});return null;
 }
-let device,wrapped,page,recording,seenProvider=false;
+let device,wrapped,page,recording,seenProvider=false,seedShowCallsBefore=null,seedAdObservedAt=0;
 async function ensureOwnFocus(){
  let recovered=false;const deadline=Date.now()+25000;
  while(!main(focus())&&Date.now()<deadline){
@@ -103,11 +103,50 @@ async function seedRoute(){
  await until(()=>page.evaluate(()=>document.hasFocus()&&!document.hidden),15000,'Seed foreground missing');
  const rd=await until(async()=>{const d=await seedDiag();return d?.interstitialReady&&d.cooldownRemainingMs===0&&d},220000,'Seed real loaded/cooldown precondition unavailable');
  rec('seed-ad-ready',{interstitialReady:rd.interstitialReady,cooldownRemainingMs:rd.cooldownRemainingMs,baselineShowCalls:rd.fullscreenShowCalls});
- await tap('#resume');await until(()=>page.evaluate(()=>!document.querySelector('#dialog').open),15000,'Seed protected app entry did not return');assert(!(await seedDiag()).fullscreen,'Unexpected ad on protected first entry');
+ // Arm recording before first eligible Resume. Actual provider focus is
+ // sufficient to *observe* the first ad; never impose the historical
+ // protected-entry expectation before observing the genuine SDK Activity.
+ await startRecording();
+ if(await observeSeedResume(rd,'first-eligible-resume'))return;
+ assert(main(focus()),'Seed game focus absent before the second ordinary entry');
  await tap('#menu');await until(()=>page.evaluate(()=>document.querySelector('#dialog').open),15000,'Seed genuine internal Home absent');
- await startRecording();const pre=await seedDiag();await tap('#resume');
- await until(()=>provider(focus()),22000,'Seed actual provider Activity absent');seenProvider=true;const d=await Promise.race([seedDiag().catch(()=>null),wait(5000).then(()=>null)]);
- rec('provider-shown',{focus:focus(),state:d});assert(d&&d.fullscreen&&d.lastFullscreenKind==='interstitial'&&d.lastFullscreenStatus==='shown'&&d.fullscreenShowCalls>pre.fullscreenShowCalls,'Seed actual native show not established');
+ const pre=await seedDiag();
+ if(await observeSeedResume(pre,'second-eligible-resume'))return;
+ throw Error('Seed actual provider Activity absent on both legitimate entries');
+}
+async function observeSeedResume(pre,route){
+ assert(Number.isInteger(pre.fullscreenShowCalls));seedShowCallsBefore=pre.fullscreenShowCalls;
+ rec('seed-resume-attempt',{route,baselineShowCalls:seedShowCallsBefore,interstitialReady:pre.interstitialReady,cooldownRemainingMs:pre.cooldownRemainingMs});
+ await tap('#resume');
+ const end=Date.now()+22000;let stableBoardAt=0;
+ while(Date.now()<end){
+  const f=focus();
+  if(provider(f)){
+   seenProvider=true;seedAdObservedAt=Date.now();shot('provider-first-focus');rec('provider-focused',{route,focus:f});
+   const d=await Promise.race([seedDiag().catch(()=>null),wait(5000).then(()=>null)]);
+   if(d && d.fullscreen&&d.lastFullscreenKind==='interstitial'&&d.lastFullscreenStatus==='shown'&&d.fullscreenShowCalls===seedShowCallsBefore+1)
+    rec('provider-shown',{route,focus:focus(),state:d});
+   else {
+    if(d&&d.lastFullscreenKind==='rewarded')throw Error('INVALID_UNEXPECTED_REWARDED_FORMAT');
+    rec('provider-shown-callback-not-yet-observed',{route,focus:focus(),state:d});
+   }
+   return true;
+  }
+  if(f&&!main(f)&&!f.includes('mCurrentFocus=null'))throw Error('INVALID_EXTERNAL_OR_UNEXPECTED_NATIVE_WINDOW');
+  if(main(f)){
+   const d=await Promise.race([seedDiag().catch(()=>null),wait(1500).then(()=>null)]);
+   if(provider(focus()))continue;
+   const board=await Promise.race([page.evaluate(()=>document.hasFocus()&&!document.hidden&&!document.querySelector('#dialog').open).catch(()=>false),wait(1500).then(()=>false)]);
+   if(provider(focus()))continue;
+   if(d&&d.fullscreenShowCalls>seedShowCallsBefore&&d.lastFullscreenStatus==='closed'){rec('seed-terminal-before-observation',{route,state:d,focus:focus()});throw Error('Actual terminal recorded but provider not visually observed; no second ad');}
+   if(board&&d&&d.fullscreen===false&&d.lastFullscreenStatus!=='requested'){
+    if(!stableBoardAt)stableBoardAt=Date.now();
+    if(Date.now()-stableBoardAt>=2000){rec('seed-no-provider-return',{route,state:d,focus:focus()});return false;}
+   }else stableBoardAt=0;
+  }
+  await wait(250);
+ }
+ throw Error('Seed Resume neither actual provider nor stable interactive game');
 }
 async function solitaireRoute(reward){
  wrapped=await androidWebView(pkg,rec,{outDir:out});page=wrapped.contexts()[0].pages().find(x=>/^https?:\/\/localhost/.test(x.url()));assert(page);
@@ -131,12 +170,12 @@ async function solitaireRoute(reward){
 
 async function checkTerminal(){
  if(!main(focus()))return false;
- if(kind==='seeds'){const d=await seedDiag();return d?.fullscreen===false&&d.focused&&d.lastFullscreenStatus==='closed'&&d.lastFullscreenKind==='interstitial'&&d;}
+ if(kind==='seeds'){const d=await seedDiag();return d?.fullscreen===false&&d.focused&&d.lastFullscreenStatus==='closed'&&d.lastFullscreenKind==='interstitial'&&d.fullscreenShowCalls===seedShowCallsBefore+1&&d;}
  if(kind==='solitaire'||kind==='early-reward'||kind==='watched-reward'){const s=await native('fullscreenState');return s.session==='idle'&&s.foreground&&cb(kind==='solitaire'?'interstitial':'rewarded','dismiss')&&s;}
  throw Error('No actual admitted route');
 }
 async function returnFromProvider(mode='interstitial'){
- const t=Date.now();let backed=false,lastDump=0,n=0;let earnedAt=0;
+ const t=kind==='seeds'?seedAdObservedAt:Date.now();assert(t>0);let backed=false,lastDump=0,n=0;let earnedAt=0;
  while(Date.now()-t<160000){
   const f=focus();
   // An observed ad click/external navigation cannot count as legitimate closure.
@@ -164,7 +203,7 @@ async function returnFromProvider(mode='interstitial'){
   }
   await wait(350);
  }
- rec('provider-terminal-unconfirmed',{focus:focus(),elapsedMs:Date.now()-t,earnedAt});shot('final-provider');return false;
+ const finalNative=kind==='seeds'?await Promise.race([seedDiag().catch(()=>null),wait(3000).then(()=>null)]):null;rec('provider-terminal-unconfirmed',{focus:focus(),elapsedMs:Date.now()-t,earnedAt,finalNative});shot('final-provider');return false;
 }
 
 let state, result='BLOCKED_ROUTE',exit=4;

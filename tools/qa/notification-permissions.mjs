@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { activeNotification } from './notification-records.mjs';
 import { adb, installNativeFixture, nativeStatePath } from './native-canonical-fixture.mjs';
 
 const pkg = 'com.danilah.asocsolitair.debug.rc';
@@ -46,12 +47,18 @@ const allowed = () => adb('shell', 'dumpsys', 'package', pkg).includes(permissio
 const pending = () => {
   try {
     return adb('shell', 'run-as', pkg, 'cat', 'shared_prefs/solitaire_notifications_v1.xml')
-      .includes('name="due"');
+      .match(/name="due" value="(\d+)"/)?.[1] > 0;
   } catch { return false; }
 };
 
 assert.equal(adb('shell', 'getprop', 'ro.kernel.qemu'), '1');
 const apk = process.env.ASOC_QA_APK;
+assert(apk, 'Exact signed test APK required');
+if (process.env.ASOC_NRE_EXTENDED_REVOKE === '1') {
+  const manifest = JSON.parse(execFileSync('unzip', ['-p', apk, 'assets/public/release-manifest.json'], { encoding: 'utf8' }));
+  assert.equal(manifest.commit, process.env.ASOC_QA_APK_COMMIT);
+  assert.equal(manifest.androidVersionCode, Number(process.env.ASOC_QA_APK_CODE));
+}
 const sha = file => execFileSync('sha256sum', [file], { encoding: 'utf8' }).split(/\s+/)[0];
 const installed = adb('shell', 'pm', 'path', pkg).split('\n')[0].replace(/^package:/, '');
 assert.equal(adb('shell', 'sha256sum', installed).split(/\s+/)[0], sha(apk));
@@ -100,6 +107,20 @@ for (const mode of ['dismiss', 'deny', 'allow']) {
       adb('shell', 'pm', 'revoke', pkg, permission);
       assert.equal(allowed(), false);
       log('system permission revoked', { systemAllowed: false });
+      if (process.env.ASOC_NRE_EXTENDED_REVOKE === '1') {
+        adb('shell', 'am', 'start', '-W', '-n', activity);
+        const revoked = await until(() => {
+          const saved = state();
+          return saved?.notifications?.permission === 'system-blocked' && saved;
+        }, 'App did not reconcile externally revoked permission on real relaunch', 100);
+        assert.deepEqual(revoked.profile, after.profile);
+        assert.deepEqual(revoked.attempt.board, after.attempt.board);
+        assert.deepEqual(revoked.parked, after.parked);
+        await until(() => !pending() && !activeNotification(adb('shell', 'dumpsys', 'notification', '--noredact'), pkg),
+          'Notification plan/active notification not cleared after revoked permission', 100);
+        take('allow-revoked-relaunch');
+        log('external revoke reconciled', { appStatus: revoked.notifications.permission, pending: false, activeNotification: false, boardPreserved: true });
+      }
     }
   } catch (error) {
     log(mode + ' failure', { error: String(error) });

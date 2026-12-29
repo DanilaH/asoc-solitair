@@ -1,0 +1,437 @@
+name: Code104 exact campaign1000 release candidate (demo only)
+on:
+  push:
+    branches: ['release/solitaire-0.22.24']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: code104-candidate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web-identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
+      VITE_ASOC_ISSUANCE: rc255-v1
+      ASOC_AD_MODE: disabled
+      ASOC_APK_VARIANT: web
+      ASOC_CODE104_IDENTITY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - run: npm run build
+      - run: jq -e --arg commit "$GITHUB_SHA" '.commit == $commit and .androidVersionCode == 104 and .gameVersion == "0.22.24" and .gameplayPolicy.campaign == 1000 and .gameplayPolicy.daily == 400 and .fixtureNavigation == false' dist/release-manifest.json
+      - run: |
+          npx vite build --ssr tools/qa/verify-campaign1000.ts --outDir .recording/campaign1000-verify
+          node .recording/campaign1000-verify/verify-campaign1000.js 603 605
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/browser/release104-identity.spec.ts --project=compact --workers=1
+      - name: Verify compact approved menu CSS pins
+        run: |
+          test "$(git rev-parse HEAD:src/collection.css)" = '6292daac945be9325f7dd145c25b1f9ffc5c1ba5'
+          test "$(git rev-parse HEAD:src/cozy271.css)" = '04a58b799a32457b4e6ed3b84683278eba9a11b6'
+      - name: Real menu visual geometry at game text size 100 percent
+        env:
+          ASOC_MENU_VISUAL: '1'
+        run: npx playwright test tests/browser/menu-polish-visual.spec.ts --project=compact --workers=1 --output=.recording/menu-visual/current
+      - name: Retain calendar month and stable action structure
+        if: ${{ !cancelled() }}
+        env:
+          ASOC_ISSUE277: '1'
+        run: npx playwright test tests/browser/layout-277.spec.ts --grep 'calendar keeps six rows' --project=compact --workers=1 --output=.recording/menu-visual/calendar-baseline
+      - name: Retain actual winning move and committed collection reveal
+        if: ${{ !cancelled() }}
+        env:
+          ASOC_ISSUE235: '1'
+        run: npx playwright test tests/browser/collection-235.spec.ts --grep 'home, actual winning move, committed album reveal' --project=compact --workers=1 --output=.recording/menu-visual/collection-baseline
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: code104-web-identity
+          include-hidden-files: true
+          path: |
+            test-results
+            .recording/menu-visual/
+            dist/release-manifest.json
+          retention-days: 14
+  signed-demo:
+    needs: web-identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
+      VITE_ASOC_ISSUANCE: rc255-v1
+      ASOC_AD_MODE: test
+      ASOC_APK_VARIANT: debug
+      ASOC_RC: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - name: Check exact approved icon inputs
+        run: |
+          sha256sum -c <<'PIN'
+          4e869c342672e86ae91c76c24c9acf07381fbfb90adb82ce6785db88e78d84d6  native/android/app/src/main/res/drawable-nodpi/asoc_icon_square.png
+          d0cd50155c4791f9770fd632e538a0620198b6ecc9ff3dfec99b6c8fa2f3e132  native/android/app/src/main/res/drawable-nodpi/asoc_icon_foreground.png
+          a57b691a9075641c4513e36fa5fb4f01e8a57f49235acad79b3878f88e3c8438  native/android/app/src/main/res/drawable-nodpi/asoc_icon_background.png
+          14ed06ee5670d7c64df22f1cd6bc604cca08ccd3f05585d5ba8f22a167d4f665  native/android/app/src/main/res/drawable-nodpi/asoc_icon_round.png
+          0f5f39f7584d77b9f8d40f0fb26a0d2204f3d99074a50f7e57635e26489a078f  docs/art/issue280/launcher-0.22.23.svg
+          PIN
+      - name: Prepare canonical QA fixture outside shipped payload
+        run: |
+          npx vite build --ssr tools/qa/release255-native-fixtures.ts --outDir .recording/r255-native-fixture-build
+          node .recording/r255-native-fixture-build/release255-native-fixtures.js
+          cp .recording/issue255/native-fixtures.json "$RUNNER_TEMP/r255-native-fixtures.json"
+          npx vite build --ssr tools/qa/issue261-opening.ts --outDir .recording/issue261-opening
+          cp .recording/issue261-opening/issue261-opening.js "$RUNNER_TEMP/issue261-opening.js"
+          npx vite build --ssr tools/qa/treasure-native-fixture.ts --outDir .recording/treasure-native-fixture-build
+          node .recording/treasure-native-fixture-build/treasure-native-fixture.js
+          mkdir -p "$RUNNER_TEMP/issue266"
+          cp .recording/issue266/*.json "$RUNNER_TEMP/issue266/"
+          sha256sum "$RUNNER_TEMP/r255-native-fixtures.json" "$RUNNER_TEMP/issue261-opening.js" "$RUNNER_TEMP/issue266/"*.json | sed "s|$RUNNER_TEMP/||g" > "$RUNNER_TEMP/qa-fixture-sha256.txt"
+      - run: npm run android:sync
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+          key: asoc-solitair-preview-signing-v2
+      - run: test -s "$RUNNER_TEMP/asoc-debug-signing/debug.keystore"
+      - name: Build signed demo with existing QA identity and separate launcher instrumentation
+        working-directory: native/android
+        shell: bash
+        env:
+          ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+        run: |
+          set -o pipefail
+          if ./gradlew --no-daemon testDebugUnitTest assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$RUNNER_TEMP/asoc-gradle.log"; then
+            exit 0
+          fi
+          grep -q 'https://repo.maven.apache.org/maven2' "$RUNNER_TEMP/asoc-gradle.log"
+          ASOC_MAVEN_CENTRAL_MIRROR=1 ./gradlew --no-daemon --init-script ci-maven-mirror.gradle testDebugUnitTest assembleDebug :app:assembleDebugAndroidTest
+      - name: Verify exact signed QA APK identity and payload
+        run: |
+          apk=native/android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
+          python3 tools/qa/verify-release-apk.py "$apk"
+          python3 tools/qa/verify-android-identity.py "$apk"
+          jq -e --arg commit "$GITHUB_SHA" '.commit == $commit and .androidVersionCode == 104 and .gameVersion == "0.22.24" and .gameplayPolicy.campaign == 1000 and .gameplayPolicy.extensionBank.editorialRevision == "extension1000-r2" and .sdkMode == "test" and .packageId == "com.danilah.asocsolitair.debug.rc" and .fixtureNavigation == false' dist/release-manifest.json
+          mkdir -p .recording/code104
+          sha256sum "$apk" > .recording/code104/apk.sha256
+          cp dist/release-manifest.json "$RUNNER_TEMP/release-manifest-debug.json"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump --values resources "$apk" > .recording/code104/compiled-resources.txt
+          grep -F 'Пасьянс: слова по смыслу' .recording/code104/compiled-resources.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          path: |
+            native/android/app/build/outputs/apk/debug/app-debug.apk
+            native/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            .recording/code104/apk.sha256
+            .recording/code104/compiled-resources.txt
+            ${{ runner.temp }}/release-manifest-debug.json
+            ${{ runner.temp }}/r255-native-fixtures.json
+            ${{ runner.temp }}/issue261-opening.js
+            ${{ runner.temp }}/issue266/
+            ${{ runner.temp }}/qa-fixture-sha256.txt
+          if-no-files-found: error
+          retention-days: 14
+  native-demo:
+    needs: signed-demo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+      ASOC_QA_APK_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          path: .recording/code104/candidate
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Verify and boot one actual test-mode Android emulator
+        id: boot
+        shell: bash
+        run: |
+          sdkmanager 'build-tools;36.0.0' 'emulator' 'system-images;android-36;google_apis;x86_64'
+          mkdir -p .recording/code104/native .recording/issue255
+          mapfile -t candidates < <(find .recording/code104/candidate -name app-debug.apk)
+          mapfile -t test_apks < <(find .recording/code104/candidate -name app-debug-androidTest.apk)
+          test "${#candidates[@]}" = 1 && test "${#test_apks[@]}" = 1
+          apk="${candidates[0]}"; testapk="${test_apks[0]}"
+          expected="$(find .recording/code104/candidate -name apk.sha256 -exec cut -d' ' -f1 {} \;)"
+          printf '%s  %s\n' "$expected" "$apk" | sha256sum -c
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
+          unzip -p "$apk" assets/public/release-manifest.json > .recording/code104/native/installed-manifest.json
+          cmp .recording/code104/native/installed-manifest.json "$(find .recording/code104/candidate -name release-manifest-debug.json)"
+          jq -e --arg commit "$GITHUB_SHA" '.commit == $commit and .androidVersionCode == 104 and .sdkMode == "test" and .gameplayPolicy.campaign == 1000' .recording/code104/native/installed-manifest.json
+          mapfile -t fixture_pins < <(find .recording/code104/candidate -name qa-fixture-sha256.txt)
+          test "${#fixture_pins[@]}" = 1
+          fixture_root="$(dirname "${fixture_pins[0]}")"
+          (cd "$fixture_root" && sha256sum -c qa-fixture-sha256.txt)
+          cp "$fixture_root/r255-native-fixtures.json" .recording/issue255/native-fixtures.json
+          mkdir -p .recording/issue266
+          cp "$fixture_root/issue266/"*.json .recording/issue266/
+          echo "CODE104_APK=$apk" >> "$GITHUB_ENV"
+          echo "CODE104_TEST_APK=$testapk" >> "$GITHUB_ENV"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/code104-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name code104 --path "$ANDROID_AVD_HOME/code104.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd code104 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/code104/native/emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          adb install "$apk"
+          adb install -t "$testapk"
+          npm install --prefix .recording/code104/client --no-package-lock --ignore-scripts @playwright/test@1.56.1
+          node .recording/code104/client/node_modules/playwright/cli.js install android
+          ln -s "$PWD/.recording/code104/client/node_modules" node_modules
+      - name: Real package-manager icon and Android drawable masks
+        id: launcher
+        shell: bash
+        run: |
+          set -o pipefail
+          testpkg="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$CODE104_TEST_APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+          test -n "$testpkg"
+          adb shell am instrument -w -r -e class com.danilah.asocsolitair.LauncherIdentityTest "$testpkg/androidx.test.runner.AndroidJUnitRunner" | tee .recording/code104/native/launcher-instrumentation.txt
+          grep -F 'OK (1 test)' .recording/code104/native/launcher-instrumentation.txt
+          for name in resolved adaptive round foreground legacy-square legacy-circle splash-drawable; do
+            adb exec-out run-as "$ASOC_NATIVE_PACKAGE" cat "files/qa-launcher-$name.png" > ".recording/code104/native/launcher-$name.png"
+            test -s ".recording/code104/native/launcher-$name.png"
+          done
+      - name: Real launcher entry, title, settings and L1
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        run: node tools/qa/record-code104-identity.mjs
+      - name: Actual Android system fontScale 1.0 / 1.5 / 2.0, game text locked 100
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 10
+        run: node tools/qa/font-scale-277.mjs "$CODE104_APK"
+      - name: Real SDK demo and earned versus dismissed behavior, no live configuration
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        env:
+          ASOC_NATIVE_OUT: .recording/issue255/actual-sdk
+        run: |
+          node tools/qa/reset-native-rc255-sdk.mjs
+          node tools/qa/pf253-native-demo.mjs
+      - name: Real no-earned SDK load refusal and recovery
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        env:
+          ASOC_NATIVE_OUT: .recording/issue255/actual-no-earned
+        run: |
+          node tools/qa/reset-native-rc255-sdk.mjs
+          node tools/qa/pf253-native-no-reward.mjs
+      - name: Fetch protected historical signed Code65 QA package
+        id: baseline
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48272539018
+          name: android-upgrade-baseline-rc255-v1
+          path: .recording/code104/baseline
+      - name: Real historical update with active and parked save, Undo and pending earned receipt
+        if: ${{ !cancelled() && steps.baseline.outcome == 'success' }}
+        env:
+          ASOC_UPGRADE_CASE: heritage
+          ASOC_UPGRADE_FROM_CODE: '65'
+          ASOC_VERIFY_PENDING_UPGRADE: '1'
+          ASOC_UPGRADE_NEW_DIR: .recording/code104/candidate
+          ASOC_NATIVE_OUT: .recording/issue255/heritage-upgrade
+          ASOC_NATIVE_FIXTURES: .recording/issue255/native-fixtures.json
+        run: |
+          adb uninstall "$ASOC_NATIVE_PACKAGE"
+          (cd .recording/code104/baseline && sha256sum -c SHA256SUMS)
+          adb install .recording/code104/baseline/app-debug.apk
+          node tools/qa/pf253-native-upgrade.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: code104-actual-native-demo
+          path: |
+            .recording/code104/native
+            .recording/issue255
+            .recording/issue277/font-scale/
+          include-hidden-files: true
+          retention-days: 14
+  native-nonads:
+    needs: signed-demo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+      ASOC_QA_APK_COMMIT: ${{ github.sha }}
+      ASOC_QA_APK_CODE: '104'
+      ASOC_NATIVE_FIXTURES: .recording/issue255/native-fixtures.json
+      ASOC_OPENING_ROUTE: .recording/issue261-opening/issue261-opening.js
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-builds-rc255-v1
+          path: .recording/code104-nonads/candidate
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Verify and boot one actual test-mode Android emulator
+        id: boot
+        shell: bash
+        run: |
+          sdkmanager 'build-tools;36.0.0' 'emulator' 'system-images;android-36;google_apis;x86_64'
+          mkdir -p .recording/code104-nonads/native .recording/issue255
+          mapfile -t candidates < <(find .recording/code104-nonads/candidate -name app-debug.apk)
+          mapfile -t test_apks < <(find .recording/code104-nonads/candidate -name app-debug-androidTest.apk)
+          test "${#candidates[@]}" = 1 && test "${#test_apks[@]}" = 1
+          apk="${candidates[0]}"; testapk="${test_apks[0]}"
+          expected="$(find .recording/code104-nonads/candidate -name apk.sha256 -exec cut -d' ' -f1 {} \;)"
+          printf '%s  %s\n' "$expected" "$apk" | sha256sum -c
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
+          unzip -p "$apk" assets/public/release-manifest.json > .recording/code104-nonads/native/installed-manifest.json
+          cmp .recording/code104-nonads/native/installed-manifest.json "$(find .recording/code104-nonads/candidate -name release-manifest-debug.json)"
+          jq -e --arg commit "$GITHUB_SHA" '.commit == $commit and .androidVersionCode == 104 and .sdkMode == "test" and .gameplayPolicy.campaign == 1000' .recording/code104-nonads/native/installed-manifest.json
+          mapfile -t fixture_pins < <(find .recording/code104-nonads/candidate -name qa-fixture-sha256.txt)
+          test "${#fixture_pins[@]}" = 1
+          fixture_root="$(dirname "${fixture_pins[0]}")"
+          (cd "$fixture_root" && sha256sum -c qa-fixture-sha256.txt)
+          cp "$fixture_root/r255-native-fixtures.json" .recording/issue255/native-fixtures.json
+          mkdir -p .recording/issue261-opening
+          cp "$fixture_root/issue261-opening.js" .recording/issue261-opening/issue261-opening.js
+          mkdir -p .recording/issue266
+          cp "$fixture_root/issue266/"*.json .recording/issue266/
+          echo "ASOC_QA_APK=$apk" >> "$GITHUB_ENV"
+          echo "CODE104_TEST_APK=$testapk" >> "$GITHUB_ENV"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/code104-nonads-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name code104-nonads --path "$ANDROID_AVD_HOME/code104-nonads.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd code104-nonads -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/code104-nonads/native/emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          adb install "$apk"
+          npm install --prefix .recording/code104-nonads/client --no-package-lock --ignore-scripts @playwright/test@1.56.1
+          node .recording/code104-nonads/client/node_modules/playwright/cli.js install android
+          ln -s "$PWD/.recording/code104-nonads/client/node_modules" node_modules
+          node --check tools/qa/nonads-native-acceptance.mjs
+          node --check tools/qa/notification-permissions.mjs
+          node --check tools/qa/notification-native.mjs
+      - name: Native collection durability and real controls
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 7
+        env:
+          ASOC_NONADS_SCENARIO: 'collection'
+        run: |
+          adb shell cmd statusbar collapse
+          adb shell pm clear "$ASOC_NATIVE_PACKAGE"
+          node tools/qa/nonads-native-acceptance.mjs
+      - name: Native daily durability and real controls
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 7
+        env:
+          ASOC_NONADS_SCENARIO: 'daily'
+        run: |
+          adb shell cmd statusbar collapse
+          adb shell pm clear "$ASOC_NATIVE_PACKAGE"
+          node tools/qa/nonads-native-acceptance.mjs
+      - name: Native navigation durability and real controls
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 7
+        env:
+          ASOC_NONADS_SCENARIO: 'navigation'
+        run: |
+          adb shell cmd statusbar collapse
+          adb shell pm clear "$ASOC_NATIVE_PACKAGE"
+          node tools/qa/nonads-native-acceptance.mjs
+      - name: Actual notification runtime permission, dismiss, deny, allow and revoke
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 7
+        env:
+          ASOC_NRE_EXTENDED_REVOKE: '1'
+        run: |
+          adb shell pm clear "$ASOC_NATIVE_PACKAGE"
+          node tools/qa/notification-permissions.mjs
+      - name: Natural Android AlarmManager Daily delivery and real notification shade
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          ASOC_NRE_REQUIRE_ALARM_MANAGER: '1'
+          ASOC_NRE_OS_WAIT_ATTEMPTS: '600'
+        run: |
+          adb shell pm clear "$ASOC_NATIVE_PACKAGE"
+          node tools/qa/notification-native.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: code104-native-nonads
+          path: |
+            .recording/code104-nonads/native/
+            .recording/nonads-native/
+            .recording/issue274/android/
+          include-hidden-files: true
+          retention-days: 14

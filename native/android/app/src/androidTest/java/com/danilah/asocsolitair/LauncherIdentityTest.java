@@ -37,8 +37,8 @@ public final class LauncherIdentityTest {
         assertEquals("com.danilah.asocsolitair.debug.rc", app.getPackageName());
         assertEquals("Пасьянс: слова по смыслу", app.getString(R.string.app_name));
         assertEquals("Пасьянс: слова по смыслу", app.getString(R.string.title_activity_main));
-        assertEquals("0.22.23", pm.getPackageInfo(app.getPackageName(), 0).versionName);
-        assertEquals(103L, pm.getPackageInfo(app.getPackageName(), 0).getLongVersionCode());
+        assertEquals("0.22.24", pm.getPackageInfo(app.getPackageName(), 0).versionName);
+        assertEquals(104L, pm.getPackageInfo(app.getPackageName(), 0).getLongVersionCode());
         List<ResolveInfo> launchers = pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.getPackageName()), 0);
         assertEquals(1, launchers.size());

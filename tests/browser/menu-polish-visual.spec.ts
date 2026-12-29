@@ -39,13 +39,9 @@ async function fixture(page:Page,width:number,height:number,reserve:number,compl
     slot.style.height=h+'px';
   },reserve);
   await page.evaluate(()=>document.fonts.ready);
-}
-async function enlarge(page:Page,selector:string){
-  await page.locator(selector).evaluate(root=>{
-    const text=[root,...root.querySelectorAll<HTMLElement>('*')].filter(node=>[...node.childNodes].some(x=>x.nodeType===Node.TEXT_NODE&&x.textContent?.trim())) as HTMLElement[];
-    const sizes=text.map(n=>parseFloat(getComputedStyle(n).fontSize));
-    text.forEach((n,i)=>n.style.setProperty('font-size',sizes[i]*1.5+'px','important'));
-  });
+  // Owner G02: no forced in-game font enlargement. System fontScale is
+  // measured separately on the installed Android APK (textZoom stays 100).
+  expect(await page.evaluate(()=>getComputedStyle(document.documentElement).webkitTextSizeAdjust)).toBe('100%');
 }
 async function hit(page:Page,selector:string){
   const q=page.locator(selector);
@@ -93,24 +89,22 @@ async function checkEvent(page:Page){
   }
 }
 const sizes=[
-  {width:320,height:480,reserve:90,large:false,completed:false,started:false},
-  {width:360,height:640,reserve:60,large:false,completed:false,started:true},
-  {width:390,height:844,reserve:0,large:false,completed:true,started:false},
-  {width:320,height:568,reserve:60,large:true,completed:false,started:false},
+  {width:320,height:480,reserve:90,completed:false,started:false},
+  {width:360,height:640,reserve:60,completed:false,started:true},
+  {width:390,height:844,reserve:0,completed:true,started:false},
+  {width:320,height:568,reserve:60,completed:false,started:false},
 ];
-for(const s of sizes)test(`menu text and controls ${s.width}×${s.height}+${s.reserve} ${s.large?'text150':'normal'} ${s.completed?'completed':'ready'}`,async({page},info)=>{
+for(const s of sizes)test(`menu text and controls ${s.width}×${s.height}+${s.reserve} normal100 ${s.completed?'completed':'ready'}`,async({page},info)=>{
   test.setTimeout(75_000);
   await fixture(page,s.width,s.height,s.reserve,s.completed);
   const before=await read(page);
   await page.locator('#menu-events').tap();
   await expect(page.locator('#home')).toHaveAttribute('data-destination','events');
   await expect(page.locator('#daily-play')).toHaveAttribute('data-daily-state',s.completed?'complete':'ready');
-  if(s.large)await enlarge(page,'.events-daily');
   await checkEvent(page);
   await page.screenshot({path:info.outputPath('events.png'),scale:'css'});
 
   await page.locator('#calendar-open').tap();await expect(page.locator('#calendar[open]')).toBeVisible();
-  if(s.large)await enlarge(page,'#calendar');
   const amount=page.locator('#cozy-daily-chain li:last-child span');
   await expect(amount).toHaveText('+100');
   await insideText(page,'#cozy-daily-chain li:last-child');
@@ -137,7 +131,6 @@ for(const s of sizes)test(`menu text and controls ${s.width}×${s.height}+${s.re
 
   await page.locator('#menu-collection').tap();
   await expect(page.locator('#home')).toHaveAttribute('data-destination','collection');
-  if(s.large)await enlarge(page,'#appearance-open');
   await hit(page,'#appearance-open');await insideText(page,'#appearance-open');
   // The established very-short-height mode may hide secondary milestone details.
   // Normal heights keep the real 9/10 and reward name visible in the same button.

@@ -15,6 +15,9 @@ assert([0, 7, 14, 30].includes(returnTier));
 const returning = gift || returnTier > 0;
 const scenario = returnTier ? 'return-d' + returnTier : rollover ? 'rollover' : gift ? 'gift' : treasure ? 'treasure' : reward ? 'reward' : 'daily';
 const daily = scenario === 'daily';
+const requireAlarmManager = process.env.ASOC_NRE_REQUIRE_ALARM_MANAGER === '1';
+const osWaitAttempts = Number(process.env.ASOC_NRE_OS_WAIT_ATTEMPTS ?? 10);
+assert(Number.isInteger(osWaitAttempts) && osWaitAttempts >= 10 && osWaitAttempts <= 600);
 const cold = !daily && process.env.ASOC_NRE_ANDROID_WARM !== '1';
 const warmIntro = !cold && returnTier > 0;
 const out = '.recording/issue274/android/' + scenario + (rollover && !cold ? '-warm' : '');
@@ -206,7 +209,8 @@ try {
   let notifications = await until(() => {
     const dump = getNotifications();
     return posted(dump) && dump;
-  }, 'OS delivery is still pending', 10).catch(() => '');
+  }, 'OS delivery is still pending', osWaitAttempts).catch(() => '');
+  const actualAlarmManagerDelivery = Boolean(notifications);
   // Inexact OS delivery may be batched beyond a CI job. Replaying the
   // already-armed immutable envelope via the same receiver is explicitly
   // labeled. The shade, posting call and tap are real Android UI.
@@ -380,6 +384,12 @@ try {
     assert.deepEqual(claimed.attempt.board, before.attempt.board);
     screenshot('claimed');
     mark('one committed weekly chest', { key, undos: 1 });
+  }
+  if (requireAlarmManager && !actualAlarmManagerDelivery) {
+    mark('scheduling proof blocked within bounded OS wait; shade/receiver route checked separately', {
+      status: 'BLOCKED', authority: 'SAME_UID_DIAGNOSTIC', waitAttempts: osWaitAttempts,
+    });
+    process.exitCode = 1;
   }
 } catch (error) {
   let actual;

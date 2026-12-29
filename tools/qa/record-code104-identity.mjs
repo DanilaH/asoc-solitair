@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync,writeFileSync } from 'node:fs';
+import { androidWebView,nativeTap,dismissTreasureIntro } from './pf253-android-webview.mjs';
+const pkg='com.danilah.asocsolitair.debug.rc';
+const out='.recording/code104/native';
+mkdirSync(out,{recursive:true});
+const events=[];
+const record=(stage,details={})=>{events.push({stage,...details});writeFileSync(out+'/identity.json',JSON.stringify(events,null,2));};
+const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:45000,maxBuffer:32*1024*1024}).trim();
+const shot=name=>writeFileSync(out+'/'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],{timeout:20000,maxBuffer:16*1024*1024}));
+let browser;
+try {
+  const component=adb('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-p',pkg).split('\n').at(-1);
+  assert(component.startsWith(pkg+'/') && component.endsWith('MainActivity'),component);
+  adb('shell','am','force-stop',pkg);
+  record('actual-launcher-entry',{component,launch:adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',component)});
+  browser=await androidWebView(pkg,record,{outDir:out});
+  const page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()));
+  assert(page);
+  await page.waitForSelector('#app[data-ready=true]');
+  if(await page.locator('#app').getAttribute('data-screen')==='game'){
+    await page.locator('#game-root[data-dealing="0"]').waitFor({state:'visible'});
+    assert.equal((await page.locator('#level-number').innerText()).trim(),'Уровень 1');
+    shot('initial-L1');
+    if(await page.locator('#learn-rule[open]').isVisible())await nativeTap(page,'#learn-rule .primary[data-lesson-close]');
+    await nativeTap(page,'#menu');await page.locator('#settings[open]').waitFor({state:'visible'});
+    assert.equal((await page.locator('#levels-open').innerText()).trim(),'Главное меню');
+    await nativeTap(page,'#levels-open');
+  }
+  await page.locator('#app[data-screen="home"]').waitFor({state:'visible',timeout:20000});
+  await dismissTreasureIntro(page);
+  await page.locator('#home h1').waitFor({state:'visible',timeout:20000});
+  const manifest=await page.evaluate(()=>fetch('/release-manifest.json').then(r=>r.json()));
+  assert.equal(manifest.commit,process.env.ASOC_QA_APK_COMMIT);
+  assert.equal(manifest.androidVersionCode,104);assert.equal(manifest.gameVersion,'0.22.24');
+  assert.equal(manifest.packageId,pkg);assert.equal(manifest.sdkMode,'test');
+  assert.equal(manifest.fixtureNavigation,false);assert.equal(manifest.gameplayPolicy.campaign,1000);
+  assert.equal(await page.title(),'Пасьянс: слова по смыслу');
+  assert.equal(await page.locator('#home h1').getAttribute('aria-label'),'Пасьянс: слова по смыслу');
+  shot('home');
+  await nativeTap(page,'#menu');await page.locator('#settings[open]').waitFor({state:'visible'});
+  assert.equal(await page.locator('#pause-level').textContent(),'ПАСЬЯНС: СЛОВА ПО СМЫСЛУ');
+  shot('settings');
+  await nativeTap(page,'#settings-done');
+  await nativeTap(page,'#home-play');await page.locator('#game-root[data-dealing="0"]').waitFor({state:'visible'});
+  assert.equal((await page.locator('#level-number').innerText()).trim(),'Уровень 1');
+  shot('L1');
+  record('PASS',{commit:manifest.commit,version:manifest.gameVersion,code:manifest.androidVersionCode,campaign:manifest.gameplayPolicy.campaign,sdkMode:manifest.sdkMode,physicalDevice:false});
+}finally{await browser?.close();}

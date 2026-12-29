@@ -44,6 +44,7 @@ public final class MainActivity extends Activity {
         @Override public void onAdClicked(){mark("clicked");}
         @Override public void onAdImpression(@Nullable ImpressionData data){mark("impression");}
       });
+      Log.i(TAG,"show_call"); // QA evidence: exactly one app-side call, independent of SDK callbacks.
       ad.show(this);
     }
     private void clear(){if(ad!=null){ad.setAdEventListener(null);ad=null;}}

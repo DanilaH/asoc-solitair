@@ -1,24 +1,39 @@
-name: Code104 bounded SDK and Seeds comparison (test only)
+name: Final direct SDK-only demo interstitial pair
 on:
   push:
-    branches: ['qa/code104-sdk-comparator']
+    branches: ['qa/code104-sdk-only-final']
 permissions:
   contents: read
-  actions: read
 concurrency:
-  group: code104-sdk-comparator-${{ github.ref }}
+  group: sdk-only-final-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  interstitial-pair:
+  sdk-only-pair:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
           fetch-depth: 2
           persist-credentials: false
-      - run: test "$(git rev-parse HEAD^)" = 'fdf254ef8f2f22244df5c8a9e06921e66206d76f'
+      - name: Verify original sample source differs only by one explicit QA Show-call log
+        run: |
+          test "$(git rev-parse HEAD^)" = 'c8f0424b2a94098aa3d4183904089da1c33565ec'
+          git diff --exit-code HEAD^ HEAD -- tools/qa/sdk-pair-sample ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java'
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          p = "tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java"
+          old = subprocess.check_output(["git","show","HEAD^:"+p]).decode()
+          marker = "      ad.show(this);"
+          assert old.count(marker) == 1
+          expected = old.replace(marker, "      Log.i(TAG,\"show_call\"); // QA evidence: exactly one app-side call, independent of SDK callbacks.\\n" .replace("\\n","\n") + marker)
+          assert Path(p).read_text() == expected
+          print("Exact original sample plus one logging line; no SDK/game behavior changes")
+          PY
+          mkdir -p .recording/sdk-only
+          git ls-tree -r HEAD tools/qa/sdk-pair-sample > .recording/sdk-only/sample-source-tree.txt
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -30,77 +45,35 @@ jobs:
         with:
           packages: 'platform-tools build-tools;36.0.0 platforms;android-36'
           log-accepted-android-sdk-licenses: false
-      - name: Fetch exact existing Code104 test APK (no build)
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify native evidence prerequisites
         run: |
-          mkdir -p .recording/candidate .recording/issue255
-          curl --silent --show-error --fail --location -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/DanilaH/asoc-solitair/actions/artifacts/18173028675/zip' -o .recording/code104-artifact.zip
-          echo 'ac0f5e31638a95ed41a949d28c19fce0614b81ba17e4e37bea47727279adf169  .recording/code104-artifact.zip' | sha256sum -c
-          unzip -tq .recording/code104-artifact.zip
-          unzip -q .recording/code104-artifact.zip -d .recording/candidate
-          apk="$(find .recording/candidate -name app-debug.apk)"
-          test -f "$apk"
-          printf '%s  %s\n' '36b23a830e7398b6d85f97653eab1852d1c75ebe9b223da63d3fecbeaa3e2f07' "$apk" | sha256sum -c
-          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
-          unzip -p "$apk" assets/public/release-manifest.json > .recording/code104-manifest.json
-          jq -e '.commit == "fdf254ef8f2f22244df5c8a9e06921e66206d76f" and .gameVersion == "0.22.24" and .androidVersionCode == 104 and .packageId == "com.danilah.asocsolitair.debug.rc" and .sdkMode == "test" and .fixtureNavigation == false' .recording/code104-manifest.json
-          root="$(dirname "$(find .recording/candidate -name qa-fixture-sha256.txt)")"
-          (cd "$root" && sha256sum -c qa-fixture-sha256.txt)
-          cp "$root/r255-native-fixtures.json" .recording/issue255/native-fixtures.json
-          mkdir -p .recording/issue261-opening
-          cp "$root/issue261-opening.js" .recording/issue261-opening/issue261-opening.js
-          echo "CODE104_APK=$apk" >> "$GITHUB_ENV"
-      - name: Install only Android recorder dependencies
-        run: |
-          npm install --prefix .recording/client --no-package-lock --ignore-scripts playwright@1.56.1
-          node .recording/client/node_modules/playwright/cli.js install android
-          ln -s "$PWD/.recording/client/node_modules" node_modules
-          node --check tools/qa/code104-sdk-pair.mjs
-          node --check tools/qa/sdk-pair-seeds-controls.mjs
-      - name: Attempt the authorized cross-repository artifact once; no alternate credentials
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p .recording/seeds .recording/sdk-pair
-          if curl --silent --show-error --fail --location -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/DanilaH/seeds-bits/actions/artifacts/15325230232/zip' -o .recording/seeds.zip; then
-            echo 'a3ccf037b04abfe3c73093d1414a8b398129400c2e03e9744491f4c4512ec8e9  .recording/seeds.zip' | sha256sum -c
-            unzip -tq .recording/seeds.zip
-            unzip -q .recording/seeds.zip -d .recording/seeds
-            apk=.recording/seeds/seeds-first-session-12114-debug.apk
-            echo "eba015026129d231bfd3bfd15f606e4c65aaeb2958f1ccf0cdcfa3bd19f7e8f8  $apk" | sha256sum -c
-            jq -e '.source == "e63c00fb2d456a99fa4e1da533c02b4d72477e34" and .versionCode == 12114 and .analytics == false' .recording/seeds/source.json
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" > .recording/sdk-pair/seeds-signer.txt
-            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep -F "package: name='com.seedsbits.game.preview' versionCode='12114'"
-            "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump resources "$apk" > "$RUNNER_TEMP/seeds-resource-check.txt"
-          python - <<'PY'
-          import os,re,pathlib
-          s=(pathlib.Path(os.environ['RUNNER_TEMP'])/'seeds-resource-check.txt').read_text()
-          def block(name):
-              m=re.search(r'(?m)^\s*resource\s+[^\n]*'+re.escape(name)+r'(?:\s|$)[^\n]*\n(?:(?!^\s*resource\s)[\s\S])*',s)
-              assert m, 'Required compiled resource missing: '+name
-              return m.group(0)
-          assert re.search(r'\btrue\b|0xffffffff|0x00000001',block('bool/ads_test_mode'),re.I)
-          assert '""' in block('string/appmetrica_api_key')
-          print('compiled Seeds test=true; AppMetrica key empty')
-          PY
-            rm -f "$RUNNER_TEMP/seeds-resource-check.txt"
-            echo "SEEDS_APK=$apk" >> "$GITHUB_ENV"
-            echo 'SEEDS_EXISTING=1' >> "$GITHUB_ENV"
-            echo 'existing debug artifact exact; test-only; analytics off' > .recording/sdk-pair/seeds-access.txt
-          else
-            echo 'BLOCKED_CROSS_REPO_ARTIFACT_ACCESS; no retry/credential substitution' > .recording/sdk-pair/seeds-access.txt
-            echo 'SEEDS_EXISTING=0' >> "$GITHUB_ENV"
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
           fi
-      - name: Boot one stock API35 Google APIs AVD
-        id: boot
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
+          node --check tools/qa/code104-sdk-pair.mjs
+      - name: Build only the two unchanged isolated QA samples
+        run: |
+          chmod +x native/android/gradlew
+          native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:assembleSdk85Debug :app:assembleSdk86Debug
+          for v in 85 86; do
+            a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name "app-sdk$v-debug.apk" -print -quit)"
+            test -f "$a"
+            sha256sum "$a" | tee ".recording/sdk-only/sdk$v-apk.sha256"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$a" > ".recording/sdk-only/sdk$v-signer.txt"
+            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$a" > ".recording/sdk-only/sdk$v-badging.txt"
+            grep -F "package: name='com.danilah.qa.sdkprobe.v$v' versionCode='1'" ".recording/sdk-only/sdk$v-badging.txt"
+          done
+      - name: Boot one matched stock API35 AVD
         run: |
           sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/sdk-pair-avd"
-          mkdir -p "$ANDROID_AVD_HOME" .recording/sdk-pair
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/sdk-only-avd"
+          mkdir -p "$ANDROID_AVD_HOME" .recording/sdk-only
           echo no | avdmanager create avd --force --name firmware --path "$ANDROID_AVD_HOME/firmware.avd" --device pixel_7 --package 'system-images;android-35;google_apis;x86_64'
           sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -avd firmware -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/sdk-pair/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd firmware -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/sdk-only/emulator.log 2>&1 &
           timeout 180 adb wait-for-device
           for i in $(seq 1 150); do
             [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
@@ -111,179 +84,48 @@ jobs:
           adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
           adb shell wm density 320
           adb shell wm size 720x1392
-          adb shell wm size > .recording/sdk-pair/device.txt
-          adb shell wm density >> .recording/sdk-pair/device.txt
-          adb shell getprop ro.build.version.sdk >> .recording/sdk-pair/device.txt
-          adb shell getprop ro.build.fingerprint >> .recording/sdk-pair/device.txt
-          adb shell dumpsys display > .recording/sdk-pair/display.txt
+          adb shell wm size > .recording/sdk-only/device.txt
+          adb shell wm density >> .recording/sdk-only/device.txt
+          adb shell getprop ro.build.version.sdk >> .recording/sdk-only/device.txt
+          adb shell getprop ro.build.fingerprint >> .recording/sdk-only/device.txt
+          adb shell dumpsys display > .recording/sdk-only/display.txt
           adb logcat -G 4M
-      - name: One same-AVD controlled interstitial pair; explicit outcomes
+      - name: One real demo interstitial each in separately installed samples
         run: |
           set +e
           set -uo pipefail
           result=0
-          fallback=0
-          if [ "$SEEDS_EXISTING" = 1 ]; then
-            adb install "$SEEDS_APK" || exit 1
-            installed="$(adb shell pm path com.seedsbits.game.preview | head -1 | sed 's/^package://' | tr -d '\r')"
-            test "$(adb shell sha256sum "$installed" | cut -d' ' -f1)" = eba015026129d231bfd3bfd15f606e4c65aaeb2958f1ccf0cdcfa3bd19f7e8f8 || exit 1
-            adb shell pm clear com.seedsbits.game.preview || exit 1
+          : > .recording/sdk-only/summary.txt
+          for v in 85 86; do
+            a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name "app-sdk$v-debug.apk" -print -quit)"
+            pkg="com.danilah.qa.sdkprobe.v$v"
+            sha="$(cut -d' ' -f1 ".recording/sdk-only/sdk$v-apk.sha256")"
+            adb install "$a" || exit 1
+            installed="$(adb shell pm path "$pkg" | head -1 | sed 's/^package://' | tr -d '\r')"
+            test "$(adb shell sha256sum "$installed" | cut -d' ' -f1)" = "$sha" || exit 1
             adb logcat -c
-            adb shell am start -W -n com.seedsbits.game.preview/.MainActivity || exit 1
-            QA_PKG=com.seedsbits.game.preview node tools/qa/code104-sdk-pair.mjs seeds
-            seed_result=$?
-            echo "Seeds exit $seed_result" >> .recording/sdk-pair/summary.txt
-            adb uninstall com.seedsbits.game.preview || exit 1
-            if [ "$seed_result" = 4 ]; then
-              fallback=1
-            else
-              [ "$seed_result" = 0 ] || result=1
-              adb install "$CODE104_APK" || exit 1
-              installed="$(adb shell pm path com.danilah.asocsolitair.debug.rc | head -1 | sed 's/^package://' | tr -d '\r')"
-              test "$(adb shell sha256sum "$installed" | cut -d' ' -f1)" = 36b23a830e7398b6d85f97653eab1852d1c75ebe9b223da63d3fecbeaa3e2f07 || exit 1
-              adb shell pm clear com.danilah.asocsolitair.debug.rc || exit 1
-              adb logcat -c
-              node tools/qa/reset-native-rc255-sdk.mjs || exit 1
-              QA_PKG=com.danilah.asocsolitair.debug.rc node tools/qa/code104-sdk-pair.mjs solitaire
-              rc=$?
-              echo "Code104 exit $rc" >> .recording/sdk-pair/summary.txt
-              [ "$rc" = 0 ] || result=1
-              adb uninstall com.danilah.asocsolitair.debug.rc || exit 1
+            adb shell am start -W -n "$pkg/com.danilah.qa.sdkprobe.MainActivity" || exit 1
+            node tools/qa/code104-sdk-pair.mjs "$v"
+            rc=$?
+            status="$(jq -er '.[-1].result' ".recording/sdk-only/$v/events.json")" || exit 1
+            echo "SDK 8.$([ "$v" = 85 ] && echo 5 || echo 6).0 exit $rc $status" >> .recording/sdk-only/summary.txt
+            if [ "$rc" = 4 ] || [[ "$status" == INVALID_* ]]; then
+              echo 'No admitted matched comparison; stop on invalid/unhealthy prerequisite, no further ad.' >> .recording/sdk-only/summary.txt
+              cat .recording/sdk-only/summary.txt
+              exit 1
             fi
-          else
-            fallback=1
-          fi
-          if [ "$fallback" = 1 ]; then
-            echo 'Seeds actual control not admitted; compare SDK-only samples, not Solitaire product' >> .recording/sdk-pair/summary.txt
-            chmod +x native/android/gradlew
-            native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:assembleSdk85Debug :app:assembleSdk86Debug || exit 1
-            for v in 85 86; do
-              a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name "app-sdk$v-debug.apk")"
-              test -f "$a" || exit 1
-              "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$a" || exit 1
-              adb install "$a" || exit 1
-              pkg="com.danilah.qa.sdkprobe.v$v"
-              adb logcat -c
-              adb shell am start -W -n "$pkg/com.danilah.qa.sdkprobe.MainActivity" || exit 1
-              QA_PKG="$pkg" node tools/qa/code104-sdk-pair.mjs "sdk$v"
-              rc=$?
-              echo "SDK-only $v exit $rc" >> .recording/sdk-pair/summary.txt
-              [ "$rc" = 0 ] || result=1
-              adb uninstall "$pkg" || exit 1
-            done
-          fi
-          cat .recording/sdk-pair/summary.txt
+            [ "$rc" = 0 ] || result=1
+            # Only after terminal evidence capture or bounded failure: remove the
+            # disposable sample for the next independently installed flavor.
+            # This is cleanup, never a claim of ad dismissal or game return.
+            adb uninstall "$pkg" || exit 1
+          done
+          cat .recording/sdk-only/summary.txt
           exit "$result"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: code104-sdk-pair-diagnostic
-          path: |
-            .recording/sdk-pair/
-            .recording/code104-manifest.json
-            .recording/seeds/source.json
-          include-hidden-files: true
-          retention-days: 14
-  rewarded-independent:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 2
-          persist-credentials: false
-      - run: test "$(git rev-parse HEAD^)" = 'fdf254ef8f2f22244df5c8a9e06921e66206d76f'
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools build-tools;36.0.0'
-          log-accepted-android-sdk-licenses: false
-      - name: Fetch exact existing Code104 test APK (no build)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p .recording/candidate .recording/issue255
-          curl --silent --show-error --fail --location -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/DanilaH/asoc-solitair/actions/artifacts/18173028675/zip' -o .recording/code104-artifact.zip
-          echo 'ac0f5e31638a95ed41a949d28c19fce0614b81ba17e4e37bea47727279adf169  .recording/code104-artifact.zip' | sha256sum -c
-          unzip -tq .recording/code104-artifact.zip
-          unzip -q .recording/code104-artifact.zip -d .recording/candidate
-          apk="$(find .recording/candidate -name app-debug.apk)"
-          test -f "$apk"
-          printf '%s  %s\n' '36b23a830e7398b6d85f97653eab1852d1c75ebe9b223da63d3fecbeaa3e2f07' "$apk" | sha256sum -c
-          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e'
-          unzip -p "$apk" assets/public/release-manifest.json > .recording/code104-manifest.json
-          jq -e '.commit == "fdf254ef8f2f22244df5c8a9e06921e66206d76f" and .gameVersion == "0.22.24" and .androidVersionCode == 104 and .packageId == "com.danilah.asocsolitair.debug.rc" and .sdkMode == "test" and .fixtureNavigation == false' .recording/code104-manifest.json
-          root="$(dirname "$(find .recording/candidate -name qa-fixture-sha256.txt)")"
-          (cd "$root" && sha256sum -c qa-fixture-sha256.txt)
-          cp "$root/r255-native-fixtures.json" .recording/issue255/native-fixtures.json
-          mkdir -p .recording/issue261-opening
-          cp "$root/issue261-opening.js" .recording/issue261-opening/issue261-opening.js
-          echo "CODE104_APK=$apk" >> "$GITHUB_ENV"
-      - name: Install only Android recorder dependencies
-        run: |
-          npm install --prefix .recording/client --no-package-lock --ignore-scripts playwright@1.56.1
-          node .recording/client/node_modules/playwright/cli.js install android
-          ln -s "$PWD/.recording/client/node_modules" node_modules
-          node --check tools/qa/code104-sdk-pair.mjs
-          node --check tools/qa/sdk-pair-seeds-controls.mjs
-      - name: Boot one stock API36 Google APIs AVD
-        id: boot
-        run: |
-          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/sdk-pair-avd"
-          mkdir -p "$ANDROID_AVD_HOME" .recording/sdk-pair
-          echo no | avdmanager create avd --force --name firmware --path "$ANDROID_AVD_HOME/firmware.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
-          sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -avd firmware -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > .recording/sdk-pair/emulator.log 2>&1 &
-          timeout 180 adb wait-for-device
-          for i in $(seq 1 150); do
-            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
-            sleep 2
-          done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-          adb shell input keyevent 82
-          adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
-          adb shell wm size > .recording/sdk-pair/device.txt
-          adb shell wm density >> .recording/sdk-pair/device.txt
-          adb shell getprop ro.build.version.sdk >> .recording/sdk-pair/device.txt
-          adb shell getprop ro.build.fingerprint >> .recording/sdk-pair/device.txt
-          adb shell dumpsys display > .recording/sdk-pair/display.txt
-          adb logcat -G 4M
-      - name: Real earned reward in existing clean opening replay, independent of Coffee
-        id: earned
-        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
-        env:
-          ASOC_OPENING_ROUTE: .recording/issue261-opening/issue261-opening.js
-          ASOC_EARLY_REWARDED_ONLY: '1'
-          ASOC_ANALYTICS_CAPTURE: '1'
-          ASOC_TRACE_AD_TERMINAL: '1'
-          ASOC_VERIFY_NEXT_AFTER_REWARD: '1'
-        run: |
-          adb install "$CODE104_APK"
-          installed="$(adb shell pm path com.danilah.asocsolitair.debug.rc | head -1 | sed 's/^package://' | tr -d '\r')"
-          test "$(adb shell sha256sum "$installed" | cut -d' ' -f1)" = 36b23a830e7398b6d85f97653eab1852d1c75ebe9b223da63d3fecbeaa3e2f07
-          adb logcat -c
-          node tools/qa/issue261-native-opening.mjs
-          out=.recording/issue255/issue261-opening
-          adb logcat -d -v brief -s SolitaireAnalytics:I > "$out/analytics-logcat.txt"
-          ASOC_ANALYTICS_BUILD_CODE=104 node tools/qa/issue264-analytics-capture.mjs "$out"
-      - name: Independent early unearned actual dismissal; no game-focused Back
-        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
-        run: |
-          adb shell pm clear com.danilah.asocsolitair.debug.rc
-          adb logcat -c
-          node tools/qa/reset-native-rc255-sdk.mjs
-          QA_PKG=com.danilah.asocsolitair.debug.rc node tools/qa/code104-sdk-pair.mjs early-reward
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: code104-rewarded-independent
-          path: |
-            .recording/sdk-pair/
-            .recording/issue255/
-            .recording/code104-manifest.json
+          name: final-sdk-only-demo-pair
+          path: .recording/sdk-only/
           include-hidden-files: true
           retention-days: 14

@@ -8,7 +8,18 @@ for (const [width,height] of [[320,480],[360,640],[390,844]]) {
     await page.setViewportSize({width,height});
     await page.goto('/');
     await expect(page.locator('#app')).toHaveAttribute('data-ready','true',{timeout:30_000});
-    await expect(page.locator('#app')).toHaveAttribute('data-screen','home');
+    // This RC intentionally opens the FTUE directly on a clean profile.
+    // Reach Home through the real pause-menu action, not a fixture or DOM override.
+    if (await page.locator('#app').getAttribute('data-screen') === 'game') {
+      await expect(page.locator('#level-number')).toHaveText('Уровень 1');
+      const lesson = page.locator('#learn-rule[open]');
+      if (await lesson.isVisible()) await lesson.locator('.primary[data-lesson-close]').tap();
+      await page.locator('#menu').tap();
+      await expect(page.locator('#settings[open]')).toBeVisible();
+      await expect(page.locator('#levels-open')).toHaveText('Главное меню');
+      await page.locator('#levels-open').tap();
+    }
+    await expect(page.locator('#app')).toHaveAttribute('data-screen','home',{timeout:20_000});
     if (await page.locator('#treasure-intro[open]').count()) await page.locator('#treasure-intro .sheet-actions [data-close]').tap();
     await expect(page).toHaveTitle(title);
     const headline = page.locator('#home h1');

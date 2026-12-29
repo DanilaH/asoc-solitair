@@ -19,6 +19,16 @@ try {
   const page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()));
   assert(page);
   await page.waitForSelector('#app[data-ready=true]');
+  if(await page.locator('#app').getAttribute('data-screen')==='game'){
+    await page.locator('#game-root[data-dealing="0"]').waitFor({state:'visible'});
+    assert.equal((await page.locator('#level-number').innerText()).trim(),'Уровень 1');
+    shot('initial-L1');
+    if(await page.locator('#learn-rule[open]').isVisible())await nativeTap(page,'#learn-rule .primary[data-lesson-close]');
+    await nativeTap(page,'#menu');await page.locator('#settings[open]').waitFor({state:'visible'});
+    assert.equal((await page.locator('#levels-open').innerText()).trim(),'Главное меню');
+    await nativeTap(page,'#levels-open');
+  }
+  await page.locator('#app[data-screen="home"]').waitFor({state:'visible',timeout:20000});
   await dismissTreasureIntro(page);
   await page.locator('#home h1').waitFor({state:'visible',timeout:20000});
   const manifest=await page.evaluate(()=>fetch('/release-manifest.json').then(r=>r.json()));

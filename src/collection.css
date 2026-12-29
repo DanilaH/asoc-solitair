@@ -96,13 +96,68 @@ html[data-collection][data-banner-slot] { --collection-safe-bottom: var(--dialog
 .events-details-list { display: grid; gap: 4px; }
 .events-details-list > * { min-height: 44px; width: 100%; }
 #home[data-collection-shell][data-destination=events]:has(.events-details-list:not([hidden])) .events-v5 { justify-content: flex-start; }
-.collection-v5 #appearance-open > .casual-icon { width: 26px; height: 26px; flex: 0 0 auto; }
+/* The collection shell moves the original casual controls out of .casual-shortcuts.
+   Style those real relocated actions directly, without changing their handlers/state. */
+#home[data-collection-shell] .events-daily {
+  grid-template-columns: minmax(0,1fr) minmax(86px,max-content); gap: 6px; align-items: stretch;
+}
+#home[data-collection-shell] .events-daily > :is(#daily-play,#calendar-open) {
+  position: relative; min-width: 0; min-height: 54px; width: auto; padding: 7px 8px;
+  border: 1px solid #d4b579; border-radius: 13px; background: #f7eacf; color: #2c5148;
+  box-shadow: 0 2px 0 #dbc4a2; font: inherit; font-weight: 800; line-height: 1.15;
+  overflow-wrap: normal; word-break: normal;
+}
+#home[data-collection-shell] .events-daily #daily-play {
+  display: grid; grid-template-columns: 32px minmax(0,1fr); align-items: center;
+  column-gap: 6px; row-gap: 2px; text-align: start;
+}
+#home[data-collection-shell] .events-daily #daily-play > .casual-icon {
+  grid-column: 1; grid-row: 1 / span 4; width: 30px; height: 30px; object-fit: contain;
+}
+#home[data-collection-shell] .events-daily #daily-play > .event-medal { display: none; }
+#home[data-collection-shell] .events-daily #daily-play > :is(strong,small) {
+  grid-column: 2; width: auto; min-width: 0; margin: 0; padding: 0;
+  color: inherit; background: none; box-shadow: none; line-height: 1.2;
+  white-space: normal; overflow-wrap: normal; word-break: normal; text-align: start;
+}
+#home[data-collection-shell] .events-daily #daily-play > .casual-short-label { font-size: .76rem; }
+#home[data-collection-shell] .events-daily #daily-play > strong:not(.casual-short-label) { font-size: .92rem; }
+#home[data-collection-shell] .events-daily #daily-play > small { font-size: .8rem; }
+#home[data-collection-shell] .events-daily #daily-play > small:empty { display: none; }
+#home[data-collection-shell] .events-daily #calendar-open {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+}
+#home[data-collection-shell] .events-daily #calendar-open > .casual-icon { width: 27px; height: 27px; object-fit: contain; }
+#home[data-collection-shell] .events-daily #calendar-open > .casual-short-label { width: auto; color: inherit; white-space: nowrap; }
+#home[data-collection-shell] .events-daily #daily-play[data-daily-state=started] { background: #e8f1fa; border-color: #407293; }
+#home[data-collection-shell] .events-daily #daily-play[data-daily-state=complete] { background: #e6f1e2; border-color: #509071; }
+#home[data-collection-shell] .events-daily > :is(#daily-play,#calendar-open):disabled {
+  background: #e9dfc6; color: #556358; box-shadow: none;
+}
+#home[data-collection-shell] .collection-v5 #appearance-open {
+  display: grid; grid-template-columns: 26px minmax(0,1fr) max-content; grid-template-rows: auto auto;
+  gap: 3px 8px; align-items: center; justify-items: stretch; text-align: start;
+}
+.collection-v5 #appearance-open > .casual-icon {
+  width: 26px; height: 26px; grid-column: 1; grid-row: 1 / span 2; justify-self: center;
+}
+#home[data-collection-shell] .collection-v5 #appearance-open > .casual-short-label {
+  grid-column: 2; grid-row: 1; width: auto; min-width: 0; text-align: start;
+}
 .collection-v5 #appearance-open > .milestone-gem { display: none; }
+#home[data-collection-shell] .collection-v5 #appearance-open > .milestone-details {
+  grid-column: 2 / -1; grid-row: 2; width: auto; min-width: 0; text-align: start; overflow-wrap: normal;
+}
+#home[data-collection-shell] .collection-v5 #appearance-open > #milestone-progress {
+  grid-column: 3; grid-row: 1; white-space: nowrap; text-align: end;
+}
 @container (max-height: 360px) {
   .collection-v5 { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: safe center; gap: 6px; }
   .collection-v5 h2 { grid-column: 1 / -1; }
   #home[data-collection-shell] .collection-v5 :is(#appearance-open,#picture-home) { order: 0; margin: 0; gap: 6px; }
   .collection-v5 :is(.milestone-details,#milestone-progress) { display: none; }
+  #home[data-collection-shell] .collection-v5 #appearance-open { grid-template-columns: 26px minmax(0,1fr); grid-template-rows: auto; }
+  .collection-v5 #appearance-open > .casual-icon { grid-row: 1; }
 }
 
 html[data-collection] :is(dialog#result[data-larets], .collection-window) {

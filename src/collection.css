@@ -134,6 +134,11 @@ html[data-collection][data-banner-slot] { --collection-safe-bottom: var(--dialog
 #home[data-collection-shell] .events-daily > :is(#daily-play,#calendar-open):disabled {
   background: #e9dfc6; color: #556358; box-shadow: none;
 }
+@media (max-width: 350px) {
+  /* A full-width row keeps even enlarged daily-card text intact. */
+  #home[data-collection-shell] .events-daily { grid-template-columns: minmax(0,1fr); }
+  #home[data-collection-shell] .events-daily #calendar-open { flex-direction: row; min-height: 44px; gap: 7px; }
+}
 #home[data-collection-shell] .collection-v5 #appearance-open {
   display: grid; grid-template-columns: 26px minmax(0,1fr) max-content; grid-template-rows: auto auto;
   gap: 3px 8px; align-items: center; justify-items: stretch; text-align: start;

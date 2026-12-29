@@ -1,0 +1,194 @@
+name: One approved Code103 AppMetrica transport session
+on:
+  push:
+    branches: ['qa/android-retry/w6-appmetrica-code103-one-shot']
+    paths: ['.github/workflows/w6-appmetrica-code103-one-shot.yml']
+permissions:
+  contents: read
+concurrency:
+  group: w6-appmetrica-code103-one-shot
+  cancel-in-progress: false
+jobs:
+  one-session:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    env:
+      VITE_ASOC_PROFILE: c8-release-v1
+      VITE_ASOC_CAMPAIGN_1000: '1'
+      VITE_ASOC_ISSUANCE: rc255-v1
+      ASOC_AD_MODE: test
+      ASOC_APK_VARIANT: debug
+      ASOC_RC: '1'
+      ASOC_QA_APK_COMMIT: ff49c36ac6442e9c9ce150dc0e4f09da90c2f7e6
+      ASOC_NATIVE_PACKAGE: com.danilah.asocsolitair.debug.rc
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ff49c36ac6442e9c9ce150dc0e4f09da90c2f7e6
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$ASOC_QA_APK_COMMIT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-a4df24577ed48de6d871f0577006637c44d25e4ee405b275d4a7b579b77d534b
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: node tools/install-dependencies.mjs
+        env:
+          MINI_GAMES_KIT_READ_TOKEN: ${{ secrets.MINI_GAMES_KIT_READ_TOKEN }}
+          ASOC_KIT_OFFLINE_CACHE: '1'
+      - name: Prepare exact canonical movement oracle outside APK
+        run: npx vite build --ssr tools/qa/issue261-opening.ts --outDir .recording/w6-analytics-oracle
+      - name: Build exact source demo web payload
+        run: |
+          export GITHUB_SHA="$ASOC_QA_APK_COMMIT"
+          npm run android:sync
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+          key: asoc-solitair-preview-signing-v2
+      - name: One ephemeral QA APK with owner explicitly approved app key; never upload
+        working-directory: native/android
+        shell: bash
+        env:
+          ASOC_DEBUG_STORE_FILE: ${{ runner.temp }}/asoc-debug-signing/debug.keystore
+          APPMETRICA_DEBUG_API_KEY: ${{ secrets.APPMETRICA_API_KEY }}
+        run: |
+          set +x
+          test -n "$APPMETRICA_DEBUG_API_KEY" || { echo 'BLOCKED_CONFIGURATION: configured secret unavailable'; exit 1; }
+          test -s "$ASOC_DEBUG_STORE_FILE"
+          test "$ASOC_AD_MODE" = test
+          if ! ./gradlew --no-daemon assembleDebug > "$RUNNER_TEMP/w6-private-build.log" 2>&1; then
+            if ! grep -q 'https://repo.maven.apache.org/maven2' "$RUNNER_TEMP/w6-private-build.log"; then
+              rm -f "$RUNNER_TEMP/w6-private-build.log"; echo 'BLOCKED_BUILD: private build failed before device launch'; exit 1
+            fi
+            if ! ASOC_MAVEN_CENTRAL_MIRROR=1 ./gradlew --no-daemon --init-script ci-maven-mirror.gradle assembleDebug > "$RUNNER_TEMP/w6-private-build.log" 2>&1; then
+              rm -f "$RUNNER_TEMP/w6-private-build.log"; echo 'BLOCKED_BUILD: dependency retry failed before device launch'; exit 1
+            fi
+          fi
+          rm -f "$RUNNER_TEMP/w6-private-build.log"
+      - name: Verify demo identity, no live or fixture or purchase gates
+        run: |
+          set -eu
+          apk=native/android/app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p "$RUNNER_TEMP/w6-evidence"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep -F '0335b87262e17f94803da322f0b8a0ca6ad04101246d0e701f3fc7d358a8b64e' >/dev/null
+          sha256sum "$apk" | cut -d' ' -f1 > "$RUNNER_TEMP/w6-evidence/apk-sha256.txt"
+          unzip -p "$apk" assets/public/release-manifest.json > "$RUNNER_TEMP/w6-manifest.json"
+          jq -e --arg commit "$ASOC_QA_APK_COMMIT" '.commit==$commit and .androidVersionCode==103 and .gameVersion=="0.22.23" and .sdkMode=="test" and .packageId=="com.danilah.asocsolitair.debug.rc" and (.fixtureNavigation==false) and .gameplayPolicy.campaign==1000 and .gameplayPolicy.daily==400 and .capabilities.purchases=="off" and .sdkCapabilities.impressionRevenue==false' "$RUNNER_TEMP/w6-manifest.json" >/dev/null
+          jq '{commit,gameVersion,androidVersionCode,packageId,sdkMode,fixtureNavigation,campaign:.gameplayPolicy.campaign,daily:.gameplayPolicy.daily,purchases:.capabilities.purchases,impressionRevenue:.sdkCapabilities.impressionRevenue}' "$RUNNER_TEMP/w6-manifest.json" > "$RUNNER_TEMP/w6-evidence/identity.json"
+      - name: Install only; do not start app
+        run: |
+          sdkmanager 'emulator' 'system-images;android-36;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/w6-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name w6one --path "$ANDROID_AVD_HOME/w6one.avd" --device pixel_7 --package 'system-images;android-36;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd w6one -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$RUNNER_TEMP/w6-emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          adb install native/android/app/build/outputs/apk/debug/app-debug.apk
+          npx playwright install android
+      - name: ONE natural L1 session, no ad interaction or direct analytics report
+        shell: bash
+        run: |
+          set -eu
+          cat > tools/qa/.w6-one-session.mjs <<'NODE'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {writeFileSync} from 'node:fs';
+          import {androidWebView,nativeTap,nativeTouch,nativeDrag,dismissTreasureIntro} from './pf253-android-webview.mjs';
+          import {enterOpening,savedOpeningMove} from './android-opening-checks.mjs';
+          import {openingMove,openingRoute} from '../../.recording/w6-analytics-oracle/issue261-opening.js';
+          const pkg=process.env.ASOC_NATIVE_PACKAGE, dir=process.env.RUNNER_TEMP+'/w6-evidence';
+          const adb=(...a)=>execFileSync('adb',a,{encoding:'utf8',timeout:45000,maxBuffer:16*1024*1024}).trim();
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          let browser, stage='prelaunch';const proof={source:process.env.ASOC_QA_APK_COMMIT,mode:'test',singleLaunch:true,actions:0};
+          function save(){writeFileSync(dir+'/scenario.json',JSON.stringify(proof,null,2));}
+          try {
+            const component=adb('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-p',pkg).split('\n').at(-1);
+            assert(component.startsWith(pkg+'/')&&component.endsWith('MainActivity'));
+            adb('logcat','-c');proof.launchUTC=new Date().toISOString();save();
+            stage='launch';adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',component);
+            stage='attach';browser=await androidWebView(pkg,()=>{}, {outDir:process.env.RUNNER_TEMP+'/w6-private-input'});
+            const page=browser.contexts().flatMap(c=>c.pages()).find(p=>/^https?:\/\/localhost(?:[/:]|$)/.test(p.url()));assert(page);
+            const native=(plugin,method,options={})=>page.evaluate(({plugin,method,options})=>window.Capacitor.nativePromise(plugin,method,options),{plugin,method,options});
+            const saved=async()=>JSON.parse((await native('SolitaireStorage','get',{key:'asoc-solitaire.save.v1'})).value);
+            stage='configuration';proof.configured=(await native('SolitaireAnalytics','deliveryStatus')).configured===true;save();assert(proof.configured);
+            const m=await page.evaluate(()=>fetch('/release-manifest.json').then(r=>r.json()));
+            assert(m.commit===proof.source&&m.sdkMode==='test'&&m.packageId===pkg&&m.androidVersionCode===103&&!m.sdkCapabilities.impressionRevenue);
+            stage='L1';await dismissTreasureIntro(page);await enterOpening(page,nativeTap);
+            if(await page.locator('#learn-rule[open] .primary[data-lesson-close]').isVisible()) await nativeTap(page,'#learn-rule .primary[data-lesson-close]');
+            await page.waitForSelector('#game-root[data-dealing="0"]');
+            const initial=await saved();assert.equal(openingRoute(initial.attempt.dealId).level,1);
+            assert.equal(initial.attempt.telemetry?.started??false,false);
+            const count=Math.min(openingRoute(initial.attempt.dealId).actions,8);
+            for(let i=0;i<count;i++){
+              const before=await saved(), move=openingMove(before,await page.locator('#game-root').boundingBox(),i);
+              if(i===0&&move.points.length===2)await nativeDrag(page,...move.points);else for(const p of move.points)await nativeTouch(page,p.x,p.y);
+              let accepted=false;
+              for(let j=0;j<40;j++){if(savedOpeningMove(before,await saved(),move.board)){accepted=true;break;} await sleep(250);}
+              assert(accepted,'Real movement not accepted; no retry or new launch');
+              proof.actions++;save();if(move.points.length===1)await sleep(390);
+            }
+            proof.won=(await saved()).attempt.board.phase==='won';
+            stage='wait';await sleep(45000);
+            proof.journal={pending:(await saved()).analyticsJournal?.pending?.length??null,dropped:(await saved()).analyticsJournal?.dropped??null};
+            save();
+            stage='background';adb('shell','input','keyevent','KEYCODE_HOME');proof.backgroundUTC=new Date().toISOString();save();await sleep(90000);
+            proof.status='LOCAL_SESSION_COMPLETED';
+          } catch {proof.status='BLOCKED_OR_INCOMPLETE';proof.failedStage=stage;process.exitCode=1;}
+          finally{
+            // Whitelist only anonymous product event fields. Never store raw logcat, device ids or keys.
+            try {
+              const rows=adb('logcat','-d','-v','brief','SolitaireAnalytics:I','*:S').split('\n').flatMap(l=>{
+                const s=l.match(/SolitaireAnalytics(?:\(\s*\d+\))?\s*:\s*(\{.*\})$/)?.[1];if(!s)return[];
+                try{const r=JSON.parse(s),p=r.params??{};if(p.schema!==2||p.channel!=='rc'||p.build!=='0.22.23+103')return[];
+                  const safe=v=>typeof v==='string'&&/^[A-Za-z0-9_.:+-]{1,160}$/.test(v)?v:undefined;
+                  return [{event:safe(r.event),status:safe(r.status),channel:p.channel,build:p.build,sessionId:safe(p.sessionId),eventId:safe(p.eventId),mode:safe(p.mode),level:Number.isFinite(p.level)?p.level:undefined,phase:safe(p.phase),lessonId:safe(p.lessonId)}];
+                }catch{return[];}
+              });
+              proof.rows=rows;
+              proof.cloudDelivery='UNVERIFIED';
+              proof.distinctSessionIds=[...new Set(rows.map(r=>r.sessionId).filter(Boolean))];
+              if(!rows.some(r=>r.event==='session_start'&&r.status==='reported')||!rows.some(r=>r.event==='level_start'&&r.status==='reported'&&r.eventId)||proof.distinctSessionIds.length!==1||rows.some(r=>r.event==='ad_impression_revenue')){proof.status='BLOCKED_OR_INCOMPLETE';process.exitCode=1;}
+            }catch{proof.status='BLOCKED_OR_INCOMPLETE';process.exitCode=1;}
+            proof.endUTC=new Date().toISOString();save();
+            await browser?.close().catch(()=>{});
+            try{adb('shell','am','force-stop',pkg);}catch{}
+          }
+          NODE
+          node tools/qa/.w6-one-session.mjs
+      - name: Publish only redacted QA evidence, no APK, no full logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w6-code103-one-session-redacted
+          path: |
+            ${{ runner.temp }}/w6-evidence/apk-sha256.txt
+            ${{ runner.temp }}/w6-evidence/identity.json
+            ${{ runner.temp }}/w6-evidence/scenario.json
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Delete ephemeral configured APK and intermediates
+        if: always()
+        run: |
+          adb shell am force-stop "$ASOC_NATIVE_PACKAGE" >/dev/null 2>&1 || true
+          adb uninstall "$ASOC_NATIVE_PACKAGE" >/dev/null 2>&1 || true
+          rm -rf native/android/app/build "$RUNNER_TEMP/w6-private-build.log" "$RUNNER_TEMP/w6-private-input" "$RUNNER_TEMP/w6-emulator.log"

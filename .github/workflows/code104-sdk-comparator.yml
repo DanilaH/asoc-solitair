@@ -15,24 +15,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - name: Verify exact QA-only sample change and source identity
         run: |
-          test "$(git rev-parse HEAD^)" = '8b0c5a0667756897737728d70c6d2956a1943f53'
-          git diff --exit-code HEAD^ HEAD -- tools/qa/sdk-pair-sample ':(exclude)tools/qa/sdk-pair-sample/app/build.gradle' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java'
+          test "$(git rev-parse HEAD^)" = 'e0b82623e92888c9cac7f4af90b423eec05db2d7'
+          test "$(git rev-parse HEAD^^)" = '8b0c5a0667756897737728d70c6d2956a1943f53'
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/code104-sdk-comparator.yml' ':(exclude)tools/qa/sdk-pair-sample/settings.gradle'
+          git diff --exit-code HEAD^^ HEAD -- tools/qa/sdk-pair-sample ':(exclude)tools/qa/sdk-pair-sample/app/build.gradle' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java' ':(exclude)tools/qa/sdk-pair-sample/settings.gradle'
           python3 - <<'PY'
           from pathlib import Path
           import subprocess
           g = "tools/qa/sdk-pair-sample/app/build.gradle"
           j = "tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java"
-          old = subprocess.check_output(["git","show","HEAD^:"+g]).decode()
+          old = subprocess.check_output(["git","show","HEAD^^:"+g]).decode()
           expected = old.replace("       sdk86 { dimension 'sdk'; applicationIdSuffix '.v86' }", "       sdk86 { dimension 'sdk'; applicationIdSuffix '.v86' }\n       sdk881 { dimension 'sdk'; applicationIdSuffix '.v881' }").replace("    sdk86Implementation 'com.yandex.android:mobileads:8.6.0'", "    sdk86Implementation 'com.yandex.android:mobileads:8.6.0'\n    sdk881Implementation 'com.yandex.android:mobileads:8.8.1'")
           assert Path(g).read_text() == expected
-          old = subprocess.check_output(["git","show","HEAD^:"+j]).decode()
+          old = subprocess.check_output(["git","show","HEAD^^:"+j]).decode()
           expected = old.replace('if(destroyed)return;loader=new InterstitialAdLoader(this);mark("init");','if(destroyed)return;loader=new InterstitialAdLoader(this);mark("init");\n            Log.i(TAG, "sdk_version "+YandexAds.getLibraryVersion());').replace('@Override public void onAdFailedToLoad(@NonNull AdRequestError error){mark("load_error");}','@Override public void onAdFailedToLoad(@NonNull AdRequestError error){mark("load_error");Log.i(TAG,"load_error_code "+error.getCode());}')
           assert Path(j).read_text() == expected
           assert expected.count('demo-interstitial-yandex') == 1 and expected.count('ad.show(this)') == 1
+          s = 'tools/qa/sdk-pair-sample/settings.gradle'
+          old = subprocess.check_output(['git','show','HEAD^:'+s]).decode()
+          expected = old.replace("dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }", "dependencyResolutionManagement {\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {\n        google()\n        mavenCentral()\n        maven {\n            url = uri(\"https://ads.maven.yandex.net/\")\n            content {\n                includeGroup(\"com.yandex.android\")\n                includeGroupAndSubgroups(\"com.yandex.ads\")\n            }\n        }\n    }\n}")
+          assert Path(s).read_text()==expected
           PY
           mkdir -p .recording/sdk-only
           git ls-tree -r HEAD tools/qa/sdk-pair-sample > .recording/sdk-only/sample-source-tree.txt
@@ -62,7 +68,7 @@ jobs:
           native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:dependencies --configuration sdk881DebugRuntimeClasspath > .recording/sdk-only/runtime-dependencies.txt
           native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:dependencyInsight --dependency com.yandex.android:mobileads --configuration sdk881DebugRuntimeClasspath > .recording/sdk-only/dependency-insight.txt
           grep -F 'com.yandex.android:mobileads:8.8.1' .recording/sdk-only/dependency-insight.txt
-          ! grep -E 'com\.yandex\.android:mobileads:8\.8\.1 -> [^[:space:]]+' .recording/sdk-only/dependency-insight.txt
+          ! grep -E 'FAILED|Could not (find|resolve)|com\.yandex\.android:mobileads:8\.8\.1 -> [^[:space:]]+' .recording/sdk-only/dependency-insight.txt
           native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:assembleSdk881Debug
           a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name "app-sdk881-debug.apk" -print -quit)"
           test -f "$a"

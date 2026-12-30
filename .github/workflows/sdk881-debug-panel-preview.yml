@@ -1,4 +1,4 @@
-name: SDK881 Debug Panel preview only
+name: SDK881 Debug Panel corrected preview only
 on:
   push:
     branches: ['qa/sdk881-debug-panel-diagnostic']
@@ -19,8 +19,8 @@ jobs:
           persist-credentials: false
       - name: Verify isolated preview-only scope
         run: |
-          test "$(git rev-parse HEAD^)" = '461b748ac68d830ba4aa0a0386c4befdcec1c900'
-          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/sdk881-debug-panel-preview.yml' ':(exclude)tools/qa/sdk881-debug-panel-preview.py' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java'
+          test "$(git rev-parse HEAD^)" = '1bf560bdc2adfc0d8af22d5994d924e72b14cf58'
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/sdk881-debug-panel-preview.yml' ':(exclude)tools/qa/sdk881-debug-panel-preview.py' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/res/values/ids.xml'
           python3 - <<'PY'
           import ast, pathlib
           p=pathlib.Path('tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java')
@@ -31,6 +31,10 @@ jobs:
           assert 'load.setEnabled(!previewOnly && initialized' in x
           assert '"qa_panel_preview_only"' in x
           assert 'YandexAds.showDebugPanel(this)' in x
+          assert 'previewState.setContentDescription(state)' in x and 'load.isEnabled()' in x
+          assert x.count('setAllCaps(false)') == 2
+          assert 'R.id.qa_preview_panel' in x and 'R.id.qa_preview_load' in x
+          assert 'preview_load_enabled=' in x
           assert '.show(' not in x and 'R-M-' not in x
           ast.parse(pathlib.Path('tools/qa/sdk881-debug-panel-preview.py').read_text())
           PY
@@ -89,7 +93,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sdk881-debug-panel-preview-safe
+          name: sdk881-debug-panel-corrected-preview-safe
           path: |
             .recording/sdk881-preview/preview.json
             .recording/sdk881-preview/sample-identity.txt

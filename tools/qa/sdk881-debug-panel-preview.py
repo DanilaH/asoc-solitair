@@ -35,14 +35,20 @@ ALLOWED_LABELS = {
     "No requests", "No ad requests", "No requests yet", "No ad requests yet",
     "Open SDK Debug Panel", "Load one demo interstitial (no show)",
     "I enabled local report collection in Debug Panel and returned",
+    "qa_preview_open_panel", "qa_preview_load_demo", "qa_preview_collector",
+    "qa_preview_mode_load_disabled", "qa_preview_mode_load_ENABLED",
 }
+ALLOWED_LABEL_LOWER = {label.casefold() for label in ALLOWED_LABELS}
+APP_IDS = {"qa_preview_panel", "qa_preview_load", "qa_preview_collector", "qa_preview_state"}
+APP_DESCRIPTIONS = {"qa_preview_open_panel", "qa_preview_load_demo", "qa_preview_collector",
+                    "qa_preview_mode_load_disabled", "qa_preview_mode_load_ENABLED"}
 ALLOWED_RESOURCE_TERMS = re.compile(
     r"report|history|debug_panel|debugpanel|integration_status|sdk_version|toolbar|menu",
     re.IGNORECASE
 )
 EVENT_RE = re.compile(
     r"QAAdsProbe: event=(sdk_initialized sdk=8\.8\.1|preview_only_no_request|"
-    r"debug_panel_open_requested|one_demo_request network=(?:unknown|absent|validated|not_validated)|"
+    r"preview_load_enabled=(?:true|false)|debug_panel_open_requested|one_demo_request network=(?:unknown|absent|validated|not_validated)|"
     r"demo_loaded_no_show|demo_load_error code=-?\d{1,10} description_class="
     r"(?:absent|no_ads_words|network_words|timeout_words|block_id_words|invalid_request_words|configuration_words|internal_error_words|unclassified))"
     r" utc_ms=(\d{13}) elapsed_ms=(\d{1,16})$"
@@ -112,11 +118,11 @@ def collect(root):
         attrs = {}
         for key in ("text", "content-desc"):
             value = node.get(key, "")
-            if value in ALLOWED_LABELS:
+            if value.casefold() in ALLOWED_LABEL_LOWER:
                 attrs[key] = value
         # Numeric/device IDs, consent values, URLs and any arbitrary text never leave memory.
         rid = node.get("resource-id", "").rsplit("/", 1)[-1]
-        if ALLOWED_RESOURCE_TERMS.search(rid) and re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]{0,80}", rid):
+        if (rid in APP_IDS or ALLOWED_RESOURCE_TERMS.search(rid)) and re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]{0,80}", rid):
             attrs["semantic_resource_suffix"] = rid
         clickable = node.get("clickable") == "true"
         enabled = node.get("enabled") == "true"
@@ -160,30 +166,78 @@ def wait_until(fn, seconds, failure):
     raise RuntimeError(failure)
 
 
+def id_suffix(node):
+    return node.get("resource-id", "").rsplit("/", 1)[-1]
+
+
+def own_metadata(root):
+    rows = []
+    for n in root.iter("node"):
+        if n.get("package") != PACKAGE:
+            continue
+        ident = id_suffix(n)
+        desc = n.get("content-desc", "")
+        label = n.get("text", "")
+        if ident not in APP_IDS and desc not in APP_DESCRIPTIONS and label.casefold() not in ALLOWED_LABEL_LOWER:
+            continue
+        # No arbitrary text/classes/identifiers. Known sample controls only.
+        row = {"bounds": bounds(n), "enabled": n.get("enabled") == "true",
+               "clickable": n.get("clickable") == "true"}
+        if ident in APP_IDS:
+            row["id"] = ident
+        if desc in APP_DESCRIPTIONS:
+            row["content_desc"] = desc
+        if label.casefold() in ALLOWED_LABEL_LOWER:
+            row["text"] = label
+        cls = n.get("class", "")
+        if cls in ("android.widget.Button", "android.widget.CheckBox", "android.widget.TextView"):
+            row["class"] = cls
+        rows.append(row)
+    return rows
+
+
 def sample_ready():
     if focus() != "sample":
         return None
     logs = log_evidence()
     if not any(e["event"] == "preview_only_no_request" for e in logs):
         return None
+    if any(e["event"] == "preview_load_enabled=true" for e in logs):
+        raise RuntimeError("preview_native_load_enabled")
     try:
         root = hierarchy()
     except (subprocess.SubprocessError, ET.ParseError):
         return None
-    nodes = list(root.iter("node"))
-    load = [n for n in nodes if n.get("package") == PACKAGE and
-            n.get("text") == "Load one demo interstitial (no show)"]
-    require(len(load) == 1 and load[0].get("enabled") == "false",
-            "load_control_not_proven_disabled")
-    wanted = [n for n in nodes if n.get("package") == PACKAGE and
-              n.get("text") == "Open SDK Debug Panel" and
+    DATA["sample_owned_controls"] = own_metadata(root)
+    # Save sanitized metadata even if the next strict selector/state assertion fails.
+    save()
+    if not any(e["event"] == "preview_load_enabled=false" for e in logs):
+        return None
+    nodes = [n for n in root.iter("node") if n.get("package") == PACKAGE]
+    load = [n for n in nodes if id_suffix(n) == "qa_preview_load" or
+            n.get("content-desc") == "qa_preview_load_demo"]
+    require(not any(n.get("enabled") != "false" for n in load),
+            "accessible_load_control_enabled")
+    state = [n for n in nodes if (id_suffix(n) == "qa_preview_state" or
+                                  n.get("content-desc") == "qa_preview_mode_load_disabled") and
+             (n.get("content-desc") == "qa_preview_mode_load_disabled" or
+              n.get("text") == "qa_preview_mode_load_disabled") and bounds(n)]
+    if not state:
+        return None
+    # A disabled Android View may be omitted from accessibility. In that case
+    # require the separate visible, actual View.isEnabled-derived semantic state
+    # AND native false marker, plus no accessible enabled load node.
+    DATA["sample_load_disabled"] = True
+    DATA["sample_load_state_proof"] = ("disabled_load_node_native_and_state"
+                                       if load else "visible_derived_state_native_marker_load_node_omitted")
+    wanted = [n for n in nodes if
+              (id_suffix(n) == "qa_preview_panel" or
+               n.get("content-desc") == "qa_preview_open_panel") and
               n.get("class") == "android.widget.Button" and
               n.get("clickable") == "true" and n.get("enabled") == "true" and bounds(n)]
     if len(wanted) == 1:
-        DATA["sample_load_disabled"] = True
         return bounds(wanted[0])
     return None
-
 
 def panel_ready():
     f = focus()
@@ -195,8 +249,10 @@ def panel_ready():
     except (subprocess.SubprocessError, ET.ParseError):
         return None
     nodes = collect(root)
-    labels = {n.get("text") for n in nodes["allowed_nodes"]}
-    if {"Application Info", "SDK Integration"} <= labels:
+    DATA["panel_sanitized_observation"] = nodes
+    save()
+    labels = {(n.get(k) or "").casefold() for n in nodes["allowed_nodes"] for k in ("text", "content-desc")}
+    if {"application info", "sdk integration"} <= labels:
         DATA["panel_focus"] = f
         DATA["panel"] = nodes
         return True

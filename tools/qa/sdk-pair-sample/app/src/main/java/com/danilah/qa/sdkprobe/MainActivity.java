@@ -10,6 +10,7 @@ import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
@@ -37,7 +38,7 @@ public final class MainActivity extends Activity {
     private InterstitialAd loadedAd;
     private Button panel, load;
     private CheckBox collectorArmed;
-    private TextView status;
+    private TextView status, previewState;
     private SharedPreferences guard;
     private boolean initialized, panelOpened, panelDeparted, panelReturned, attempted, destroyed, previewOnly;
 
@@ -64,15 +65,31 @@ public final class MainActivity extends Activity {
         layout.setPadding(40, 80, 40, 40);
         status = new TextView(this);
         panel = new Button(this);
+        panel.setId(R.id.qa_preview_panel);
+        panel.setAllCaps(false);
+        panel.setContentDescription("qa_preview_open_panel");
+        panel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         panel.setText("Open SDK Debug Panel");
         panel.setEnabled(false);
         collectorArmed = new CheckBox(this);
+        collectorArmed.setId(R.id.qa_preview_collector);
+        collectorArmed.setContentDescription("qa_preview_collector");
+        collectorArmed.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         collectorArmed.setText("I enabled local report collection in Debug Panel and returned");
         collectorArmed.setEnabled(false);
         load = new Button(this);
+        load.setId(R.id.qa_preview_load);
+        load.setAllCaps(false);
+        load.setContentDescription("qa_preview_load_demo");
+        load.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         load.setText("Load one demo interstitial (no show)");
         load.setEnabled(false);
+        previewState = new TextView(this);
+        previewState.setId(R.id.qa_preview_state);
+        previewState.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        previewState.setVisibility(previewOnly ? View.VISIBLE : View.GONE);
         layout.addView(status);
+        layout.addView(previewState);
         layout.addView(panel);
         layout.addView(collectorArmed);
         layout.addView(load);
@@ -92,6 +109,10 @@ public final class MainActivity extends Activity {
             mark("sdk_initialized sdk=8.8.1");
             panel.setEnabled(true);
             mark(previewOnly ? "preview_only_no_request" : attempted ? "already_requested" : "awaiting_debug_panel");
+            updateGate();
+            if (previewOnly) {
+                mark("preview_load_enabled=" + load.isEnabled());
+            }
         }));
     }
 
@@ -125,6 +146,12 @@ public final class MainActivity extends Activity {
         if (load == null || collectorArmed == null) return;
         load.setEnabled(!previewOnly && initialized && panelReturned && collectorArmed.isChecked()
                 && !attempted && !destroyed && hasWindowFocus());
+        if (previewOnly && previewState != null) {
+            String state = load.isEnabled() ? "qa_preview_mode_load_ENABLED" : "qa_preview_mode_load_disabled";
+            // The accessibility text is derived from the actual View.isEnabled result.
+            previewState.setText(state);
+            previewState.setContentDescription(state);
+        }
     }
 
     private String networkState() {

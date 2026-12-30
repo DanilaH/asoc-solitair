@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="qa_preview_panel"/>
+    <item type="id" name="qa_preview_load"/>
+    <item type="id" name="qa_preview_collector"/>
+    <item type="id" name="qa_preview_state"/>
+</resources>

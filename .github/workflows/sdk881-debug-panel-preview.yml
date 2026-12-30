@@ -1,0 +1,99 @@
+name: SDK881 Debug Panel preview only
+on:
+  push:
+    branches: ['qa/sdk881-debug-panel-diagnostic']
+permissions:
+  contents: read
+concurrency:
+  group: sdk881-debug-panel-preview
+  cancel-in-progress: false
+jobs:
+  panel-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify isolated preview-only scope
+        run: |
+          test "$(git rev-parse HEAD^)" = '461b748ac68d830ba4aa0a0386c4befdcec1c900'
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/sdk881-debug-panel-preview.yml' ':(exclude)tools/qa/sdk881-debug-panel-preview.py' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java'
+          python3 - <<'PY'
+          import ast, pathlib
+          p=pathlib.Path('tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java')
+          x=p.read_text()
+          assert x.count('loader.loadAd(')==1
+          assert x.count('"demo-interstitial-yandex"')==1
+          assert 'if (previewOnly || !initialized || attempted' in x
+          assert 'load.setEnabled(!previewOnly && initialized' in x
+          assert '"qa_panel_preview_only"' in x
+          assert 'YandexAds.showDebugPanel(this)' in x
+          assert '.show(' not in x and 'R-M-' not in x
+          ast.parse(pathlib.Path('tools/qa/sdk881-debug-panel-preview.py').read_text())
+          PY
+          mkdir -p .recording/sdk881-preview
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0 platforms;android-36'
+          log-accepted-android-sdk-licenses: false
+      - name: Build isolated SDK881 preview only
+        run: |
+          chmod +x native/android/gradlew
+          native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:dependencyInsight --dependency com.yandex.android:mobileads --configuration sdk881DebugRuntimeClasspath > "$RUNNER_TEMP/sdk881-dependencies.txt"
+          grep -F 'com.yandex.android:mobileads:8.8.1' "$RUNNER_TEMP/sdk881-dependencies.txt" > .recording/sdk881-preview/dependency-proof.txt
+          ! grep -E 'FAILED|Could not (find|resolve)|com\.yandex\.android:mobileads:8\.8\.1 -> [^[:space:]]+' "$RUNNER_TEMP/sdk881-dependencies.txt"
+          native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:assembleSdk881Debug
+          a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name 'app-sdk881-debug.apk' -print -quit)"
+          test -f "$a"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$a"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$a" | grep -F "package: name='com.danilah.qa.sdkprobe.v881' versionCode='1'" > .recording/sdk881-preview/sample-identity.txt
+          sha256sum "$a" >> .recording/sdk881-preview/sample-identity.txt
+      - name: Boot one matched stock API35 emulator
+        run: |
+          sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/sdk881-preview-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name firmware --path "$ANDROID_AVD_HOME/firmware.avd" --device pixel_7 --package 'system-images;android-35;google_apis;x86_64'
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd firmware -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -cores 2 > "$RUNNER_TEMP/sdk881-preview-emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 150); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
+          adb shell wm density 320
+          adb shell wm size 720x1392
+          adb logcat -G 4M
+      - name: View Debug Panel without load, report or external action
+        run: |
+          a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name 'app-sdk881-debug.apk' -print -quit)"
+          pkg='com.danilah.qa.sdkprobe.v881'
+          sha="$(sha256sum "$a" | cut -d' ' -f1)"
+          adb install "$a"
+          installed="$(adb shell pm path "$pkg" | head -1 | sed 's/^package://' | tr -d '\r')"
+          test "$(adb shell sha256sum "$installed" | cut -d' ' -f1)" = "$sha"
+          adb logcat -c
+          adb shell am start -W -n "$pkg/com.danilah.qa.sdkprobe.MainActivity" --ez qa_panel_preview_only true
+          python3 tools/qa/sdk881-debug-panel-preview.py
+      - name: Upload whitelisted preview evidence only
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdk881-debug-panel-preview-safe
+          path: |
+            .recording/sdk881-preview/preview.json
+            .recording/sdk881-preview/sample-identity.txt
+            .recording/sdk881-preview/dependency-proof.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

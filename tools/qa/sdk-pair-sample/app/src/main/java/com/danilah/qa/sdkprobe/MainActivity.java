@@ -39,7 +39,7 @@ public final class MainActivity extends Activity {
     private CheckBox collectorArmed;
     private TextView status;
     private SharedPreferences guard;
-    private boolean initialized, panelOpened, panelDeparted, panelReturned, attempted, destroyed;
+    private boolean initialized, panelOpened, panelDeparted, panelReturned, attempted, destroyed, previewOnly;
 
     private void mark(String event) {
         // Every event argument consists only of fixed tokens or a numeric SDK code.
@@ -56,6 +56,7 @@ public final class MainActivity extends Activity {
             finish();
             return;
         }
+        previewOnly = getIntent().getBooleanExtra("qa_panel_preview_only", false);
         guard = getSharedPreferences("qa_demo_diagnostic_guard", MODE_PRIVATE);
         attempted = guard.getBoolean(ONCE, false);
         LinearLayout layout = new LinearLayout(this);
@@ -90,7 +91,7 @@ public final class MainActivity extends Activity {
             initialized = true;
             mark("sdk_initialized sdk=8.8.1");
             panel.setEnabled(true);
-            mark(attempted ? "already_requested" : "awaiting_debug_panel");
+            mark(previewOnly ? "preview_only_no_request" : attempted ? "already_requested" : "awaiting_debug_panel");
         }));
     }
 
@@ -110,7 +111,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (collectorArmed == null || attempted || !panelOpened) return;
+        if (collectorArmed == null || previewOnly || attempted || !panelOpened) return;
         if (!focused) panelDeparted = true;
         if (focused && panelDeparted && !panelReturned) {
             panelReturned = true;
@@ -122,7 +123,7 @@ public final class MainActivity extends Activity {
 
     private void updateGate() {
         if (load == null || collectorArmed == null) return;
-        load.setEnabled(initialized && panelReturned && collectorArmed.isChecked()
+        load.setEnabled(!previewOnly && initialized && panelReturned && collectorArmed.isChecked()
                 && !attempted && !destroyed && hasWindowFocus());
     }
 
@@ -163,7 +164,7 @@ public final class MainActivity extends Activity {
     }
 
     private void requestOnce() {
-        if (!initialized || attempted || destroyed || !panelReturned
+        if (previewOnly || !initialized || attempted || destroyed || !panelReturned
                 || !collectorArmed.isChecked() || !hasWindowFocus()) return;
         // Persist BEFORE calling SDK. Relaunch/rotation cannot issue a second
         // request; a failed persistence operation is fail-closed.

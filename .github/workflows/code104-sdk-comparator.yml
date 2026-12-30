@@ -1,14 +1,14 @@
-name: Final direct SDK-only demo interstitial pair
+name: Isolated SDK 8.8.1 demo interstitial (QA only)
 on:
   push:
-    branches: ['qa/code104-sdk-only-final']
+    branches: ['qa/code104-sdk-881-only']
 permissions:
   contents: read
 concurrency:
-  group: sdk-only-final-${{ github.ref }}
+  group: sdk-881-only-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  sdk-only-pair:
+  sdk-881-only:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -17,20 +17,22 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 2
           persist-credentials: false
-      - name: Verify original sample source differs only by one explicit QA Show-call log
+      - name: Verify exact QA-only sample change and source identity
         run: |
-          test "$(git rev-parse HEAD^)" = 'c8f0424b2a94098aa3d4183904089da1c33565ec'
-          git diff --exit-code HEAD^ HEAD -- tools/qa/sdk-pair-sample ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java'
+          test "$(git rev-parse HEAD^)" = '8b0c5a0667756897737728d70c6d2956a1943f53'
+          git diff --exit-code HEAD^ HEAD -- tools/qa/sdk-pair-sample ':(exclude)tools/qa/sdk-pair-sample/app/build.gradle' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java'
           python3 - <<'PY'
           from pathlib import Path
           import subprocess
-          p = "tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java"
-          old = subprocess.check_output(["git","show","HEAD^:"+p]).decode()
-          marker = "      ad.show(this);"
-          assert old.count(marker) == 1
-          expected = old.replace(marker, "      Log.i(TAG,\"show_call\"); // QA evidence: exactly one app-side call, independent of SDK callbacks.\\n" .replace("\\n","\n") + marker)
-          assert Path(p).read_text() == expected
-          print("Exact original sample plus one logging line; no SDK/game behavior changes")
+          g = "tools/qa/sdk-pair-sample/app/build.gradle"
+          j = "tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java"
+          old = subprocess.check_output(["git","show","HEAD^:"+g]).decode()
+          expected = old.replace("       sdk86 { dimension 'sdk'; applicationIdSuffix '.v86' }", "       sdk86 { dimension 'sdk'; applicationIdSuffix '.v86' }\n       sdk881 { dimension 'sdk'; applicationIdSuffix '.v881' }").replace("    sdk86Implementation 'com.yandex.android:mobileads:8.6.0'", "    sdk86Implementation 'com.yandex.android:mobileads:8.6.0'\n    sdk881Implementation 'com.yandex.android:mobileads:8.8.1'")
+          assert Path(g).read_text() == expected
+          old = subprocess.check_output(["git","show","HEAD^:"+j]).decode()
+          expected = old.replace('if(destroyed)return;loader=new InterstitialAdLoader(this);mark("init");','if(destroyed)return;loader=new InterstitialAdLoader(this);mark("init");\n            Log.i(TAG, "sdk_version "+YandexAds.getLibraryVersion());').replace('@Override public void onAdFailedToLoad(@NonNull AdRequestError error){mark("load_error");}','@Override public void onAdFailedToLoad(@NonNull AdRequestError error){mark("load_error");Log.i(TAG,"load_error_code "+error.getCode());}')
+          assert Path(j).read_text() == expected
+          assert expected.count('demo-interstitial-yandex') == 1 and expected.count('ad.show(this)') == 1
           PY
           mkdir -p .recording/sdk-only
           git ls-tree -r HEAD tools/qa/sdk-pair-sample > .recording/sdk-only/sample-source-tree.txt
@@ -54,18 +56,20 @@ jobs:
           ffmpeg -version | head -1
           ffprobe -version | head -1
           node --check tools/qa/code104-sdk-pair.mjs
-      - name: Build only the two unchanged isolated QA samples
+      - name: Build only isolated SDK 8.8.1 debug sample
         run: |
           chmod +x native/android/gradlew
-          native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:assembleSdk85Debug :app:assembleSdk86Debug
-          for v in 85 86; do
-            a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name "app-sdk$v-debug.apk" -print -quit)"
-            test -f "$a"
-            sha256sum "$a" | tee ".recording/sdk-only/sdk$v-apk.sha256"
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$a" > ".recording/sdk-only/sdk$v-signer.txt"
-            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$a" > ".recording/sdk-only/sdk$v-badging.txt"
-            grep -F "package: name='com.danilah.qa.sdkprobe.v$v' versionCode='1'" ".recording/sdk-only/sdk$v-badging.txt"
-          done
+          native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:dependencies --configuration sdk881DebugRuntimeClasspath > .recording/sdk-only/runtime-dependencies.txt
+          native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:dependencyInsight --dependency com.yandex.android:mobileads --configuration sdk881DebugRuntimeClasspath > .recording/sdk-only/dependency-insight.txt
+          grep -F 'com.yandex.android:mobileads:8.8.1' .recording/sdk-only/dependency-insight.txt
+          ! grep -E 'com\.yandex\.android:mobileads:8\.8\.1 -> [^[:space:]]+' .recording/sdk-only/dependency-insight.txt
+          native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:assembleSdk881Debug
+          a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name "app-sdk881-debug.apk" -print -quit)"
+          test -f "$a"
+          sha256sum "$a" | tee ".recording/sdk-only/sdk881-apk.sha256"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$a" > ".recording/sdk-only/sdk881-signer.txt"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$a" > ".recording/sdk-only/sdk881-badging.txt"
+          grep -F "package: name='com.danilah.qa.sdkprobe.v881' versionCode='1'" ".recording/sdk-only/sdk881-badging.txt"
       - name: Boot one matched stock API35 AVD
         run: |
           sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
@@ -90,42 +94,29 @@ jobs:
           adb shell getprop ro.build.fingerprint >> .recording/sdk-only/device.txt
           adb shell dumpsys display > .recording/sdk-only/display.txt
           adb logcat -G 4M
-      - name: One real demo interstitial each in separately installed samples
+      - name: One real demo interstitial from SDK 8.8.1
         run: |
-          set +e
           set -uo pipefail
-          result=0
-          : > .recording/sdk-only/summary.txt
-          for v in 85 86; do
-            a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name "app-sdk$v-debug.apk" -print -quit)"
-            pkg="com.danilah.qa.sdkprobe.v$v"
-            sha="$(cut -d' ' -f1 ".recording/sdk-only/sdk$v-apk.sha256")"
-            adb install "$a" || exit 1
-            installed="$(adb shell pm path "$pkg" | head -1 | sed 's/^package://' | tr -d '\r')"
-            test "$(adb shell sha256sum "$installed" | cut -d' ' -f1)" = "$sha" || exit 1
-            adb logcat -c
-            adb shell am start -W -n "$pkg/com.danilah.qa.sdkprobe.MainActivity" || exit 1
-            node tools/qa/code104-sdk-pair.mjs "$v"
-            rc=$?
-            status="$(jq -er '.[-1].result' ".recording/sdk-only/$v/events.json")" || exit 1
-            echo "SDK 8.$([ "$v" = 85 ] && echo 5 || echo 6).0 exit $rc $status" >> .recording/sdk-only/summary.txt
-            if [ "$rc" = 4 ] || [[ "$status" == INVALID_* ]]; then
-              echo 'No admitted matched comparison; stop on invalid/unhealthy prerequisite, no further ad.' >> .recording/sdk-only/summary.txt
-              cat .recording/sdk-only/summary.txt
-              exit 1
-            fi
-            [ "$rc" = 0 ] || result=1
-            # Only after terminal evidence capture or bounded failure: remove the
-            # disposable sample for the next independently installed flavor.
-            # This is cleanup, never a claim of ad dismissal or game return.
-            adb uninstall "$pkg" || exit 1
-          done
+          a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name "app-sdk881-debug.apk" -print -quit)"
+          pkg="com.danilah.qa.sdkprobe.v881"
+          sha="$(cut -d' ' -f1 ".recording/sdk-only/sdk881-apk.sha256")"
+          adb install "$a" || exit 1
+          installed="$(adb shell pm path "$pkg" | head -1 | sed 's/^package://' | tr -d '\r')"
+          test "$(adb shell sha256sum "$installed" | cut -d' ' -f1)" = "$sha" || exit 1
+          adb logcat -c
+          adb shell am start -W -n "$pkg/com.danilah.qa.sdkprobe.MainActivity" || exit 1
+          set +e
+          node tools/qa/code104-sdk-pair.mjs 881
+          rc=$?
+          status="$(jq -er '.[-1].result' ".recording/sdk-only/881/events.json")" || exit 1
+          echo "SDK 8.8.1 exit $rc $status" > .recording/sdk-only/summary.txt
           cat .recording/sdk-only/summary.txt
-          exit "$result"
+          # No second load/show, and no uninstallation counted as a dismissal.
+          exit "$rc"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: final-sdk-only-demo-pair
+          name: sdk-881-only-demo-evidence
           path: .recording/sdk-only/
           include-hidden-files: true
           retention-days: 14

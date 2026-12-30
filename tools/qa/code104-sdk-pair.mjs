@@ -4,7 +4,8 @@ import {execFileSync,spawn} from 'node:child_process';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 
-const v=process.argv[2];assert(['85','86'].includes(v));
+const v=process.argv[2];assert.equal(v,'881');
+const sdkVersion='8.8.1';
 const pkg='com.danilah.qa.sdkprobe.v'+v,out='.recording/sdk-only/'+v;
 const activity=pkg+'/com.danilah.qa.sdkprobe.MainActivity';
 mkdirSync(out,{recursive:true});
@@ -69,7 +70,12 @@ async function healthy(){
  assert.equal(adb('shell','getprop','ro.build.version.sdk'),'35');
  assert(adb('shell','wm size').includes('Override size: 720x1392'));
  assert(adb('shell','wm density').includes('Override density: 320'));
- const actual=await until(()=>{const l=adLog();return l.includes('Yandex Mobile Ads 8.'+(v==='85'?'5':'6')+'.0 initialized successfully');},60000,'HARNESS_ENV: exact SDK initialization not established');
+ await until(()=>{
+  const c=counts(),l=adLog();
+  if(c.load_error)throw Error('LOAD_ERROR');
+  if(c.init>1)throw Error('INVALID_MULTIPLE_INITIALIZATIONS');
+  return c.init===1&&l.split('\n').some(line=>line.endsWith('QAAdsProbe: sdk_version '+sdkVersion));
+ },60000,'HARNESS_ENV: exact SDK init callback and library version not established');
  const node=await until(()=>{
   if(!own(focus()))return false;
   const c=counts();if(c.load_error)throw Error('LOAD_ERROR');
@@ -78,7 +84,7 @@ async function healthy(){
  },70000,'HARNESS_ENV: actual enabled sample button or load absent');
  const b=rect(node);const c=counts();
  assert.equal(c.show_call,0);assert.equal(c.show,0);assert.equal(c.dismiss,0);assert.equal(c.clicked,0);assert(own(focus()));
- rec('actual-show-button',{focus:focus(),sdk:'8.'+(v==='85'?'5':'6')+'.0',callbacks:c,bounds:b,screenshot:verifyPng(shot('ready-before-show'))});
+ rec('actual-show-button',{focus:focus(),sdk:sdkVersion,callbacks:c,bounds:b,screenshot:verifyPng(shot('ready-before-show'))});
  writeFileSync(out+'/ready-hierarchy.xml',snapshot());
  return b;
 }

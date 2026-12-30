@@ -7,10 +7,12 @@ android {
     productFlavors {
        sdk85 { dimension 'sdk'; applicationIdSuffix '.v85' }
        sdk86 { dimension 'sdk'; applicationIdSuffix '.v86' }
+       sdk881 { dimension 'sdk'; applicationIdSuffix '.v881' }
     }
 }
 dependencies {
     implementation 'androidx.annotation:annotation:1.9.1'
     sdk85Implementation 'com.yandex.android:mobileads:8.5.0'
     sdk86Implementation 'com.yandex.android:mobileads:8.6.0'
+    sdk881Implementation 'com.yandex.android:mobileads:8.8.1'
 }

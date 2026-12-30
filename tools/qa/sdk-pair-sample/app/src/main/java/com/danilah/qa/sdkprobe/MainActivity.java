@@ -29,9 +29,10 @@ public final class MainActivity extends Activity {
         YandexAds.setLocationTracking(false);
         YandexAds.initialize(getApplicationContext(),()->runOnUiThread(()->{
             if(destroyed)return;loader=new InterstitialAdLoader(this);mark("init");
+            Log.i(TAG, "sdk_version "+YandexAds.getLibraryVersion());
             loader.loadAd(new AdRequest.Builder("demo-interstitial-yandex").build(),new InterstitialAdLoadListener(){
               @Override public void onAdLoaded(@NonNull InterstitialAd value){ if(destroyed)return;ad=value;mark("loaded");show.setEnabled(true); }
-              @Override public void onAdFailedToLoad(@NonNull AdRequestError error){mark("load_error");}
+              @Override public void onAdFailedToLoad(@NonNull AdRequestError error){mark("load_error");Log.i(TAG,"load_error_code "+error.getCode());}
             });
         }));
     }

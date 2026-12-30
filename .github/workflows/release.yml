@@ -1,15 +1,17 @@
-name: Signed Android release
+name: Signed Android release — approved Code104 build
+# One explicitly approved production-build invocation; original manual release.yml
+# on main and on the accepted product branch is untouched.
 on:
-  workflow_dispatch:
-    inputs:
-      expected_commit:
-        description: Full SHA accepted for this candidate
-        required: true
-        type: string
+  push:
+    branches: ['release-build/solitaire-code104-prod-20261230']
 permissions:
   contents: read
+concurrency:
+  group: approved-code104-production-build
+  cancel-in-progress: false
 jobs:
   release:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/release-build/solitaire-code104-prod-20261230' && github.event.created == true && github.event.deleted == false && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     env:
       VITE_ASOC_PROFILE: c8-release-v1
@@ -22,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.expected_commit }}
+          ref: fdf254ef8f2f22244df5c8a9e06921e66206d76f
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -62,7 +64,7 @@ jobs:
 
       - name: Verify accepted source identity
         env:
-          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+          EXPECTED_COMMIT: fdf254ef8f2f22244df5c8a9e06921e66206d76f
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
       - name: Verify historical contracts in their ordinary baseline
         run: env -u VITE_ASOC_PROFILE -u VITE_ASOC_CAMPAIGN_1000 ASOC_AD_MODE=disabled ASOC_APK_VARIANT=web npm run check

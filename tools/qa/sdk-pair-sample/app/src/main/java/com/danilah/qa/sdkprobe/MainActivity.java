@@ -57,7 +57,8 @@ public final class MainActivity extends Activity {
             finish();
             return;
         }
-        previewOnly = getIntent().getBooleanExtra("qa_panel_preview_only", false);
+        previewOnly = !getIntent().getBooleanExtra("qa_panel_diagnostic_one_load", false)
+                || getIntent().getBooleanExtra("qa_panel_preview_only", false);
         guard = getSharedPreferences("qa_demo_diagnostic_guard", MODE_PRIVATE);
         attempted = guard.getBoolean(ONCE, false);
         LinearLayout layout = new LinearLayout(this);
@@ -95,7 +96,13 @@ public final class MainActivity extends Activity {
         layout.addView(load);
         setContentView(layout);
         panel.setOnClickListener(v -> openPanel());
-        collectorArmed.setOnCheckedChangeListener((button, checked) -> updateGate());
+        collectorArmed.setOnCheckedChangeListener((button, checked) -> {
+            updateGate();
+            if (checked && !previewOnly && panelReturned && hasWindowFocus()) {
+                mark("collector_confirmed");
+                mark("diagnostic_load_enabled=" + load.isEnabled());
+            }
+        });
         load.setOnClickListener(v -> requestOnce());
 
         YandexAds.setLocationTracking(false);
@@ -178,7 +185,8 @@ public final class MainActivity extends Activity {
         String v = text.toLowerCase(Locale.ROOT).trim();
         if (v.contains("noadsavailable") || v.contains("no ads available")
                 || v.contains("no fill")) return "no_ads_words";
-        if (v.contains("network error") || v.contains("no internet")
+        if (v.contains("network error") || v.contains("no internet") || v.contains("no network")
+                || v.contains("network is not available") || v.contains("network is unavailable")
                 || v.contains("connection failed") || v.contains("connection error"))
             return "network_words";
         if (v.contains("timed out") || v.contains("timeout")) return "timeout_words";

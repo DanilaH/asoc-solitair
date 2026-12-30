@@ -1,14 +1,14 @@
-name: SDK881 Debug Panel corrected preview only
+name: SDK881 guarded local collection and one demo load
 on:
   push:
     branches: ['qa/sdk881-debug-panel-diagnostic']
 permissions:
   contents: read
 concurrency:
-  group: sdk881-debug-panel-preview
+  group: sdk881-debug-panel-guarded-diagnostic
   cancel-in-progress: false
 jobs:
-  panel-preview:
+  guarded-diagnostic:
     runs-on: ubuntu-24.04
     timeout-minutes: 28
     steps:
@@ -17,10 +17,10 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 2
           persist-credentials: false
-      - name: Verify isolated preview-only scope
+      - name: Verify isolated guarded-load QA scope
         run: |
-          test "$(git rev-parse HEAD^)" = '1bf560bdc2adfc0d8af22d5994d924e72b14cf58'
-          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/sdk881-debug-panel-preview.yml' ':(exclude)tools/qa/sdk881-debug-panel-preview.py' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/res/values/ids.xml'
+          test "$(git rev-parse HEAD^)" = 'c3ae2a8b4f0b11e9d277d65aa2a44b3b574f8c80'
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/sdk881-debug-panel-preview.yml' ':(exclude)tools/qa/sdk881-debug-panel-guarded-diagnostic.py' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java'
           python3 - <<'PY'
           import ast, pathlib
           p=pathlib.Path('tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java')
@@ -30,15 +30,16 @@ jobs:
           assert 'if (previewOnly || !initialized || attempted' in x
           assert 'load.setEnabled(!previewOnly && initialized' in x
           assert '"qa_panel_preview_only"' in x
+          assert '"qa_panel_diagnostic_one_load"' in x and 'collector_confirmed' in x
           assert 'YandexAds.showDebugPanel(this)' in x
           assert 'previewState.setContentDescription(state)' in x and 'load.isEnabled()' in x
           assert x.count('setAllCaps(false)') == 2
           assert 'R.id.qa_preview_panel' in x and 'R.id.qa_preview_load' in x
           assert 'preview_load_enabled=' in x
           assert '.show(' not in x and 'R-M-' not in x
-          ast.parse(pathlib.Path('tools/qa/sdk881-debug-panel-preview.py').read_text())
+          ast.parse(pathlib.Path('tools/qa/sdk881-debug-panel-guarded-diagnostic.py').read_text())
           PY
-          mkdir -p .recording/sdk881-preview
+          mkdir -p .recording/sdk881-diagnostic
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -47,18 +48,18 @@ jobs:
         with:
           packages: 'platform-tools build-tools;36.0.0 platforms;android-36'
           log-accepted-android-sdk-licenses: false
-      - name: Build isolated SDK881 preview only
+      - name: Build isolated SDK881 diagnostic only
         run: |
           chmod +x native/android/gradlew
           native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:dependencyInsight --dependency com.yandex.android:mobileads --configuration sdk881DebugRuntimeClasspath > "$RUNNER_TEMP/sdk881-dependencies.txt"
-          grep -F 'com.yandex.android:mobileads:8.8.1' "$RUNNER_TEMP/sdk881-dependencies.txt" > .recording/sdk881-preview/dependency-proof.txt
+          grep -F 'com.yandex.android:mobileads:8.8.1' "$RUNNER_TEMP/sdk881-dependencies.txt" > .recording/sdk881-diagnostic/dependency-proof.txt
           ! grep -E 'FAILED|Could not (find|resolve)|com\.yandex\.android:mobileads:8\.8\.1 -> [^[:space:]]+' "$RUNNER_TEMP/sdk881-dependencies.txt"
           native/android/gradlew --no-daemon -p tools/qa/sdk-pair-sample :app:assembleSdk881Debug
           a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name 'app-sdk881-debug.apk' -print -quit)"
           test -f "$a"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$a"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$a" | grep -F "package: name='com.danilah.qa.sdkprobe.v881' versionCode='1'" > .recording/sdk881-preview/sample-identity.txt
-          sha256sum "$a" >> .recording/sdk881-preview/sample-identity.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$a" | grep -F "package: name='com.danilah.qa.sdkprobe.v881' versionCode='1'" > .recording/sdk881-diagnostic/sample-identity.txt
+          sha256sum "$a" >> .recording/sdk881-diagnostic/sample-identity.txt
       - name: Boot one matched stock API35 emulator
         run: |
           sdkmanager 'emulator' 'system-images;android-35;google_apis;x86_64'
@@ -78,7 +79,7 @@ jobs:
           adb shell wm density 320
           adb shell wm size 720x1392
           adb logcat -G 4M
-      - name: View Debug Panel without load, report or external action
+      - name: Guarded SDK log collection and one demo-only load, no show
         run: |
           a="$(find tools/qa/sdk-pair-sample/app/build/outputs/apk -name 'app-sdk881-debug.apk' -print -quit)"
           pkg='com.danilah.qa.sdkprobe.v881'
@@ -87,17 +88,17 @@ jobs:
           installed="$(adb shell pm path "$pkg" | head -1 | sed 's/^package://' | tr -d '\r')"
           test "$(adb shell sha256sum "$installed" | cut -d' ' -f1)" = "$sha"
           adb logcat -c
-          adb shell am start -W -n "$pkg/com.danilah.qa.sdkprobe.MainActivity" --ez qa_panel_preview_only true
-          python3 tools/qa/sdk881-debug-panel-preview.py
-      - name: Upload whitelisted preview evidence only
+          adb shell am start -W -n "$pkg/com.danilah.qa.sdkprobe.MainActivity" --ez qa_panel_diagnostic_one_load true
+          python3 tools/qa/sdk881-debug-panel-guarded-diagnostic.py
+      - name: Upload whitelisted diagnostic evidence only
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sdk881-debug-panel-corrected-preview-safe
+          name: sdk881-debug-panel-guarded-diagnostic-safe
           path: |
-            .recording/sdk881-preview/preview.json
-            .recording/sdk881-preview/sample-identity.txt
-            .recording/sdk881-preview/dependency-proof.txt
+            .recording/sdk881-diagnostic/diagnostic.json
+            .recording/sdk881-diagnostic/sample-identity.txt
+            .recording/sdk881-diagnostic/dependency-proof.txt
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14

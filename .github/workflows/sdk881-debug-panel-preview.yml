@@ -1,4 +1,4 @@
-name: SDK881 guarded show with native readiness evidence
+name: SDK881 guarded show with verified relative toolbar
 on:
   push:
     branches: ['qa/sdk881-debug-panel-diagnostic']
@@ -19,8 +19,8 @@ jobs:
           persist-credentials: false
       - name: Verify isolated guarded-show QA scope
         run: |
-          test "$(git rev-parse HEAD^)" = '88a2777546a10712914bdc89d1e5600bdf17b797'
-          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/sdk881-debug-panel-preview.yml' ':(exclude)tools/qa/sdk881-debug-panel-guarded-show.py' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java'
+          test "$(git rev-parse HEAD^)" = '51d20f9f528e076cd12bd8e8eaa7292e5ec8027d'
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/sdk881-debug-panel-preview.yml' ':(exclude)tools/qa/sdk881-debug-panel-guarded-show.py'
           python3 - <<'PY'
           import ast, pathlib
           p=pathlib.Path('tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java')
@@ -44,6 +44,7 @@ jobs:
           assert '!activityResumed || !hasWindowFocus()' in x
           ast.parse(pathlib.Path('tools/qa/sdk881-debug-panel-guarded-show.py').read_text())
           PY
+          python3 -c "import runpy; runpy.run_path('tools/qa/sdk881-debug-panel-guarded-show.py')['test_toolbar_geometry']()"
           mkdir -p .recording/sdk881-show
       - uses: actions/setup-java@v4
         with:
@@ -103,7 +104,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sdk881-debug-panel-guarded-show-readiness-safe
+          name: sdk881-debug-panel-guarded-show-relative-toolbar-safe
           path: |
             .recording/sdk881-show/show.json
             .recording/sdk881-show/sample-identity.txt

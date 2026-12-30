@@ -336,13 +336,104 @@ def own_node(root, ident, desc=None):
     return matches[0] if len(matches) == 1 else None
 
 
-def exact_sdk_node(root, ident, expected=None):
-    # Restrict to actual SDK-supplied IDs observed in successful preview.
-    n = own_node(root, ident)
-    if n is None or n.get("enabled") != "true" or n.get("clickable") != "true":
+def exact_toolbar_node(root, ident):
+    # Require the observed SDK panel and its exact toolbar roles, not absolute
+    # pixel coordinates: Android system insets may translate the entire row.
+    if ident not in {"toolbar_share_button", "toolbar_navigation_button"} or not local_panel(root):
         return None
-    b = bounds(n)
-    return n if b and (expected is None or b == expected) else None
+    panel = own_node(root, "debug_panel_root")
+    title = own_node(root, "toolbar_title")
+    left = own_node(root, "toolbar_navigation_button")
+    right = own_node(root, "toolbar_share_button")
+    if any(n is None for n in (panel, title, left, right)):
+        return None
+    if title.get("text", "").strip() != "Debug Panel":
+        return None
+    if any(n.get("enabled") != "true" or n.get("clickable") != "true" for n in (left, right)):
+        return None
+    p, t, l, r = map(bounds, (panel, title, left, right))
+    if not all((p, t, l, r)):
+        return None
+    def inside(b):
+        return p[0] <= b[0] < b[2] <= p[2] and p[1] <= b[1] < b[3] <= p[3]
+    if not all(inside(b) for b in (t, l, r)):
+        return None
+    if not (l[2] <= t[0] < t[2] <= r[0]):
+        return None
+    # Both controls share a row spanning the title center; do not infer
+    # control identity from position alone, and exclude implausible geometry.
+    center_y = (t[1] + t[3]) / 2
+    row_height = l[3] - l[1]
+    if not (l[1] <= center_y <= l[3] and r[1] <= center_y <= r[3]
+            and l[1] == r[1] and l[3] == r[3]
+            and l[2] - l[0] == r[2] - r[0]
+            and max(t[3], l[3], r[3]) <= p[1] + (p[3] - p[1]) / 4
+            and row_height < (p[3] - p[1]) / 4):
+        return None
+    return left if ident == "toolbar_navigation_button" else right
+
+
+def same_toolbar_control(before, after):
+    return (before is not None and after is not None
+            and before.get("resource-id") == after.get("resource-id")
+            and before.get("package") == after.get("package") == PACKAGE
+            and bounds(before) is not None and bounds(before) == bounds(after))
+
+
+def tap_exact_toolbar(root, ident, key, missing_reason):
+    previous = exact_toolbar_node(root, ident)
+    require(previous is not None, missing_reason)
+    fresh = guarded_panel_ready()
+    current = exact_toolbar_node(fresh, ident) if fresh is not None else None
+    require(same_toolbar_control(previous, current), "toolbar_control_changed_before_action")
+    DATA.setdefault("verified_toolbar_controls", {})[ident] = {
+        "bounds": bounds(current), "same_resource_and_bounds": True}
+    tap_node(current, key, {"same_package_panel"})
+
+
+def test_toolbar_geometry():
+    # Synthetic XML only; this function never calls adb or any runtime gate.
+    def fixture(offset=0):
+        root = ET.Element("hierarchy")
+        panel = ET.SubElement(root, "node", {
+            "package": PACKAGE, "resource-id": PACKAGE + ":id/debug_panel_root",
+            "bounds": "[0,0][720,1392]"})
+        def node(ident, b, text="", clickable=False):
+            x1, y1, x2, y2 = b
+            return ET.SubElement(panel, "node", {
+                "package": PACKAGE, "resource-id": PACKAGE + ":id/" + ident,
+                "bounds": f"[{x1},{y1+offset}][{x2},{y2+offset}]",
+                "text": text, "enabled": "true", "clickable": str(clickable).lower()})
+        node("toolbar_navigation_button", (8, 64, 104, 160), clickable=True)
+        node("toolbar_title", (112, 82, 608, 141), "Debug Panel")
+        node("toolbar_share_button", (616, 64, 712, 160), clickable=True)
+        for i, label in enumerate(("Application Info", "SDK Integration", "SDK Version", "8.8.1", "Integrated")):
+            node("label_" + str(i), (8, 200+i*50, 600, 240+i*50), label)
+        return root
+    share, nav = "toolbar_share_button", "toolbar_navigation_button"
+    original, shifted = fixture(), fixture(23)
+    for root in (original, shifted):
+        assert exact_toolbar_node(root, share) is not None
+        assert exact_toolbar_node(root, nav) is not None
+    assert same_toolbar_control(exact_toolbar_node(shifted, share), exact_toolbar_node(fixture(23), share))
+    assert not same_toolbar_control(exact_toolbar_node(original, share), exact_toolbar_node(shifted, share))
+    assert not same_toolbar_control(exact_toolbar_node(original, share), exact_toolbar_node(original, nav))
+    for ident, attr, value in (
+        (share, "clickable", "false"), (nav, "enabled", "false"),
+        (share, "package", "other.package"), (share, "resource-id", PACKAGE + ":id/report"),
+        (share, "bounds", "[8,64][104,160]"), (share, "bounds", "[616,264][712,360]"),
+        ("toolbar_title", "text", "Other screen"), ("debug_panel_root", "bounds", "[0,0][700,1392]"),
+    ):
+        root = fixture()
+        own_node(root, ident).set(attr, value)
+        assert exact_toolbar_node(root, share) is None, (ident, attr)
+        assert exact_toolbar_node(root, nav) is None, (ident, attr)
+    for ident in (share, nav, "toolbar_title", "debug_panel_root"):
+        root = fixture()
+        ET.SubElement(root, "node", dict(own_node(root, ident).attrib))
+        assert exact_toolbar_node(root, share) is None, ident
+    assert exact_toolbar_node(original, "unknown_close") is None
+    print("synthetic exact-toolbar checks passed (original/translated/negative cases)")
 
 
 def tap_node(node, key, expected_focus):
@@ -889,17 +980,15 @@ def run():
     root = wait_until(guarded_panel_ready, 25, "panel_semantics_unconfirmed")
     log_evidence()
     require(DATA["app_request_calls"] == 0, "request_before_vendor_collection")
-    share = exact_sdk_node(root, "toolbar_share_button", [616, 64, 712, 160])
-    require(share is not None, "known_report_control_missing")
-    tap_node(share, "vendor_report_arm_taps", {"same_package_panel"})
+    tap_exact_toolbar(root, "toolbar_share_button", "vendor_report_arm_taps",
+                      "known_report_control_missing")
     confirm = wait_until(collection_dialog, 20, "collection_consent_semantics_unconfirmed")
     tap_node(confirm, "vendor_consent_taps", {"same_package_panel"})
     root = wait_until(collection_accepted_panel, 20, "collection_return_unconfirmed")
     log_evidence()
     require(DATA["app_request_calls"] == 0, "request_during_collection")
-    nav = exact_sdk_node(root, "toolbar_navigation_button", [8, 64, 104, 160])
-    require(nav is not None, "known_panel_navigation_missing")
-    tap_node(nav, "vendor_navigation_taps", {"same_package_panel"})
+    tap_exact_toolbar(root, "toolbar_navigation_button", "vendor_navigation_taps",
+                      "known_panel_navigation_missing")
     collector = wait_until(app_after_return, 20, "app_return_after_collection_unconfirmed")
     tap_node(collector, "app_collector_taps", {"sample"})
     load = wait_until(app_after_confirmation, 15, "app_confirmation_gate_unconfirmed")

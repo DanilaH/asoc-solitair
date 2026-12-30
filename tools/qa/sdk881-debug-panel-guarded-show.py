@@ -19,7 +19,10 @@ DATA = {"sdk": "8.8.1", "mode": "guarded-demo-show-once", "app_panel_taps": 0,
         "vendor_navigation_taps": 0, "app_collector_taps": 0, "app_load_taps": 0,
         "app_show_taps": 0, "close_control_taps": 0, "post_input_taps": 0, "second_report_taps": 0,
         "app_request_calls": None, "show_calls": None, "status": "not_started",
-        "frame_observations": [], "close_observations": [], "focus_stages": []}
+        "frame_observations": [], "close_observations": [], "focus_stages": [],
+        "ready_stage_counts": {}, "ready_state_transitions": [],
+        "initial_foreground_relaunches": 0, "readiness_hierarchy_attempts": 0,
+        "readiness_compressed_attempts": 0}
 ALLOWED_LABELS = {
     "Application Info", "Application ID", "App Version", "System", "API Level",
     "SDK Integration", "SDK Version", "SDK Integration Status", "8.8.1",
@@ -60,7 +63,7 @@ ALLOWED_RESOURCE_TERMS = re.compile(
 )
 EVENT_RE = re.compile(
     r"QAAdsProbe: event=(sdk_initialized sdk=8\.8\.1|preview_only_no_request|"
-    r"preview_load_enabled=(?:true|false)|show_mode_authorized|debug_panel_open_requested|awaiting_debug_panel|debug_panel_focus_return|collector_confirmed|diagnostic_load_enabled=(?:true|false)|request_network_not_validated network=(?:unknown|absent|not_validated)|one_demo_request network=validated|"
+    r"activity_resumed|activity_paused|activity_focus_gained|activity_focus_lost|preview_load_enabled=(?:true|false)|show_mode_authorized|debug_panel_open_requested|awaiting_debug_panel|debug_panel_focus_return|collector_confirmed|diagnostic_load_enabled=(?:true|false)|request_network_not_validated network=(?:unknown|absent|not_validated)|one_demo_request network=validated|"
     r"demo_loaded|one_demo_show_call|ad_shown|ad_impression|ad_clicked|ad_dismissed|duplicate_ad_dismissed|post_dismiss_input|show_wrong_thread|show_guard_persistence_failed|ad_show_error description_class=(?:absent|no_ads_words|network_words|timeout_words|block_id_words|invalid_request_words|configuration_words|internal_error_words|unclassified)|demo_load_error code=-?\d{1,10} description_class="
     r"(?:absent|no_ads_words|network_words|timeout_words|block_id_words|invalid_request_words|configuration_words|internal_error_words|unclassified))"
     r" utc_ms=(\d{13}) elapsed_ms=(\d{1,16})$"
@@ -85,18 +88,102 @@ def require(ok, reason):
         raise RuntimeError(reason)
 
 
-def focus():
-    line = next((l.strip() for l in adb("shell", "dumpsys", "window").splitlines()
-                 if re.search(r"mCurrentFocus\s*=", l)), "")
-    if OWN in line:
+def classify_window(line):
+    components = re.findall(r"(?<![A-Za-z0-9_.$])([A-Za-z0-9_.$]+/[A-Za-z0-9_.$]+)(?![A-Za-z0-9_.$])", line)
+    if OWN in components:
         return "sample"
-    if PACKAGE + "/com.yandex.mobile.ads.common.AdActivity" in line:
+    if PACKAGE + "/com.yandex.mobile.ads.common.AdActivity" in components:
         return "provider_ad"
-    if PACKAGE + "/" in line:
+    if any(c.split("/", 1)[0] == PACKAGE for c in components):
         return "same_package_panel"
-    if not line or "mCurrentFocus=null" in line:
+    if "com.google.android.apps.nexuslauncher" in line:
+        return "launcher_anr" if re.search(r"not.?responding|ApplicationError|\bANR\b", line, re.I) else "launcher"
+    if re.search(r"keyguard|lockscreen", line, re.I):
+        return "keyguard"
+    if re.search(r"StatusBar|NotificationShade", line, re.I):
+        return "system_ui"
+    if not line or re.search(r"mCurrentFocus\s*=\s*null", line):
         return "transition"
     return "unknown"
+
+
+def focus():
+    # One stock display. Reject conflicting non-null current-window classes,
+    # never use a substring from an unrelated activity or task history.
+    raw = adb("shell", "dumpsys", "window")
+    lines = [l.strip() for l in raw.splitlines() if re.search(r"mCurrentFocus\s*=", l)]
+    if not lines:
+        raw = adb("shell", "dumpsys", "window", "windows")
+        lines = [l.strip() for l in raw.splitlines() if re.search(r"mCurrentFocus\s*=", l)]
+    classes = {classify_window(l) for l in lines} - {"transition"}
+    if len(classes) == 1:
+        return next(iter(classes))
+    return "ambiguous" if classes else "transition"
+
+
+def resumed_activity():
+    raw = adb("shell", "dumpsys", "activity", "activities")
+    lines = [l.strip() for l in raw.splitlines() if re.search(r"(?:mTopResumedActivity|topResumedActivity)\s*=", l)]
+    if not lines:
+        lines = [l.strip() for l in raw.splitlines() if re.search(r"mResumedActivity\s*[:=]", l)]
+    classes = {classify_window(l) for l in lines if "null" not in l}
+    if len(classes) == 1:
+        return next(iter(classes))
+    return "ambiguous" if classes else "unconfirmed"
+
+
+def native_sample_state(logs):
+    lifecycle = [e["event"] for e in logs if e["event"] in ("activity_resumed", "activity_paused")]
+    windows = [e["event"] for e in logs if e["event"] in ("activity_focus_gained", "activity_focus_lost")]
+    return {"native_resumed": lifecycle[-1] == "activity_resumed" if lifecycle else None,
+            "native_has_window_focus": windows[-1] == "activity_focus_gained" if windows else None}
+
+
+def own_app_fully_ready(logs):
+    state = native_sample_state(logs)
+    return (focus() == "sample" and resumed_activity() == "sample"
+            and state["native_resumed"] is True and state["native_has_window_focus"] is True)
+
+
+def ready_stage(stage, **state):
+    DATA["ready_stage_counts"][stage] = DATA["ready_stage_counts"].get(stage, 0) + 1
+    item = {"stage": stage, **state}
+    DATA["last_ready_state"] = item
+    history = DATA["ready_state_transitions"]
+    if not history or history[-1] != item:
+        if len(history) < 32:
+            history.append(item)
+    save()
+
+
+def readiness_hierarchy(compressed=False):
+    # App-owned readiness only: uiautomator's idle wait can exceed 8 seconds.
+    # Use a bounded 15s ordinary dump, at most one standard compressed fallback.
+    p = "/sdcard/qa-sdk881-ready.xml"
+    key = "readiness_compressed_attempts" if compressed else "readiness_hierarchy_attempts"
+    DATA[key] += 1
+    save()
+    try:
+        adb("shell", "rm", "-f", p)
+        args = ["shell", "uiautomator", "dump"]
+        if compressed:
+            args.append("--compressed")
+        adb(*args, p, timeout=15)
+        root = ET.fromstring(adb("shell", "cat", p))
+        ready_stage("hierarchy_read", compressed=compressed)
+        return root
+    except subprocess.TimeoutExpired:
+        ready_stage("hierarchy_timeout", compressed=compressed)
+    except subprocess.CalledProcessError:
+        ready_stage("hierarchy_command_failed", compressed=compressed)
+    except ET.ParseError:
+        ready_stage("hierarchy_parse_failed", compressed=compressed)
+    finally:
+        try:
+            adb("shell", "rm", "-f", p)
+        except subprocess.SubprocessError:
+            ready_stage("hierarchy_cleanup_failed", compressed=compressed)
+    return None
 
 
 def hierarchy():
@@ -261,6 +348,10 @@ def exact_sdk_node(root, ident, expected=None):
 def tap_node(node, key, expected_focus):
     require(DATA[key] == 0, "action_already_taken")
     require(focus() in expected_focus, "focus_changed_before_action")
+    if expected_focus == {"sample"}:
+        state = native_sample_state(log_evidence())
+        require(resumed_activity() == "sample" and state["native_resumed"] is True
+                and state["native_has_window_focus"] is True, "native_own_focus_unconfirmed_before_app_action")
     require(node is not None and node.get("enabled") == "true"
             and node.get("clickable") == "true", "action_not_enabled")
     b = bounds(node)
@@ -300,28 +391,81 @@ def guarded_panel_ready():
     return root if local_panel(root) else None
 
 
+READY_STARTED = None
+
+
 def app_ready():
-    if focus() != "sample":
+    global READY_STARTED
+    if READY_STARTED is None:
+        READY_STARTED = time.monotonic()
+    try:
+        logs = log_evidence()
+    except RuntimeError as exc:
+        if str(exc) != "sample_pid_unavailable":
+            raise
+        ready_stage("sample_pid_unavailable")
         return None
-    logs = log_evidence()
-    require(DATA["app_request_calls"] == 0, "request_before_consent")
+    require(DATA["app_request_calls"] == 0 and DATA["app_panel_taps"] == 0,
+            "request_or_panel_before_readiness")
+    try:
+        f = focus()
+        resumed = resumed_activity()
+    except subprocess.SubprocessError:
+        ready_stage("window_or_resumed_probe_unavailable")
+        return None
+    state = native_sample_state(logs)
+    state.update({"window_focus": f, "resumed_activity": resumed})
+    if f != "sample" or resumed != "sample":
+        ready_stage("own_window_or_resumed_unconfirmed", **state)
+        # One normal foreground request is permitted before ANY panel/demo
+        # action, only for observed launcher/system/transition on this AVD.
+        # No process force-stop, data clearing, ad or provider action.
+        if (f in ("launcher", "launcher_anr", "keyguard", "transition")
+                and time.monotonic()-READY_STARTED >= 20
+                and DATA["initial_foreground_relaunches"] == 0):
+            DATA["initial_foreground_relaunches"] = 1
+            ready_stage("one_ordinary_sample_foreground_request", **state)
+            if f == "keyguard":
+                # Fresh stock AVD only: wake and dismiss an unsecured keyguard.
+                adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+                adb("shell", "wm", "dismiss-keyguard")
+            adb("shell", "am", "start", "-W", "-n", OWN,
+                "--ez", "qa_panel_diagnostic_one_load", "true",
+                "--ez", "qa_panel_show_once", "true", timeout=15)
+        return None
+    if not state["native_resumed"] or not state["native_has_window_focus"]:
+        ready_stage("native_focus_or_resume_unconfirmed", **state)
+        return None
     if not any(e["event"] == "awaiting_debug_panel" for e in logs) or not any(e["event"] == "show_mode_authorized" for e in logs):
+        ready_stage("sdk_init_or_show_mode_marker_unconfirmed", **state)
         return None
     if any(e["event"] == "preview_only_no_request" for e in logs):
         raise RuntimeError("wrong_intent_preview_mode")
-    root = try_hierarchy()
+    if DATA["readiness_hierarchy_attempts"] < 3:
+        root = readiness_hierarchy()
+    elif DATA["readiness_compressed_attempts"] == 0:
+        root = readiness_hierarchy(compressed=True)
+    else:
+        raise RuntimeError("readiness_hierarchy_unavailable_or_controls_missing")
     if root is None:
         return None
     DATA["sample_initial"] = own_metadata(root)
-    save()
+    ready_stage("sample_hierarchy_observed", **state)
     panel = own_node(root, "qa_preview_panel", "qa_preview_open_panel")
     load = own_node(root, "qa_preview_load", "qa_preview_load_demo")
     collector = own_node(root, "qa_preview_collector", "qa_preview_collector")
     if panel is None or load is None or collector is None:
+        ready_stage("known_sample_controls_unconfirmed", panel=panel is not None,
+                    load=load is not None, collector=collector is not None, **state)
         return None
     require(load.get("enabled") == "false" and collector.get("enabled") == "false",
             "app_controls_unexpectedly_enabled_before_consent")
-    return panel if panel.get("enabled") == "true" and panel.get("clickable") == "true" else None
+    if (panel.get("enabled") == "true" and panel.get("clickable") == "true"
+            and bounds(panel) and focus() == "sample" and resumed_activity() == "sample"):
+        ready_stage("own_activity_and_controls_ready", **state)
+        return panel
+    ready_stage("panel_button_or_focus_not_ready", **state)
+    return None
 
 
 def collection_dialog():
@@ -380,6 +524,8 @@ def app_after_return():
     if focus() != "sample":
         return None
     logs = log_evidence()
+    if not own_app_fully_ready(logs):
+        return None
     require(DATA["app_request_calls"] == 0, "request_before_app_confirmation")
     if sum(e["event"] == "debug_panel_focus_return" for e in logs) != 1:
         return None
@@ -400,6 +546,8 @@ def app_after_confirmation():
     if focus() != "sample":
         return None
     logs = log_evidence()
+    if not own_app_fully_ready(logs):
+        return None
     require(DATA["app_request_calls"] == 0, "request_before_load_button")
     if (sum(e["event"] == "collector_confirmed" for e in logs) != 1 or
         sum(e["event"] == "diagnostic_load_enabled=true" for e in logs) != 1):
@@ -445,6 +593,8 @@ def show_ready():
     if focus() != "sample":
         return None
     logs = log_evidence()
+    if not own_app_fully_ready(logs):
+        return None
     require(DATA["app_request_calls"] == 1 and DATA["terminal_load_callbacks"] == 1,
             "loaded_object_precondition_unconfirmed")
     require(any(e["event"] == "demo_loaded" for e in logs), "loaded_object_missing")
@@ -705,7 +855,8 @@ def observe_display():
 def post_ready():
     if focus() != "sample":
         return None
-    log_evidence()
+    if not own_app_fully_ready(log_evidence()):
+        return None
     require(DATA["dismiss_callbacks"] == 1 and DATA["clicked_callbacks"] == 0,
             "dismiss_callback_lost_before_post_input")
     root = try_hierarchy()
@@ -720,7 +871,8 @@ def post_ready():
 def post_done():
     if focus() != "sample":
         return None
-    log_evidence()
+    if not own_app_fully_ready(log_evidence()):
+        return None
     if DATA["post_input_callbacks"] != 1:
         return None
     return True

@@ -1,4 +1,4 @@
-name: SDK881 guarded actual demo show dismissal and input
+name: SDK881 guarded show with native readiness evidence
 on:
   push:
     branches: ['qa/sdk881-debug-panel-diagnostic']
@@ -19,8 +19,8 @@ jobs:
           persist-credentials: false
       - name: Verify isolated guarded-show QA scope
         run: |
-          test "$(git rev-parse HEAD^)" = 'cf8098c033c8217944cd78d6b66fdfc06b025f46'
-          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/sdk881-debug-panel-preview.yml' ':(exclude)tools/qa/sdk881-debug-panel-guarded-show.py' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/res/values/ids.xml'
+          test "$(git rev-parse HEAD^)" = '88a2777546a10712914bdc89d1e5600bdf17b797'
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/sdk881-debug-panel-preview.yml' ':(exclude)tools/qa/sdk881-debug-panel-guarded-show.py' ':(exclude)tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java'
           python3 - <<'PY'
           import ast, pathlib
           p=pathlib.Path('tools/qa/sdk-pair-sample/app/src/main/java/com/danilah/qa/sdkprobe/MainActivity.java')
@@ -40,6 +40,8 @@ jobs:
           assert '"qa_panel_show_once"' in x and 'putBoolean(SHOW_ONCE, true).commit()' in x
           assert x.index('putBoolean(SHOW_ONCE, true).commit()') < x.index('loadedAd.setAdEventListener') < x.index('loadedAd.show(this)')
           assert '"validated".equals(network)' in x and 'post_dismiss_input' in x
+          assert 'activity_resumed' in x and 'activity_focus_gained' in x and 'activity_focus_lost' in x
+          assert '!activityResumed || !hasWindowFocus()' in x
           ast.parse(pathlib.Path('tools/qa/sdk881-debug-panel-guarded-show.py').read_text())
           PY
           mkdir -p .recording/sdk881-show
@@ -77,6 +79,10 @@ jobs:
             sleep 2
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell svc power stayon true
+          adb shell settings --user 0 put system screen_off_timeout 600000
+          adb shell wm dismiss-keyguard
           adb shell input keyevent 82
           adb shell settings --user 0 put secure immersive_mode_confirmations confirmed
           adb shell wm density 320
@@ -97,7 +103,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sdk881-debug-panel-guarded-show-safe
+          name: sdk881-debug-panel-guarded-show-readiness-safe
           path: |
             .recording/sdk881-show/show.json
             .recording/sdk881-show/sample-identity.txt

@@ -47,14 +47,18 @@ public final class MainActivity extends Activity {
     private TextView status, previewState;
     private SharedPreferences guard;
     private boolean initialized, panelOpened, panelDeparted, panelReturned, attempted, destroyed, previewOnly;
-    private boolean showAllowed, showAttempted, dismissed, postInputUsed;
+    private boolean showAllowed, showAttempted, dismissed, postInputUsed, activityResumed;
 
-    private void mark(String event) {
+    private void trace(String event) {
         // Every event argument consists only of fixed tokens or a numeric SDK code.
         // No raw SDK error description, device ID, advertising ID, URL or payload.
         Log.i(TAG, "event=" + event + " utc_ms=" + System.currentTimeMillis()
                 + " elapsed_ms=" + SystemClock.elapsedRealtime());
-        status.setText(event);
+    }
+
+    private void mark(String event) {
+        trace(event);
+        if (status != null) status.setText(event);
     }
 
     @Override public void onCreate(Bundle b) {
@@ -152,7 +156,7 @@ public final class MainActivity extends Activity {
     }
 
     private void openPanel() {
-        if (!initialized || destroyed || !hasWindowFocus()) return;
+        if (!initialized || destroyed || !activityResumed || !hasWindowFocus()) return;
         if (!attempted) {
             panelOpened = true;
             panelDeparted = false;
@@ -165,8 +169,24 @@ public final class MainActivity extends Activity {
         YandexAds.showDebugPanel(this);
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        activityResumed = true;
+        trace("activity_resumed");
+        trace(hasWindowFocus() ? "activity_focus_gained" : "activity_focus_lost");
+        updateGate();
+    }
+
+    @Override protected void onPause() {
+        activityResumed = false;
+        trace("activity_paused");
+        updateGate();
+        super.onPause();
+    }
+
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
+        trace(focused ? "activity_focus_gained" : "activity_focus_lost");
         if (collectorArmed == null || previewOnly || attempted || !panelOpened) return;
         if (!focused) panelDeparted = true;
         if (focused && panelDeparted && !panelReturned) {
@@ -180,7 +200,7 @@ public final class MainActivity extends Activity {
     private void updateGate() {
         if (load == null || collectorArmed == null) return;
         load.setEnabled(!previewOnly && initialized && panelReturned && collectorArmed.isChecked()
-                && !attempted && !destroyed && hasWindowFocus());
+                && !attempted && !destroyed && activityResumed && hasWindowFocus());
         if (previewOnly && previewState != null) {
             String state = load.isEnabled() ? "qa_preview_mode_load_ENABLED" : "qa_preview_mode_load_disabled";
             // The accessibility text is derived from the actual View.isEnabled result.
@@ -228,7 +248,7 @@ public final class MainActivity extends Activity {
 
     private void requestOnce() {
         if (previewOnly || !initialized || attempted || destroyed || !panelReturned
-                || !collectorArmed.isChecked() || !hasWindowFocus()) return;
+                || !collectorArmed.isChecked() || !activityResumed || !hasWindowFocus()) return;
         String network = networkState();
         if (!"validated".equals(network)) {
             load.setEnabled(false);
@@ -264,7 +284,7 @@ public final class MainActivity extends Activity {
     private void showOnce() {
         if (Looper.myLooper() != Looper.getMainLooper()) { mark("show_wrong_thread"); return; }
         if (!showAllowed || previewOnly || destroyed || showAttempted || dismissed
-                || loadedAd == null || !hasWindowFocus() || !show.isEnabled()) return;
+                || loadedAd == null || !activityResumed || !hasWindowFocus() || !show.isEnabled()) return;
         if (!guard.edit().putBoolean(SHOW_ONCE, true).commit()) {
             show.setEnabled(false);
             mark("show_guard_persistence_failed");
@@ -299,7 +319,7 @@ public final class MainActivity extends Activity {
     }
 
     private void verifyPostInput() {
-        if (!dismissed || destroyed || postInputUsed || !hasWindowFocus() || !post.isEnabled()) return;
+        if (!dismissed || destroyed || postInputUsed || !activityResumed || !hasWindowFocus() || !post.isEnabled()) return;
         postInputUsed = true;
         post.setEnabled(false);
         mark("post_dismiss_input");

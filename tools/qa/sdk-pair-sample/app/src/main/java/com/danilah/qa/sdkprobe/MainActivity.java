@@ -1,56 +1,200 @@
 package com.danilah.qa.sdkprobe;
+
 import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import com.yandex.mobile.ads.common.*;
-import com.yandex.mobile.ads.interstitial.*;
+import com.yandex.mobile.ads.common.AdRequest;
+import com.yandex.mobile.ads.common.AdRequestError;
+import com.yandex.mobile.ads.common.YandexAds;
+import com.yandex.mobile.ads.interstitial.InterstitialAd;
+import com.yandex.mobile.ads.interstitial.InterstitialAdLoader;
+import com.yandex.mobile.ads.interstitial.InterstitialAdLoadListener;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
+import java.util.Locale;
 
-/** Disposable official-sample style test: one load and one actual user show only. */
+/**
+ * Disposable SDK 8.8.1 load diagnostic. Never shows an ad.
+ * The operator must arm Yandex Debug Panel's LOCAL report collection before
+ * voluntarily issuing the one hardcoded demo request.
+ */
 public final class MainActivity extends Activity {
-    private final static String TAG = "QAAdsProbe";
+    private static final String TAG = "QAAdsProbe";
+    private static final String PACKAGE = "com.danilah.qa.sdkprobe.v881";
+    private static final String DEMO = "demo-interstitial-yandex";
+    private static final String ONCE = "demo_request_issued";
     private InterstitialAdLoader loader;
-    private InterstitialAd ad;
-    private Button show;
+    private InterstitialAd loadedAd;
+    private Button panel, load;
+    private CheckBox collectorArmed;
     private TextView status;
-    private boolean attempted, destroyed;
-    private void mark(String s) { Log.i(TAG, s); status.setText(s); }
+    private SharedPreferences guard;
+    private boolean initialized, panelOpened, panelDeparted, panelReturned, attempted, destroyed;
+
+    private void mark(String event) {
+        // Every event argument consists only of fixed tokens or a numeric SDK code.
+        // No raw SDK error description, device ID, advertising ID, URL or payload.
+        Log.i(TAG, "event=" + event + " utc_ms=" + System.currentTimeMillis()
+                + " elapsed_ms=" + SystemClock.elapsedRealtime());
+        status.setText(event);
+    }
+
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout layout=new LinearLayout(this); layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(40,80,40,40);
-        status=new TextView(this); show=new Button(this); show.setText("Show demo interstitial"); show.setEnabled(false);
-        layout.addView(status); layout.addView(show); setContentView(layout);
-        show.setOnClickListener(v->display());
+        if (!PACKAGE.equals(getPackageName())
+                || (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
+            finish();
+            return;
+        }
+        guard = getSharedPreferences("qa_demo_diagnostic_guard", MODE_PRIVATE);
+        attempted = guard.getBoolean(ONCE, false);
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(40, 80, 40, 40);
+        status = new TextView(this);
+        panel = new Button(this);
+        panel.setText("Open SDK Debug Panel");
+        panel.setEnabled(false);
+        collectorArmed = new CheckBox(this);
+        collectorArmed.setText("I enabled local report collection in Debug Panel and returned");
+        collectorArmed.setEnabled(false);
+        load = new Button(this);
+        load.setText("Load one demo interstitial (no show)");
+        load.setEnabled(false);
+        layout.addView(status);
+        layout.addView(panel);
+        layout.addView(collectorArmed);
+        layout.addView(load);
+        setContentView(layout);
+        panel.setOnClickListener(v -> openPanel());
+        collectorArmed.setOnCheckedChangeListener((button, checked) -> updateGate());
+        load.setOnClickListener(v -> requestOnce());
+
         YandexAds.setLocationTracking(false);
-        YandexAds.initialize(getApplicationContext(),()->runOnUiThread(()->{
-            if(destroyed)return;loader=new InterstitialAdLoader(this);mark("init");
-            Log.i(TAG, "sdk_version "+YandexAds.getLibraryVersion());
-            loader.loadAd(new AdRequest.Builder("demo-interstitial-yandex").build(),new InterstitialAdLoadListener(){
-              @Override public void onAdLoaded(@NonNull InterstitialAd value){ if(destroyed)return;ad=value;mark("loaded");show.setEnabled(true); }
-              @Override public void onAdFailedToLoad(@NonNull AdRequestError error){mark("load_error");Log.i(TAG,"load_error_code "+error.getCode());}
-            });
+        YandexAds.initialize(getApplicationContext(), () -> runOnUiThread(() -> {
+            if (destroyed) return;
+            if (!"8.8.1".equals(YandexAds.getLibraryVersion())) {
+                mark("unexpected_sdk_version");
+                return;
+            }
+            initialized = true;
+            mark("sdk_initialized sdk=8.8.1");
+            panel.setEnabled(true);
+            mark(attempted ? "already_requested" : "awaiting_debug_panel");
         }));
     }
-    private void display(){
-      if(attempted||ad==null||!hasWindowFocus())return;attempted=true;show.setEnabled(false);
-      ad.setAdEventListener(new InterstitialAdEventListener(){
-        @Override public void onAdShown(){mark("show");}
-        @Override public void onAdFailedToShow(@NonNull AdError error){mark("show_error");clear();}
-        @Override public void onAdDismissed(){mark("dismiss");clear();}
-        @Override public void onAdClicked(){mark("clicked");}
-        @Override public void onAdImpression(@Nullable ImpressionData data){mark("impression");}
-      });
-      Log.i(TAG,"show_call"); // QA evidence: exactly one app-side call, independent of SDK callbacks.
-      ad.show(this);
+
+    private void openPanel() {
+        if (!initialized || destroyed || !hasWindowFocus()) return;
+        if (!attempted) {
+            panelOpened = true;
+            panelDeparted = false;
+            panelReturned = false;
+            collectorArmed.setChecked(false);
+            collectorArmed.setEnabled(false);
+            updateGate();
+        }
+        mark("debug_panel_open_requested");
+        YandexAds.showDebugPanel(this);
     }
-    private void clear(){if(ad!=null){ad.setAdEventListener(null);ad=null;}}
-    @Override protected void onDestroy(){destroyed=true;clear();loader=null;super.onDestroy();}
-    @Override protected void onPause(){super.onPause();Log.i(TAG,"pause");}
-    @Override protected void onResume(){super.onResume();Log.i(TAG,"resume");}
-    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);Log.i(TAG,"focus "+focused);}
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (collectorArmed == null || attempted || !panelOpened) return;
+        if (!focused) panelDeparted = true;
+        if (focused && panelDeparted && !panelReturned) {
+            panelReturned = true;
+            collectorArmed.setEnabled(true);
+            mark("debug_panel_focus_return");
+        }
+        updateGate();
+    }
+
+    private void updateGate() {
+        if (load == null || collectorArmed == null) return;
+        load.setEnabled(initialized && panelReturned && collectorArmed.isChecked()
+                && !attempted && !destroyed && hasWindowFocus());
+    }
+
+    private String networkState() {
+        try {
+            ConnectivityManager manager = (ConnectivityManager)
+                    getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (manager == null) return "unknown";
+            Network network = manager.getActiveNetwork();
+            if (network == null) return "absent";
+            NetworkCapabilities caps = manager.getNetworkCapabilities(network);
+            if (caps == null) return "unknown";
+            return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                    ? "validated" : "not_validated";
+        } catch (RuntimeException ignored) {
+            return "unknown";
+        }
+    }
+
+    // Fixed whitelist only. Do not paste raw text, even on unrecognised errors.
+    // These are symptom classes inferred from description text, NOT mappings of
+    // Yandex numeric codes to causes. Unknown remains unknown.
+    private static String describe(String text) {
+        if (text == null) return "absent";
+        String v = text.toLowerCase(Locale.ROOT).trim();
+        if (v.contains("noadsavailable") || v.contains("no ads available")
+                || v.contains("no fill")) return "no_ads_words";
+        if (v.contains("network error") || v.contains("no internet")
+                || v.contains("connection failed") || v.contains("connection error"))
+            return "network_words";
+        if (v.contains("timed out") || v.contains("timeout")) return "timeout_words";
+        if (v.contains("provided block id") && v.contains("exist")) return "block_id_words";
+        if (v.contains("invalid request")) return "invalid_request_words";
+        if (v.contains("configuration") && (v.contains("reject") || v.contains("invalid")))
+            return "configuration_words";
+        if (v.contains("internal error")) return "internal_error_words";
+        return "unclassified";
+    }
+
+    private void requestOnce() {
+        if (!initialized || attempted || destroyed || !panelReturned
+                || !collectorArmed.isChecked() || !hasWindowFocus()) return;
+        // Persist BEFORE calling SDK. Relaunch/rotation cannot issue a second
+        // request; a failed persistence operation is fail-closed.
+        if (!guard.edit().putBoolean(ONCE, true).commit()) {
+            mark("request_guard_persistence_failed");
+            return;
+        }
+        attempted = true;
+        load.setEnabled(false);
+        collectorArmed.setEnabled(false);
+        mark("one_demo_request network=" + networkState());
+        loader = new InterstitialAdLoader(this);
+        loader.loadAd(new AdRequest.Builder(DEMO).build(), new InterstitialAdLoadListener() {
+            @Override public void onAdLoaded(@NonNull InterstitialAd value) {
+                if (destroyed) return;
+                loadedAd = value;  // No show() call, no reward, no impression.
+                mark("demo_loaded_no_show");
+            }
+            @Override public void onAdFailedToLoad(@NonNull AdRequestError error) {
+                if (destroyed) return;
+                mark("demo_load_error code=" + error.getCode()
+                        + " description_class=" + describe(error.getDescription()));
+            }
+        });
+    }
+
+    @Override protected void onDestroy() {
+        destroyed = true;
+        if (loader != null) loader.cancelLoading();
+        loader = null;
+        loadedAd = null;
+        super.onDestroy();
+    }
 }

@@ -4,4 +4,6 @@
     <item type="id" name="qa_preview_load"/>
     <item type="id" name="qa_preview_collector"/>
     <item type="id" name="qa_preview_state"/>
+    <item type="id" name="qa_demo_show"/>
+    <item type="id" name="qa_demo_post_input"/>
 </resources>

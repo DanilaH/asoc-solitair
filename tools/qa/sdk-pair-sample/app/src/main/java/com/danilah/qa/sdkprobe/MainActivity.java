@@ -8,6 +8,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
@@ -15,17 +16,21 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import com.yandex.mobile.ads.common.AdError;
 import com.yandex.mobile.ads.common.AdRequest;
+import com.yandex.mobile.ads.common.ImpressionData;
 import com.yandex.mobile.ads.common.AdRequestError;
 import com.yandex.mobile.ads.common.YandexAds;
 import com.yandex.mobile.ads.interstitial.InterstitialAd;
 import com.yandex.mobile.ads.interstitial.InterstitialAdLoader;
 import com.yandex.mobile.ads.interstitial.InterstitialAdLoadListener;
+import com.yandex.mobile.ads.interstitial.InterstitialAdEventListener;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.util.Locale;
 
 /**
- * Disposable SDK 8.8.1 load diagnostic. Never shows an ad.
+ * Disposable SDK 8.8.1 guarded demo diagnostic. Show only with explicit QA intent.
  * The operator must arm Yandex Debug Panel's LOCAL report collection before
  * voluntarily issuing the one hardcoded demo request.
  */
@@ -34,13 +39,15 @@ public final class MainActivity extends Activity {
     private static final String PACKAGE = "com.danilah.qa.sdkprobe.v881";
     private static final String DEMO = "demo-interstitial-yandex";
     private static final String ONCE = "demo_request_issued";
+    private static final String SHOW_ONCE = "demo_show_issued";
     private InterstitialAdLoader loader;
     private InterstitialAd loadedAd;
-    private Button panel, load;
+    private Button panel, load, show, post;
     private CheckBox collectorArmed;
     private TextView status, previewState;
     private SharedPreferences guard;
     private boolean initialized, panelOpened, panelDeparted, panelReturned, attempted, destroyed, previewOnly;
+    private boolean showAllowed, showAttempted, dismissed, postInputUsed;
 
     private void mark(String event) {
         // Every event argument consists only of fixed tokens or a numeric SDK code.
@@ -59,8 +66,10 @@ public final class MainActivity extends Activity {
         }
         previewOnly = !getIntent().getBooleanExtra("qa_panel_diagnostic_one_load", false)
                 || getIntent().getBooleanExtra("qa_panel_preview_only", false);
+        showAllowed = !previewOnly && getIntent().getBooleanExtra("qa_panel_show_once", false);
         guard = getSharedPreferences("qa_demo_diagnostic_guard", MODE_PRIVATE);
         attempted = guard.getBoolean(ONCE, false);
+        showAttempted = guard.getBoolean(SHOW_ONCE, false);
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(40, 80, 40, 40);
@@ -83,8 +92,22 @@ public final class MainActivity extends Activity {
         load.setAllCaps(false);
         load.setContentDescription("qa_preview_load_demo");
         load.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        load.setText("Load one demo interstitial (no show)");
+        load.setText(showAllowed ? "Load one demo interstitial" : "Load one demo interstitial (no show)");
         load.setEnabled(false);
+        show = new Button(this);
+        show.setId(R.id.qa_demo_show);
+        show.setAllCaps(false);
+        show.setContentDescription("qa_demo_show_once");
+        show.setText("Show one loaded demo interstitial");
+        show.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        show.setEnabled(false);
+        post = new Button(this);
+        post.setId(R.id.qa_demo_post_input);
+        post.setAllCaps(false);
+        post.setContentDescription("qa_demo_post_dismiss_input");
+        post.setText("Verify input after ad dismissal");
+        post.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        post.setEnabled(false);
         previewState = new TextView(this);
         previewState.setId(R.id.qa_preview_state);
         previewState.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -94,6 +117,8 @@ public final class MainActivity extends Activity {
         layout.addView(panel);
         layout.addView(collectorArmed);
         layout.addView(load);
+        layout.addView(show);
+        layout.addView(post);
         setContentView(layout);
         panel.setOnClickListener(v -> openPanel());
         collectorArmed.setOnCheckedChangeListener((button, checked) -> {
@@ -104,6 +129,8 @@ public final class MainActivity extends Activity {
             }
         });
         load.setOnClickListener(v -> requestOnce());
+        show.setOnClickListener(v -> showOnce());
+        post.setOnClickListener(v -> verifyPostInput());
 
         YandexAds.setLocationTracking(false);
         YandexAds.initialize(getApplicationContext(), () -> runOnUiThread(() -> {
@@ -117,6 +144,7 @@ public final class MainActivity extends Activity {
             panel.setEnabled(true);
             mark(previewOnly ? "preview_only_no_request" : attempted ? "already_requested" : "awaiting_debug_panel");
             updateGate();
+            if (showAllowed) mark("show_mode_authorized");
             if (previewOnly) {
                 mark("preview_load_enabled=" + load.isEnabled());
             }
@@ -201,6 +229,12 @@ public final class MainActivity extends Activity {
     private void requestOnce() {
         if (previewOnly || !initialized || attempted || destroyed || !panelReturned
                 || !collectorArmed.isChecked() || !hasWindowFocus()) return;
+        String network = networkState();
+        if (!"validated".equals(network)) {
+            load.setEnabled(false);
+            mark("request_network_not_validated network=" + network);
+            return;
+        }
         // Persist BEFORE calling SDK. Relaunch/rotation cannot issue a second
         // request; a failed persistence operation is fail-closed.
         if (!guard.edit().putBoolean(ONCE, true).commit()) {
@@ -210,13 +244,14 @@ public final class MainActivity extends Activity {
         attempted = true;
         load.setEnabled(false);
         collectorArmed.setEnabled(false);
-        mark("one_demo_request network=" + networkState());
+        mark("one_demo_request network=" + network);
         loader = new InterstitialAdLoader(this);
         loader.loadAd(new AdRequest.Builder(DEMO).build(), new InterstitialAdLoadListener() {
             @Override public void onAdLoaded(@NonNull InterstitialAd value) {
                 if (destroyed) return;
-                loadedAd = value;  // No show() call, no reward, no impression.
-                mark("demo_loaded_no_show");
+                loadedAd = value;
+                mark("demo_loaded");
+                show.setEnabled(showAllowed && !showAttempted && !dismissed);
             }
             @Override public void onAdFailedToLoad(@NonNull AdRequestError error) {
                 if (destroyed) return;
@@ -226,11 +261,55 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private void showOnce() {
+        if (Looper.myLooper() != Looper.getMainLooper()) { mark("show_wrong_thread"); return; }
+        if (!showAllowed || previewOnly || destroyed || showAttempted || dismissed
+                || loadedAd == null || !hasWindowFocus() || !show.isEnabled()) return;
+        if (!guard.edit().putBoolean(SHOW_ONCE, true).commit()) {
+            show.setEnabled(false);
+            mark("show_guard_persistence_failed");
+            return;
+        }
+        showAttempted = true;
+        show.setEnabled(false);
+        // Strong Activity field keeps the SDK ad alive throughout the actual display.
+        loadedAd.setAdEventListener(new InterstitialAdEventListener() {
+            @Override public void onAdShown() { mark("ad_shown"); }
+            @Override public void onAdImpression(@Nullable ImpressionData data) { mark("ad_impression"); }
+            @Override public void onAdClicked() { mark("ad_clicked"); }
+            @Override public void onAdFailedToShow(@NonNull AdError error) {
+                mark("ad_show_error description_class=" + describe(error.getDescription()));
+                releaseAd();
+            }
+            @Override public void onAdDismissed() {
+                mark("ad_dismissed");
+                if (dismissed) { mark("duplicate_ad_dismissed"); return; }
+                dismissed = true;
+                releaseAd();
+                post.setEnabled(true);
+            }
+        });
+        mark("one_demo_show_call");
+        loadedAd.show(this);
+    }
+
+    private void releaseAd() {
+        if (loadedAd != null) loadedAd.setAdEventListener(null);
+        loadedAd = null;
+    }
+
+    private void verifyPostInput() {
+        if (!dismissed || destroyed || postInputUsed || !hasWindowFocus() || !post.isEnabled()) return;
+        postInputUsed = true;
+        post.setEnabled(false);
+        mark("post_dismiss_input");
+    }
+
     @Override protected void onDestroy() {
         destroyed = true;
         if (loader != null) loader.cancelLoading();
         loader = null;
-        loadedAd = null;
+        releaseAd();
         super.onDestroy();
     }
 }
